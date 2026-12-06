@@ -1,0 +1,101 @@
+# =========================
+# Variáveis de ambiente e segredos
+# =========================
+.env
+.env.*
+!.env.example
+*.env.local
+appsettings.Development.json
+appsettings.Local.json
+appsettings.*.local.json
+secrets.json
+
+# Certificados e chaves privadas
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.cer
+*.pub
+
+# =========================
+# Bancos de dados locais
+# =========================
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# =========================
+# Backend (.NET / C#)
+# =========================
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+[Bb]uild/
+[Bb]uild[Ll]og.*
+artifacts/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+*.nupkg
+*.snupkg
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+PublishProfiles/
+project.lock.json
+project.fragment.lock.json
+
+# =========================
+# Frontend (Bun / Node / Vite / TypeScript)
+# =========================
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+*.local
+.vite/
+.bun/
+.eslintcache
+.stylelintcache
+
+# =========================
+# Logs, temporários e cache
+# =========================
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+bun-debug.log*
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# =========================
+# Sistema operacional e IDEs
+# =========================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.iml

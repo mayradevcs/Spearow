@@ -1,0 +1,140 @@
+export type ShelfStatusSlug =
+  | "jogando-agora"
+  | "quero-jogar"
+  | "finalizados"
+  | "abandonados";
+
+export type AvatarColor = "violet" | "fuchsia" | "indigo" | "emerald";
+
+export interface PlayerSummaryDto {
+  id: string;
+  displayName: string;
+  username: string;
+  avatarColor: AvatarColor;
+}
+
+export interface PlayerProfileDto extends PlayerSummaryDto {
+  email: string;
+  emailConfirmed: boolean;
+  bio: string | null;
+  favoritePlatform: string | null;
+  isPublicProfile: boolean;
+  favoriteGenre: string | null;
+}
+
+export interface CatalogGameDto {
+  id: string;
+  igdbId: number;
+  title: string;
+  coverUrl: string;
+  releaseYear: number;
+  genres: string[];
+  officialPlatforms: string[];
+  availableShelfPlatforms: string[];
+}
+
+export interface ProgressLogDto {
+  id: string;
+  percentageReached: number;
+  minutesPlayed: number | null;
+  note: string | null;
+  sessionDate: string;
+}
+
+export interface CompletionRecordDto {
+  completedMainStory: boolean;
+  completed100Percent: boolean;
+  completionYear: number | null;
+}
+
+export interface ShelfEntryDto {
+  id: string;
+  gameId: string;
+  title: string;
+  coverUrl: string;
+  releaseYear: number;
+  genres: string[];
+  platform: string;
+  status: ShelfStatusSlug;
+  percentageReached: number;
+  totalMinutes: number;
+  sessionCount: number;
+  lastSessionDate: string | null;
+  lastNote: string | null;
+  completion: CompletionRecordDto | null;
+  logs: ProgressLogDto[];
+}
+
+export interface DistributionItemDto {
+  name: string;
+  gameCount: number;
+  totalMinutes: number;
+  sharePct: number;
+}
+
+export interface DailyRhythmBarDto {
+  date: string;
+  label: string;
+  totalMinutes: number;
+  heightPct: number;
+}
+
+export interface DaySummaryDto {
+  date: string;
+  totalMinutes: number;
+  gameTitles: string[];
+}
+
+export interface RecentSessionDto {
+  id: string;
+  shelfEntryId: string;
+  gameTitle: string;
+  platform: string;
+  percentageReached: number;
+  minutesPlayed: number | null;
+  note: string | null;
+  sessionDate: string;
+}
+
+export interface RecommendationDto {
+  gameId: string | null;
+  title: string;
+  coverUrl: string | null;
+  releaseYear: number;
+  genre: string;
+  justification: string;
+  isFromCatalog: boolean;
+  topGenres: string[];
+}
+
+export interface AnalyticsDto {
+  todayDate: string;
+  countsByStatus: Record<ShelfStatusSlug, number>;
+  totalGames: number;
+  totalMinutes: number;
+  totalSessions: number;
+  averageMinutesPerSession: number;
+  activeAverageProgressPct: number;
+  completionRatePct: number;
+  dominantGenre: string | null;
+  todaySummary: DaySummaryDto;
+  yesterdaySummary: DaySummaryDto;
+  genreDistribution: DistributionItemDto[];
+  platformDistribution: DistributionItemDto[];
+  sessionRhythm: DailyRhythmBarDto[];
+  recentSessions: RecentSessionDto[];
+  recommendation: RecommendationDto | null;
+}
+
+export interface FriendActivityDto {
+  id: string;
+  displayName: string;
+  username: string;
+  avatarColor: AvatarColor;
+  isFriend: boolean;
+  currentGameTitle: string;
+  currentGameGenre: string | null;
+  currentGameProgressPct: number | null;
+  todayMinutes: number;
+  lastActivityText: string;
+}

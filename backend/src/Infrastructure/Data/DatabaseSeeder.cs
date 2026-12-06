@@ -1,0 +1,77 @@
+using Domain.Entities;
+using Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Data;
+
+public static class DatabaseSeeder
+{
+    public static readonly Guid DefaultPlayerId = Guid.Parse("0193748a-0000-7000-8000-000000000001");
+    public static readonly Guid SecondaryPlayerId = Guid.Parse("0193748a-0000-7000-8000-000000000002");
+
+    public static async Task SeedAsync(AppDbContext db, CancellationToken ct = default)
+    {
+        await db.Database.EnsureCreatedAsync(ct);
+        await db.InitializeSqlitePragmasAsync(ct);
+
+        if (await db.Games.AnyAsync(ct))
+        {
+            return;
+        }
+
+        var games = new[]
+        {
+            Game.Create(250616, "Clair Obscur: Expedition 33", "https://images.igdb.com/igdb/image/upload/t_cover_big/co8765.jpg", 2025, ["RPG"], ["PC", "PlayStation 5", "Xbox Series X|S"], true),
+            Game.Create(119133, "Elden Ring", "https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg", 2022, ["Action RPG"], ["PC", "PlayStation 5", "PlayStation 4", "Xbox Series X|S", "Xbox One"], true),
+            Game.Create(14593, "Hollow Knight", "https://images.igdb.com/igdb/image/upload/t_cover_big/co1rgi.jpg", 2017, ["Metroidvania"], ["PC", "Nintendo Switch", "PlayStation 4", "Xbox One"], true),
+            Game.Create(26192, "The Last of Us Part II", "https://images.igdb.com/igdb/image/upload/t_cover_big/co5ziw.jpg", 2020, ["Ação e Aventura"], ["PlayStation 5", "PlayStation 4"], true),
+            Game.Create(11169, "Chrono Trigger", "https://images.igdb.com/igdb/image/upload/t_cover_big/co3p7d.jpg", 1995, ["RPG"], ["PC", "Mobile"], true)
+        };
+        db.Games.AddRange(games);
+
+        var mayra = CreateSeedUser(DefaultPlayerId, "Mayra Silva", "mayra", "mayra@spearow.app", "PC", AvatarColor.Violet, true);
+        var lucas = CreateSeedUser(SecondaryPlayerId, "Lucas Andrade", "lucas", "lucas@spearow.app", "PlayStation 5", AvatarColor.Emerald, true);
+        var bia = CreateSeedUser(Guid.CreateVersion7(), "Beatriz Costa", "bia", "bia@spearow.app", "Nintendo Switch", AvatarColor.Fuchsia, true);
+        var rafa = CreateSeedUser(Guid.CreateVersion7(), "Rafael Lima", "rafael", "rafael@spearow.app", "PC", AvatarColor.Indigo, true);
+        var carol = CreateSeedUser(Guid.CreateVersion7(), "CarolinaDias", "carol", "carol@spearow.app", "PlayStation 4", AvatarColor.Violet, true);
+        var diego = CreateSeedUser(Guid.CreateVersion7(), "Diego Souza", "diego", "diego@spearow.app", "Xbox Series X|S", AvatarColor.Emerald, true);
+
+        db.Users.AddRange(mayra, lucas, bia, rafa, carol, diego);
+
+        var e1 = UserGameEntry.Create(mayra.Id, games[0], "PC", ShelfStatus.JogandoAgora);
+        e1.LogProgress(42, 90, "Ato II — combate por turnos incrível.", new DateOnly(2026, 11, 28));
+
+        var e2 = UserGameEntry.Create(mayra.Id, games[1], "PC", ShelfStatus.QueroJogar);
+
+        var e3 = UserGameEntry.Create(mayra.Id, games[2], "Nintendo Switch", ShelfStatus.JogandoAgora);
+        e3.LogProgress(100, 120, "Derrotei a Radiance!", new DateOnly(2026, 11, 27));
+        e3.Complete(true, true, 2026, games[2].ReleaseYear, TimeProvider.System);
+
+        var l1 = UserGameEntry.Create(lucas.Id, games[1], "PlayStation 5", ShelfStatus.JogandoAgora);
+        l1.LogProgress(68, 60, "Explorando Leyndell", new DateOnly(2026, 11, 28));
+
+        var b1 = UserGameEntry.Create(bia.Id, games[2], "Nintendo Switch", ShelfStatus.JogandoAgora);
+        b1.LogProgress(55, null, null, new DateOnly(2026, 11, 27));
+
+        db.UserGameEntries.AddRange(e1, e2, e3, l1, b1);
+        db.Friendships.Add(Friendship.Create(mayra.Id, lucas.Id));
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static User CreateSeedUser(
+        Guid id,
+        string displayName,
+        string username,
+        string email,
+        string favoritePlatform,
+        AvatarColor color,
+        bool isPublic)
+    {
+        var user = User.Create(displayName, username, email);
+        typeof(User).GetProperty(nameof(User.Id))!.SetValue(user, id);
+        user.UpdateProfile(displayName, username, "Diário de campanhas single-player.", favoritePlatform, color, isPublic);
+        user.ConfirmEmail();
+        return user;
+    }
+}
