@@ -30,6 +30,7 @@ public static class ShelfStatusExtensions
                 status = ShelfStatus.QueroJogar;
                 return true;
             case "finalizados":
+            case "zerados":
                 status = ShelfStatus.Finalizados;
                 return true;
             case "abandonados":

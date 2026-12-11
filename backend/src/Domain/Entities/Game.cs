@@ -12,6 +12,7 @@ public sealed class Game
     public Guid Id { get; private set; }
     public long IgdbId { get; private set; }
     public string Title { get; private set; } = string.Empty;
+    public string Slug { get; private set; } = string.Empty;
     public string CoverUrl { get; private set; } = string.Empty;
     public int ReleaseYear { get; private set; }
     public List<string> Genres { get; private set; } = [];
@@ -73,10 +74,42 @@ public sealed class Game
             Id = Guid.CreateVersion7(),
             IgdbId = igdbId,
             Title = cleanTitle,
+            Slug = cleanTitle.ToLowerInvariant().Replace(' ', '-'),
             CoverUrl = coverUrl?.Trim() ?? string.Empty,
             ReleaseYear = releaseYear,
             Genres = cleanGenres,
             OfficialPlatforms = cleanPlatforms,
+            HasSinglePlayerCampaign = true
+        };
+    }
+
+    public static Game Create(
+        int igdbId,
+        string title,
+        string slug,
+        string? coverUrl,
+        int? releaseYear)
+    {
+        var cleanTitle = title?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(cleanTitle))
+        {
+            throw new DomainException("Título do jogo é obrigatório.");
+        }
+
+        var cleanSlug = slug?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(cleanSlug))
+        {
+            throw new DomainException("Slug do jogo é obrigatório.");
+        }
+
+        return new Game
+        {
+            Id = Guid.CreateVersion7(),
+            IgdbId = igdbId,
+            Title = cleanTitle,
+            Slug = cleanSlug,
+            CoverUrl = coverUrl?.Trim() ?? string.Empty,
+            ReleaseYear = releaseYear ?? 0,
             HasSinglePlayerCampaign = true
         };
     }

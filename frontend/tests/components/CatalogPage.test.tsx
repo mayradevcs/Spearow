@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter } from "react-router";
 import { CatalogPage } from "../../src/features/catalog/CatalogPage";
 import { mockCatalogGames, mockShelfEntries } from "../../src/shared/api/mockData";
 
@@ -20,5 +20,8 @@ describe("CatalogPage (/catalogo)", () => {
     expect(
       screen.getAllByRole("button", { name: "Adicionar à estante" }).length
     ).toBeGreaterThan(0);
+
+    const coverImg = screen.getByAltText("Clair Obscur: Expedition 33");
+    expect(coverImg.parentElement).toHaveClass("aspect-[2/3]");
   });
 });

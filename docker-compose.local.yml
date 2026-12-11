@@ -1,0 +1,27 @@
+services:
+  api:
+    build: ./backend
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      SPEAROW_CONNECTION_STRING: Data Source=/app/data/spearow.db
+      SPEAROW_JWT_SECRET: ${SPEAROW_JWT_SECRET:?Defina SPEAROW_JWT_SECRET no .env}
+      SPEAROW_JWT_ISSUER: ${SPEAROW_JWT_ISSUER:-spearow-api}
+      SPEAROW_JWT_AUDIENCE: ${SPEAROW_JWT_AUDIENCE:-spearow-client}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:-}
+      IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
+    volumes:
+      - spearow_sqlite_data:/app/data
+    expose:
+      - "8080"
+
+  web:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+volumes:
+  spearow_sqlite_data:

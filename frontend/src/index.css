@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+@layer base {
+  :root {
+    --spearow-bg: #0b0d11;
+    --spearow-surface: #13161d;
+    --spearow-border: rgba(255, 255, 255, 0.07);
+  }
+
+  body {
+    background-color: var(--spearow-bg);
+    color: #f4f4f5;
+  }
+}

@@ -1,7 +1,11 @@
+using Domain.Exceptions;
+
 namespace Domain.Entities;
 
 public sealed class GameProgressLog
 {
+    public const int MaxCheckpointLength = 140;
+
     private GameProgressLog() { }
 
     public Guid Id { get; private set; }
@@ -21,6 +25,10 @@ public sealed class GameProgressLog
         DateOnly sessionDate)
     {
         var cleanNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        if (cleanNote is { Length: > MaxCheckpointLength })
+        {
+            throw new DomainException($"O checkpoint deve ter no máximo {MaxCheckpointLength} caracteres.");
+        }
 
         return new GameProgressLog
         {

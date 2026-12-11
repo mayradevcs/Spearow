@@ -1,6 +1,7 @@
 import type {
   AnalyticsDto,
   CatalogGameDto,
+  FeedSessionItemDto,
   FriendActivityDto,
   PlayerProfileDto,
   ShelfEntryDto,
@@ -94,6 +95,7 @@ export const mockShelfEntries: ShelfEntryDto[] = [
     sessionCount: 3,
     lastSessionDate: "2026-11-28",
     lastNote: "Ato II — combate por turnos incrível.",
+    lastCheckpointNote: "Ato II — combate por turnos incrível.",
     completion: null,
     logs: [
       {
@@ -119,6 +121,7 @@ export const mockShelfEntries: ShelfEntryDto[] = [
     sessionCount: 0,
     lastSessionDate: null,
     lastNote: null,
+    lastCheckpointNote: null,
     completion: null,
     logs: [],
   },
@@ -136,6 +139,7 @@ export const mockShelfEntries: ShelfEntryDto[] = [
     sessionCount: 15,
     lastSessionDate: "2026-11-27",
     lastNote: "Derrotei a Radiance!",
+    lastCheckpointNote: "Derrotei a Radiance!",
     completion: {
       completedMainStory: true,
       completed100Percent: true,
@@ -238,5 +242,68 @@ export const mockFriends: FriendActivityDto[] = [
     currentGameProgressPct: 55,
     todayMinutes: 0,
     lastActivityText: "Em andamento",
+  },
+];
+
+const nowMs = Date.now();
+const hoursAgoIso = (h: number) => new Date(nowMs - h * 3600_000).toISOString();
+const daysAgoIso = (d: number) => new Date(nowMs - d * 86400_000).toISOString();
+
+export const mockFeedSessions: FeedSessionItemDto[] = [
+  {
+    id: "0193748a-4000-7000-8000-000000000001",
+    playerId: "0193748a-0000-7000-8000-000000000001",
+    displayName: "Mayra Silva",
+    username: "mayra",
+    avatarColor: "violet",
+    gameId: "0193748a-1000-7000-8000-000000000001",
+    gameTitle: "Clair Obscur: Expedition 33",
+    gameCoverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big/co8765.jpg",
+    platform: "PC",
+    durationMinutes: 120,
+    checkpointNote: "Cheguei no santuário antigo e liberei o atalho da ponte.",
+    playedAt: hoursAgoIso(2),
+  },
+  {
+    id: "0193748a-4000-7000-8000-000000000002",
+    playerId: "0193748a-0000-7000-8000-000000000002",
+    displayName: "Lucas Andrade",
+    username: "lucas",
+    avatarColor: "emerald",
+    gameId: "0193748a-1000-7000-8000-000000000002",
+    gameTitle: "Elden Ring",
+    gameCoverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg",
+    platform: "PC",
+    durationMinutes: 90,
+    checkpointNote: "Derrotei Morgott em Leyndell e segui para a Montanha dos Gigantes.",
+    playedAt: daysAgoIso(1),
+  },
+  {
+    id: "0193748a-4000-7000-8000-000000000003",
+    playerId: "0193748a-0000-7000-8000-000000000003",
+    displayName: "Beatriz Costa",
+    username: "bia",
+    avatarColor: "fuchsia",
+    gameId: "0193748a-1000-7000-8000-000000000003",
+    gameTitle: "Hollow Knight",
+    gameCoverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big/co1rgi.jpg",
+    platform: "Nintendo Switch",
+    durationMinutes: 45,
+    checkpointNote: null,
+    playedAt: daysAgoIso(2),
+  },
+  {
+    id: "0193748a-4000-7000-8000-000000000004",
+    playerId: "0193748a-0000-7000-8000-000000000001",
+    displayName: "Mayra Silva",
+    username: "mayra",
+    avatarColor: "violet",
+    gameId: "0193748a-1000-7000-8000-000000000004",
+    gameTitle: "The Last of Us Part II",
+    gameCoverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big/co5ziw.jpg",
+    platform: "PlayStation 5",
+    durationMinutes: 180,
+    checkpointNote: "Dia 2 em Seattle — cheguei ao hospital e peguei a chave.",
+    playedAt: daysAgoIso(5),
   },
 ];

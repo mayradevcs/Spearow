@@ -1,3 +1,5 @@
+import type { AuthTokenResponseDto } from "./types";
+
 export type FetchLike = (
   input: string | URL | Request,
   init?: RequestInit
@@ -6,6 +8,8 @@ export type FetchLike = (
 export interface ApiClientOptions {
   baseUrl: string;
   getAccessToken: () => string | null;
+  onTokenRefreshed?: (response: AuthTokenResponseDto) => void;
+  onAuthFailed?: () => void;
   fetchImpl?: FetchLike;
 }
 
@@ -19,18 +23,84 @@ export class ApiError extends Error {
   }
 }
 
+export function extractErrorMessage(rawText: string, fallback: string): string {
+  const trimmed = rawText.trim();
+  if (!trimmed) return fallback;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    if (typeof parsed === "string" && parsed.trim()) {
+      return parsed;
+    }
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "detail" in parsed &&
+      typeof (parsed as { detail: unknown }).detail === "string"
+    ) {
+      return (parsed as { detail: string }).detail;
+    }
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      "title" in parsed &&
+      typeof (parsed as { title: unknown }).title === "string"
+    ) {
+      return (parsed as { title: string }).title;
+    }
+  } catch {
+    // Texto plano retornado pelo servidor
+  }
+  return trimmed;
+}
+
 export function createApiClient(options: ApiClientOptions) {
   const fetchFn = options.fetchImpl ?? fetch;
+  let activeRefreshPromise: Promise<AuthTokenResponseDto | null> | null = null;
 
-  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const token = options.getAccessToken();
+  async function refreshToken(): Promise<AuthTokenResponseDto | null> {
+    if (activeRefreshPromise) {
+      return activeRefreshPromise;
+    }
+
+    activeRefreshPromise = (async () => {
+      try {
+        const response = await fetchFn(`${options.baseUrl}/api/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+        });
+
+        if (!response.ok) {
+          options.onAuthFailed?.();
+          return null;
+        }
+
+        const data = (await response.json()) as AuthTokenResponseDto;
+        options.onTokenRefreshed?.(data);
+        return data;
+      } catch {
+        return null;
+      } finally {
+        activeRefreshPromise = null;
+      }
+    })();
+
+    return activeRefreshPromise;
+  }
+
+  async function request<T>(
+    path: string,
+    init: RequestInit = {},
+    isRetry = false,
+    overrideToken?: string
+  ): Promise<T> {
+    const usedToken = overrideToken ?? options.getAccessToken();
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...(init.headers as Record<string, string> | undefined),
     };
 
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
+    if (usedToken) {
+      headers["Authorization"] = `Bearer ${usedToken}`;
     }
 
     const response = await fetchFn(`${options.baseUrl}${path}`, {
@@ -39,16 +109,43 @@ export function createApiClient(options: ApiClientOptions) {
       credentials: "include",
     });
 
+    if (
+      response.status === 401 &&
+      !isRetry &&
+      !path.startsWith("/api/auth/")
+    ) {
+      const latestToken = options.getAccessToken();
+      if (latestToken && latestToken !== usedToken) {
+        return request<T>(path, init, true, latestToken);
+      }
+
+      const refreshed = await refreshToken();
+      if (refreshed?.accessToken) {
+        return request<T>(path, init, true, refreshed.accessToken);
+      }
+
+      const text = await response.text().catch(() => response.statusText);
+      throw new ApiError(401, extractErrorMessage(text, response.statusText));
+    }
+
     if (!response.ok) {
       const text = await response.text().catch(() => response.statusText);
-      throw new ApiError(response.status, text || response.statusText);
+      throw new ApiError(
+        response.status,
+        extractErrorMessage(text, response.statusText)
+      );
     }
 
     if (response.status === 204) {
       return undefined as T;
     }
 
-    return (await response.json()) as T;
+    const bodyText = await response.text();
+    if (!bodyText) {
+      return undefined as T;
+    }
+
+    return JSON.parse(bodyText) as T;
   }
 
   return {
@@ -69,5 +166,8 @@ export function createApiClient(options: ApiClientOptions) {
         body: body !== undefined ? JSON.stringify(body) : undefined,
       }),
     delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+    refreshToken,
   };
 }
+
+export type ApiClient = ReturnType<typeof createApiClient>;

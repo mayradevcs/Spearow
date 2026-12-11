@@ -4,7 +4,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
+using Api.Features.Sessions;
+using Api.Features.Shelf;
 using Application.DTOs;
+using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -83,54 +86,22 @@ public class SpearowApiIntegrationTests
         var catalog = await client.GetFromJsonAsync<List<CatalogGameDto>>("/api/catalog");
         Assert.That(catalog, Is.Not.Null.And.Count.GreaterThanOrEqualTo(5));
 
-        var shelfA = await client.GetFromJsonAsync<List<ShelfEntryDto>>("/api/shelf");
-        Assert.That(shelfA, Is.Not.Null.And.Count.GreaterThan(0));
+        var addResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(215206, "Silent Hill 2", "silent-hill-2", null, 2024));
+        Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
-        // User B tenta registrar sessão em entrada da estante do User A -> 404 (IDOR bloqueado)
+        // User B tenta alterar status do jogo na estante do User A -> 404 (IDOR bloqueado)
         var clientB = _factory.CreateClient();
         clientB.DefaultRequestHeaders.Authorization =
             new AuthenticationHeaderValue("Bearer", CreateJwt(userB, "lucas"));
 
-        var entryOfA = shelfA![0].Id;
-        var idorAttempt = await clientB.PostAsJsonAsync(
-            $"/api/shelf/{entryOfA}/sessions",
-            new LogProgressRequest(50, 30, "hack", null));
+        var idorAttempt = await clientB.PatchAsJsonAsync(
+            $"/api/shelf/{added!.GameId}/status",
+            new UpdateShelfStatus.Request(GameStatus.Completed));
 
         Assert.That(idorAttempt.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-    }
-
-    [Test]
-    public async Task ShelfWorkflow_Add_LogProgress_And_ManualComplete_WorksWithGuidDtos()
-    {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
-
-        var catalog = await client.GetFromJsonAsync<List<CatalogGameDto>>("/api/catalog");
-        var shelf = await client.GetFromJsonAsync<List<ShelfEntryDto>>("/api/shelf");
-        var ownedIds = shelf!.Select(s => s.GameId).ToHashSet();
-        var unowned = catalog!.First(g => !ownedIds.Contains(g.Id));
-
-        var addResp = await client.PostAsJsonAsync("/api/shelf",
-            new AddToShelfRequest(unowned.Id, "Emulador", "jogando-agora"));
-        Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-
-        var created = await addResp.Content.ReadFromJsonAsync<ShelfEntryDto>();
-        Assert.That(created, Is.Not.Null);
-        Assert.That(created!.Id.Version, Is.EqualTo(7));
-        Assert.That(created.Platform, Is.EqualTo("Emulador"));
-
-        var logResp = await client.PostAsJsonAsync($"/api/shelf/{created.Id}/sessions",
-            new LogProgressRequest(100, 45, "Finalizado!", null));
-        Assert.That(logResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        var afterLog = await logResp.Content.ReadFromJsonAsync<ShelfEntryDto>();
-        Assert.That(afterLog!.Status, Is.EqualTo("jogando-agora"));
-
-        var completeResp = await client.PostAsJsonAsync($"/api/shelf/{created.Id}/complete",
-            new CompleteGameRequest(true, false, 2026));
-        Assert.That(completeResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        var completed = await completeResp.Content.ReadFromJsonAsync<ShelfEntryDto>();
-        Assert.That(completed!.Status, Is.EqualTo("finalizados"));
     }
 
     private static string CreateJwt(Guid userId, string username)

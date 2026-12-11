@@ -11,9 +11,6 @@ public static class DatabaseSeeder
 
     public static async Task SeedAsync(AppDbContext db, CancellationToken ct = default)
     {
-        await db.Database.EnsureCreatedAsync(ct);
-        await db.InitializeSqlitePragmasAsync(ct);
-
         if (await db.Games.AnyAsync(ct))
         {
             return;

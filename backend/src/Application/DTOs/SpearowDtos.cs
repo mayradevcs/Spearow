@@ -39,7 +39,8 @@ public sealed record ShelfEntryDto(
     DateOnly? LastSessionDate,
     string? LastNote,
     CompletionRecordDto? Completion,
-    IReadOnlyList<ProgressLogDto> Logs);
+    IReadOnlyList<ProgressLogDto> Logs,
+    string? LastCheckpointNote = null);
 
 public sealed record AddToShelfRequest(
     [Required] Guid GameId,

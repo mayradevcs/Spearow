@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import type {
   AnalyticsDto,
   AvatarColor,
@@ -13,7 +13,7 @@ import {
   formatHoursDecimal,
   formatRelativeDate,
   getAvatarInitials,
-} from "../../shared/utils/formatters";
+} from "../../shared/lib/formatters";
 import { ShelfEntryCard } from "../../shared/ui/ShelfEntryCard";
 
 export interface ProfilePageProps {

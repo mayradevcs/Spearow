@@ -10,13 +10,16 @@ public sealed class User
     public Guid Id { get; private set; }
     public string DisplayName { get; private set; } = string.Empty;
     public string Username { get; private set; } = string.Empty;
+    public string NormalizedUsername { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
+    public string NormalizedEmail { get; private set; } = string.Empty;
     public bool EmailConfirmed { get; private set; }
     public string PasswordHash { get; private set; } = string.Empty;
     public string? Bio { get; private set; }
     public string? FavoritePlatform { get; private set; }
     public AvatarColor AvatarColor { get; private set; } = AvatarColor.Violet;
     public bool IsPublicProfile { get; private set; }
+    public bool IsProfilePublic { get; private set; } = true;
 
     public static User Create(string displayName, string username, string email)
     {
@@ -44,10 +47,13 @@ public sealed class User
             Id = Guid.CreateVersion7(),
             DisplayName = cleanDisplay,
             Username = cleanHandle,
+            NormalizedUsername = cleanHandle,
             Email = cleanEmail,
+            NormalizedEmail = cleanEmail,
             EmailConfirmed = false,
             AvatarColor = AvatarColor.Violet,
-            IsPublicProfile = false
+            IsPublicProfile = false,
+            IsProfilePublic = true
         };
     }
 
@@ -69,6 +75,7 @@ public sealed class User
 
         DisplayName = cleanDisplay;
         Username = cleanHandle;
+        NormalizedUsername = cleanHandle;
         Bio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim();
         FavoritePlatform = string.IsNullOrWhiteSpace(favoritePlatform) ? null : favoritePlatform.Trim();
         AvatarColor = avatarColor;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { CatalogGameDto, ShelfEntryDto, ShelfStatusSlug } from "../../shared/api/types";
 
 export interface CatalogPageProps {
@@ -34,46 +34,57 @@ export function CatalogPage({ catalog, shelf, onAddToShelf }: CatalogPageProps) 
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
         {catalog.map((game) => {
           const shelfEntry = shelf.find((s) => s.gameId === game.id);
           const isAdding = openGameId === game.id;
+          const shelfTarget =
+            shelfEntry?.status === "finalizados" ? "zerados" : shelfEntry?.status;
 
           return (
             <article
               key={game.id}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/70 overflow-hidden flex flex-col"
+              className="group rounded-xl border border-white/[0.07] bg-[#13161D] overflow-hidden flex flex-col transition-colors hover:border-white/[0.15]"
             >
-              <div className="relative h-44 bg-zinc-800">
+              <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#0B0D11]">
                 <img
                   src={game.coverUrl}
                   alt={game.title}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#13161D]/80 to-transparent"
                 />
                 {shelfEntry && (
-                  <span className="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-zinc-950/85 border border-violet-500/40 text-[11px] font-semibold text-violet-200">
+                  <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-zinc-950/85 border border-violet-500/40 text-[10px] font-semibold text-violet-200">
                     {STATUS_LABELS[shelfEntry.status]}
                   </span>
                 )}
               </div>
 
-              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div className="p-3 flex-1 flex flex-col justify-between gap-2.5">
                 <div>
-                  <h2 className="font-semibold text-zinc-100">{game.title}</h2>
-                  <p className="text-xs text-zinc-400 mt-0.5">
+                  <h2
+                    title={game.title}
+                    className="text-sm font-semibold text-zinc-100 line-clamp-1"
+                  >
+                    {game.title}
+                  </h2>
+                  <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
                     {game.releaseYear} • {game.genres.join(", ")}
                   </p>
                 </div>
 
                 {shelfEntry ? (
                   <Link
-                    to={`/estante/${shelfEntry.status}`}
-                    className="inline-flex items-center justify-center px-3 py-2 rounded-lg border border-violet-500/40 bg-violet-500/10 text-xs font-semibold text-violet-200 hover:bg-violet-500/20"
+                    to={`/estante/${shelfTarget}`}
+                    className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg border border-violet-500/40 bg-violet-500/10 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/20"
                   >
                     Na estante: {STATUS_LABELS[shelfEntry.status]}
                   </Link>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <button
                       type="button"
                       onClick={() => {
@@ -85,14 +96,14 @@ export function CatalogPage({ catalog, shelf, onAddToShelf }: CatalogPageProps) 
                           setOpenGameId(game.id);
                         }
                       }}
-                      className="w-full px-3 py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white"
+                      className="w-full px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-[11px] font-semibold text-white"
                     >
                       Adicionar à estante
                     </button>
 
                     {isAdding && (
                       <form
-                        className="rounded-lg border border-zinc-800 bg-zinc-950/70 p-3 space-y-2"
+                        className="rounded-lg border border-white/[0.07] bg-[#0B0D11]/90 p-2.5 space-y-1.5"
                         onSubmit={async (e) => {
                           e.preventDefault();
                           await onAddToShelf({
@@ -107,7 +118,7 @@ export function CatalogPage({ catalog, shelf, onAddToShelf }: CatalogPageProps) 
                           aria-label="Plataforma"
                           value={selectedPlatform}
                           onChange={(e) => setSelectedPlatform(e.target.value)}
-                          className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1.5 text-xs"
+                          className="w-full rounded bg-[#13161D] border border-white/[0.08] px-2 py-1 text-[11px]"
                         >
                           {game.availableShelfPlatforms.map((p) => (
                             <option key={p} value={p}>
@@ -123,7 +134,7 @@ export function CatalogPage({ catalog, shelf, onAddToShelf }: CatalogPageProps) 
                               e.target.value as Exclude<ShelfStatusSlug, "finalizados">
                             )
                           }
-                          className="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1.5 text-xs"
+                          className="w-full rounded bg-[#13161D] border border-white/[0.08] px-2 py-1 text-[11px]"
                         >
                           <option value="quero-jogar">Quero Jogar</option>
                           <option value="jogando-agora">Jogando Agora</option>
@@ -131,7 +142,7 @@ export function CatalogPage({ catalog, shelf, onAddToShelf }: CatalogPageProps) 
                         </select>
                         <button
                           type="submit"
-                          className="w-full rounded bg-emerald-600 hover:bg-emerald-500 py-1.5 text-xs font-semibold text-white"
+                          className="w-full rounded bg-emerald-600 hover:bg-emerald-500 py-1 text-[11px] font-semibold text-white"
                         >
                           Confirmar
                         </button>

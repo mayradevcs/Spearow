@@ -19,6 +19,7 @@ public sealed class UserGameEntry
     public bool CompletedMainStory { get; private set; }
     public bool Completed100Percent { get; private set; }
     public int? CompletionYear { get; private set; }
+    public string? LastCheckpointNote { get; private set; }
 
     public IReadOnlyList<GameProgressLog> Logs => _logs;
 
@@ -54,6 +55,39 @@ public sealed class UserGameEntry
         };
     }
 
+    public GameProgressLog RecordSession(
+        int durationMinutes,
+        string? checkpointNote,
+        DateOnly sessionDate)
+    {
+        if (durationMinutes < 15 || durationMinutes > 1440 || durationMinutes % 15 != 0)
+        {
+            throw new DomainException("A duração da sessão deve ser entre 15 e 1440 minutos, em múltiplos de 15.");
+        }
+
+        var log = GameProgressLog.Create(
+            UserId,
+            Id,
+            PercentageReached,
+            durationMinutes,
+            checkpointNote,
+            sessionDate);
+
+        _logs.Add(log);
+
+        if (Status == ShelfStatus.QueroJogar)
+        {
+            Status = ShelfStatus.JogandoAgora;
+        }
+
+        if (!string.IsNullOrWhiteSpace(log.Note))
+        {
+            LastCheckpointNote = log.Note;
+        }
+
+        return log;
+    }
+
     public GameProgressLog LogProgress(
         int percentageReached,
         int? minutesPlayed,
@@ -81,6 +115,17 @@ public sealed class UserGameEntry
             sessionDate);
 
         _logs.Add(log);
+
+        if (minutesPlayed is > 0 && Status == ShelfStatus.QueroJogar)
+        {
+            Status = ShelfStatus.JogandoAgora;
+        }
+
+        if (!string.IsNullOrWhiteSpace(log.Note))
+        {
+            LastCheckpointNote = log.Note;
+        }
+
         return log;
     }
 

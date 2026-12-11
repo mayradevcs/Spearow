@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router";
 import type {
   AnalyticsDto,
   FriendActivityDto,
   PlayerProfileDto,
   ShelfEntryDto,
 } from "../../shared/api/types";
-import { formatHoursDecimal, getFirstName } from "../../shared/utils/formatters";
-import { parseSessionMinutes } from "../../shared/utils/sessionTimeParser";
+import { formatHoursDecimal, getFirstName } from "../../shared/lib/formatters";
+import { parseSessionMinutes } from "../../shared/lib/sessionTimeParser";
 
 export interface HomePageProps {
   player: PlayerProfileDto;

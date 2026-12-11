@@ -61,8 +61,27 @@ export interface ShelfEntryDto {
   sessionCount: number;
   lastSessionDate: string | null;
   lastNote: string | null;
+  lastCheckpointNote?: string | null;
   completion: CompletionRecordDto | null;
   logs: ProgressLogDto[];
+}
+
+export interface LogSessionRequestDto {
+  shelfEntryId: string;
+  durationMinutes: number;
+  checkpointNote: string | null;
+  sessionDate?: string;
+}
+
+export interface LogSessionResponseDto {
+  sessionId: string;
+  shelfEntryId: string;
+  status: ShelfStatusSlug;
+  durationMinutes: number;
+  totalMinutes: number;
+  sessionCount: number;
+  lastCheckpointNote: string | null;
+  sessionDate: string;
 }
 
 export interface DistributionItemDto {
@@ -124,6 +143,45 @@ export interface AnalyticsDto {
   sessionRhythm: DailyRhythmBarDto[];
   recentSessions: RecentSessionDto[];
   recommendation: RecommendationDto | null;
+}
+
+export interface AuthTokenResponseDto {
+  accessToken: string;
+  playerId: string;
+  displayName: string;
+  username: string;
+  avatarColor: AvatarColor;
+}
+
+export interface LoginRequestDto {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequestDto {
+  displayName: string;
+  username: string;
+  email: string;
+  password: string;
+}
+
+export interface ConfirmEmailRequestDto {
+  token: string;
+}
+
+export interface FeedSessionItemDto {
+  id: string;
+  playerId: string;
+  displayName: string;
+  username: string;
+  avatarColor: AvatarColor;
+  gameId: string;
+  gameTitle: string;
+  gameCoverUrl: string;
+  platform: string;
+  durationMinutes: number;
+  checkpointNote: string | null;
+  playedAt: string;
 }
 
 export interface FriendActivityDto {

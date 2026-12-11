@@ -3,8 +3,9 @@ import {
   formatDurationCompact,
   formatHoursDecimal,
   formatRelativeDate,
+  formatRelativeTimePtBr,
   formatShortChartDate,
-} from "../../src/shared/utils/formatters";
+} from "../../src/shared/lib/formatters";
 
 describe("formatters (pt-BR)", () => {
   test("formata horas com vírgula decimal", () => {
@@ -33,5 +34,21 @@ describe("formatters (pt-BR)", () => {
     expect(formatShortChartDate("2026-11-28", today)).toBe("Hoje");
     expect(formatShortChartDate("2026-11-27", today)).toBe("Ontem");
     expect(formatShortChartDate("2026-11-15", today)).toBe("15/11");
+  });
+
+  test("formata tempo relativo em pt-BR via Intl.RelativeTimeFormat", () => {
+    const now = new Date("2026-12-10T12:00:00.000Z");
+    expect(formatRelativeTimePtBr("2026-12-08T12:00:00.000Z", now)).toBe(
+      "há 2 dias"
+    );
+    expect(formatRelativeTimePtBr("2026-12-10T09:00:00.000Z", now)).toBe(
+      "há 3 horas"
+    );
+    expect(formatRelativeTimePtBr("2026-12-10T11:45:00.000Z", now)).toBe(
+      "há 15 minutos"
+    );
+    expect(formatRelativeTimePtBr("2026-12-10T11:59:50.000Z", now)).toBe(
+      "agora"
+    );
   });
 });

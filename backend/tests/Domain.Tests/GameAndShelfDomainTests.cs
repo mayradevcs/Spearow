@@ -108,6 +108,40 @@ public class GameAndShelfDomainTests
         Assert.That(user.GetFirstName(), Is.EqualTo("Mayra"));
     }
 
+    [Test]
+    public void ShelfEntry_RecordSession_PromotesQueroJogarToJogandoAgora_AndUpdatesLastCheckpointNote()
+    {
+        var userId = Guid.CreateVersion7();
+        var game = Game.Create(13, "Chrono Trigger", "url", 1995, ["RPG"], ["PC"], true, 0, null);
+        var entry = UserGameEntry.Create(userId, game, "PC", ShelfStatus.QueroJogar);
+
+        var log = entry.RecordSession(90, "  Cheguei em 600 AD pela primeira vez  ", new DateOnly(2026, 12, 9));
+
+        Assert.That(entry.Status, Is.EqualTo(ShelfStatus.JogandoAgora));
+        Assert.That(entry.LastCheckpointNote, Is.EqualTo("Cheguei em 600 AD pela primeira vez"));
+        Assert.That(log.MinutesPlayed, Is.EqualTo(90));
+        Assert.That(entry.Logs.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void ShelfEntry_RecordSession_DoesNotDemoteFinalizados_AndValidatesDurationAndCheckpointLength()
+    {
+        var userId = Guid.CreateVersion7();
+        var game = Game.Create(14, "Hollow Knight", "url", 2017, ["Metroidvania"], ["PC"], true, 0, null);
+        var entry = UserGameEntry.Create(userId, game, "PC", ShelfStatus.JogandoAgora);
+        var fakeTime = new FixedTimeProvider(new DateTimeOffset(2026, 12, 9, 12, 0, 0, TimeSpan.Zero));
+        entry.Complete(true, false, 2026, game.ReleaseYear, fakeTime);
+
+        entry.RecordSession(60, "Pantheon replay", new DateOnly(2026, 12, 9));
+        Assert.That(entry.Status, Is.EqualTo(ShelfStatus.Finalizados));
+        Assert.That(entry.LastCheckpointNote, Is.EqualTo("Pantheon replay"));
+
+        Assert.Throws<DomainException>(() => entry.RecordSession(10, null, new DateOnly(2026, 12, 9)));
+        Assert.Throws<DomainException>(() => entry.RecordSession(25, null, new DateOnly(2026, 12, 9)));
+        Assert.Throws<DomainException>(() => entry.RecordSession(1455, null, new DateOnly(2026, 12, 9)));
+        Assert.Throws<DomainException>(() => entry.RecordSession(30, new string('a', 141), new DateOnly(2026, 12, 9)));
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => utcNow;

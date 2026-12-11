@@ -4,8 +4,8 @@ import {
   formatDurationCompact,
   formatHoursDecimal,
   formatRelativeDate,
-} from "../utils/formatters";
-import { parseSessionMinutes } from "../utils/sessionTimeParser";
+} from "../lib/formatters";
+import { parseSessionMinutes } from "../lib/sessionTimeParser";
 
 export interface ShelfEntryCardProps {
   entry: ShelfEntryDto;

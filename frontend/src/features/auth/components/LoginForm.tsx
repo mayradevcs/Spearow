@@ -1,0 +1,184 @@
+import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { AlertCircle, CheckCircle2, Loader2, MailWarning } from "lucide-react";
+import { useAuth } from "../../../app/AuthContext";
+import { ApiError } from "../../../shared/api/apiClient";
+
+interface LoginFormProps {
+  onSuccess?: () => void;
+  onSwitchToRegister?: () => void;
+  justConfirmed?: boolean;
+}
+
+export function LoginForm({
+  onSuccess,
+  onSwitchToRegister,
+  justConfirmed = false,
+}: LoginFormProps) {
+  const { login, closeAuthModal } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorState, setErrorState] = useState<{
+    kind: "unconfirmed" | "error";
+    message: string;
+  } | null>(null);
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErrorState(null);
+    setSubmitting(true);
+
+    try {
+      await login({ email: email.trim(), password });
+      onSuccess?.();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 403) {
+          setErrorState({
+            kind: "unconfirmed",
+            message:
+              "Seu e-mail ainda não foi confirmado. Verifique sua caixa de entrada e clique no link de confirmação antes de entrar.",
+          });
+        } else if (err.status === 401) {
+          setErrorState({
+            kind: "error",
+            message: "E-mail ou senha inválidos.",
+          });
+        } else if (err.status === 429) {
+          setErrorState({
+            kind: "error",
+            message:
+              "Muitas tentativas de login. Aguarde alguns instantes antes de tentar novamente.",
+          });
+        } else {
+          setErrorState({
+            kind: "error",
+            message: err.message || "Não foi possível entrar agora.",
+          });
+        }
+      } else {
+        setErrorState({
+          kind: "error",
+          message: "Erro de conexão ao tentar entrar.",
+        });
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {justConfirmed && !errorState && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-200"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+          <span>
+            E-mail confirmado com sucesso! Agora você pode entrar na sua conta.
+          </span>
+        </div>
+      )}
+
+      {errorState?.kind === "unconfirmed" && (
+        <div
+          role="alert"
+          className="space-y-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-3 text-sm text-amber-200"
+        >
+          <div className="flex items-start gap-2.5">
+            <MailWarning className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <div className="space-y-1">
+              <p className="font-medium text-amber-100">
+                E-mail ainda não confirmado
+              </p>
+              <p className="text-xs leading-relaxed text-amber-200/90">
+                {errorState.message}
+              </p>
+            </div>
+          </div>
+          <div className="pl-6">
+            <Link
+              to="/confirm-email"
+              onClick={closeAuthModal}
+              className="text-xs font-medium text-amber-300 underline underline-offset-4 hover:text-amber-200"
+            >
+              Já tenho um token de confirmação
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {errorState?.kind === "error" && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-3 text-sm text-rose-200"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+          <span>{errorState.message}</span>
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        <label
+          htmlFor="login-email"
+          className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+        >
+          E-mail
+        </label>
+        <input
+          id="login-email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="voce@exemplo.com"
+          className="w-full rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500/60 focus:outline-none"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <label
+          htmlFor="login-password"
+          className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+        >
+          Senha
+        </label>
+        <input
+          id="login-password"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="••••••••"
+          className="w-full rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500/60 focus:outline-none"
+        />
+      </div>
+
+      <button
+        type="submit"
+        disabled={submitting}
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+        {submitting ? "Entrando..." : "Entrar"}
+      </button>
+
+      {onSwitchToRegister && (
+        <p className="text-center text-xs text-zinc-400">
+          Ainda não tem conta?{" "}
+          <button
+            type="button"
+            onClick={onSwitchToRegister}
+            className="font-medium text-violet-300 hover:text-violet-200 underline underline-offset-4"
+          >
+            Criar conta
+          </button>
+        </p>
+      )}
+    </form>
+  );
+}

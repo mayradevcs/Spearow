@@ -1,13 +1,19 @@
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
+using Api.Features.Games;
+using Api.Features.Sessions;
+using Api.Features.Shelf;
 using Application.Analytics;
+using Application.Contracts;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
 using Infrastructure.Email;
+using Infrastructure.ExternalApis;
+using Infrastructure.ExternalApis.Igdb;
 using Infrastructure.Igdb;
 using Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -20,6 +26,7 @@ using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddMemoryCache();
 builder.Services.AddValidation();
 builder.Services.AddOpenApi();
 
@@ -28,6 +35,52 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
                        ?? "Data Source=spearow.db";
 builder.Services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(connectionString));
 builder.Services.AddHttpClient<IIgdbCatalogClient, IgdbCatalogClient>();
+
+var twitchClientId = new[]
+{
+    builder.Configuration["Twitch:ClientId"],
+    builder.Configuration["IGDB_CLIENT_ID"],
+    Environment.GetEnvironmentVariable("IGDB_CLIENT_ID")
+}.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+
+var twitchClientSecret = new[]
+{
+    builder.Configuration["Twitch:ClientSecret"],
+    builder.Configuration["IGDB_CLIENT_SECRET"],
+    Environment.GetEnvironmentVariable("IGDB_CLIENT_SECRET")
+}.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+
+builder.Services.Configure<IgdbOptions>(options =>
+{
+    builder.Configuration.GetSection(IgdbOptions.SectionName).Bind(options);
+    if (string.IsNullOrWhiteSpace(options.ClientId) && !string.IsNullOrWhiteSpace(twitchClientId))
+    {
+        options.ClientId = twitchClientId;
+    }
+
+    if (string.IsNullOrWhiteSpace(options.ClientSecret) && !string.IsNullOrWhiteSpace(twitchClientSecret))
+    {
+        options.ClientSecret = twitchClientSecret;
+    }
+});
+
+builder.Services.AddHttpClient<IgdbCatalogService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+
+var hasTwitchCredentials =
+    !string.IsNullOrWhiteSpace(twitchClientId) &&
+    !string.IsNullOrWhiteSpace(twitchClientSecret);
+
+if (hasTwitchCredentials)
+{
+    builder.Services.AddTransient<IGameCatalogProvider>(sp => sp.GetRequiredService<IgdbCatalogService>());
+}
+else
+{
+    builder.Services.AddSingleton<IGameCatalogProvider, StubGameCatalogProvider>();
+}
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<AuthTokenService>();
 
@@ -123,9 +176,20 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+if (!hasTwitchCredentials)
+{
+    app.Logger.LogWarning(
+        "Credenciais Twitch:ClientId ou Twitch:ClientSecret não configuradas. Usando StubGameCatalogProvider como fallback.");
+}
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    if (db.Database.IsSqlite())
+    {
+        await db.Database.MigrateAsync();
+        await db.InitializeSqlitePragmasAsync();
+    }
     await DatabaseSeeder.SeedAsync(db);
 }
 
@@ -153,7 +217,7 @@ auth.MapPost("/register", async Task<Results<Created, BadRequest<string>, Confli
     var normalizedEmail = request.Email.Trim().ToLowerInvariant();
     var normalizedUsername = User.NormalizeUsername(request.Username);
 
-    if (await db.Users.AnyAsync(u => u.Email == normalizedEmail || u.Username == normalizedUsername, ct))
+    if (await db.Users.AnyAsync(u => u.NormalizedEmail == normalizedEmail || u.NormalizedUsername == normalizedUsername, ct))
     {
         return TypedResults.Conflict("E-mail ou username já cadastrado.");
     }
@@ -221,7 +285,7 @@ auth.MapPost("/login", async Task<Results<Ok<AuthTokenResponse>, UnauthorizedHtt
     CancellationToken ct) =>
 {
     var normalizedEmail = request.Email.Trim().ToLowerInvariant();
-    var user = await db.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail, ct);
+    var user = await db.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, ct);
     if (user is null || string.IsNullOrWhiteSpace(user.PasswordHash))
     {
         return TypedResults.Unauthorized();
@@ -357,13 +421,15 @@ auth.MapPost("/logout", async (
     return TypedResults.NoContent();
 });
 
+SearchGames.MapEndpoint(app.MapGroup("/api"));
+
 var api = app.MapGroup("/api")
     .RequireAuthorization("ApiScope");
 
 api.MapGet("/catalog", async (AppDbContext db, CancellationToken ct) =>
 {
     var games = await db.Games.OrderBy(g => g.Title).ToListAsync(ct);
-    var dtos = games.Select(g => new CatalogGameDto(
+    var dtos = games.Select(g => new Application.DTOs.CatalogGameDto(
         g.Id,
         g.IgdbId,
         g.Title,
@@ -375,52 +441,10 @@ api.MapGet("/catalog", async (AppDbContext db, CancellationToken ct) =>
     return TypedResults.Ok(dtos);
 }).RequireRateLimiting("api-read");
 
-api.MapGet("/shelf", async (ClaimsPrincipal user, AppDbContext db, CancellationToken ct) =>
-{
-    var userId = GetUserId(user);
-    var entries = await db.UserGameEntries
-        .Include(e => e.Game)
-        .Include(e => e.Logs)
-        .Where(e => e.UserId == userId)
-        .ToListAsync(ct);
-    return TypedResults.Ok(entries.Select(MapShelfEntry).ToList());
-}).RequireRateLimiting("api-read");
-
-api.MapPost("/shelf", async Task<Results<Created<ShelfEntryDto>, BadRequest<string>, NotFound>> (
-    AddToShelfRequest request,
-    ClaimsPrincipal user,
-    AppDbContext db,
-    CancellationToken ct) =>
-{
-    var userId = GetUserId(user);
-    if (!ShelfStatusExtensions.TryFromSlug(request.Status, out var status))
-    {
-        return TypedResults.BadRequest("Status inválido.");
-    }
-
-    var game = await db.Games.FirstOrDefaultAsync(g => g.Id == request.GameId, ct);
-    if (game is null) return TypedResults.NotFound();
-
-    var alreadyExists = await db.UserGameEntries
-        .AnyAsync(e => e.UserId == userId && e.GameId == request.GameId, ct);
-    if (alreadyExists)
-    {
-        return TypedResults.BadRequest("Este jogo já está na sua estante.");
-    }
-
-    try
-    {
-        var entry = UserGameEntry.Create(userId, game, request.Platform, status);
-        db.UserGameEntries.Add(entry);
-        await db.SaveChangesAsync(ct);
-        var dto = MapShelfEntry(entry);
-        return TypedResults.Created($"/api/shelf/{entry.Id}", dto);
-    }
-    catch (DomainException ex)
-    {
-        return TypedResults.BadRequest(ex.Message);
-    }
-}).RequireRateLimiting("api-write");
+GetMyShelf.MapEndpoint(api);
+AddGameToShelf.MapEndpoint(api);
+UpdateShelfStatus.MapEndpoint(api);
+LogSession.MapEndpoint(api);
 
 api.MapPost("/shelf/{entryId:guid}/sessions", async Task<Results<Ok<ShelfEntryDto>, BadRequest<string>, NotFound>> (
     Guid entryId,
@@ -470,37 +494,6 @@ api.MapPost("/shelf/{entryId:guid}/complete", async Task<Results<Ok<ShelfEntryDt
     {
         var releaseYear = entry.Game?.ReleaseYear ?? 1970;
         entry.Complete(request.CompletedMainStory, request.Completed100Percent, request.CompletionYear, releaseYear, timeProvider);
-        await db.SaveChangesAsync(ct);
-        return TypedResults.Ok(MapShelfEntry(entry));
-    }
-    catch (DomainException ex)
-    {
-        return TypedResults.BadRequest(ex.Message);
-    }
-}).RequireRateLimiting("api-write");
-
-api.MapPatch("/shelf/{entryId:guid}/status", async Task<Results<Ok<ShelfEntryDto>, BadRequest<string>, NotFound>> (
-    Guid entryId,
-    MoveStatusRequest request,
-    ClaimsPrincipal user,
-    AppDbContext db,
-    CancellationToken ct) =>
-{
-    var userId = GetUserId(user);
-    if (!ShelfStatusExtensions.TryFromSlug(request.Status, out var nextStatus))
-    {
-        return TypedResults.BadRequest("Status inválido.");
-    }
-
-    var entry = await db.UserGameEntries
-        .Include(e => e.Game)
-        .Include(e => e.Logs)
-        .FirstOrDefaultAsync(e => e.Id == entryId && e.UserId == userId, ct);
-    if (entry is null) return TypedResults.NotFound();
-
-    try
-    {
-        entry.MoveTo(nextStatus);
         await db.SaveChangesAsync(ct);
         return TypedResults.Ok(MapShelfEntry(entry));
     }
@@ -619,8 +612,8 @@ api.MapGet("/friends", async (
     var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
     var friendIds = (await db.Friendships
-        .Where(f => f.PlayerId == userId)
-        .Select(f => f.FriendId)
+        .Where(f => f.RequesterId == userId)
+        .Select(f => f.AddresseeId)
         .ToListAsync(ct)).ToHashSet();
 
     var otherUsers = await db.Users.Where(u => u.Id != userId).ToListAsync(ct);
@@ -690,7 +683,7 @@ api.MapPost("/friends/{friendId:guid}", async Task<Results<NoContent, BadRequest
     var targetExists = await db.Users.AnyAsync(u => u.Id == friendId, ct);
     if (!targetExists) return TypedResults.NotFound();
 
-    var exists = await db.Friendships.AnyAsync(f => f.PlayerId == userId && f.FriendId == friendId, ct);
+    var exists = await db.Friendships.AnyAsync(f => f.RequesterId == userId && f.AddresseeId == friendId, ct);
     if (exists) return TypedResults.NoContent();
 
     try
@@ -713,7 +706,7 @@ api.MapDelete("/friends/{friendId:guid}", async (
 {
     var userId = GetUserId(user);
     var friendship = await db.Friendships
-        .FirstOrDefaultAsync(f => f.PlayerId == userId && f.FriendId == friendId, ct);
+        .FirstOrDefaultAsync(f => f.RequesterId == userId && f.AddresseeId == friendId, ct);
     if (friendship is not null)
     {
         db.Friendships.Remove(friendship);
@@ -752,6 +745,7 @@ static ShelfEntryDto MapShelfEntry(UserGameEntry e)
 
     var lastLog = orderedLogs.FirstOrDefault();
     var lastNote = orderedLogs.Select(l => l.Note).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+    var lastCheckpointNote = string.IsNullOrWhiteSpace(e.LastCheckpointNote) ? lastNote : e.LastCheckpointNote;
 
     CompletionRecordDto? completion = e.Status == ShelfStatus.Finalizados
         ? new CompletionRecordDto(e.CompletedMainStory, e.Completed100Percent, e.CompletionYear)
@@ -777,7 +771,8 @@ static ShelfEntryDto MapShelfEntry(UserGameEntry e)
             l.PercentageReached,
             l.MinutesPlayed,
             l.Note,
-            l.SessionDate)).ToList());
+            l.SessionDate)).ToList(),
+        lastCheckpointNote);
 }
 
 public partial class Program;

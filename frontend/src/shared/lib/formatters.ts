@@ -58,6 +58,41 @@ export function formatShortChartDate(dateIso: string, todayIso: string): string 
   return `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}`;
 }
 
+export function formatRelativeTimePtBr(
+  playedAtIso: string,
+  now: Date = new Date()
+): string {
+  const date = new Date(playedAtIso);
+  if (Number.isNaN(date.getTime())) {
+    return playedAtIso;
+  }
+
+  const rtf = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+  const diffSeconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const abs = Math.abs(diffSeconds);
+
+  let formatted: string;
+  if (abs < 45) {
+    formatted = rtf.format(0, "second");
+  } else if (abs < 60) {
+    formatted = rtf.format(diffSeconds, "second");
+  } else if (abs < 3600) {
+    formatted = rtf.format(Math.round(diffSeconds / 60), "minute");
+  } else if (abs < 86400) {
+    formatted = rtf.format(Math.round(diffSeconds / 3600), "hour");
+  } else if (abs < 86400 * 7) {
+    formatted = rtf.format(Math.round(diffSeconds / 86400), "day");
+  } else if (abs < 86400 * 30) {
+    formatted = rtf.format(Math.round(diffSeconds / (86400 * 7)), "week");
+  } else if (abs < 86400 * 365) {
+    formatted = rtf.format(Math.round(diffSeconds / (86400 * 30)), "month");
+  } else {
+    formatted = rtf.format(Math.round(diffSeconds / (86400 * 365)), "year");
+  }
+
+  return formatted.replace(/\u00a0/g, " ");
+}
+
 export function getAvatarInitials(displayName?: string | null): string {
   const words = (displayName ?? "")
     .trim()

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { sanitizeReturnTo } from "../../src/shared/utils/sanitizeReturnTo";
+import { sanitizeReturnTo } from "../../src/shared/lib/sanitizeReturnTo";
 
 describe("sanitizeReturnTo", () => {
   test("aceita caminhos internos válidos iniciados com /", () => {

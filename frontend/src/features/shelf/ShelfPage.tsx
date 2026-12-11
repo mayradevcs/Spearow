@@ -1,16 +1,23 @@
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import type { AnalyticsDto, ShelfEntryDto, ShelfStatusSlug } from "../../shared/api/types";
-import { formatDurationCompact, formatHoursDecimal } from "../../shared/utils/formatters";
-import { ShelfEntryCard } from "../../shared/ui/ShelfEntryCard";
+import { useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { motion } from "motion/react";
+import { BookOpen, Clock, Gamepad2 } from "lucide-react";
+import type {
+  AnalyticsDto,
+  ShelfEntryDto,
+  ShelfStatusSlug,
+} from "../../shared/api/types";
+import { mockShelfEntries } from "../../shared/api/mockData";
+import { formatDurationCompact } from "../../shared/lib/formatters";
+import { useAuth } from "../../app/AuthContext";
+import { LogSessionModal } from "../sessions";
+import { ShelfCampaignCard } from "./components/ShelfCampaignCard";
 
 export interface ShelfPageProps {
-  shelf: ShelfEntryDto[];
-  analytics: AnalyticsDto;
-  onRegisterSession: (
-    entryId: string,
-    payload: { percentageReached: number; minutesPlayed: number | null; note: string | null }
-  ) => Promise<void>;
-  onCompleteGame: (
+  shelf?: ShelfEntryDto[];
+  analytics?: AnalyticsDto;
+  onCompleteGame?: (
     entryId: string,
     payload: {
       completedMainStory: boolean;
@@ -18,208 +25,244 @@ export interface ShelfPageProps {
       completionYear: number | null;
     }
   ) => Promise<void>;
-  onMoveStatus: (entryId: string, status: Exclude<ShelfStatusSlug, "finalizados">) => Promise<void>;
 }
 
-const TABS: { slug: ShelfStatusSlug; label: string }[] = [
-  { slug: "jogando-agora", label: "Jogando" },
-  { slug: "quero-jogar", label: "Quero Jogar" },
-  { slug: "finalizados", label: "Finalizados" },
-  { slug: "abandonados", label: "Abandonados" },
+type ShelfTabKey = "jogando-agora" | "quero-jogar" | "zerados";
+
+const SHELF_TABS: {
+  key: ShelfTabKey;
+  slug: string;
+  label: string;
+  matchStatus: ShelfStatusSlug;
+}[] = [
+  {
+    key: "jogando-agora",
+    slug: "jogando-agora",
+    label: "Jogando Agora",
+    matchStatus: "jogando-agora",
+  },
+  {
+    key: "quero-jogar",
+    slug: "quero-jogar",
+    label: "Quero Jogar",
+    matchStatus: "quero-jogar",
+  },
+  {
+    key: "zerados",
+    slug: "zerados",
+    label: "Zerados",
+    matchStatus: "finalizados",
+  },
 ];
 
+function resolveActiveTab(statusSlug?: string): ShelfTabKey {
+  if (statusSlug === "quero-jogar") return "quero-jogar";
+  if (statusSlug === "zerados" || statusSlug === "finalizados") return "zerados";
+  return "jogando-agora";
+}
+
 export function ShelfPage({
-  shelf,
-  analytics,
-  onRegisterSession,
+  shelf: shelfProp,
   onCompleteGame,
-  onMoveStatus,
 }: ShelfPageProps) {
-  const { statusSlug = "jogando-agora" } = useParams<{ statusSlug: ShelfStatusSlug }>();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { statusSlug } = useParams<{ statusSlug?: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { apiClient, isAuthenticated, openAuthModal } = useAuth();
 
-  const isAnalyticsMode = searchParams.get("modo") === "analytics";
-  const modeSuffix = isAnalyticsMode ? "?modo=analytics" : "";
-  const activeTab = TABS.some((t) => t.slug === statusSlug)
-    ? (statusSlug as ShelfStatusSlug)
-    : "jogando-agora";
+  const [sessionModalEntry, setSessionModalEntry] =
+    useState<ShelfEntryDto | null>(null);
 
-  const entries = shelf.filter((e) => e.status === activeTab);
+  const shelfQuery = useQuery({
+    queryKey: ["shelf"],
+    queryFn: () => apiClient.get<ShelfEntryDto[]>("/api/shelf"),
+    enabled: isAuthenticated,
+  });
+
+  const effectiveShelf = useMemo(() => {
+    if (isAuthenticated) {
+      return shelfQuery.data ?? shelfProp ?? [];
+    }
+    return shelfProp ?? mockShelfEntries;
+  }, [isAuthenticated, shelfQuery.data, shelfProp]);
+
+  const activeTab = resolveActiveTab(statusSlug);
+  const currentTabConfig =
+    SHELF_TABS.find((t) => t.key === activeTab) ?? SHELF_TABS[0];
+
+  const entries = useMemo(
+    () =>
+      effectiveShelf.filter((e) => e.status === currentTabConfig.matchStatus),
+    [effectiveShelf, currentTabConfig.matchStatus]
+  );
+
+  const heroCoverUrl =
+    entries[0]?.coverUrl ??
+    effectiveShelf.find((e) => Boolean(e.coverUrl))?.coverUrl ??
+    null;
+
+  const totalMinutesInTab = entries.reduce((sum, e) => sum + e.totalMinutes, 0);
+
+  const handleCompleteCampaign = async (entry: ShelfEntryDto) => {
+    if (!isAuthenticated) {
+      openAuthModal("login");
+      return;
+    }
+
+    const payload = {
+      completedMainStory: true,
+      completed100Percent: false,
+      completionYear: new Date().getFullYear(),
+    };
+
+    if (onCompleteGame) {
+      await onCompleteGame(entry.id, payload);
+    } else {
+      await apiClient.post(`/api/shelf/${entry.id}/complete`, payload);
+      await queryClient.invalidateQueries({ queryKey: ["shelf"] });
+      await queryClient.invalidateQueries({ queryKey: ["analytics"] });
+    }
+
+    navigate("/estante/zerados");
+  };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <nav aria-label="Abas da estante" className="flex flex-wrap gap-2">
-          {TABS.map((tab) => {
-            const count = analytics.countsByStatus[tab.slug] ?? 0;
-            const selected = tab.slug === activeTab;
+      {/* Header da Estante com Ambient Cover Glow */}
+      <section className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#13161D] p-6">
+        {heroCoverUrl && (
+          <img
+            src={heroCoverUrl}
+            alt=""
+            aria-hidden="true"
+            data-testid="shelf-ambient-glow"
+            className="pointer-events-none absolute -top-12 left-0 h-56 w-full scale-125 object-cover blur-3xl opacity-20"
+          />
+        )}
+
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-widest text-violet-300">
+              Diário de Campanhas
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">
+              Minha Estante
+            </h1>
+            <p className="mt-1 text-sm text-zinc-400">
+              Acompanhe suas campanhas pelo tempo jogado e pelo último
+              checkpoint salvo.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0B0D11]/80 px-3 py-2 text-zinc-300 tabular-nums">
+              <Gamepad2 className="h-3.5 w-3.5 text-violet-400" />
+              <span>
+                {entries.length}{" "}
+                {entries.length === 1 ? "campanha" : "campanhas"}
+              </span>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#0B0D11]/80 px-3 py-2 text-zinc-300 tabular-nums">
+              <Clock className="h-3.5 w-3.5 text-fuchsia-400" />
+              <span>
+                {totalMinutesInTab > 0
+                  ? formatDurationCompact(totalMinutesInTab)
+                  : "0m"}{" "}
+                nesta aba
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Abas com transição suave via motion layoutId */}
+        <nav
+          aria-label="Abas da estante"
+          className="relative mt-6 inline-flex flex-wrap gap-1 rounded-xl border border-white/[0.07] bg-[#0B0D11]/85 p-1"
+        >
+          {SHELF_TABS.map((tab) => {
+            const count = effectiveShelf.filter(
+              (e) => e.status === tab.matchStatus
+            ).length;
+            const isActive = tab.key === activeTab;
+
             return (
               <Link
-                key={tab.slug}
-                to={`/estante/${tab.slug}${modeSuffix}`}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
-                  selected
-                    ? "bg-violet-600/20 border-violet-500/40 text-violet-200"
-                    : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                key={tab.key}
+                to={`/estante/${tab.slug}`}
+                aria-current={isActive ? "page" : undefined}
+                className={`relative rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  isActive
+                    ? "text-white"
+                    : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
-                {tab.label} ({count})
+                {isActive && (
+                  <motion.span
+                    layoutId="shelf-active-tab"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-lg border border-violet-500/40 bg-violet-600/25 shadow-sm"
+                  />
+                )}
+                <span className="relative z-10 inline-flex items-center gap-2">
+                  <span>{tab.label}</span>
+                  <span className="rounded-md bg-white/[0.07] px-1.5 py-0.5 text-[11px] tabular-nums text-zinc-200">
+                    {count}
+                  </span>
+                </span>
               </Link>
             );
           })}
         </nav>
-
-        <div className="flex items-center gap-1 rounded-lg bg-zinc-900 p-1 border border-zinc-800 text-xs">
-          <button
-            type="button"
-            onClick={() => setSearchParams({})}
-            className={`px-3 py-1 rounded-md font-medium ${
-              !isAnalyticsMode ? "bg-violet-600 text-white" : "text-zinc-400"
-            }`}
-          >
-            Lista
-          </button>
-          <button
-            type="button"
-            onClick={() => setSearchParams({ modo: "analytics" })}
-            className={`px-3 py-1 rounded-md font-medium ${
-              isAnalyticsMode ? "bg-violet-600 text-white" : "text-zinc-400"
-            }`}
-          >
-            Analytics
-          </button>
-        </div>
-      </div>
-
-      {/* Painel Analytics Compacto (sempre visível) */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <p className="text-xs text-zinc-400">Horas totais</p>
-          <p className="text-xl font-bold text-zinc-100 mt-1">
-            {formatHoursDecimal(analytics.totalMinutes)}
-          </p>
-          <p className="text-[11px] text-zinc-400 mt-1">
-            {analytics.totalSessions} sessões • média{" "}
-            {formatDurationCompact(analytics.averageMinutesPerSession)}
-          </p>
-        </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <p className="text-xs text-zinc-400">Progresso ativo</p>
-          <p className="text-xl font-bold text-violet-300 mt-1">
-            {analytics.activeAverageProgressPct}%
-          </p>
-          <p className="text-[11px] text-zinc-400 mt-1">Média em Jogando</p>
-        </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <p className="text-xs text-zinc-400">Taxa de conclusão</p>
-          <p className="text-xl font-bold text-emerald-300 mt-1">
-            {analytics.completionRatePct}%
-          </p>
-          <p className="text-[11px] text-zinc-400 mt-1">
-            {analytics.countsByStatus.finalizados} de {analytics.totalGames} campanhas
-          </p>
-        </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-          <p className="text-xs text-zinc-400">Gênero dominante</p>
-          <p className="text-xl font-bold text-fuchsia-300 mt-1">
-            {analytics.dominantGenre ?? "—"}
-          </p>
-          <p className="text-[11px] text-zinc-400 mt-1">Baseado no tempo jogado</p>
-        </div>
       </section>
 
-      {/* Painel Analytics Expandido (?modo=analytics) */}
-      {isAnalyticsMode && (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
-            <h2 className="text-sm font-semibold text-zinc-200">Média por gênero</h2>
-            {analytics.genreDistribution.map((g) => (
-              <div key={g.name} className="space-y-1 text-xs">
-                <div className="flex justify-between text-zinc-300">
-                  <span>{g.name}</span>
-                  <span>{g.sharePct}%</span>
-                </div>
-                <div className="h-2 rounded-full bg-zinc-800 overflow-hidden">
-                  <div className="h-full bg-violet-500" style={{ width: `${g.sharePct}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-3">
-            <h2 className="text-sm font-semibold text-zinc-200">Ritmo de sessões</h2>
-            <div className="flex items-end gap-3 h-28 pt-2">
-              {analytics.sessionRhythm.map((bar) => (
-                <div key={bar.date} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
-                  <div
-                    className="w-full max-w-8 rounded-t bg-fuchsia-500/80"
-                    style={{ height: `${bar.heightPct}%` }}
-                    title={`${formatDurationCompact(bar.totalMinutes)}`}
-                  />
-                  <span className="text-[10px] text-zinc-400">{bar.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
-            <h2 className="text-sm font-semibold text-zinc-200">Equilíbrio da estante</h2>
-            <div className="h-4 rounded-full overflow-hidden flex bg-zinc-800">
-              {TABS.map((tab) => {
-                const count = analytics.countsByStatus[tab.slug] ?? 0;
-                const widthPct =
-                  analytics.totalGames > 0 ? (count * 100) / analytics.totalGames : 0;
-                const color =
-                  tab.slug === "jogando-agora"
-                    ? "bg-violet-500"
-                    : tab.slug === "quero-jogar"
-                      ? "bg-indigo-500"
-                      : tab.slug === "finalizados"
-                        ? "bg-emerald-500"
-                        : "bg-zinc-600";
-                return <div key={tab.slug} className={color} style={{ width: `${widthPct}%` }} />;
-              })}
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
-            <h2 className="text-sm font-semibold text-zinc-200">Plataformas</h2>
-            <ul className="space-y-1.5 text-xs text-zinc-300">
-              {analytics.platformDistribution.map((p) => (
-                <li key={p.name} className="flex justify-between">
-                  <span>{p.name}</span>
-                  <span className="text-zinc-400">
-                    {p.gameCount} jogos • {formatHoursDecimal(p.totalMinutes)} ({p.sharePct}%)
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
+      {/* Grid de Cards */}
+      {entries.length === 0 ? (
+        <section className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.08] bg-[#13161D]/60 px-6 py-12 text-center">
+          <BookOpen className="h-8 w-8 text-zinc-500" />
+          <h2 className="mt-3 text-sm font-semibold text-zinc-200">
+            Nenhuma campanha em {currentTabConfig.label}
+          </h2>
+          <p className="mt-1 max-w-sm text-xs text-zinc-400">
+            Adicione jogos pelo catálogo ou registre uma nova sessão para
+            atualizar sua estante.
+          </p>
+          <Link
+            to="/catalogo"
+            className="mt-4 rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-violet-500"
+          >
+            Explorar catálogo
+          </Link>
+        </section>
+      ) : (
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {entries.map((entry) => (
+            <ShelfCampaignCard
+              key={entry.id}
+              entry={entry}
+              onOpenLogSession={(selected) => setSessionModalEntry(selected)}
+              onCompleteGame={
+                entry.status === "jogando-agora"
+                  ? handleCompleteCampaign
+                  : undefined
+              }
+            />
+          ))}
         </section>
       )}
 
-      {/* Lista de Jogos da Aba */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {entries.map((entry) => (
-          <ShelfEntryCard
-            key={entry.id}
-            entry={entry}
-            todayDate={analytics.todayDate}
-            onRegisterSession={onRegisterSession}
-            onCompleteGame={async (id, payload) => {
-              await onCompleteGame(id, payload);
-              navigate("/estante/finalizados");
-            }}
-            onMoveStatus={async (id, nextStatus) => {
-              await onMoveStatus(id, nextStatus);
-              if (activeTab === "quero-jogar" && nextStatus === "jogando-agora") {
-                navigate("/estante/jogando-agora");
-              }
-            }}
-          />
-        ))}
-      </section>
+      {/* Modal de Registro Manual de Sessão */}
+      <LogSessionModal
+        entry={sessionModalEntry}
+        open={sessionModalEntry !== null}
+        onOpenChange={(open) => {
+          if (!open) setSessionModalEntry(null);
+        }}
+        onLogged={(wasPromotedToPlaying) => {
+          if (wasPromotedToPlaying && activeTab === "quero-jogar") {
+            navigate("/estante/jogando-agora");
+          }
+        }}
+      />
     </div>
   );
 }

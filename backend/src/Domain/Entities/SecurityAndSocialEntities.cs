@@ -7,12 +7,12 @@ public sealed class Friendship
     private Friendship() { }
 
     public Guid Id { get; private set; }
-    public Guid PlayerId { get; private set; }
-    public Guid FriendId { get; private set; }
+    public Guid RequesterId { get; private set; }
+    public Guid AddresseeId { get; private set; }
 
-    public static Friendship Create(Guid playerId, Guid friendId)
+    public static Friendship Create(Guid requesterId, Guid addresseeId)
     {
-        if (playerId == friendId)
+        if (requesterId == addresseeId)
         {
             throw new DomainException("Um jogador não pode adicionar a si mesmo como amigo.");
         }
@@ -20,8 +20,8 @@ public sealed class Friendship
         return new Friendship
         {
             Id = Guid.CreateVersion7(),
-            PlayerId = playerId,
-            FriendId = friendId
+            RequesterId = requesterId,
+            AddresseeId = addresseeId
         };
     }
 }

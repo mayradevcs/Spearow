@@ -1,34 +1,193 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import type { PlayerSummaryDto } from "../shared/api/types";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  createApiClient,
+  type ApiClient,
+  type FetchLike,
+} from "../shared/api/apiClient";
+import type {
+  AuthTokenResponseDto,
+  LoginRequestDto,
+  PlayerSummaryDto,
+  RegisterRequestDto,
+} from "../shared/api/types";
+import {
+  loginRequest,
+  logoutRequest,
+  registerRequest,
+  toPlayerSummary,
+} from "../features/auth/api/authApi";
+
+export type AuthModalMode = "login" | "register";
 
 interface AuthContextValue {
   accessToken: string | null;
   player: PlayerSummaryDto | null;
+  isAuthenticated: boolean;
+  isBootstrapping: boolean;
+  apiClient: ApiClient;
   setSession: (token: string | null, player: PlayerSummaryDto | null) => void;
   clearSession: () => void;
+  login: (payload: LoginRequestDto) => Promise<AuthTokenResponseDto>;
+  register: (payload: RegisterRequestDto) => Promise<void>;
+  logout: () => Promise<void>;
+  authModalOpen: boolean;
+  authModalMode: AuthModalMode;
+  openAuthModal: (mode?: AuthModalMode) => void;
+  closeAuthModal: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+interface AuthProviderProps {
+  children: ReactNode;
+  disableAutoRefresh?: boolean;
+  fetchImpl?: FetchLike;
+}
+
+export function AuthProvider({
+  children,
+  disableAutoRefresh = false,
+  fetchImpl,
+}: AuthProviderProps) {
+  const queryClient = useQueryClient();
+
   // Token e estado mantidos estritamente em memória (zero localStorage/sessionStorage)
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [player, setPlayer] = useState<PlayerSummaryDto | null>(null);
+  const [isBootstrapping, setIsBootstrapping] = useState(!disableAutoRefresh);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<AuthModalMode>("login");
+
+  const accessTokenRef = useRef<string | null>(null);
+
+  const setSession = useCallback(
+    (token: string | null, nextPlayer: PlayerSummaryDto | null) => {
+      accessTokenRef.current = token;
+      setAccessToken(token);
+      setPlayer(nextPlayer);
+    },
+    []
+  );
+
+  const clearSession = useCallback(() => {
+    accessTokenRef.current = null;
+    setAccessToken(null);
+    setPlayer(null);
+  }, []);
+
+  const apiClientRef = useRef<ApiClient | null>(null);
+  if (!apiClientRef.current) {
+    apiClientRef.current = createApiClient({
+      baseUrl: "",
+      getAccessToken: () => accessTokenRef.current,
+      onTokenRefreshed: (data) => {
+        setSession(data.accessToken, toPlayerSummary(data));
+      },
+      onAuthFailed: () => {
+        clearSession();
+      },
+      fetchImpl,
+    });
+  }
+  const apiClient = apiClientRef.current;
+
+  useEffect(() => {
+    if (disableAutoRefresh) {
+      setIsBootstrapping(false);
+      return;
+    }
+
+    let active = true;
+    void apiClient
+      .refreshToken()
+      .catch(() => null)
+      .finally(() => {
+        if (active) {
+          setIsBootstrapping(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [apiClient, disableAutoRefresh]);
+
+  const login = useCallback(
+    async (payload: LoginRequestDto) => {
+      const data = await loginRequest(payload, fetchImpl);
+      setSession(data.accessToken, toPlayerSummary(data));
+      return data;
+    },
+    [fetchImpl, setSession]
+  );
+
+  const register = useCallback(
+    async (payload: RegisterRequestDto) => {
+      await registerRequest(payload, fetchImpl);
+    },
+    [fetchImpl]
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await logoutRequest(fetchImpl);
+    } finally {
+      clearSession();
+      queryClient.clear();
+    }
+  }, [clearSession, fetchImpl, queryClient]);
+
+  const openAuthModal = useCallback((mode: AuthModalMode = "login") => {
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setAuthModalOpen(false);
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       accessToken,
       player,
-      setSession: (token, nextPlayer) => {
-        setAccessToken(token);
-        setPlayer(nextPlayer);
-      },
-      clearSession: () => {
-        setAccessToken(null);
-        setPlayer(null);
-      },
+      isAuthenticated: Boolean(accessToken),
+      isBootstrapping,
+      apiClient,
+      setSession,
+      clearSession,
+      login,
+      register,
+      logout,
+      authModalOpen,
+      authModalMode,
+      openAuthModal,
+      closeAuthModal,
     }),
-    [accessToken, player]
+    [
+      accessToken,
+      player,
+      isBootstrapping,
+      apiClient,
+      setSession,
+      clearSession,
+      login,
+      register,
+      logout,
+      authModalOpen,
+      authModalMode,
+      openAuthModal,
+      closeAuthModal,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

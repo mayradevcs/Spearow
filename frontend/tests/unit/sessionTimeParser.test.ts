@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseSessionMinutes } from "../../src/shared/utils/sessionTimeParser";
+import { parseSessionMinutes } from "../../src/shared/lib/sessionTimeParser";
 
 describe("parseSessionMinutes", () => {
   test("converte horas com vírgula ou ponto para minutos arredondados", () => {
