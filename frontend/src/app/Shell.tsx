@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router";
 import { LogIn, LogOut, Search, UserPlus } from "lucide-react";
 import type { AvatarColor, PlayerSummaryDto } from "../shared/api/types";
 import { getAvatarInitials } from "../shared/lib/formatters";
-import spearowLogo from "../assets/spearow-logo.webp";
+import spearowLogo from "../assets/spearow-logo.jpeg";
 
 const AVATAR_GRADIENTS: Record<AvatarColor, string> = {
   violet: "from-[#8B5CF6] to-purple-700",
@@ -45,23 +45,17 @@ export function Shell({
   return (
     <div className="min-h-screen bg-[#06070A] hud-grid-bg text-zinc-100 flex flex-col">
       <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#06070A]/90 backdrop-blur-md">
-        <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-4">
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 group"
-          >
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 h-20 flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-3 group shrink-0">
             <img
               src={spearowLogo}
               alt="Spearow"
-              className="h-9 w-auto object-contain mix-blend-lighten select-none transition-opacity group-hover:opacity-90"
+              className="h-12 sm:h-14 w-auto object-contain mix-blend-lighten brightness-110 contrast-150 select-none transition-opacity group-hover:opacity-90"
             />
             <span className="sr-only">Spearow</span>
-            <span className="hidden sm:inline-block font-hud-mono rounded border border-white/[0.08] bg-[#0D1017] px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-zinc-400">
-              HUD
-            </span>
           </Link>
 
-          {isLoggedIn && player && (
+          {isLoggedIn && player ? (
             <nav
               aria-label="Navegação principal"
               className="flex items-center gap-1 sm:gap-2"
@@ -78,6 +72,36 @@ export function Shell({
               <NavLink to="/feed" className={navLinkClass}>
                 Feed
               </NavLink>
+            </nav>
+          ) : (
+            <nav
+              aria-label="Navegação da página inicial"
+              className="hidden md:flex items-center gap-1 lg:gap-2"
+            >
+              <a
+                href="/#comunidade"
+                className="px-3.5 py-2 rounded-lg text-xs font-hud-mono uppercase tracking-wider text-zinc-400 border border-transparent transition-all hover:text-zinc-100 hover:bg-[#0D1017] hover:border-white/[0.08]"
+              >
+                Comunidade
+              </a>
+              <a
+                href="/#simulador"
+                className="px-3.5 py-2 rounded-lg text-xs font-hud-mono uppercase tracking-wider text-zinc-400 border border-transparent transition-all hover:text-zinc-100 hover:bg-[#0D1017] hover:border-white/[0.08]"
+              >
+                Simulador
+              </a>
+              <a
+                href="/#pilares"
+                className="px-3.5 py-2 rounded-lg text-xs font-hud-mono uppercase tracking-wider text-zinc-400 border border-transparent transition-all hover:text-zinc-100 hover:bg-[#0D1017] hover:border-white/[0.08]"
+              >
+                Recursos
+              </a>
+              <a
+                href="/#feed-publico"
+                className="px-3.5 py-2 rounded-lg text-xs font-hud-mono uppercase tracking-wider text-zinc-400 border border-transparent transition-all hover:text-zinc-100 hover:bg-[#0D1017] hover:border-white/[0.08]"
+              >
+                Atividade
+              </a>
             </nav>
           )}
 
@@ -178,9 +202,37 @@ export function Shell({
         </div>
       </header>
 
-      <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6">
+      <main className="flex-1 mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-12 py-4 sm:py-6">
         {children}
       </main>
+
+      <footer className="border-t border-white/[0.08] bg-[#06070A]/90">
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-4 sm:px-8 lg:px-12 py-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+            <span className="font-pixel text-sm font-bold tracking-wide text-white">
+              SPEAROW
+            </span>
+            <span className="text-zinc-600">—</span>
+            <span className="text-zinc-400">Um site para gamers metódicos</span>
+          </div>
+
+          <div className="font-hud-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400">
+            <span>
+              Criado por{" "}
+              <strong className="font-semibold text-zinc-200">
+                Mayra Pereira
+              </strong>
+            </span>
+            <span className="text-zinc-700" aria-hidden="true">
+              •
+            </span>
+            <span>
+              © {new Date().getFullYear()} Spearow. Todos os direitos
+              reservados.
+            </span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
