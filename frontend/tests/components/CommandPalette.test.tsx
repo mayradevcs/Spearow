@@ -1,12 +1,30 @@
 import { describe, expect, test } from "bun:test";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryProvider } from "../../src/app/QueryProvider";
 import { AuthProvider } from "../../src/app/AuthContext";
 import { CommandPalette } from "../../src/features/games";
 import type { FetchLike } from "../../src/shared/api/apiClient";
 import { mockCatalogGames, mockShelfEntries } from "../../src/shared/api/mockData";
 import type { CatalogGameDto } from "../../src/shared/api/types";
+
+function createTestQueryClient() {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        gcTime: 0,
+      },
+    },
+  });
+}
+
+function TestQueryProvider({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(createTestQueryClient);
+  return (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+}
 
 describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
   test("abre ao pressionar Ctrl+K ou Cmd+K", async () => {
@@ -19,7 +37,7 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
     function Harness() {
       const [open, setOpen] = useState(false);
       return (
-        <QueryProvider>
+        <TestQueryProvider>
           <AuthProvider disableAutoRefresh fetchImpl={mockFetch}>
             <CommandPalette
               open={open}
@@ -30,7 +48,7 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
               debounceMs={20}
             />
           </AuthProvider>
-        </QueryProvider>
+        </TestQueryProvider>
       );
     }
 
@@ -59,7 +77,7 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
     };
 
     render(
-      <QueryProvider>
+      <TestQueryProvider>
         <AuthProvider disableAutoRefresh fetchImpl={mockFetch}>
           <CommandPalette
             open
@@ -70,7 +88,7 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
             debounceMs={300}
           />
         </AuthProvider>
-      </QueryProvider>
+      </TestQueryProvider>
     );
 
     const input = await screen.findByLabelText("Buscar jogos");
@@ -101,7 +119,7 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
       });
 
     render(
-      <QueryProvider>
+      <TestQueryProvider>
         <AuthProvider disableAutoRefresh fetchImpl={mockFetch}>
           <CommandPalette
             open
@@ -116,7 +134,7 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
             debounceMs={10}
           />
         </AuthProvider>
-      </QueryProvider>
+      </TestQueryProvider>
     );
 
     const wantButtons = await screen.findAllByRole("button", {

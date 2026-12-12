@@ -9,23 +9,20 @@ interface FeedPageProps {
   now?: Date;
 }
 
-export function FeedPage({
-  sessions: sessionsProp,
-  isLoading: isLoadingProp,
-  now,
-}: FeedPageProps) {
-  const isControlled = sessionsProp !== undefined || isLoadingProp !== undefined;
-  const feedQuery = usePublicFeedQuery();
+interface FeedViewProps {
+  items: FeedSessionItemDto[];
+  isLoading: boolean;
+  now?: Date;
+}
 
-  const isLoading = isControlled ? Boolean(isLoadingProp) : feedQuery.isLoading;
-  const items = sortFeedNewestFirst(
-    isControlled ? (sessionsProp ?? []) : (feedQuery.data ?? [])
-  );
-
+function FeedView({ items, isLoading, now }: FeedViewProps) {
   return (
     <section className="mx-auto max-w-3xl space-y-6">
       <header className="space-y-1.5">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-100">
+        <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#38BDF8]">
+          [ TELEMETRIA // FEED PÚBLICO ]
+        </p>
+        <h1 className="font-pixel text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
           Feed da Comunidade
         </h1>
         <p className="text-sm text-zinc-400">
@@ -36,7 +33,7 @@ export function FeedPage({
       {isLoading ? (
         <FeedSkeleton count={4} />
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.07] bg-[#13161D] p-8 text-center">
+        <div className="hud-panel hud-brackets rounded-xl p-8 text-center">
           <p className="text-sm font-medium text-zinc-200">
             Nenhuma sessão registrada no feed ainda.
           </p>
@@ -56,4 +53,25 @@ export function FeedPage({
       )}
     </section>
   );
+}
+
+function ConnectedFeedPage({ now }: { now?: Date }) {
+  const feedQuery = usePublicFeedQuery();
+  const items = sortFeedNewestFirst(feedQuery.data ?? []);
+  return <FeedView items={items} isLoading={feedQuery.isLoading} now={now} />;
+}
+
+export function FeedPage({
+  sessions: sessionsProp,
+  isLoading: isLoadingProp,
+  now,
+}: FeedPageProps) {
+  const isControlled = sessionsProp !== undefined || isLoadingProp !== undefined;
+
+  if (isControlled) {
+    const items = sortFeedNewestFirst(sessionsProp ?? []);
+    return <FeedView items={items} isLoading={Boolean(isLoadingProp)} now={now} />;
+  }
+
+  return <ConnectedFeedPage now={now} />;
 }

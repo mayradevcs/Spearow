@@ -18,11 +18,71 @@ public static class DatabaseSeeder
 
         var games = new[]
         {
-            Game.Create(250616, "Clair Obscur: Expedition 33", "https://images.igdb.com/igdb/image/upload/t_cover_big/co8765.jpg", 2025, ["RPG"], ["PC", "PlayStation 5", "Xbox Series X|S"], true),
-            Game.Create(119133, "Elden Ring", "https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg", 2022, ["Action RPG"], ["PC", "PlayStation 5", "PlayStation 4", "Xbox Series X|S", "Xbox One"], true),
-            Game.Create(14593, "Hollow Knight", "https://images.igdb.com/igdb/image/upload/t_cover_big/co1rgi.jpg", 2017, ["Metroidvania"], ["PC", "Nintendo Switch", "PlayStation 4", "Xbox One"], true),
-            Game.Create(26192, "The Last of Us Part II", "https://images.igdb.com/igdb/image/upload/t_cover_big/co5ziw.jpg", 2020, ["Ação e Aventura"], ["PlayStation 5", "PlayStation 4"], true),
-            Game.Create(11169, "Chrono Trigger", "https://images.igdb.com/igdb/image/upload/t_cover_big/co3p7d.jpg", 1995, ["RPG"], ["PC", "Mobile"], true)
+            Game.Create(
+                250616,
+                "Clair Obscur: Expedition 33",
+                "https://images.igdb.com/igdb/image/upload/t_cover_big/co8765.jpg",
+                2025,
+                ["RPG", "Turn-based"],
+                ["PC", "PlayStation 5", "Xbox Series X|S"],
+                true,
+                timeToBeatHastilyMinutes: 1680,
+                timeToBeatNormallyMinutes: 2100,
+                timeToBeatCompletelyMinutes: 3600,
+                summary: "Lidere a Expedição 33 em uma jornada para destruir a Pintora antes que ela apague mais uma geração em um RPG reativo por turnos.",
+                developer: "Sandfall Interactive"),
+            Game.Create(
+                119133,
+                "Elden Ring",
+                "https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg",
+                2022,
+                ["Action RPG", "Aventura"],
+                ["PC", "PlayStation 5", "PlayStation 4", "Xbox Series X|S", "Xbox One"],
+                true,
+                timeToBeatHastilyMinutes: 3480,
+                timeToBeatNormallyMinutes: 5940,
+                timeToBeatCompletelyMinutes: 7980,
+                summary: "Explore as Terras Intermédias em um mundo aberto sombrio criado por Hidetaka Miyazaki e George R. R. Martin.",
+                developer: "FromSoftware"),
+            Game.Create(
+                14593,
+                "Hollow Knight",
+                "https://images.igdb.com/igdb/image/upload/t_cover_big/co1rgi.jpg",
+                2017,
+                ["Metroidvania", "Plataforma", "Indie"],
+                ["PC", "Nintendo Switch", "PlayStation 4", "Xbox One"],
+                true,
+                timeToBeatHastilyMinutes: 1620,
+                timeToBeatNormallyMinutes: 2460,
+                timeToBeatCompletelyMinutes: 3840,
+                summary: "Desça às profundezas do reino esquecido de Hallownest em uma aventura 2D desenhada à mão repleta de chefes e segredos.",
+                developer: "Team Cherry"),
+            Game.Create(
+                26192,
+                "The Last of Us Part II",
+                "https://images.igdb.com/igdb/image/upload/t_cover_big/co5ziw.jpg",
+                2020,
+                ["Ação e Aventura", "Shooter"],
+                ["PlayStation 5", "PlayStation 4"],
+                true,
+                timeToBeatHastilyMinutes: 1440,
+                timeToBeatNormallyMinutes: 1800,
+                timeToBeatCompletelyMinutes: 2580,
+                summary: "Cinco anos após a jornada pelos EUA pós-pandemia, Ellie embarca em uma intensa busca por justiça em Seattle.",
+                developer: "Naughty Dog"),
+            Game.Create(
+                11169,
+                "Chrono Trigger",
+                "https://images.igdb.com/igdb/image/upload/t_cover_big/co3p7d.jpg",
+                1995,
+                ["RPG", "Aventura"],
+                ["PC", "Super Nintendo", "Nintendo DS", "Mobile"],
+                true,
+                timeToBeatHastilyMinutes: 1380,
+                timeToBeatNormallyMinutes: 1680,
+                timeToBeatCompletelyMinutes: 2460,
+                summary: "Viaje através das eras com Crono e seus aliados para impedir a destruição do planeta neste clássico atemporal dos JRPGs.",
+                developer: "Square")
         };
         db.Games.AddRange(games);
 
@@ -56,6 +116,21 @@ public static class DatabaseSeeder
         await db.SaveChangesAsync(ct);
     }
 
+    public static async Task EnsureDevSeedPasswordAsync(
+        AppDbContext db,
+        Func<User, string> hashPassword,
+        CancellationToken ct = default)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == DefaultPlayerId, ct);
+        if (user is null || !string.IsNullOrEmpty(user.PasswordHash))
+        {
+            return;
+        }
+
+        user.SetPasswordHash(hashPassword(user));
+        await db.SaveChangesAsync(ct);
+    }
+
     private static User CreateSeedUser(
         Guid id,
         string displayName,
@@ -67,7 +142,7 @@ public static class DatabaseSeeder
     {
         var user = User.Create(displayName, username, email);
         typeof(User).GetProperty(nameof(User.Id))!.SetValue(user, id);
-        user.UpdateProfile(displayName, username, "Diário de campanhas single-player.", favoritePlatform, color, isPublic);
+        user.UpdateProfile(displayName, "Diário de campanhas single-player.", favoritePlatform, color, isPublicProfile: isPublic);
         user.ConfirmEmail();
         return user;
     }

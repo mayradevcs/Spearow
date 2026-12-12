@@ -104,6 +104,57 @@ public class SpearowApiIntegrationTests
         Assert.That(idorAttempt.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
+    [Test]
+    public async Task Profile_GetAndPut_UpdatesEditableFieldsAndAvatar_WithoutChangingUniqueUsername()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+
+        var initial = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
+        Assert.That(initial, Is.Not.Null);
+        Assert.That(initial!.Username, Is.EqualTo("mayra"));
+
+        const string sampleDataUrl =
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8XQAAAAASUVORK5CYII=";
+
+        var updateResp = await client.PutAsJsonAsync(
+            "/api/profile",
+            new UpdateProfileRequest(
+                DisplayName: "Mayra HUD",
+                Bio: "Zerando RPGs clássicos sem pressa.",
+                FavoritePlatform: "Nintendo Switch",
+                AvatarColor: "emerald",
+                AvatarUrl: sampleDataUrl,
+                IsPublicProfile: true));
+
+        Assert.That(updateResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var updated = await updateResp.Content.ReadFromJsonAsync<PlayerProfileDto>();
+        Assert.That(updated, Is.Not.Null);
+        Assert.That(updated!.DisplayName, Is.EqualTo("Mayra HUD"));
+        Assert.That(updated.Username, Is.EqualTo("mayra"));
+        Assert.That(updated.Bio, Is.EqualTo("Zerando RPGs clássicos sem pressa."));
+        Assert.That(updated.FavoritePlatform, Is.EqualTo("Nintendo Switch"));
+        Assert.That(updated.AvatarColor, Is.EqualTo("emerald"));
+        Assert.That(updated.AvatarUrl, Is.EqualTo(sampleDataUrl));
+
+        var reloaded = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
+        Assert.That(reloaded!.DisplayName, Is.EqualTo("Mayra HUD"));
+        Assert.That(reloaded.Username, Is.EqualTo("mayra"));
+        Assert.That(reloaded.AvatarUrl, Is.EqualTo(sampleDataUrl));
+
+        // Rejeita esquema perigoso em AvatarUrl
+        var invalidResp = await client.PutAsJsonAsync(
+            "/api/profile",
+            new UpdateProfileRequest(
+                DisplayName: "Mayra HUD",
+                Bio: "Teste",
+                FavoritePlatform: "PC",
+                AvatarColor: "violet",
+                AvatarUrl: "javascript:alert(1)"));
+        Assert.That(invalidResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
     private static string CreateJwt(Guid userId, string username)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwtSecret));

@@ -168,12 +168,12 @@ export function RadialDurationPicker({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onKeyDown={handleKeyDown}
-          className="h-56 w-56 touch-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/70 rounded-full"
+          className="h-56 w-56 touch-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/70 rounded-full"
         >
           <defs>
             <linearGradient id="spearowRadialGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#8B5CF6" />
-              <stop offset="100%" stopColor="#D946EF" />
+              <stop offset="0%" stopColor="#38BDF8" />
+              <stop offset="100%" stopColor="#8B5CF6" />
             </linearGradient>
           </defs>
 
@@ -184,7 +184,7 @@ export function RadialDurationPicker({
               cy={CENTER}
               r={RADIUS + 11}
               fill="none"
-              stroke="rgba(139, 92, 246, 0.28)"
+              stroke="rgba(56, 189, 248, 0.32)"
               strokeWidth={2}
               strokeDasharray="4 4"
             />
@@ -195,7 +195,7 @@ export function RadialDurationPicker({
             cx={CENTER}
             cy={CENTER}
             r={RADIUS}
-            fill="rgba(11, 13, 17, 0.72)"
+            fill="rgba(6, 7, 10, 0.88)"
             stroke="rgba(255, 255, 255, 0.08)"
             strokeWidth={14}
           />
@@ -214,7 +214,7 @@ export function RadialDurationPicker({
                 y1={y1}
                 x2={x2}
                 y2={y2}
-                stroke="rgba(255,255,255,0.22)"
+                stroke="rgba(56, 189, 248, 0.35)"
                 strokeWidth={2}
                 strokeLinecap="round"
               />
@@ -241,26 +241,26 @@ export function RadialDurationPicker({
               cx={knobX}
               cy={knobY}
               r={12}
-              fill="#0B0D11"
-              stroke="#A78BFA"
+              fill="#06070A"
+              stroke="#38BDF8"
               strokeWidth={3}
             />
-            <circle cx={knobX} cy={knobY} r={4} fill="#F5F3FF" />
+            <circle cx={knobX} cy={knobY} r={4} fill="#F0F9FF" />
           </g>
         </svg>
 
         {/* Leitura central */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-[11px] font-medium uppercase tracking-widest text-zinc-400">
+          <span className="font-hud-mono text-[10px] font-medium uppercase tracking-widest text-zinc-400">
             Duração
           </span>
           <span
             data-testid="radial-duration-display"
-            className="mt-0.5 text-3xl font-bold tracking-tight text-zinc-100 tabular-nums"
+            className="font-hud-mono mt-0.5 text-3xl font-bold tracking-tight text-zinc-100 tabular-nums"
           >
             {formatDurationCompact(clampedValue)}
           </span>
-          <span className="mt-1 text-[11px] text-zinc-400 tabular-nums">
+          <span className="font-hud-mono mt-1 text-[10px] text-[#38BDF8]/80 tabular-nums">
             {completedLaps > 0
               ? `${completedLaps} ${completedLaps === 1 ? "volta" : "voltas"} • snap 15m`
               : "snap 15m"}
@@ -276,7 +276,7 @@ export function RadialDurationPicker({
             type="button"
             disabled={disabled || clampedValue >= MAX_DURATION_MINUTES}
             onClick={() => addMinutes(btn.minutes)}
-            className="rounded-lg border border-white/[0.07] bg-[#0B0D11] px-3 py-1.5 text-xs font-semibold text-zinc-200 tabular-nums transition-all hover:border-violet-500/40 hover:bg-violet-500/15 hover:text-violet-200 active:scale-95 disabled:opacity-40"
+            className="font-hud-mono rounded-lg border border-white/[0.08] bg-[#06070A] px-3 py-1.5 text-xs font-semibold text-zinc-200 tabular-nums transition-all hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/10 hover:text-[#38BDF8] active:scale-95 disabled:opacity-40"
           >
             {btn.label}
           </button>
@@ -288,7 +288,7 @@ export function RadialDurationPicker({
           onClick={() => onChange(MIN_DURATION_MINUTES)}
           aria-label="Reiniciar duração para 15m"
           title="Reiniciar para 15m"
-          className="rounded-lg border border-white/[0.07] bg-[#0B0D11] p-1.5 text-zinc-400 transition-colors hover:border-white/20 hover:text-zinc-200 disabled:opacity-40"
+          className="rounded-lg border border-white/[0.08] bg-[#06070A] p-1.5 text-zinc-400 transition-colors hover:border-white/25 hover:text-zinc-200 disabled:opacity-40"
         >
           <RotateCcw className="h-3.5 w-3.5" />
         </button>

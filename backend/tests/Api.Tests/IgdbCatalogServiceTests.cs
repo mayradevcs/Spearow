@@ -59,6 +59,38 @@ public class IgdbCatalogServiceTests
         Assert.That(game.Slug, Is.EqualTo("silent-hill-2"));
         Assert.That(game.CoverUrl, Is.EqualTo("https://images.igdb.com/igdb/image/upload/t_cover_big/co891v.jpg"));
         Assert.That(game.ReleaseYear, Is.EqualTo(2024));
+        Assert.That(game.Genres, Is.EquivalentTo(new[] { "Aventura", "Puzzle" }));
+        Assert.That(game.Platforms, Is.EquivalentTo(new[] { "PC", "PlayStation 5" }));
+        Assert.That(game.TimeToBeatHastilyMinutes, Is.EqualTo(960));
+        Assert.That(game.TimeToBeatNormallyMinutes, Is.EqualTo(1140));
+        Assert.That(game.TimeToBeatCompletelyMinutes, Is.EqualTo(1860));
+        Assert.That(game.Developer, Is.EqualTo("Bloober Team"));
+        Assert.That(game.Summary, Does.Contain("James Sunderland"));
+    }
+
+    [Test]
+    public async Task DiscoverByGenreAsync_UsesMultiQueryAndTimeToBeat_AndCachesResult()
+    {
+        var handler = new FakeIgdbHttpMessageHandler();
+        using var httpClient = new HttpClient(handler);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var options = Options.Create(new IgdbOptions
+        {
+            ClientId = "test-client-id",
+            ClientSecret = "test-client-secret"
+        });
+
+        var service = new IgdbCatalogService(httpClient, cache, options);
+        var first = await service.DiscoverByGenreAsync(CancellationToken.None);
+        var cached = await service.DiscoverByGenreAsync(CancellationToken.None);
+
+        Assert.That(handler.MultiQueryRequestCount, Is.EqualTo(1));
+        Assert.That(handler.TimeToBeatRequestCount, Is.EqualTo(1));
+        Assert.That(first.Count, Is.EqualTo(2));
+        Assert.That(first[0].Slug, Is.EqualTo("rpg"));
+        Assert.That(first[0].Games[0].Title, Is.EqualTo("Elden Ring"));
+        Assert.That(first[0].Games[0].TimeToBeatNormallyMinutes, Is.EqualTo(5940));
+        Assert.That(cached.Count, Is.EqualTo(2));
     }
 
     [Test]
@@ -85,6 +117,8 @@ public class IgdbCatalogServiceTests
     {
         public int TokenRequestCount { get; private set; }
         public int GamesRequestCount { get; private set; }
+        public int MultiQueryRequestCount { get; private set; }
+        public int TimeToBeatRequestCount { get; private set; }
         public string? LastGamesBody { get; private set; }
         public string? LastClientIdHeader { get; private set; }
         public string? LastAuthorizationHeader { get; private set; }
@@ -122,14 +156,77 @@ public class IgdbCatalogServiceTests
                         "id": 215206,
                         "name": "Silent Hill 2",
                         "slug": "silent-hill-2",
+                        "summary": "James Sunderland retorna à cidade enevoada de Silent Hill.",
                         "first_release_date": 1728345600,
-                        "cover": { "image_id": "co891v" }
+                        "cover": { "image_id": "co891v" },
+                        "genres": [{ "name": "Adventure" }, { "name": "Puzzle" }],
+                        "platforms": [{ "name": "PC (Microsoft Windows)" }, { "name": "PlayStation 5" }],
+                        "involved_companies": [{ "developer": true, "company": { "name": "Bloober Team" } }]
                       }
                     ]
                     """;
                 return new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent(gamesJson, Encoding.UTF8, "application/json")
+                };
+            }
+
+            if (url.EndsWith("/multiquery", StringComparison.OrdinalIgnoreCase))
+            {
+                MultiQueryRequestCount++;
+                const string multiJson = """
+                    [
+                      {
+                        "name": "rpg",
+                        "result": [
+                          {
+                            "id": 119133,
+                            "name": "Elden Ring",
+                            "slug": "elden-ring",
+                            "summary": "Explore as Terras Intermédias.",
+                            "first_release_date": 1645747200,
+                            "cover": { "image_id": "co4jni" },
+                            "genres": [{ "name": "Role-playing (RPG)" }],
+                            "platforms": [{ "name": "PC (Microsoft Windows)" }, { "name": "PlayStation 5" }],
+                            "involved_companies": [{ "developer": true, "company": { "name": "FromSoftware" } }]
+                          }
+                        ]
+                      },
+                      {
+                        "name": "aventura",
+                        "result": [
+                          {
+                            "id": 215206,
+                            "name": "Silent Hill 2",
+                            "slug": "silent-hill-2",
+                            "summary": "James Sunderland retorna à cidade enevoada de Silent Hill.",
+                            "first_release_date": 1728345600,
+                            "cover": { "image_id": "co891v" },
+                            "genres": [{ "name": "Adventure" }],
+                            "platforms": [{ "name": "PlayStation 5" }]
+                          }
+                        ]
+                      }
+                    ]
+                    """;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(multiJson, Encoding.UTF8, "application/json")
+                };
+            }
+
+            if (url.EndsWith("/game_time_to_beats", StringComparison.OrdinalIgnoreCase))
+            {
+                TimeToBeatRequestCount++;
+                const string ttbJson = """
+                    [
+                      { "game_id": 215206, "hastily": 57600, "normally": 68400, "completely": 111600 },
+                      { "game_id": 119133, "hastily": 208800, "normally": 356400, "completely": 478800 }
+                    ]
+                    """;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(ttbJson, Encoding.UTF8, "application/json")
                 };
             }
 

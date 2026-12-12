@@ -78,14 +78,14 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             <button
               type="button"
               onClick={onSwitchToLogin}
-              className="rounded-lg bg-violet-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-violet-500"
+              className="rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#38BDF8]/30"
             >
               Ir para o login
             </button>
           ) : (
             <Link
               to="/login"
-              className="rounded-lg bg-violet-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-violet-500"
+              className="rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#38BDF8]/30"
             >
               Ir para o login
             </Link>
@@ -93,7 +93,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           <Link
             to="/confirm-email"
             onClick={closeAuthModal}
-            className="rounded-lg border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:text-white"
+            className="rounded-lg border border-white/[0.08] bg-[#06070A] px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:text-white"
           >
             Inserir token manualmente
           </Link>
@@ -118,7 +118,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
         <div className="space-y-1.5">
           <label
             htmlFor="register-display-name"
-            className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+            className="font-hud-mono block text-[11px] font-medium uppercase tracking-wider text-zinc-400"
           >
             Nome de exibição
           </label>
@@ -129,14 +129,14 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Mayra Silva"
-            className="w-full rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500/60 focus:outline-none"
+            className="w-full rounded-xl border border-white/[0.08] bg-[#06070A] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
           />
         </div>
 
         <div className="space-y-1.5">
           <label
             htmlFor="register-username"
-            className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+            className="font-hud-mono block text-[11px] font-medium uppercase tracking-wider text-zinc-400"
           >
             Username
           </label>
@@ -147,7 +147,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="mayra"
-            className="w-full rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500/60 focus:outline-none"
+            className="w-full rounded-xl border border-white/[0.08] bg-[#06070A] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
           />
         </div>
       </div>
@@ -194,7 +194,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
       <button
         type="submit"
         disabled={submitting}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#38BDF8]/30 hud-glow-cyan disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
         {submitting ? "Criando conta..." : "Criar conta"}
@@ -206,7 +206,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           <button
             type="button"
             onClick={onSwitchToLogin}
-            className="font-medium text-violet-300 hover:text-violet-200 underline underline-offset-4"
+            className="font-medium text-[#38BDF8] hover:text-sky-300 underline underline-offset-4"
           >
             Entrar
           </button>

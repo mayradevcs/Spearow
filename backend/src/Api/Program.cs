@@ -1,7 +1,10 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using Api.Features.Games;
+using Api.Features.Profile;
 using Api.Features.Sessions;
 using Api.Features.Shelf;
 using Application.Analytics;
@@ -67,6 +70,30 @@ builder.Services.Configure<IgdbOptions>(options =>
 builder.Services.AddHttpClient<IgdbCatalogService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+    ConnectCallback = async (context, cancellationToken) =>
+    {
+        var addresses = await Dns.GetHostAddressesAsync(
+            context.DnsEndPoint.Host,
+            AddressFamily.InterNetwork,
+            cancellationToken);
+        var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp)
+        {
+            NoDelay = true
+        };
+        try
+        {
+            await socket.ConnectAsync(addresses, context.DnsEndPoint.Port, cancellationToken);
+            return new NetworkStream(socket, ownsSocket: true);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
 });
 
 var hasTwitchCredentials =
@@ -191,6 +218,16 @@ using (var scope = app.Services.CreateScope())
         await db.InitializeSqlitePragmasAsync();
     }
     await DatabaseSeeder.SeedAsync(db);
+
+    if (app.Environment.IsDevelopment())
+    {
+        var devSeedPassword = Environment.GetEnvironmentVariable("SPEAROW_DEV_SEED_PASSWORD");
+        if (!string.IsNullOrWhiteSpace(devSeedPassword))
+        {
+            var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
+            await DatabaseSeeder.EnsureDevSeedPasswordAsync(db, user => hasher.HashPassword(user, devSeedPassword));
+        }
+    }
 }
 
 app.UseCors();
@@ -321,7 +358,8 @@ auth.MapPost("/login", async Task<Results<Ok<AuthTokenResponse>, UnauthorizedHtt
         user.Id,
         user.DisplayName,
         user.Username,
-        user.AvatarColor.ToString().ToLowerInvariant()));
+        user.AvatarColor.ToString().ToLowerInvariant(),
+        user.AvatarUrl));
 });
 
 auth.MapPost("/refresh", async Task<Results<Ok<AuthTokenResponse>, UnauthorizedHttpResult>> (
@@ -385,7 +423,8 @@ auth.MapPost("/refresh", async Task<Results<Ok<AuthTokenResponse>, UnauthorizedH
         user.Id,
         user.DisplayName,
         user.Username,
-        user.AvatarColor.ToString().ToLowerInvariant()));
+        user.AvatarColor.ToString().ToLowerInvariant(),
+        user.AvatarUrl));
 });
 
 auth.MapPost("/logout", async (
@@ -422,6 +461,7 @@ auth.MapPost("/logout", async (
 });
 
 SearchGames.MapEndpoint(app.MapGroup("/api"));
+DiscoverGames.MapEndpoint(app.MapGroup("/api"));
 
 var api = app.MapGroup("/api")
     .RequireAuthorization("ApiScope");
@@ -520,87 +560,7 @@ api.MapGet("/analytics", async (
     return TypedResults.Ok(AnalyticsCalculator.Compute(shelf, catalog, timeProvider));
 }).RequireRateLimiting("api-read");
 
-api.MapGet("/profile", async Task<Results<Ok<PlayerProfileDto>, NotFound>> (
-    ClaimsPrincipal user,
-    AppDbContext db,
-    TimeProvider timeProvider,
-    CancellationToken ct) =>
-{
-    var userId = GetUserId(user);
-    var player = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
-    if (player is null) return TypedResults.NotFound();
-
-    var shelf = await db.UserGameEntries
-        .Include(e => e.Game)
-        .Include(e => e.Logs)
-        .Where(e => e.UserId == userId)
-        .ToListAsync(ct);
-    var analytics = AnalyticsCalculator.Compute(shelf, [], timeProvider);
-
-    return TypedResults.Ok(new PlayerProfileDto(
-        player.Id,
-        player.DisplayName,
-        player.Username,
-        player.Email,
-        player.EmailConfirmed,
-        player.Bio,
-        player.FavoritePlatform,
-        player.AvatarColor.ToString().ToLowerInvariant(),
-        player.IsPublicProfile,
-        analytics.DominantGenre));
-}).RequireRateLimiting("api-read");
-
-api.MapPut("/profile", async Task<Results<Ok<PlayerProfileDto>, BadRequest<string>, NotFound>> (
-    UpdateProfileRequest request,
-    ClaimsPrincipal user,
-    AppDbContext db,
-    TimeProvider timeProvider,
-    CancellationToken ct) =>
-{
-    var userId = GetUserId(user);
-    var player = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
-    if (player is null) return TypedResults.NotFound();
-
-    if (!Enum.TryParse<AvatarColor>(request.AvatarColor, true, out var color))
-    {
-        color = AvatarColor.Violet;
-    }
-
-    try
-    {
-        player.UpdateProfile(
-            request.DisplayName,
-            request.Username,
-            request.Bio,
-            request.FavoritePlatform,
-            color,
-            request.IsPublicProfile);
-        await db.SaveChangesAsync(ct);
-    }
-    catch (DomainException ex)
-    {
-        return TypedResults.BadRequest(ex.Message);
-    }
-
-    var shelf = await db.UserGameEntries
-        .Include(e => e.Game)
-        .Include(e => e.Logs)
-        .Where(e => e.UserId == userId)
-        .ToListAsync(ct);
-    var analytics = AnalyticsCalculator.Compute(shelf, [], timeProvider);
-
-    return TypedResults.Ok(new PlayerProfileDto(
-        player.Id,
-        player.DisplayName,
-        player.Username,
-        player.Email,
-        player.EmailConfirmed,
-        player.Bio,
-        player.FavoritePlatform,
-        player.AvatarColor.ToString().ToLowerInvariant(),
-        player.IsPublicProfile,
-        analytics.DominantGenre));
-}).RequireRateLimiting("api-write");
+ProfileEndpoints.MapEndpoints(api);
 
 api.MapGet("/friends", async (
     ClaimsPrincipal user,

@@ -104,6 +104,58 @@ public class ShelfAndSessionsIntegrationTests
     }
 
     [Test]
+    public async Task DiscoverGames_ReturnsPopularSectionsByGenre_WithMetadata()
+    {
+        var client = _factory.CreateClient();
+
+        var resp = await client.GetAsync("/api/games/discover");
+        Assert.That(resp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        var payload = await resp.Content.ReadFromJsonAsync<DiscoverGames.Response>();
+        Assert.That(payload, Is.Not.Null);
+        Assert.That(payload!.Sections.Count, Is.GreaterThanOrEqualTo(3));
+        Assert.That(payload.Sections.Any(s => s.Slug == "rpg"), Is.True);
+
+        var firstGame = payload.Sections[0].Games[0];
+        Assert.That(firstGame.Genres, Is.Not.Empty);
+        Assert.That(firstGame.Platforms, Is.Not.Empty);
+        Assert.That(firstGame.TimeToBeatNormallyMinutes, Is.GreaterThan(0));
+    }
+
+    [Test]
+    public async Task PostShelf_PersistsRichGameMetadataAndSelectedPlatform()
+    {
+        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+
+        var addResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 185258,
+                Title: "Alan Wake 2",
+                Slug: "alan-wake-2",
+                CoverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big/co6jar.jpg",
+                ReleaseYear: 2023,
+                Genres: ["Aventura", "Shooter"],
+                OfficialPlatforms: ["PC", "PlayStation 5", "Xbox Series X|S"],
+                TimeToBeatHastilyMinutes: 1140,
+                TimeToBeatNormallyMinutes: 1500,
+                TimeToBeatCompletelyMinutes: 2100,
+                Summary: "Investigação sombria em Bright Falls.",
+                Developer: "Remedy Entertainment",
+                Platform: "PlayStation 5"));
+
+        Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+
+        var shelf = await client.GetFromJsonAsync<List<GetMyShelf.Response>>("/api/shelf");
+        var item = shelf!.Single(s => s.IgdbId == 185258);
+        Assert.That(item.Platform, Is.EqualTo("PlayStation 5"));
+        Assert.That(item.Genres, Is.EquivalentTo(new[] { "Aventura", "Shooter" }));
+        Assert.That(item.OfficialPlatforms, Is.EquivalentTo(new[] { "PC", "PlayStation 5", "Xbox Series X|S" }));
+        Assert.That(item.TimeToBeatNormallyMinutes, Is.EqualTo(1500));
+        Assert.That(item.Developer, Is.EqualTo("Remedy Entertainment"));
+    }
+
+    [Test]
     public async Task PostSessions_PromotesWantToPlayToPlaying_AndUpdatesLastCheckpointNote()
     {
         var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");

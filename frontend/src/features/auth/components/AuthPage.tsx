@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { motion } from "motion/react";
 import { useAuth } from "../../../app/AuthContext";
 import { sanitizeReturnTo } from "../../../shared/lib/sanitizeReturnTo";
 import { LoginForm } from "./LoginForm";
@@ -27,9 +28,12 @@ export function AuthPage({ initialMode }: AuthPageProps) {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-md items-center py-8">
-      <section className="w-full rounded-2xl border border-white/[0.07] bg-[#13161D] p-6 shadow-2xl">
+      <section className="hud-panel hud-brackets w-full rounded-2xl p-6 shadow-2xl">
         <div className="mb-5">
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-100">
+          <p className="font-hud-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
+            [ ACESSO // SPEAROW HUD ]
+          </p>
+          <h1 className="font-pixel mt-1 text-2xl font-bold tracking-tight text-zinc-100">
             {isLogin ? "Entrar no Spearow" : "Criar conta no Spearow"}
           </h1>
           <p className="mt-1 text-xs text-zinc-400">
@@ -39,28 +43,42 @@ export function AuthPage({ initialMode }: AuthPageProps) {
           </p>
         </div>
 
-        <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/[0.07] bg-[#0B0D11] p-1">
+        <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/[0.08] bg-[#06070A] p-1">
           <button
             type="button"
             onClick={() => navigate("/login")}
-            className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${
+            className={`relative rounded-lg py-1.5 text-xs font-medium transition-colors ${
               isLogin
-                ? "bg-[#13161D] text-zinc-100 shadow-sm"
+                ? "text-white"
                 : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            Entrar
+            {isLogin && (
+              <motion.span
+                layoutId="auth-page-tab"
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15"
+              />
+            )}
+            <span className="relative z-10">Entrar</span>
           </button>
           <button
             type="button"
             onClick={() => navigate("/register")}
-            className={`rounded-lg py-1.5 text-xs font-medium transition-colors ${
+            className={`relative rounded-lg py-1.5 text-xs font-medium transition-colors ${
               !isLogin
-                ? "bg-[#13161D] text-zinc-100 shadow-sm"
+                ? "text-white"
                 : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            Criar conta
+            {!isLogin && (
+              <motion.span
+                layoutId="auth-page-tab"
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15"
+              />
+            )}
+            <span className="relative z-10">Criar conta</span>
           </button>
         </div>
 

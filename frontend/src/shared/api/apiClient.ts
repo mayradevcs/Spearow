@@ -78,6 +78,7 @@ export function createApiClient(options: ApiClientOptions) {
         options.onTokenRefreshed?.(data);
         return data;
       } catch {
+        options.onAuthFailed?.();
         return null;
       } finally {
         activeRefreshPromise = null;

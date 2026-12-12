@@ -123,7 +123,7 @@ export function LoginForm({
       <div className="space-y-1.5">
         <label
           htmlFor="login-email"
-          className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+          className="font-hud-mono block text-[11px] font-medium uppercase tracking-wider text-zinc-400"
         >
           E-mail
         </label>
@@ -135,14 +135,14 @@ export function LoginForm({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="voce@exemplo.com"
-          className="w-full rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500/60 focus:outline-none"
+          className="w-full rounded-xl border border-white/[0.08] bg-[#06070A] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
         />
       </div>
 
       <div className="space-y-1.5">
         <label
           htmlFor="login-password"
-          className="block text-xs font-medium uppercase tracking-wider text-zinc-400"
+          className="font-hud-mono block text-[11px] font-medium uppercase tracking-wider text-zinc-400"
         >
           Senha
         </label>
@@ -154,14 +154,14 @@ export function LoginForm({
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="••••••••"
-          className="w-full rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500/60 focus:outline-none"
+          className="w-full rounded-xl border border-white/[0.08] bg-[#06070A] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
         />
       </div>
 
       <button
         type="submit"
         disabled={submitting}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#38BDF8]/30 hud-glow-cyan disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
         {submitting ? "Entrando..." : "Entrar"}
@@ -173,7 +173,7 @@ export function LoginForm({
           <button
             type="button"
             onClick={onSwitchToRegister}
-            className="font-medium text-violet-300 hover:text-violet-200 underline underline-offset-4"
+            className="font-medium text-[#38BDF8] hover:text-sky-300 underline underline-offset-4"
           >
             Criar conta
           </button>

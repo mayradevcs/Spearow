@@ -5,6 +5,21 @@ namespace Domain.Entities;
 
 public sealed class User
 {
+    private const int MaxDisplayNameLength = 60;
+    private const int MaxBioLength = 280;
+    private const int MaxPlatformLength = 40;
+    private const int MaxAvatarHttpUrlLength = 2048;
+    private const int MaxAvatarDataUrlLength = 500_000;
+
+    private static readonly string[] AllowedDataImagePrefixes =
+    [
+        "data:image/png;base64,",
+        "data:image/jpeg;base64,",
+        "data:image/jpg;base64,",
+        "data:image/webp;base64,",
+        "data:image/gif;base64,"
+    ];
+
     private User() { }
 
     public Guid Id { get; private set; }
@@ -18,6 +33,7 @@ public sealed class User
     public string? Bio { get; private set; }
     public string? FavoritePlatform { get; private set; }
     public AvatarColor AvatarColor { get; private set; } = AvatarColor.Violet;
+    public string? AvatarUrl { get; private set; }
     public bool IsPublicProfile { get; private set; }
     public bool IsProfilePublic { get; private set; } = true;
 
@@ -52,37 +68,85 @@ public sealed class User
             NormalizedEmail = cleanEmail,
             EmailConfirmed = false,
             AvatarColor = AvatarColor.Violet,
+            AvatarUrl = null,
             IsPublicProfile = false,
             IsProfilePublic = true
         };
     }
 
+    /// <summary>
+    /// Atualiza dados editáveis do perfil mantendo o Username (nickname único) estritamente imutável.
+    /// </summary>
     public void UpdateProfile(
         string displayName,
-        string username,
         string? bio,
         string? favoritePlatform,
         AvatarColor avatarColor,
+        string? avatarUrl = null,
         bool? isPublicProfile = null)
     {
         var cleanDisplay = displayName?.Trim() ?? string.Empty;
-        var cleanHandle = NormalizeUsername(username);
-
-        if (string.IsNullOrWhiteSpace(cleanDisplay) || string.IsNullOrWhiteSpace(cleanHandle))
+        if (string.IsNullOrWhiteSpace(cleanDisplay))
         {
-            throw new DomainException("Nome de exibição e username não podem ficar vazios.");
+            throw new DomainException("Nome de exibição é obrigatório.");
         }
 
+        if (cleanDisplay.Length > MaxDisplayNameLength)
+        {
+            throw new DomainException($"Nome de exibição deve ter no máximo {MaxDisplayNameLength} caracteres.");
+        }
+
+        var cleanBio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim();
+        if (cleanBio is not null && cleanBio.Length > MaxBioLength)
+        {
+            throw new DomainException($"Descrição deve ter no máximo {MaxBioLength} caracteres.");
+        }
+
+        var cleanPlatform = string.IsNullOrWhiteSpace(favoritePlatform) ? null : favoritePlatform.Trim();
+        if (cleanPlatform is not null && cleanPlatform.Length > MaxPlatformLength)
+        {
+            throw new DomainException($"Plataforma deve ter no máximo {MaxPlatformLength} caracteres.");
+        }
+
+        var cleanAvatarUrl = NormalizeAndValidateAvatarUrl(avatarUrl);
+
         DisplayName = cleanDisplay;
-        Username = cleanHandle;
-        NormalizedUsername = cleanHandle;
-        Bio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim();
-        FavoritePlatform = string.IsNullOrWhiteSpace(favoritePlatform) ? null : favoritePlatform.Trim();
+        Bio = cleanBio;
+        FavoritePlatform = cleanPlatform;
         AvatarColor = avatarColor;
+        AvatarUrl = cleanAvatarUrl;
         if (isPublicProfile.HasValue)
         {
             IsPublicProfile = isPublicProfile.Value;
         }
+    }
+
+    private static string? NormalizeAndValidateAvatarUrl(string? rawAvatarUrl)
+    {
+        if (string.IsNullOrWhiteSpace(rawAvatarUrl))
+        {
+            return null;
+        }
+
+        var trimmed = rawAvatarUrl.Trim();
+
+        if (AllowedDataImagePrefixes.Any(prefix => trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        {
+            if (trimmed.Length > MaxAvatarDataUrlLength)
+            {
+                throw new DomainException("Imagem de perfil muito grande. Use um arquivo de até 350 KB.");
+            }
+            return trimmed;
+        }
+
+        if (trimmed.Length <= MaxAvatarHttpUrlLength &&
+            Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) &&
+            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+        {
+            return trimmed;
+        }
+
+        throw new DomainException("Formato de foto de perfil inválido. Use PNG, JPG, WEBP, GIF ou URL http(s).");
     }
 
     public void SetPasswordHash(string passwordHash) => PasswordHash = passwordHash;

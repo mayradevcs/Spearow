@@ -33,6 +33,7 @@ interface AuthContextValue {
   accessToken: string | null;
   player: PlayerSummaryDto | null;
   isAuthenticated: boolean;
+  isInitializing: boolean;
   isBootstrapping: boolean;
   apiClient: ApiClient;
   setSession: (token: string | null, player: PlayerSummaryDto | null) => void;
@@ -64,7 +65,7 @@ export function AuthProvider({
   // Token e estado mantidos estritamente em memória (zero localStorage/sessionStorage)
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [player, setPlayer] = useState<PlayerSummaryDto | null>(null);
-  const [isBootstrapping, setIsBootstrapping] = useState(!disableAutoRefresh);
+  const [isInitializing, setIsInitializing] = useState(!disableAutoRefresh);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>("login");
 
@@ -72,6 +73,12 @@ export function AuthProvider({
 
   const setSession = useCallback(
     (token: string | null, nextPlayer: PlayerSummaryDto | null) => {
+      if (!token || !nextPlayer) {
+        accessTokenRef.current = null;
+        setAccessToken(null);
+        setPlayer(null);
+        return;
+      }
       accessTokenRef.current = token;
       setAccessToken(token);
       setPlayer(nextPlayer);
@@ -103,24 +110,33 @@ export function AuthProvider({
 
   useEffect(() => {
     if (disableAutoRefresh) {
-      setIsBootstrapping(false);
+      setIsInitializing(false);
       return;
     }
 
     let active = true;
     void apiClient
       .refreshToken()
-      .catch(() => null)
+      .then((res) => {
+        if (active && !res) {
+          clearSession();
+        }
+      })
+      .catch(() => {
+        if (active) {
+          clearSession();
+        }
+      })
       .finally(() => {
         if (active) {
-          setIsBootstrapping(false);
+          setIsInitializing(false);
         }
       });
 
     return () => {
       active = false;
     };
-  }, [apiClient, disableAutoRefresh]);
+  }, [apiClient, clearSession, disableAutoRefresh]);
 
   const login = useCallback(
     async (payload: LoginRequestDto) => {
@@ -156,12 +172,15 @@ export function AuthProvider({
     setAuthModalOpen(false);
   }, []);
 
+  const isAuthenticated = player !== null && accessToken !== null;
+
   const value = useMemo<AuthContextValue>(
     () => ({
       accessToken,
       player,
-      isAuthenticated: Boolean(accessToken),
-      isBootstrapping,
+      isAuthenticated,
+      isInitializing,
+      isBootstrapping: isInitializing,
       apiClient,
       setSession,
       clearSession,
@@ -176,7 +195,8 @@ export function AuthProvider({
     [
       accessToken,
       player,
-      isBootstrapping,
+      isAuthenticated,
+      isInitializing,
       apiClient,
       setSession,
       clearSession,

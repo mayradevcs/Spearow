@@ -125,15 +125,16 @@ public sealed record PlayerProfileDto(
     string? FavoritePlatform,
     string AvatarColor,
     bool IsPublicProfile,
-    string? FavoriteGenre);
+    string? FavoriteGenre,
+    string? AvatarUrl = null);
 
 public sealed record UpdateProfileRequest(
-    [Required] string DisplayName,
-    [Required] string Username,
-    string? Bio,
-    string? FavoritePlatform,
+    [Required, MaxLength(60)] string DisplayName,
+    [MaxLength(280)] string? Bio,
+    [MaxLength(40)] string? FavoritePlatform,
     [Required] string AvatarColor,
-    bool? IsPublicProfile);
+    string? AvatarUrl = null,
+    bool? IsPublicProfile = null);
 
 public sealed record FriendActivityDto(
     Guid Id,
@@ -164,4 +165,5 @@ public sealed record AuthTokenResponse(
     Guid PlayerId,
     string DisplayName,
     string Username,
-    string AvatarColor);
+    string AvatarColor,
+    string? AvatarUrl = null);

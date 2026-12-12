@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../../app/AuthContext";
 import type { ApiClient } from "../../../shared/api/apiClient";
-import { mockFeedSessions } from "../../../shared/api/mockData";
 import type { FeedSessionItemDto } from "../../../shared/api/types";
 
 export function sortFeedNewestFirst(
@@ -17,9 +16,10 @@ export async function fetchPublicFeed(
 ): Promise<FeedSessionItemDto[]> {
   try {
     const items = await apiClient.get<FeedSessionItemDto[]>("/api/feed");
+    if (!Array.isArray(items)) return [];
     return sortFeedNewestFirst(items);
   } catch {
-    return sortFeedNewestFirst(mockFeedSessions);
+    return [];
   }
 }
 
@@ -28,5 +28,6 @@ export function usePublicFeedQuery() {
   return useQuery({
     queryKey: ["feed"],
     queryFn: () => fetchPublicFeed(apiClient),
+    retry: false,
   });
 }

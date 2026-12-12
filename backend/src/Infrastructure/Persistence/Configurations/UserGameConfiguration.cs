@@ -10,6 +10,10 @@ public sealed class UserGameConfiguration : IEntityTypeConfiguration<UserGame>
     {
         builder.HasKey(ug => ug.Id);
         builder.Property(ug => ug.Id).ValueGeneratedNever();
+        builder.Property(ug => ug.Platform)
+            .IsRequired()
+            .HasMaxLength(60)
+            .HasDefaultValue("PC");
         builder.Property(ug => ug.LastCheckpointNote).HasMaxLength(UserGame.MaxCheckpointLength);
 
         builder.HasIndex(ug => new { ug.UserId, ug.GameId }).IsUnique();

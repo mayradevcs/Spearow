@@ -1,8 +1,3 @@
-## Protocolo de Transparência na CLI (Obrigatório)
-
-Antes de executar **qualquer** edição de arquivo ou comando no terminal, emita uma linha curta de status no formato:
-`-> [Ação] caminho/do/arquivo — motivo objetivo em 1 frase`
-
 Regras de execução:
 
 1. **Nunca execute ferramentas em silêncio:** Sempre informe o caminho exato do arquivo que será criado/alterado ou o comando que vai rodar antes de disparar a tool.

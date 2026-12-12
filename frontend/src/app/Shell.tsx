@@ -1,20 +1,22 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
-import { LogIn, LogOut, Search } from "lucide-react";
+import { LogIn, LogOut, Search, UserPlus } from "lucide-react";
 import type { AvatarColor, PlayerSummaryDto } from "../shared/api/types";
-import { getAvatarInitials, getFirstName } from "../shared/lib/formatters";
+import { getAvatarInitials } from "../shared/lib/formatters";
+import spearowLogo from "../assets/spearow-logo.webp";
 
 const AVATAR_GRADIENTS: Record<AvatarColor, string> = {
-  violet: "from-violet-500 to-purple-700",
+  violet: "from-[#8B5CF6] to-purple-700",
   fuchsia: "from-fuchsia-500 to-pink-700",
-  indigo: "from-indigo-500 to-blue-700",
-  emerald: "from-emerald-500 to-teal-700",
+  indigo: "from-[#38BDF8] to-indigo-700",
+  emerald: "from-[#10B981] to-teal-700",
 };
 
 interface ShellProps {
   player: PlayerSummaryDto | null;
   isAuthenticated?: boolean;
   onOpenLogin?: () => void;
+  onOpenRegister?: () => void;
   onLogout?: () => void | Promise<void>;
   onOpenCommandPalette?: () => void;
   children: ReactNode;
@@ -24,115 +26,154 @@ export function Shell({
   player,
   isAuthenticated = false,
   onOpenLogin,
+  onOpenRegister,
   onLogout,
   onOpenCommandPalette,
   children,
 }: ShellProps) {
+  const isLoggedIn = Boolean(isAuthenticated && player !== null);
   const initials = getAvatarInitials(player?.displayName);
-  const firstName = getFirstName(player?.displayName);
   const gradient = AVATAR_GRADIENTS[player?.avatarColor ?? "violet"];
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    `px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+    `px-3 py-1.5 rounded-lg text-xs font-hud-mono uppercase tracking-wider transition-all ${
       isActive
-        ? "bg-violet-500/20 text-violet-300 border border-violet-500/30"
-        : "text-zinc-400 hover:text-zinc-100 hover:bg-[#13161D]"
+        ? "bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/40 hud-glow-cyan"
+        : "text-zinc-400 border border-transparent hover:text-zinc-100 hover:bg-[#0D1017] hover:border-white/[0.08]"
     }`;
 
   return (
-    <div className="min-h-screen bg-[#0B0D11] text-zinc-100 flex flex-col">
-      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#0B0D11]/90 backdrop-blur">
+    <div className="min-h-screen bg-[#06070A] hud-grid-bg text-zinc-100 flex flex-col">
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#06070A]/90 backdrop-blur-md">
         <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-4">
           <Link
             to="/"
-            className="flex items-center gap-2.5 font-bold tracking-tight text-lg"
+            className="flex items-center gap-2.5 group"
           >
-            <span className="h-8 w-8 rounded-lg bg-gradient-to-br from-violet-500 via-fuchsia-500 to-emerald-400 flex items-center justify-center text-xs font-extrabold text-white shadow-sm">
-              SP
+            <img
+              src={spearowLogo}
+              alt="Spearow"
+              className="h-9 w-auto object-contain mix-blend-lighten select-none transition-opacity group-hover:opacity-90"
+            />
+            <span className="sr-only">Spearow</span>
+            <span className="hidden sm:inline-block font-hud-mono rounded border border-white/[0.08] bg-[#0D1017] px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-zinc-400">
+              HUD
             </span>
-            <span>Spearow</span>
           </Link>
 
-          <nav
-            aria-label="Navegação principal"
-            className="flex items-center gap-1 sm:gap-2"
-          >
-            <NavLink to="/" end className={navLinkClass}>
-              Início
-            </NavLink>
-            <NavLink to="/estante/jogando-agora" className={navLinkClass}>
-              Estante
-            </NavLink>
-            <NavLink to="/catalogo" className={navLinkClass}>
-              Catálogo
-            </NavLink>
-            <NavLink to="/feed" className={navLinkClass}>
-              Feed
-            </NavLink>
-          </nav>
+          {isLoggedIn && player && (
+            <nav
+              aria-label="Navegação principal"
+              className="flex items-center gap-1 sm:gap-2"
+            >
+              <NavLink to="/" end className={navLinkClass}>
+                Início
+              </NavLink>
+              <NavLink to="/estante/jogando-agora" className={navLinkClass}>
+                Estante
+              </NavLink>
+              <NavLink to="/catalogo" className={navLinkClass}>
+                Catálogo
+              </NavLink>
+              <NavLink to="/feed" className={navLinkClass}>
+                Feed
+              </NavLink>
+            </nav>
+          )}
 
           <div className="flex items-center gap-2">
-            {onOpenCommandPalette && (
-              <button
-                type="button"
-                onClick={onOpenCommandPalette}
-                aria-label="Abrir busca rápida"
-                className="hidden sm:inline-flex items-center gap-2 rounded-full border border-white/[0.07] bg-[#13161D] px-3 py-1.5 text-xs text-zinc-400 transition-colors hover:border-violet-500/40 hover:text-zinc-200"
-              >
-                <Search className="h-3.5 w-3.5" />
-                <span>Buscar</span>
-                <kbd className="rounded border border-white/10 bg-[#0B0D11] px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
-                  Ctrl K
-                </kbd>
-              </button>
-            )}
-            {player && (
-              <Link
-                to="/perfil"
-                className="flex items-center gap-2 rounded-full border border-white/[0.07] bg-[#13161D] pl-1.5 pr-3 py-1 hover:border-violet-500/50 transition-colors"
-              >
-                <span
-                  className={`h-7 w-7 rounded-full bg-gradient-to-br ${gradient} flex items-center justify-center text-xs font-bold text-white`}
-                >
-                  {initials}
-                </span>
-                <span className="text-sm font-medium text-zinc-200">
-                  {firstName}
-                </span>
-              </Link>
-            )}
+            {isLoggedIn && player ? (
+              <>
+                {onOpenCommandPalette && (
+                  <button
+                    type="button"
+                    onClick={onOpenCommandPalette}
+                    aria-label="Registrar Jogatina (Ctrl+K)"
+                    className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-[#38BDF8]/30 bg-[#0D1017] px-3 py-1.5 text-xs font-medium text-zinc-200 transition-all hover:border-[#38BDF8]/60 hover:text-white active:scale-[0.98]"
+                  >
+                    <Search className="h-3.5 w-3.5 text-[#38BDF8]" />
+                    <span>Registrar Jogatina</span>
+                    <kbd className="font-hud-mono rounded border border-white/10 bg-[#06070A] px-1.5 py-0.5 text-[10px] text-[#38BDF8]">
+                      Ctrl+K
+                    </kbd>
+                  </button>
+                )}
 
-            {isAuthenticated && onLogout && (
-              <button
-                type="button"
-                onClick={() => void onLogout()}
-                aria-label="Sair"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-[#13161D] px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-rose-500/40 hover:text-rose-200"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Sair</span>
-              </button>
-            )}
-
-            {!isAuthenticated &&
-              (onOpenLogin ? (
-                <button
-                  type="button"
-                  onClick={onOpenLogin}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-[#13161D] px-3.5 py-1.5 text-xs font-semibold text-zinc-100 transition-colors hover:border-violet-500/50"
-                >
-                  <LogIn className="h-3.5 w-3.5 text-violet-400" />
-                  <span>Entrar</span>
-                </button>
-              ) : (
                 <Link
-                  to="/login"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.07] bg-[#13161D] px-3.5 py-1.5 text-xs font-semibold text-zinc-100 transition-colors hover:border-violet-500/50"
+                  to="/perfil"
+                  className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-[#0D1017] pl-1.5 pr-3 py-1 hover:border-[#8B5CF6]/50 transition-colors"
                 >
-                  <LogIn className="h-3.5 w-3.5 text-violet-400" />
-                  <span>Entrar</span>
+                  {player.avatarUrl ? (
+                    <img
+                      src={player.avatarUrl}
+                      alt={player.displayName}
+                      className="h-6 w-6 rounded-md object-cover border border-white/15"
+                    />
+                  ) : (
+                    <span
+                      className={`h-6 w-6 rounded-md bg-gradient-to-br ${gradient} flex items-center justify-center font-hud-mono text-[11px] font-bold text-white`}
+                    >
+                      {initials}
+                    </span>
+                  )}
+                  <span className="font-hud-mono text-xs font-medium text-zinc-200">
+                    @{player.username}
+                  </span>
                 </Link>
-              ))}
+
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={() => void onLogout()}
+                    aria-label="Sair"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0D1017] px-3 py-1.5 text-xs font-hud-mono text-zinc-300 transition-colors hover:border-rose-500/45 hover:text-rose-200 active:scale-[0.98]"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span className="hidden md:inline">Sair</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                {onOpenLogin ? (
+                  <button
+                    type="button"
+                    onClick={onOpenLogin}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0D1017] px-3.5 py-1.5 text-xs font-semibold text-zinc-100 transition-all hover:border-[#38BDF8]/50 hover:text-white active:scale-[0.98]"
+                  >
+                    <LogIn className="h-3.5 w-3.5 text-[#38BDF8]" />
+                    <span>Entrar</span>
+                  </button>
+                ) : (
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0D1017] px-3.5 py-1.5 text-xs font-semibold text-zinc-100 transition-all hover:border-[#38BDF8]/50 hover:text-white"
+                  >
+                    <LogIn className="h-3.5 w-3.5 text-[#38BDF8]" />
+                    <span>Entrar</span>
+                  </Link>
+                )}
+
+                {onOpenRegister ? (
+                  <button
+                    type="button"
+                    onClick={onOpenRegister}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/15 px-3.5 py-1.5 text-xs font-semibold text-[#38BDF8] transition-all hover:bg-[#38BDF8]/25 hover:text-white hud-glow-cyan active:scale-[0.98]"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    <span>Cadastre-se já</span>
+                  </button>
+                ) : (
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#38BDF8]/50 bg-[#38BDF8]/15 px-3.5 py-1.5 text-xs font-semibold text-[#38BDF8] transition-all hover:bg-[#38BDF8]/25 hover:text-white hud-glow-cyan"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    <span>Cadastre-se já</span>
+                  </Link>
+                )}
+              </>
+            )}
           </div>
         </div>
       </header>

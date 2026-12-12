@@ -1,7 +1,16 @@
 import { motion } from "motion/react";
-import { BookmarkCheck, CheckCircle2, Clock, Play } from "lucide-react";
+import {
+  BookmarkCheck,
+  CheckCircle2,
+  Clock,
+  Hourglass,
+  Play,
+} from "lucide-react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
-import { formatDurationCompact } from "../../../shared/lib/formatters";
+import {
+  formatDurationCompact,
+  formatTimeToBeat,
+} from "../../../shared/lib/formatters";
 
 export interface ShelfCampaignCardProps {
   entry: ShelfEntryDto;
@@ -19,6 +28,10 @@ export function ShelfCampaignCard({
     entry.totalMinutes > 0
       ? formatDurationCompact(entry.totalMinutes)
       : "Sem sessões";
+  const avgTimeLabel =
+    formatTimeToBeat(entry.timeToBeatNormallyMinutes) ??
+    formatTimeToBeat(entry.timeToBeatHastilyMinutes);
+  const isPlaying = entry.status === "jogando-agora";
 
   return (
     <motion.article
@@ -28,7 +41,11 @@ export function ShelfCampaignCard({
       transition={{ duration: 0.2, ease: "easeOut" }}
       whileHover={{ y: -2 }}
       data-testid={`shelf-card-${entry.id}`}
-      className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/[0.07] bg-[#13161D] p-4 shadow-lg transition-colors hover:border-white/[0.14]"
+      className={`group hud-panel relative flex flex-col justify-between overflow-hidden rounded-sm p-4 shadow-lg transition-colors ${
+        isPlaying
+          ? "hover:border-[#10B981]/45"
+          : "hover:border-[#38BDF8]/35"
+      }`}
     >
       {/* Ambient Cover Glow discreto no topo do card */}
       {entry.coverUrl && (
@@ -42,55 +59,82 @@ export function ShelfCampaignCard({
 
       <div className="relative flex gap-4">
         {/* Capa vertical */}
-        <div className="relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#0B0D11] shadow-md">
-          <img
-            src={entry.coverUrl}
-            alt={entry.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-          />
+        <div className="relative aspect-[3/4] w-24 shrink-0 overflow-hidden rounded-sm border border-white/10 bg-[#06070A] shadow-md">
+          {entry.coverUrl ? (
+            <img
+              src={entry.coverUrl}
+              alt={entry.title}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            />
+          ) : (
+            <div className="font-pixel flex h-full w-full items-center justify-center text-[10px] text-zinc-500">
+              SEM CAPA
+            </div>
+          )}
         </div>
 
-        {/* Informações e último checkpoint */}
+        {/* Informações, gêneros, duração média e tempo jogado */}
         <div className="flex min-w-0 flex-1 flex-col justify-between">
           <div>
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="line-clamp-2 text-base font-semibold tracking-tight text-zinc-100">
-                {entry.title}
-              </h3>
-            </div>
+            <h3 className="line-clamp-2 text-base font-semibold tracking-tight text-zinc-100">
+              {entry.title}
+            </h3>
+
+            {entry.developer && (
+              <p className="truncate text-[11px] text-zinc-500 mt-0.5">
+                {entry.developer}
+              </p>
+            )}
 
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-400">
-              <span className="rounded-md border border-white/[0.07] bg-[#0B0D11]/80 px-2 py-0.5 font-medium text-zinc-300">
+              <span className="font-hud-mono rounded-sm border-l-2 border-[#38BDF8] bg-[#06070A]/90 px-2 py-0.5 font-medium text-zinc-200">
                 {entry.platform}
               </span>
-              {entry.releaseYear > 0 && <span>{entry.releaseYear}</span>}
-              {entry.genres[0] && (
-                <>
-                  <span aria-hidden="true">•</span>
-                  <span>{entry.genres[0]}</span>
-                </>
+              {entry.releaseYear > 0 && (
+                <span className="font-hud-mono">{entry.releaseYear}</span>
               )}
+              {entry.genres.slice(0, 2).map((genre) => (
+                <span
+                  key={genre}
+                  className="font-hud-mono rounded-sm border border-white/[0.08] bg-[#06070A]/75 px-1.5 py-0.5 text-[10px] text-zinc-300"
+                >
+                  {genre}
+                </span>
+              ))}
             </div>
           </div>
 
-          {/* Tempo acumulado sem porcentagens */}
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
-            <span className="inline-flex items-center gap-1.5 text-zinc-200 tabular-nums">
-              <Clock className="h-3.5 w-3.5 text-violet-400" />
+          {/* Telemetria inline: tempo jogado + média estimada para zerar (sem porcentagens) */}
+          <div className="font-hud-mono mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400">
+            <span
+              className={`inline-flex items-center gap-1.5 tabular-nums ${
+                isPlaying ? "text-[#10B981]" : "text-zinc-200"
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5" />
               {totalTimeLabel}
             </span>
             <span className="tabular-nums text-zinc-500">
               {entry.sessionCount}{" "}
               {entry.sessionCount === 1 ? "sessão" : "sessões"}
             </span>
+            {avgTimeLabel && (
+              <span
+                title="Tempo médio estimado para zerar (IGDB)"
+                className="inline-flex items-center gap-1 tabular-nums text-[#38BDF8]"
+              >
+                <Hourglass className="h-3 w-3" />
+                <span>Média {avgTimeLabel}</span>
+              </span>
+            )}
           </div>
         </div>
       </div>
 
       {/* Último Checkpoint Registrado (LastCheckpointNote) */}
-      <div className="relative mt-4 rounded-xl border border-white/[0.06] bg-[#0B0D11]/75 px-3 py-2.5">
-        <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-          <BookmarkCheck className="h-3 w-3 text-violet-400" />
+      <div className="relative mt-4 rounded-sm border border-white/[0.08] bg-[#06070A]/80 px-3 py-2.5">
+        <div className="font-hud-mono mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+          <BookmarkCheck className="h-3 w-3 text-[#8B5CF6]" />
           <span>Último checkpoint</span>
         </div>
         {checkpoint ? (
@@ -109,17 +153,17 @@ export function ShelfCampaignCard({
         <button
           type="button"
           onClick={() => onOpenLogSession(entry)}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-violet-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-violet-500 active:scale-[0.98]"
+          className="hud-cut-sm inline-flex flex-1 items-center justify-center gap-1.5 border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-3 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#38BDF8]/30 active:scale-[0.98]"
         >
-          <Play className="h-3.5 w-3.5 fill-current" />
+          <Play className="h-3.5 w-3.5 fill-current text-[#38BDF8]" />
           <span>Registrar sessão</span>
         </button>
 
-        {entry.status === "jogando-agora" && onCompleteGame && (
+        {isPlaying && onCompleteGame && (
           <button
             type="button"
             onClick={() => onCompleteGame(entry)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-emerald-500/40 hover:text-emerald-200"
+            className="inline-flex items-center gap-1.5 rounded-sm border border-white/[0.08] bg-[#06070A] px-3 py-2 text-xs font-medium text-zinc-300 transition-colors hover:border-[#10B981]/50 hover:text-[#10B981]"
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
             <span>Zerar</span>

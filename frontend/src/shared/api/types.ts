@@ -11,6 +11,7 @@ export interface PlayerSummaryDto {
   displayName: string;
   username: string;
   avatarColor: AvatarColor;
+  avatarUrl?: string | null;
 }
 
 export interface PlayerProfileDto extends PlayerSummaryDto {
@@ -26,11 +27,24 @@ export interface CatalogGameDto {
   id: string;
   igdbId: number;
   title: string;
+  slug?: string;
   coverUrl: string;
   releaseYear: number;
   genres: string[];
   officialPlatforms: string[];
   availableShelfPlatforms: string[];
+  timeToBeatHastilyMinutes?: number | null;
+  timeToBeatNormallyMinutes?: number | null;
+  timeToBeatCompletelyMinutes?: number | null;
+  summary?: string | null;
+  developer?: string | null;
+}
+
+export interface GenreDiscoverySectionDto {
+  slug: string;
+  name: string;
+  tagline: string;
+  games: CatalogGameDto[];
 }
 
 export interface ProgressLogDto {
@@ -50,10 +64,12 @@ export interface CompletionRecordDto {
 export interface ShelfEntryDto {
   id: string;
   gameId: string;
+  igdbId?: number;
   title: string;
   coverUrl: string;
   releaseYear: number;
   genres: string[];
+  officialPlatforms?: string[];
   platform: string;
   status: ShelfStatusSlug;
   percentageReached: number;
@@ -62,6 +78,11 @@ export interface ShelfEntryDto {
   lastSessionDate: string | null;
   lastNote: string | null;
   lastCheckpointNote?: string | null;
+  timeToBeatHastilyMinutes?: number | null;
+  timeToBeatNormallyMinutes?: number | null;
+  timeToBeatCompletelyMinutes?: number | null;
+  summary?: string | null;
+  developer?: string | null;
   completion: CompletionRecordDto | null;
   logs: ProgressLogDto[];
 }
@@ -151,6 +172,7 @@ export interface AuthTokenResponseDto {
   displayName: string;
   username: string;
   avatarColor: AvatarColor;
+  avatarUrl?: string | null;
 }
 
 export interface LoginRequestDto {

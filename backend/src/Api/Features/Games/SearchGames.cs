@@ -37,24 +37,42 @@ public static class SearchGames
                 g.Title,
                 g.Slug,
                 string.IsNullOrWhiteSpace(g.CoverUrl) ? null : g.CoverUrl,
-                g.ReleaseYear == 0 ? null : g.ReleaseYear))
+                g.ReleaseYear == 0 ? null : g.ReleaseYear,
+                g.Genres,
+                g.OfficialPlatforms,
+                g.TimeToBeatHastilyMinutes,
+                g.TimeToBeatNormallyMinutes,
+                g.TimeToBeatCompletelyMinutes,
+                g.Summary,
+                g.Developer))
             .Take(20)
             .ToListAsync(ct);
 
-        if (localResults.Count >= 5)
+        var hasRichLocalResults = localResults.Count >= 5 &&
+            localResults.All(g => (g.Genres?.Count ?? 0) > 0 && (g.Platforms?.Count ?? 0) > 0);
+        if (hasRichLocalResults)
         {
             return TypedResults.Ok(new Response(localResults));
         }
 
         var externalResults = await catalogProvider.SearchAsync(term, ct);
-        var seenIgdbIds = localResults.Select(g => g.IgdbId).ToHashSet();
-        var merged = new List<CatalogGameDto>(localResults);
+        var byIgdbId = new Dictionary<int, CatalogGameDto>();
+        var merged = new List<CatalogGameDto>();
 
+        // Prefer external IGDB metadata (includes fresh genres, platforms, time-to-beat, summary)
         foreach (var item in externalResults)
         {
-            if (seenIgdbIds.Add(item.IgdbId))
+            if (byIgdbId.TryAdd(item.IgdbId, item))
             {
                 merged.Add(item);
+            }
+        }
+
+        foreach (var local in localResults)
+        {
+            if (byIgdbId.TryAdd(local.IgdbId, local))
+            {
+                merged.Add(local);
             }
         }
 

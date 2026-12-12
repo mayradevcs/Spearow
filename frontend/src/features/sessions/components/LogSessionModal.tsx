@@ -88,7 +88,7 @@ export function LogSessionModal({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.16 }}
-                className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm"
+                className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm"
               />
             </Dialog.Overlay>
 
@@ -98,10 +98,10 @@ export function LogSessionModal({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: 10 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
-                className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#13161D] shadow-2xl focus:outline-none"
+                className="hud-panel hud-brackets fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl shadow-2xl focus:outline-none"
               >
                 {/* Header com Ambient Cover Glow */}
-                <div className="relative overflow-hidden border-b border-white/[0.07] px-6 pb-4 pt-5">
+                <div className="relative overflow-hidden border-b border-white/[0.08] px-6 pb-4 pt-5">
                   {entry.coverUrl && (
                     <img
                       src={entry.coverUrl}
@@ -117,17 +117,17 @@ export function LogSessionModal({
                       <img
                         src={entry.coverUrl}
                         alt={entry.title}
-                        className="h-16 w-11 shrink-0 rounded-lg border border-white/10 object-cover bg-[#0B0D11] shadow-md"
+                        className="h-16 w-11 shrink-0 rounded-lg border border-white/10 object-cover bg-[#06070A] shadow-md"
                       />
                       <div className="min-w-0">
-                        <Dialog.Title className="truncate text-base font-semibold tracking-tight text-zinc-100">
+                        <Dialog.Title className="font-pixel truncate text-lg font-bold tracking-tight text-zinc-100">
                           {entry.title}
                         </Dialog.Title>
-                        <Dialog.Description className="mt-0.5 text-xs text-zinc-400">
+                        <Dialog.Description className="font-hud-mono mt-0.5 text-[11px] text-zinc-400">
                           Registrar sessão manual • {entry.platform}
                         </Dialog.Description>
                         {isBacklogPromotion && (
-                          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-violet-500/30 bg-violet-500/15 px-2 py-0.5 text-[11px] font-medium text-violet-200">
+                          <span className="font-hud-mono mt-1.5 inline-flex items-center gap-1 rounded-md border border-[#10B981]/40 bg-[#10B981]/15 px-2 py-0.5 text-[10px] font-semibold text-[#10B981]">
                             <Sparkles className="h-3 w-3" />
                             Move para Jogando Agora
                           </span>
@@ -137,7 +137,7 @@ export function LogSessionModal({
 
                     <Dialog.Close
                       aria-label="Fechar modal"
-                      className="rounded-lg border border-white/[0.07] bg-[#0B0D11]/80 p-1.5 text-zinc-400 transition-colors hover:text-zinc-100"
+                      className="rounded-lg border border-white/[0.08] bg-[#06070A]/90 p-1.5 text-zinc-400 transition-colors hover:text-zinc-100"
                     >
                       <X className="h-4 w-4" />
                     </Dialog.Close>
@@ -162,10 +162,10 @@ export function LogSessionModal({
                       </label>
                       <span
                         data-testid="checkpoint-counter"
-                        className={`tabular-nums ${
+                        className={`font-hud-mono tabular-nums ${
                           checkpointNote.length >= MAX_CHECKPOINT_LENGTH
                             ? "text-amber-300"
-                            : "text-zinc-500"
+                            : "text-zinc-400"
                         }`}
                       >
                         {checkpointNote.length}/{MAX_CHECKPOINT_LENGTH}
@@ -182,7 +182,7 @@ export function LogSessionModal({
                         )
                       }
                       placeholder="Ex: Cheguei ao Ato II e desbloqueei o santuário..."
-                      className="w-full resize-none rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500/50 focus:outline-none"
+                      className="w-full resize-none rounded-xl border border-white/[0.08] bg-[#06070A] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
                     />
                   </div>
 
@@ -199,7 +199,7 @@ export function LogSessionModal({
                     <Dialog.Close asChild>
                       <button
                         type="button"
-                        className="rounded-xl border border-white/[0.07] bg-[#0B0D11] px-4 py-2 text-xs font-medium text-zinc-300 transition-colors hover:text-zinc-100"
+                        className="rounded-xl border border-white/[0.08] bg-[#06070A] px-4 py-2 text-xs font-medium text-zinc-300 transition-colors hover:text-zinc-100"
                       >
                         Cancelar
                       </button>
@@ -208,7 +208,7 @@ export function LogSessionModal({
                     <button
                       type="submit"
                       disabled={logSessionMutation.isPending}
-                      className="rounded-xl bg-violet-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-violet-500 active:scale-[0.98] disabled:opacity-50"
+                      className="font-hud-mono rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#38BDF8]/30 hud-glow-cyan active:scale-[0.98] disabled:opacity-50"
                     >
                       {logSessionMutation.isPending
                         ? "Salvando..."

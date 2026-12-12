@@ -22,6 +22,57 @@ export function formatDurationCompact(minutes: number): string {
   return `${h}h ${m}m`;
 }
 
+export function formatTimeToBeat(minutes?: number | null): string | null {
+  if (!minutes || !Number.isFinite(minutes) || minutes <= 0) {
+    return null;
+  }
+  const rounded = Math.round(minutes);
+  if (rounded < 60) {
+    return `~${rounded}m`;
+  }
+  const hours = rounded / 60;
+  if (hours >= 10) {
+    return `~${Math.round(hours)}h`;
+  }
+  const halfRounded = Math.round(hours * 2) / 2;
+  return Number.isInteger(halfRounded)
+    ? `~${halfRounded}h`
+    : `~${String(halfRounded).replace(".", ",")}h`;
+}
+
+const PLATFORM_ABBREVIATIONS: Record<string, string> = {
+  "PC (Microsoft Windows)": "PC",
+  PC: "PC",
+  "PlayStation 5": "PS5",
+  "PlayStation 4": "PS4",
+  "PlayStation 3": "PS3",
+  "PlayStation 2": "PS2",
+  PlayStation: "PS1",
+  "Xbox Series X|S": "XSX",
+  "Xbox One": "XOne",
+  "Xbox 360": "X360",
+  "Nintendo Switch": "Switch",
+  "Nintendo Switch 2": "Switch 2",
+  "Super Nintendo": "SNES",
+  "Nintendo 64": "N64",
+  "Nintendo DS": "NDS",
+  "Nintendo 3DS": "3DS",
+  "Wii U": "Wii U",
+  "PlayStation Portable": "PSP",
+  "PS Vita": "Vita",
+  macOS: "Mac",
+  Linux: "Linux",
+  Mobile: "Mobile",
+  Android: "Android",
+  iOS: "iOS",
+  Emulador: "Emulador",
+};
+
+export function abbreviatePlatform(platform: string): string {
+  const trimmed = platform.trim();
+  return PLATFORM_ABBREVIATIONS[trimmed] ?? (trimmed.length > 12 ? `${trimmed.slice(0, 11)}…` : trimmed);
+}
+
 function parseIsoDateParts(isoDate: string): [number, number, number] | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
   if (!match) return null;
@@ -67,27 +118,28 @@ export function formatRelativeTimePtBr(
     return playedAtIso;
   }
 
-  const rtf = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+  const rtfAuto = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
+  const rtfAlways = new Intl.RelativeTimeFormat("pt-BR", { numeric: "always" });
   const diffSeconds = Math.round((date.getTime() - now.getTime()) / 1000);
   const abs = Math.abs(diffSeconds);
 
   let formatted: string;
   if (abs < 45) {
-    formatted = rtf.format(0, "second");
+    formatted = rtfAuto.format(0, "second");
   } else if (abs < 60) {
-    formatted = rtf.format(diffSeconds, "second");
+    formatted = rtfAlways.format(diffSeconds, "second");
   } else if (abs < 3600) {
-    formatted = rtf.format(Math.round(diffSeconds / 60), "minute");
+    formatted = rtfAlways.format(Math.round(diffSeconds / 60), "minute");
   } else if (abs < 86400) {
-    formatted = rtf.format(Math.round(diffSeconds / 3600), "hour");
+    formatted = rtfAlways.format(Math.round(diffSeconds / 3600), "hour");
   } else if (abs < 86400 * 7) {
-    formatted = rtf.format(Math.round(diffSeconds / 86400), "day");
+    formatted = rtfAlways.format(Math.round(diffSeconds / 86400), "day");
   } else if (abs < 86400 * 30) {
-    formatted = rtf.format(Math.round(diffSeconds / (86400 * 7)), "week");
+    formatted = rtfAlways.format(Math.round(diffSeconds / (86400 * 7)), "week");
   } else if (abs < 86400 * 365) {
-    formatted = rtf.format(Math.round(diffSeconds / (86400 * 30)), "month");
+    formatted = rtfAlways.format(Math.round(diffSeconds / (86400 * 30)), "month");
   } else {
-    formatted = rtf.format(Math.round(diffSeconds / (86400 * 365)), "year");
+    formatted = rtfAlways.format(Math.round(diffSeconds / (86400 * 365)), "year");
   }
 
   return formatted.replace(/\u00a0/g, " ");

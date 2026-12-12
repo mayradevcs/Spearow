@@ -3,8 +3,35 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { Shell } from "../../src/app/Shell";
 
-describe("Shell global", () => {
-  test("exibe logo, 3 seções de navegação e pílula do perfil com iniciais e primeiro nome", () => {
+describe("Shell global (HUD)", () => {
+  test("visitante deslogado vê apenas logo Spearow, Entrar e Cadastre-se já (sem pílula de conta conectada)", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Shell
+          player={null}
+          isAuthenticated={false}
+          onOpenLogin={() => {}}
+          onOpenRegister={() => {}}
+        >
+          <div>Conteúdo</div>
+        </Shell>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText("Spearow")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Cadastre-se já" })
+    ).toBeInTheDocument();
+
+    expect(screen.queryByRole("link", { name: "Estante" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Registrar Jogatina/i })
+    ).not.toBeInTheDocument();
+  });
+
+  test("mesmo se player não for nulo, isAuthenticated=false não vaza pílula de conta conectada", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Shell
@@ -14,6 +41,35 @@ describe("Shell global", () => {
             username: "mayra",
             avatarColor: "violet",
           }}
+          isAuthenticated={false}
+          onOpenLogin={() => {}}
+          onOpenRegister={() => {}}
+        >
+          <div>Conteúdo</div>
+        </Shell>
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText("@mayra")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Cadastre-se já" })
+    ).toBeInTheDocument();
+  });
+
+  test("usuário autenticado vê navegação, atalho Registrar Jogatina (Ctrl+K), @username real e Sair", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <Shell
+          isAuthenticated
+          player={{
+            id: "0193748a-0000-7000-8000-000000000001",
+            displayName: "Mayra Silva",
+            username: "mayra",
+            avatarColor: "violet",
+          }}
+          onLogout={() => {}}
+          onOpenCommandPalette={() => {}}
         >
           <div>Conteúdo</div>
         </Shell>
@@ -30,11 +86,23 @@ describe("Shell global", () => {
       "href",
       "/catalogo"
     );
+    expect(screen.getByRole("link", { name: "Feed" })).toHaveAttribute(
+      "href",
+      "/feed"
+    );
+    expect(
+      screen.getByRole("button", { name: /Registrar Jogatina \(Ctrl\+K\)/i })
+    ).toBeInTheDocument();
     expect(screen.getByText("MS")).toBeInTheDocument();
-    expect(screen.getByText("Mayra")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Mayra/i })).toHaveAttribute(
+    expect(screen.getByText("@mayra")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /@mayra/i })).toHaveAttribute(
       "href",
       "/perfil"
     );
+    expect(screen.getByRole("button", { name: "Sair" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Entrar" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Cadastre-se já" })
+    ).not.toBeInTheDocument();
   });
 });

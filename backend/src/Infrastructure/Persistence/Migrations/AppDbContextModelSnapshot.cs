@@ -78,6 +78,10 @@ namespace Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Developer")
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Genres")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -98,6 +102,19 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("TimeToBeatCompletelyMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("TimeToBeatHastilyMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("TimeToBeatNormallyMinutes")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -223,6 +240,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<int>("AvatarColor")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(512000)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Bio")
                         .HasColumnType("TEXT");
 
@@ -286,6 +307,13 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<string>("LastCheckpointNote")
                         .HasMaxLength(140)
                         .HasColumnType("TEXT");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("PC");
 
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
