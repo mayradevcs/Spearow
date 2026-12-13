@@ -119,9 +119,25 @@ public static class DatabaseSeeder
     public static async Task EnsureDevSeedPasswordAsync(
         AppDbContext db,
         Func<User, string> hashPassword,
+        string? seedEmail = null,
         CancellationToken ct = default)
     {
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == DefaultPlayerId, ct);
+        var normalizedEmail = string.IsNullOrWhiteSpace(seedEmail)
+            ? null
+            : seedEmail.Trim().ToLowerInvariant();
+
+        var user = normalizedEmail is not null
+            ? await db.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, ct)
+            : await db.Users.FirstOrDefaultAsync(u => u.Id == DefaultPlayerId, ct);
+
+        if (user is null && normalizedEmail is not null)
+        {
+            var usernameBase = normalizedEmail.Split('@')[0];
+            user = User.Create(usernameBase, usernameBase, normalizedEmail);
+            user.ConfirmEmail();
+            db.Users.Add(user);
+        }
+
         if (user is null || !string.IsNullOrEmpty(user.PasswordHash))
         {
             return;

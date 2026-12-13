@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
+using Api.Features.Community;
 using Api.Features.Games;
 using Api.Features.Profile;
 using Api.Features.Sessions;
@@ -221,11 +222,15 @@ using (var scope = app.Services.CreateScope())
 
     if (app.Environment.IsDevelopment())
     {
+        var devSeedEmail = Environment.GetEnvironmentVariable("SPEAROW_DEV_SEED_EMAIL");
         var devSeedPassword = Environment.GetEnvironmentVariable("SPEAROW_DEV_SEED_PASSWORD");
         if (!string.IsNullOrWhiteSpace(devSeedPassword))
         {
             var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
-            await DatabaseSeeder.EnsureDevSeedPasswordAsync(db, user => hasher.HashPassword(user, devSeedPassword));
+            await DatabaseSeeder.EnsureDevSeedPasswordAsync(
+                db,
+                user => hasher.HashPassword(user, devSeedPassword),
+                devSeedEmail);
         }
     }
 }
@@ -462,6 +467,7 @@ auth.MapPost("/logout", async (
 
 SearchGames.MapEndpoint(app.MapGroup("/api"));
 DiscoverGames.MapEndpoint(app.MapGroup("/api"));
+GetCommunityStats.MapEndpoint(app.MapGroup("/api"));
 
 var api = app.MapGroup("/api")
     .RequireAuthorization("ApiScope");
