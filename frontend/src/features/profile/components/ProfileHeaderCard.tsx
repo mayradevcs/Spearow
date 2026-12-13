@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { ApiError } from "../../../shared/api/apiClient";
+import hudGamepadImg from "../../../assets/hud-gamepad.webp";
 import type {
   AvatarColor,
   PlayerProfileDto,
@@ -63,110 +64,21 @@ export interface ProfileHeaderCardProps {
 }
 
 /**
- * Ilustração vetorial HUD estática de controle de videogame como detalhe sutil no fundo do card.
+ * Ilustração HUD estática de controle de videogame como detalhe no fundo do card.
  */
 function HudGamepadArt() {
   return (
     <div
       data-testid="profile-gamepad-art"
       aria-hidden="true"
-      className="pointer-events-none hidden md:flex items-center justify-center absolute right-10 top-1/2 -translate-y-1/2 -rotate-6 select-none opacity-[0.13]"
+      className="pointer-events-none hidden md:flex items-center justify-center absolute right-4 lg:right-6 top-1/2 -translate-y-1/2 -rotate-6 select-none opacity-30 mix-blend-screen"
     >
-      <svg
-        width="210"
-        height="130"
-        viewBox="0 0 220 136"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="overflow-visible"
-      >
-        <defs>
-          <linearGradient id="hudPadBody" x1="20" y1="20" x2="200" y2="120" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.14" />
-            <stop offset="50%" stopColor="#0D1017" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.16" />
-          </linearGradient>
-          <linearGradient id="hudPadStroke" x1="20" y1="20" x2="200" y2="120" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#38BDF8" />
-            <stop offset="55%" stopColor="#8B5CF6" />
-            <stop offset="100%" stopColor="#10B981" />
-          </linearGradient>
-        </defs>
-
-        {/* Mira HUD de fundo */}
-        <path
-          d="M14 24V12H26M206 24V12H194M14 112V124H26M206 112V124H194"
-          stroke="#38BDF8"
-          strokeOpacity="0.35"
-          strokeWidth="1.5"
-          strokeLinecap="square"
-        />
-
-        {/* Botões L1/R1 */}
-        <rect x="44" y="20" width="34" height="8" rx="4" stroke="#38BDF8" strokeOpacity="0.5" strokeWidth="1.5" />
-        <rect x="142" y="20" width="34" height="8" rx="4" stroke="#8B5CF6" strokeOpacity="0.5" strokeWidth="1.5" />
-
-        {/* Corpo principal do controle */}
-        <path
-          d="M66 30H154C174 30 190 44 195 66L201 94C204 109 193 121 178 119C168 118 160 111 155 102L147 90C143 85 137 82 130 82H90C83 82 77 85 73 90L65 102C60 111 52 118 42 119C27 121 16 109 19 94L25 66C30 44 46 30 66 30Z"
-          fill="url(#hudPadBody)"
-          stroke="url(#hudPadStroke)"
-          strokeWidth="1.8"
-        />
-
-        {/* D-Pad pixelado */}
-        <path
-          d="M57 52H67V60H75V70H67V78H57V70H49V60H57V52Z"
-          fill="#06070A"
-          stroke="#38BDF8"
-          strokeWidth="1.6"
-        />
-
-        {/* Analógicos */}
-        <circle cx="88" cy="76" r="10" fill="#06070A" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" />
-        <circle cx="88" cy="76" r="4" fill="#38BDF8" fillOpacity="0.55" />
-        <circle cx="132" cy="76" r="10" fill="#06070A" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" />
-        <circle cx="132" cy="76" r="4" fill="#8B5CF6" fillOpacity="0.55" />
-
-        {/* Botões centrais HUD */}
-        <rect x="96" y="49" width="10" height="4" rx="2" fill="rgba(255,255,255,0.28)" />
-        <rect x="114" y="49" width="10" height="4" rx="2" fill="rgba(255,255,255,0.28)" />
-        <rect x="104" y="59" width="12" height="5" rx="2" fill="#38BDF8" fillOpacity="0.45" />
-
-        {/* Botões de ação (A/B/X/Y) estáticos */}
-        <circle
-          cx="158"
-          cy="52"
-          r="5.5"
-          fill="#06070A"
-          stroke="#38BDF8"
-          strokeWidth="1.6"
-        />
-        <circle
-          cx="172"
-          cy="64"
-          r="5.5"
-          fill="#06070A"
-          stroke="#8B5CF6"
-          strokeWidth="1.6"
-        />
-        <circle
-          cx="158"
-          cy="76"
-          r="5.5"
-          fill="#06070A"
-          stroke="#10B981"
-          strokeWidth="1.6"
-        />
-        <circle
-          cx="144"
-          cy="64"
-          r="5.5"
-          fill="#06070A"
-          stroke="#F472B6"
-          strokeWidth="1.6"
-        />
-      </svg>
+      <img
+        src={hudGamepadImg}
+        alt=""
+        aria-hidden="true"
+        className="w-72 lg:w-[340px] h-auto object-contain"
+      />
     </div>
   );
 }

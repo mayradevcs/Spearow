@@ -25,7 +25,7 @@ public static class GetCommunityStats
             .AsNoTracking()
             .CountAsync(ct);
 
-        var totalSessionsLogged = await db.ProgressLogs
+        var totalSessionsLogged = await db.GameProgressLogs
             .AsNoTracking()
             .CountAsync(ct);
 
