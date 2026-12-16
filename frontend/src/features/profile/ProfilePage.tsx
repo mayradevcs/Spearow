@@ -1,22 +1,23 @@
-import { Link, useSearchParams } from "react-router";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { motion } from "motion/react";
+import { History, LayoutGrid, Users } from "lucide-react";
 import type {
   AnalyticsDto,
   FriendActivityDto,
   PlayerProfileDto,
+  PlayerProgressionSummary,
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../shared/api/types";
-import { ShelfEntryCard } from "../../shared/ui/ShelfEntryCard";
+import { computeProgressionFromShelf } from "../../shared/constants/ranks";
+import { CampaignDrawer } from "../sessions";
+import { CompleteGameModal } from "../shelf/components/CompleteGameModal";
+import { PauseGameModal } from "../shelf/components/PauseGameModal";
 import { ProfileFriendsTab } from "./components/ProfileFriendsTab";
-import {
-  ProfileHeaderCard,
-  type UpdateProfilePayload,
-} from "./components/ProfileHeaderCard";
-import {
-  ProfileOverviewBento,
-  type ProfileShelfFilter,
-} from "./components/ProfileOverviewBento";
+import { ProfileHeaderCard, type UpdateProfilePayload } from "./components/ProfileHeaderCard";
+import { ProfileOverviewBento } from "./components/ProfileOverviewBento";
+import { ProfileRankModal } from "./components/ProfileRankModal";
 import { ProfileSessionsTimeline } from "./components/ProfileSessionsTimeline";
 
 export interface ProfilePageProps {
@@ -24,7 +25,9 @@ export interface ProfilePageProps {
   shelf: ShelfEntryDto[];
   analytics: AnalyticsDto;
   friends: FriendActivityDto[];
+  progression?: PlayerProgressionSummary | null;
   onUpdateProfile: (payload: UpdateProfilePayload) => Promise<void>;
+  onDeleteAccount?: () => Promise<void>;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
   onStartGame: (entryId: string) => Promise<void>;
   onRegisterSession: (
@@ -41,96 +44,83 @@ export interface ProfilePageProps {
       completedMainStory: boolean;
       completed100Percent: boolean;
       completionYear: number | null;
+      platform?: string;
     }
   ) => Promise<void>;
   onMoveStatus: (
     entryId: string,
-    status: Exclude<ShelfStatusSlug, "finalizados">
+    status: Exclude<ShelfStatusSlug, "finalizados">,
+    options?: { checkpointNote?: string | null }
   ) => Promise<void>;
   onOpenLogSession?: (entry: ShelfEntryDto) => void;
+  onOpenCommandPalette?: () => void;
+  onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
 }
 
 const PROFILE_TABS = [
-  { key: "geral", label: "Visão geral" },
-  { key: "jogos", label: "Jogando & Fila" },
-  { key: "sessoes", label: "Sessões" },
-  { key: "amigos", label: "Amigos" },
+  { key: "geral", label: "Visão geral", icon: LayoutGrid },
+  { key: "sessoes", label: "Sessões", icon: History },
+  { key: "amigos", label: "Amigos", icon: Users },
 ] as const;
-
-const SHELF_FILTERS: {
-  key: ProfileShelfFilter;
-  label: string;
-  accentClass: string;
-}[] = [
-  {
-    key: "todos",
-    label: "Todos",
-    accentClass: "border-[#38BDF8]/40 bg-[#38BDF8]/15",
-  },
-  {
-    key: "jogando-agora",
-    label: "Jogando Agora",
-    accentClass: "border-[#10B981]/50 bg-[#10B981]/15",
-  },
-  {
-    key: "quero-jogar",
-    label: "Quero Jogar",
-    accentClass: "border-[#38BDF8]/50 bg-[#38BDF8]/15",
-  },
-  {
-    key: "finalizados",
-    label: "Zerados",
-    accentClass: "border-[#8B5CF6]/50 bg-[#8B5CF6]/15",
-  },
-];
-
-function resolveShelfFilter(raw: string | null): ProfileShelfFilter {
-  if (
-    raw === "jogando-agora" ||
-    raw === "quero-jogar" ||
-    raw === "finalizados"
-  ) {
-    return raw;
-  }
-  return "todos";
-}
 
 export function ProfilePage({
   player,
   shelf,
   analytics,
   friends,
+  progression,
   onUpdateProfile,
+  onDeleteAccount,
   onToggleFriend,
+  onStartGame,
   onRegisterSession,
   onCompleteGame,
   onMoveStatus,
   onOpenLogSession,
+  onOpenCommandPalette,
+  onOpenCampaignDrawer,
 }: ProfilePageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [completingEntry, setCompletingEntry] = useState<ShelfEntryDto | null>(
+    null
+  );
+  const [pausingEntry, setPausingEntry] = useState<ShelfEntryDto | null>(null);
+  const [drawerGameId, setDrawerGameId] = useState<string | null>(null);
+  const [rankModalOpen, setRankModalOpen] = useState(false);
   const activeTab = searchParams.get("aba") ?? "geral";
-  const shelfFilter = resolveShelfFilter(searchParams.get("status"));
+
+  const drawerEntry =
+    shelf.find((item) => item.gameId === drawerGameId) ?? null;
+
+  const handleOpenDrawer = (entry: ShelfEntryDto) => {
+    if (onOpenCampaignDrawer) {
+      onOpenCampaignDrawer(entry);
+      return;
+    }
+    setDrawerGameId(entry.gameId);
+  };
 
   const activeGame =
     shelf.find((s) => s.status === "jogando-agora") ??
     shelf.find((s) => Boolean(s.coverUrl)) ??
     null;
 
-  const nonDroppedShelf = shelf.filter((s) => s.status !== "abandonados");
-  const filteredShelfEntries =
-    shelfFilter === "todos"
-      ? nonDroppedShelf
-      : nonDroppedShelf.filter((s) => s.status === shelfFilter);
+  const playingCount = shelf.filter((s) => s.status === "jogando-agora").length;
+  const completedCount = shelf.filter((s) => s.status === "finalizados").length;
+  const totalMinutes =
+    analytics.totalMinutes > 0
+      ? analytics.totalMinutes
+      : shelf.reduce((acc, item) => acc + item.totalMinutes, 0);
+  const connectedFriendsCount = friends.filter((f) => f.isFriend).length;
+  const effectiveProgression = useMemo(
+    () => progression ?? computeProgressionFromShelf(shelf),
+    [progression, shelf]
+  );
 
-  const countByFilter = (filter: ProfileShelfFilter) =>
-    filter === "todos"
-      ? nonDroppedShelf.length
-      : nonDroppedShelf.filter((s) => s.status === filter).length;
-
-  const navigateToShelfFilter = (filter: ProfileShelfFilter) => {
-    setSearchParams(
-      filter === "todos" ? { aba: "jogos" } : { aba: "jogos", status: filter }
-    );
+  const tabCount = (key: (typeof PROFILE_TABS)[number]["key"]) => {
+    if (key === "sessoes") return analytics.recentSessions.length;
+    if (key === "amigos") return connectedFriendsCount;
+    return null;
   };
 
   return (
@@ -140,12 +130,27 @@ export function ProfilePage({
       transition={{ duration: 0.22, ease: "easeOut" }}
       className="space-y-6"
     >
-      {/* Gamer Card HUD com Ambient Cover Glow + Desenho de Controle Hover + Editor */}
+      {/* Gamer Card HUD com Ambient Cover Glow + PNG de Controle + Editor Modal */}
       <ProfileHeaderCard
         player={player}
         activeGame={activeGame}
         dominantGenre={analytics.dominantGenre}
+        progression={effectiveProgression}
+        stats={{
+          playingCount,
+          completedCount,
+          totalMinutes,
+          totalSessions: analytics.totalSessions,
+        }}
         onUpdateProfile={onUpdateProfile}
+        onDeleteAccount={onDeleteAccount}
+        onNavigateTab={(tab) => {
+          if (tab === "geral") {
+            setSearchParams({});
+          } else {
+            setSearchParams({ aba: tab });
+          }
+        }}
       />
 
       {/* Navegação de Abas HUD com layoutId */}
@@ -155,6 +160,8 @@ export function ProfilePage({
       >
         {PROFILE_TABS.map((tab) => {
           const isActive = activeTab === tab.key;
+          const Icon = tab.icon;
+          const count = tabCount(tab.key);
           return (
             <button
               key={tab.key}
@@ -162,7 +169,7 @@ export function ProfilePage({
               onClick={() =>
                 setSearchParams(tab.key === "geral" ? {} : { aba: tab.key })
               }
-              className={`relative rounded-sm px-3.5 py-2 text-xs font-semibold transition-colors ${
+              className={`relative inline-flex items-center gap-2 rounded-sm px-3.5 py-2 text-xs font-semibold transition-colors ${
                 isActive ? "text-white" : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
@@ -173,7 +180,17 @@ export function ProfilePage({
                   className="absolute inset-0 rounded-sm border border-[#38BDF8]/40 bg-[#38BDF8]/15"
                 />
               )}
+              <Icon
+                className={`relative z-10 h-3.5 w-3.5 ${
+                  isActive ? "text-[#38BDF8]" : "text-zinc-500"
+                }`}
+              />
               <span className="relative z-10">{tab.label}</span>
+              {count !== null && count > 0 && (
+                <span className="font-hud-mono relative z-10 rounded-sm bg-white/[0.08] px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-200">
+                  {count}
+                </span>
+              )}
             </button>
           );
         })}
@@ -181,7 +198,7 @@ export function ProfilePage({
 
       {/* Conteúdo animado da aba ativa */}
       <motion.div
-        key={`${activeTab}-${shelfFilter}`}
+        key={activeTab}
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18, ease: "easeOut" }}
@@ -190,100 +207,16 @@ export function ProfilePage({
           <ProfileOverviewBento
             shelf={shelf}
             analytics={analytics}
+            progression={effectiveProgression}
+            onOpenRankModal={() => setRankModalOpen(true)}
+            onStartGame={onStartGame}
             onOpenLogSession={onOpenLogSession}
             onRegisterSession={onRegisterSession}
             onGoToSessions={() => setSearchParams({ aba: "sessoes" })}
-            onSelectShelfFilter={navigateToShelfFilter}
+            onRequestComplete={(entry) => setCompletingEntry(entry)}
+            onOpenCommandPalette={onOpenCommandPalette}
+            onOpenCampaignDrawer={handleOpenDrawer}
           />
-        )}
-
-        {activeTab === "jogos" && (
-          <section className="space-y-5">
-            {/* Filtros dinâmicos: Todos, Jogando Agora, Quero Jogar, Zerados */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
-              <div
-                role="group"
-                aria-label="Filtrar jogos do perfil"
-                className="flex flex-wrap items-center gap-2"
-              >
-                {SHELF_FILTERS.map((filter) => {
-                  const active = shelfFilter === filter.key;
-                  const count = countByFilter(filter.key);
-                  return (
-                    <button
-                      key={filter.key}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => navigateToShelfFilter(filter.key)}
-                      className={`relative inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        active
-                          ? "border-transparent text-white"
-                          : "border-white/[0.08] bg-[#0D1017] text-zinc-400 hover:text-zinc-200"
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="profile-shelf-filter"
-                          transition={{
-                            type: "spring",
-                            stiffness: 420,
-                            damping: 32,
-                          }}
-                          className={`absolute inset-0 rounded-sm border ${filter.accentClass}`}
-                        />
-                      )}
-                      <span className="relative z-10">{filter.label}</span>
-                      <span className="font-hud-mono relative z-10 rounded-sm bg-white/[0.08] px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-200">
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <Link
-                to="/catalogo"
-                className="font-hud-mono text-[11px] uppercase tracking-wider text-zinc-400 hover:text-[#38BDF8] transition-colors"
-              >
-                + Adicionar jogo
-              </Link>
-            </div>
-
-            {filteredShelfEntries.length === 0 ? (
-              <div className="hud-panel hud-brackets rounded-sm p-8 text-center space-y-3">
-                <p className="text-sm font-medium text-zinc-200">
-                  Nenhuma campanha encontrada neste filtro.
-                </p>
-                <Link
-                  to="/catalogo"
-                  className="hud-cut-sm inline-block border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-4 py-2 text-xs font-semibold text-white hover:bg-[#38BDF8]/30"
-                >
-                  Explorar catálogo
-                </Link>
-              </div>
-            ) : (
-              <div
-                data-testid="profile-shelf-grid"
-                className={`grid gap-5 ${
-                  shelfFilter === "jogando-agora"
-                    ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-                    : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
-                }`}
-              >
-                {filteredShelfEntries.map((entry) => (
-                  <ShelfEntryCard
-                    key={entry.id}
-                    entry={entry}
-                    todayDate={analytics.todayDate}
-                    onRegisterSession={onRegisterSession}
-                    onCompleteGame={onCompleteGame}
-                    onMoveStatus={onMoveStatus}
-                    onOpenLogSession={onOpenLogSession}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
         )}
 
         {activeTab === "sessoes" && (
@@ -291,6 +224,7 @@ export function ProfilePage({
             sessions={analytics.recentSessions}
             shelf={shelf}
             todayDate={analytics.todayDate}
+            onOpenCampaignDrawer={handleOpenDrawer}
           />
         )}
 
@@ -298,6 +232,61 @@ export function ProfilePage({
           <ProfileFriendsTab friends={friends} onToggleFriend={onToggleFriend} />
         )}
       </motion.div>
+
+      <CompleteGameModal
+        entry={completingEntry}
+        open={completingEntry !== null}
+        onOpenChange={(open) => {
+          if (!open) setCompletingEntry(null);
+        }}
+        onConfirm={async (entry, payload) => {
+          await onCompleteGame(entry.id, {
+            completedMainStory: true,
+            completed100Percent: false,
+            completionYear: payload.completionYear,
+            platform: payload.platform,
+          });
+        }}
+      />
+
+      <PauseGameModal
+        entry={pausingEntry}
+        open={pausingEntry !== null}
+        onOpenChange={(open) => {
+          if (!open) setPausingEntry(null);
+        }}
+        onConfirm={async (entry, payload) => {
+          await onMoveStatus(entry.id, "pausados", {
+            checkpointNote: payload.checkpointNote,
+          });
+        }}
+      />
+
+      <CampaignDrawer
+        entry={drawerEntry}
+        open={drawerEntry !== null}
+        onOpenChange={(open) => {
+          if (!open) setDrawerGameId(null);
+        }}
+        onOpenLogSession={onOpenLogSession}
+        onChangeStatus={async (targetEntry, nextStatus) => {
+          if (nextStatus === "finalizados") {
+            setCompletingEntry(targetEntry);
+            return;
+          }
+          if (nextStatus === "pausados") {
+            setPausingEntry(targetEntry);
+            return;
+          }
+          await onMoveStatus(targetEntry.id, nextStatus);
+        }}
+      />
+
+      <ProfileRankModal
+        open={rankModalOpen}
+        onOpenChange={setRankModalOpen}
+        progression={effectiveProgression}
+      />
     </motion.div>
   );
 }

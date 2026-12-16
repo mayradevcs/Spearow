@@ -14,11 +14,12 @@ public sealed class IgdbCatalogService(
     IOptions<IgdbOptions> options) : IGameCatalogProvider
 {
     private const string TokenCacheKey = "twitch:igdb_token";
-    private const string SearchCacheKeyPrefix = "igdb:search:v2:";
-    private const string DiscoverCacheKey = "igdb:discover:by_genre:v1";
+    private const string SearchCacheKeyPrefix = "igdb:search:v7:";
+    private const string DiscoverCacheKey = "igdb:discover:by_genre:v6";
+    private const string ByIdCacheKeyPrefix = "igdb:by_id:v2:";
 
     private const string GameFields =
-        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.name, involved_companies.company.name, involved_companies.developer";
+        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer";
 
     private static readonly SemaphoreSlim TokenLock = new(1, 1);
 
@@ -56,32 +57,20 @@ public sealed class IgdbCatalogService(
         ["Card & Board Game"] = "Cartas & Tabuleiro"
     };
 
-    private static readonly Dictionary<string, string> PlatformDisplayNames = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, string> ThemeDisplayNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["PC (Microsoft Windows)"] = "PC",
-        ["Mac"] = "macOS",
-        ["PlayStation 5"] = "PlayStation 5",
-        ["PlayStation 4"] = "PlayStation 4",
-        ["PlayStation 3"] = "PlayStation 3",
-        ["PlayStation 2"] = "PlayStation 2",
-        ["PlayStation"] = "PlayStation",
-        ["Xbox Series X|S"] = "Xbox Series X|S",
-        ["Xbox One"] = "Xbox One",
-        ["Xbox 360"] = "Xbox 360",
-        ["Nintendo Switch"] = "Nintendo Switch",
-        ["Nintendo Switch 2"] = "Nintendo Switch 2",
-        ["Super Nintendo Entertainment System"] = "Super Nintendo",
-        ["Nintendo Entertainment System"] = "NES",
-        ["Nintendo 64"] = "Nintendo 64",
-        ["Game Boy Advance"] = "GBA",
-        ["Nintendo DS"] = "Nintendo DS",
-        ["Nintendo 3DS"] = "Nintendo 3DS",
-        ["Wii U"] = "Wii U",
-        ["PlayStation Portable"] = "PSP",
-        ["PlayStation Vita"] = "PS Vita",
-        ["iOS"] = "iOS",
-        ["Android"] = "Android",
-        ["Linux"] = "Linux"
+        ["Action"] = "Ação",
+        ["Fantasy"] = "Fantasia",
+        ["Science fiction"] = "Ficção Científica",
+        ["Horror"] = "Terror",
+        ["Thriller"] = "Suspense",
+        ["Survival"] = "Sobrevivência",
+        ["Historical"] = "Histórico",
+        ["Mystery"] = "Mistério",
+        ["Drama"] = "Drama",
+        ["Open world"] = "Mundo Aberto",
+        ["Stealth"] = "Furtividade",
+        ["Comedy"] = "Comédia"
     };
 
     private readonly IgdbOptions _options = options.Value;
@@ -115,10 +104,8 @@ public sealed class IgdbCatalogService(
             .Where(i => !string.IsNullOrWhiteSpace(i.Name) && !string.IsNullOrWhiteSpace(i.Slug))
             .ToList();
 
-        var timeToBeats = await FetchTimeToBeatsSafeAsync(validItems.Select(i => i.Id), token, ct);
-
         IReadOnlyList<CatalogGameDto> results = validItems
-            .Select(i => MapGamePayload(i, timeToBeats))
+            .Select(MapGamePayload)
             .ToList();
 
         cache.Set(cacheKey, results, TimeSpan.FromHours(1));
@@ -160,13 +147,6 @@ public sealed class IgdbCatalogService(
                     .ToList(),
                 StringComparer.OrdinalIgnoreCase);
 
-        var allGameIds = bySlug.Values
-            .SelectMany(list => list.Select(g => g.Id))
-            .Distinct()
-            .ToList();
-
-        var timeToBeats = await FetchTimeToBeatsSafeAsync(allGameIds, token, ct);
-
         var sections = new List<GenreDiscoverySectionDto>();
         foreach (var genre in DiscoveryGenres)
         {
@@ -176,7 +156,7 @@ public sealed class IgdbCatalogService(
             }
 
             var mappedGames = rawGames
-                .Select(g => MapGamePayload(g, timeToBeats))
+                .Select(MapGamePayload)
                 .ToList();
 
             sections.Add(new GenreDiscoverySectionDto(
@@ -194,53 +174,65 @@ public sealed class IgdbCatalogService(
         return sections;
     }
 
-    private async Task<Dictionary<int, IgdbTimeToBeatPayload>> FetchTimeToBeatsSafeAsync(
-        IEnumerable<int> gameIds,
-        string token,
+    public async Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(
+        IEnumerable<int> igdbIds,
         CancellationToken ct)
     {
-        var distinctIds = gameIds.Where(id => id > 0).Distinct().ToList();
+        var distinctIds = igdbIds
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+
         if (distinctIds.Count == 0)
         {
             return [];
         }
 
-        try
+        var resultsById = new Dictionary<int, CatalogGameDto>();
+        var missingIds = new List<int>();
+
+        foreach (var id in distinctIds)
         {
-            var idList = string.Join(',', distinctIds);
-            var body =
-                "fields game_id, hastily, normally, completely;\n" +
-                $"where game_id = ({idList});\n" +
-                $"limit {Math.Min(distinctIds.Count, 100)};";
-
-            var endpoint = $"{_options.IgdbBaseUrl.TrimEnd('/')}/game_time_to_beats";
-            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
-            request.Headers.Add("Client-ID", _options.ClientId);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            request.Content = new StringContent(body, Encoding.UTF8, "text/plain");
-
-            using var response = await httpClient.SendAsync(request, ct);
-            if (!response.IsSuccessStatusCode)
+            if (cache.TryGetValue($"{ByIdCacheKeyPrefix}{id}", out CatalogGameDto? cached) && cached is not null)
             {
-                return [];
+                resultsById[id] = cached;
             }
-
-            var items = await response.Content.ReadFromJsonAsync<List<IgdbTimeToBeatPayload>>(ct) ?? [];
-            var map = new Dictionary<int, IgdbTimeToBeatPayload>();
-            foreach (var item in items)
+            else
             {
-                if (item.GameId > 0 && !map.ContainsKey(item.GameId))
+                missingIds.Add(id);
+            }
+        }
+
+        if (missingIds.Count > 0)
+        {
+            var token = await GetAccessTokenAsync(ct);
+
+            foreach (var chunk in missingIds.Chunk(50))
+            {
+                var idList = string.Join(',', chunk);
+                var body =
+                    $"fields {GameFields};\n" +
+                    $"where id = ({idList});\n" +
+                    $"limit {chunk.Length};";
+
+                var items = await PostIgdbAsync<List<IgdbGamePayload>>("games", body, token, ct) ?? [];
+                var validItems = items
+                    .Where(i => i.Id > 0 && !string.IsNullOrWhiteSpace(i.Name) && !string.IsNullOrWhiteSpace(i.Slug))
+                    .ToList();
+
+                foreach (var item in validItems)
                 {
-                    map[item.GameId] = item;
+                    var mapped = MapGamePayload(item);
+                    resultsById[item.Id] = mapped;
+                    cache.Set($"{ByIdCacheKeyPrefix}{item.Id}", mapped, TimeSpan.FromHours(6));
                 }
             }
+        }
 
-            return map;
-        }
-        catch
-        {
-            return [];
-        }
+        return distinctIds
+            .Where(resultsById.ContainsKey)
+            .Select(id => resultsById[id])
+            .ToList();
     }
 
     private async Task<T?> PostIgdbAsync<T>(string resource, string body, string token, CancellationToken ct)
@@ -256,12 +248,8 @@ public sealed class IgdbCatalogService(
         return await response.Content.ReadFromJsonAsync<T>(ct);
     }
 
-    private static CatalogGameDto MapGamePayload(
-        IgdbGamePayload item,
-        IReadOnlyDictionary<int, IgdbTimeToBeatPayload> timeToBeats)
+    private static CatalogGameDto MapGamePayload(IgdbGamePayload item)
     {
-        timeToBeats.TryGetValue(item.Id, out var ttb);
-
         var genres = (item.Genres ?? [])
             .Select(g => NormalizeGenreName(g.Name))
             .Where(n => !string.IsNullOrWhiteSpace(n))
@@ -269,12 +257,8 @@ public sealed class IgdbCatalogService(
             .Cast<string>()
             .ToList();
 
-        var platforms = (item.Platforms ?? [])
-            .Select(p => NormalizePlatformName(p.Name))
-            .Where(n => !string.IsNullOrWhiteSpace(n))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Cast<string>()
-            .ToList();
+        var platforms = IgdbPlatformNormalizer.NormalizeFromIds(
+            item.Platforms?.Select(p => p.Id));
 
         var developer = item.InvolvedCompanies?
             .FirstOrDefault(ic => ic.Developer == true && !string.IsNullOrWhiteSpace(ic.Company?.Name))
@@ -286,6 +270,13 @@ public sealed class IgdbCatalogService(
         var summary = string.IsNullOrWhiteSpace(item.Summary)
             ? null
             : item.Summary.Trim();
+
+        var themes = (item.Themes ?? [])
+            .Select(t => NormalizeDisplayName(t.Name, ThemeDisplayNames))
+            .Where(n => !string.IsNullOrWhiteSpace(n))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Cast<string>()
+            .ToList();
 
         return new CatalogGameDto(
             IgdbId: item.Id,
@@ -299,15 +290,25 @@ public sealed class IgdbCatalogService(
                 : null,
             Genres: genres,
             Platforms: platforms,
-            TimeToBeatHastilyMinutes: SecondsToMinutes(ttb?.Hastily),
-            TimeToBeatNormallyMinutes: SecondsToMinutes(ttb?.Normally),
-            TimeToBeatCompletelyMinutes: SecondsToMinutes(ttb?.Completely),
+            TimeToBeatHastilyMinutes: null,
+            TimeToBeatNormallyMinutes: null,
+            TimeToBeatCompletelyMinutes: null,
             Summary: summary,
-            Developer: developer);
+            Developer: developer,
+            Themes: themes,
+            GameModes: [],
+            MainStoryMinutes: null,
+            ExplorerMinutes: null,
+            CompletionistMinutes: null,
+            DurationSource: null);
     }
 
-    private static int? SecondsToMinutes(int? seconds) =>
-        seconds is > 0 ? Math.Max(15, (int)Math.Round(seconds.Value / 60.0)) : null;
+    private static string? NormalizeDisplayName(string? raw, IReadOnlyDictionary<string, string> map)
+    {
+        var trimmed = raw?.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed)) return null;
+        return map.TryGetValue(trimmed, out var mapped) ? mapped : trimmed;
+    }
 
     private static string? NormalizeGenreName(string? raw)
     {
@@ -316,14 +317,7 @@ public sealed class IgdbCatalogService(
         return GenreDisplayNames.TryGetValue(trimmed, out var mapped) ? mapped : trimmed;
     }
 
-    private static string? NormalizePlatformName(string? raw)
-    {
-        var trimmed = raw?.Trim();
-        if (string.IsNullOrWhiteSpace(trimmed)) return null;
-        return PlatformDisplayNames.TryGetValue(trimmed, out var mapped) ? mapped : trimmed;
-    }
-
-    private async Task<string> GetAccessTokenAsync(CancellationToken ct)
+    public async Task<string> GetAccessTokenAsync(CancellationToken ct)
     {
         if (cache.TryGetValue(TokenCacheKey, out string? cachedToken) && !string.IsNullOrWhiteSpace(cachedToken))
         {
@@ -381,8 +375,15 @@ public sealed class IgdbCatalogService(
         [property: JsonPropertyName("first_release_date")] long? FirstReleaseDate,
         [property: JsonPropertyName("cover")] IgdbCoverPayload? Cover,
         [property: JsonPropertyName("genres")] List<IgdbNamedPayload>? Genres,
-        [property: JsonPropertyName("platforms")] List<IgdbNamedPayload>? Platforms,
+        [property: JsonPropertyName("platforms")] List<IgdbPlatformPayload>? Platforms,
+        [property: JsonPropertyName("themes")] List<IgdbNamedPayload>? Themes,
+        [property: JsonPropertyName("game_modes")] List<IgdbNamedPayload>? GameModes,
         [property: JsonPropertyName("involved_companies")] List<IgdbInvolvedCompanyPayload>? InvolvedCompanies);
+
+    private sealed record IgdbPlatformPayload(
+        [property: JsonPropertyName("id")] int Id,
+        [property: JsonPropertyName("name")] string? Name = null,
+        [property: JsonPropertyName("abbreviation")] string? Abbreviation = null);
 
     private sealed record IgdbCoverPayload(
         [property: JsonPropertyName("image_id")] string? ImageId);
@@ -393,12 +394,6 @@ public sealed class IgdbCatalogService(
     private sealed record IgdbInvolvedCompanyPayload(
         [property: JsonPropertyName("developer")] bool? Developer,
         [property: JsonPropertyName("company")] IgdbNamedPayload? Company);
-
-    private sealed record IgdbTimeToBeatPayload(
-        [property: JsonPropertyName("game_id")] int GameId,
-        [property: JsonPropertyName("hastily")] int? Hastily,
-        [property: JsonPropertyName("normally")] int? Normally,
-        [property: JsonPropertyName("completely")] int? Completely);
 
     private sealed record IgdbMultiQueryResult(
         [property: JsonPropertyName("name")] string? Name,

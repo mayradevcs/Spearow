@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
-import { Sparkles, X } from "lucide-react";
+import { BookmarkCheck, Sparkles, X } from "lucide-react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { ApiError } from "../../../shared/api/apiClient";
 import { formatDurationCompact } from "../../../shared/lib/formatters";
@@ -43,11 +43,21 @@ export function LogSessionModal({
 
   if (!entry) return null;
 
-  const isBacklogPromotion = entry.status === "quero-jogar";
+  const isCompletedEntry = entry.status === "finalizados";
+  const isPausedResume = entry.status === "pausados";
+  const isAutoPromote = entry.status === "quero-jogar" || isPausedResume;
+  const savedCheckpoint = entry.lastCheckpointNote ?? entry.lastNote;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+
+    if (isCompletedEntry) {
+      setErrorMessage(
+        "Jogos zerados não aceitam novas sessões. Inicie um replay ou altere o estado do jogo."
+      );
+      return;
+    }
 
     if (!isAuthenticated) {
       onOpenChange(false);
@@ -61,13 +71,36 @@ export function LogSessionModal({
       const resolvedShelfEntryId = onBeforeSubmit
         ? await onBeforeSubmit()
         : entry.id;
+      const metadataPlatforms =
+        entry.platforms.length > 0
+          ? entry.platforms
+          : (entry.officialPlatforms ?? []);
+
       await logSessionMutation.mutateAsync({
         shelfEntryId: resolvedShelfEntryId,
         durationMinutes,
         checkpointNote: trimmedNote.length > 0 ? trimmedNote : null,
+        ...(entry.igdbId && entry.igdbId > 0 ? { igdbId: entry.igdbId } : {}),
+        title: entry.title,
+        coverUrl: entry.coverUrl || null,
+        releaseYear: entry.releaseYear > 0 ? entry.releaseYear : null,
+        developer: entry.developer ?? null,
+        platforms: metadataPlatforms,
+        genres: entry.genres,
+        themes: entry.themes,
+        ...(entry.timeToBeatHastilyMinutes != null
+          ? { timeToBeatHastilyMinutes: entry.timeToBeatHastilyMinutes }
+          : {}),
+        ...(entry.timeToBeatNormallyMinutes != null
+          ? { timeToBeatNormallyMinutes: entry.timeToBeatNormallyMinutes }
+          : {}),
+        ...(entry.timeToBeatCompletelyMinutes != null
+          ? { timeToBeatCompletelyMinutes: entry.timeToBeatCompletelyMinutes }
+          : {}),
+        ...(entry.summary ? { summary: entry.summary } : {}),
       });
       onOpenChange(false);
-      onLogged?.(isBacklogPromotion);
+      onLogged?.(isAutoPromote);
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMessage(err.message);
@@ -126,10 +159,18 @@ export function LogSessionModal({
                         <Dialog.Description className="font-hud-mono mt-0.5 text-[11px] text-zinc-400">
                           Registrar sessão manual • {entry.platform}
                         </Dialog.Description>
-                        {isBacklogPromotion && (
-                          <span className="font-hud-mono mt-1.5 inline-flex items-center gap-1 rounded-md border border-[#10B981]/40 bg-[#10B981]/15 px-2 py-0.5 text-[10px] font-semibold text-[#10B981]">
+                        {isAutoPromote && (
+                          <span
+                            className={`font-hud-mono mt-1.5 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
+                              isPausedResume
+                                ? "border-[#F59E0B]/45 bg-[#F59E0B]/15 text-[#FCD34D]"
+                                : "border-[#10B981]/40 bg-[#10B981]/15 text-[#10B981]"
+                            }`}
+                          >
                             <Sparkles className="h-3 w-3" />
-                            Move para Jogando Agora
+                            {isPausedResume
+                              ? "Retoma para Jogando Agora"
+                              : "Move para Jogando Agora"}
                           </span>
                         )}
                       </div>
@@ -146,6 +187,18 @@ export function LogSessionModal({
 
                 {/* Corpo do modal */}
                 <form onSubmit={handleSubmit} className="space-y-5 p-6">
+                  {isPausedResume && savedCheckpoint && (
+                    <div className="flex items-start gap-2 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/[0.08] px-3.5 py-2.5 text-xs text-[#FDE68A]">
+                      <BookmarkCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FBBF24]" />
+                      <p className="leading-relaxed">
+                        <span className="font-hud-mono mr-1 text-[10px] uppercase tracking-wider text-[#FBBF24]">
+                          Onde você parou:
+                        </span>
+                        “{savedCheckpoint}”
+                      </p>
+                    </div>
+                  )}
+
                   <RadialDurationPicker
                     value={durationMinutes}
                     onChange={setDurationMinutes}
@@ -207,7 +260,7 @@ export function LogSessionModal({
 
                     <button
                       type="submit"
-                      disabled={logSessionMutation.isPending}
+                      disabled={logSessionMutation.isPending || isCompletedEntry}
                       className="font-hud-mono rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#38BDF8]/30 hud-glow-cyan active:scale-[0.98] disabled:opacity-50"
                     >
                       {logSessionMutation.isPending

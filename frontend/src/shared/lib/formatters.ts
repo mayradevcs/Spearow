@@ -22,22 +22,17 @@ export function formatDurationCompact(minutes: number): string {
   return `${h}h ${m}m`;
 }
 
-export function formatTimeToBeat(minutes?: number | null): string | null {
-  if (!minutes || !Number.isFinite(minutes) || minutes <= 0) {
+export function formatCampaignHours(minutes?: number | null): string | null {
+  if (minutes == null || !Number.isFinite(minutes) || minutes <= 0) {
     return null;
   }
-  const rounded = Math.round(minutes);
-  if (rounded < 60) {
-    return `~${rounded}m`;
-  }
-  const hours = rounded / 60;
-  if (hours >= 10) {
-    return `~${Math.round(hours)}h`;
-  }
-  const halfRounded = Math.round(hours * 2) / 2;
-  return Number.isInteger(halfRounded)
-    ? `~${halfRounded}h`
-    : `~${String(halfRounded).replace(".", ",")}h`;
+  const baseHours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  const hours = Math.max(
+    1,
+    remainingMinutes > 30 ? baseHours + 1 : baseHours
+  );
+  return `${hours}h`;
 }
 
 const PLATFORM_ABBREVIATIONS: Record<string, string> = {
@@ -66,6 +61,8 @@ const PLATFORM_ABBREVIATIONS: Record<string, string> = {
   Android: "Android",
   iOS: "iOS",
   Emulador: "Emulador",
+  "Retrô": "Retrô",
+  Retro: "Retrô",
 };
 
 export function abbreviatePlatform(platform: string): string {
@@ -160,4 +157,20 @@ export function getAvatarInitials(displayName?: string | null): string {
 export function getFirstName(displayName?: string | null): string {
   const first = (displayName ?? "").trim().split(/\s+/).filter(Boolean)[0];
   return first || "Jogador";
+}
+
+export function formatAccountDateTimePtBr(iso?: string | null): string {
+  if (!iso) return "Não disponível";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) {
+    return "Não disponível";
+  }
+  const formatted = new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsed);
+  return formatted.replace(", ", " às ");
 }

@@ -10,6 +10,16 @@ export {
   MAX_CHECKPOINT_LENGTH,
 } from "./components/LogSessionModal";
 export {
+  CampaignDrawer,
+  type CampaignDrawerProps,
+} from "./components/CampaignDrawer";
+export {
   logSessionRequest,
+  fetchGameSessions,
+  updateSessionRequest,
+  deleteSessionRequest,
+  useGameSessionsQuery,
   useLogSessionMutation,
+  useUpdateSessionMutation,
+  useDeleteSessionMutation,
 } from "./api/sessionsApi";

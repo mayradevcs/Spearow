@@ -8,8 +8,19 @@ public sealed class User
     private const int MaxDisplayNameLength = 60;
     private const int MaxBioLength = 280;
     private const int MaxPlatformLength = 40;
+    private const int MaxGamerTitleLength = 36;
+    private const int MaxBannerStyleLength = 24;
     private const int MaxAvatarHttpUrlLength = 2048;
     private const int MaxAvatarDataUrlLength = 500_000;
+
+    private static readonly HashSet<string> AllowedBannerStyles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ambient",
+        "cyber-grid",
+        "nebula",
+        "scanlines",
+        "minimal"
+    };
 
     private static readonly string[] AllowedDataImagePrefixes =
     [
@@ -34,10 +45,14 @@ public sealed class User
     public string? FavoritePlatform { get; private set; }
     public AvatarColor AvatarColor { get; private set; } = AvatarColor.Violet;
     public string? AvatarUrl { get; private set; }
+    public string? GamerTitle { get; private set; }
+    public string BannerStyle { get; private set; } = "ambient";
     public bool IsPublicProfile { get; private set; }
     public bool IsProfilePublic { get; private set; } = true;
+    public DateTimeOffset? CreatedAt { get; private set; }
+    public DateTimeOffset? LastLoginAt { get; private set; }
 
-    public static User Create(string displayName, string username, string email)
+    public static User Create(string displayName, string username, string email, DateTimeOffset? createdAt = null)
     {
         var cleanDisplay = displayName?.Trim() ?? string.Empty;
         var cleanHandle = NormalizeUsername(username);
@@ -69,8 +84,12 @@ public sealed class User
             EmailConfirmed = false,
             AvatarColor = AvatarColor.Violet,
             AvatarUrl = null,
+            GamerTitle = null,
+            BannerStyle = "ambient",
             IsPublicProfile = false,
-            IsProfilePublic = true
+            IsProfilePublic = true,
+            CreatedAt = createdAt ?? DateTimeOffset.UtcNow,
+            LastLoginAt = null
         };
     }
 
@@ -83,7 +102,9 @@ public sealed class User
         string? favoritePlatform,
         AvatarColor avatarColor,
         string? avatarUrl = null,
-        bool? isPublicProfile = null)
+        bool? isPublicProfile = null,
+        string? gamerTitle = null,
+        string? bannerStyle = null)
     {
         var cleanDisplay = displayName?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(cleanDisplay))
@@ -108,6 +129,20 @@ public sealed class User
             throw new DomainException($"Plataforma deve ter no máximo {MaxPlatformLength} caracteres.");
         }
 
+        var cleanGamerTitle = string.IsNullOrWhiteSpace(gamerTitle) ? null : gamerTitle.Trim();
+        if (cleanGamerTitle is not null && cleanGamerTitle.Length > MaxGamerTitleLength)
+        {
+            throw new DomainException($"Título de jogador deve ter no máximo {MaxGamerTitleLength} caracteres.");
+        }
+
+        var cleanBannerStyle = string.IsNullOrWhiteSpace(bannerStyle)
+            ? BannerStyle
+            : bannerStyle.Trim().ToLowerInvariant();
+        if (cleanBannerStyle.Length > MaxBannerStyleLength || !AllowedBannerStyles.Contains(cleanBannerStyle))
+        {
+            cleanBannerStyle = "ambient";
+        }
+
         var cleanAvatarUrl = NormalizeAndValidateAvatarUrl(avatarUrl);
 
         DisplayName = cleanDisplay;
@@ -115,6 +150,8 @@ public sealed class User
         FavoritePlatform = cleanPlatform;
         AvatarColor = avatarColor;
         AvatarUrl = cleanAvatarUrl;
+        GamerTitle = cleanGamerTitle;
+        BannerStyle = cleanBannerStyle;
         if (isPublicProfile.HasValue)
         {
             IsPublicProfile = isPublicProfile.Value;
@@ -151,6 +188,7 @@ public sealed class User
 
     public void SetPasswordHash(string passwordHash) => PasswordHash = passwordHash;
     public void ConfirmEmail() => EmailConfirmed = true;
+    public void RecordLastLogin(DateTimeOffset accessedAt) => LastLoginAt = accessedAt;
 
     public string GetInitials()
     {

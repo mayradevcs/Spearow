@@ -1,10 +1,62 @@
 export type ShelfStatusSlug =
   | "jogando-agora"
+  | "pausados"
   | "quero-jogar"
   | "finalizados"
   | "abandonados";
 
-export type AvatarColor = "violet" | "fuchsia" | "indigo" | "emerald";
+export type GameStatus = ShelfStatusSlug;
+
+export type CompletionTier = "None" | "MainStory" | "Explorer" | "Platinum";
+
+export interface CampaignRun {
+  id: string;
+  platform: string;
+  status: GameStatus;
+  completionTier: CompletionTier;
+  completedYear?: number | null;
+  isReplay: boolean;
+  createdAtUtc?: string;
+  completedAtUtc?: string | null;
+  totalMinutes?: number;
+}
+
+export interface NextRankRequirements {
+  requiredRuns: number;
+  requiredGenres: number;
+  requiredPlatforms: number;
+  requiredPlatinums: number;
+}
+
+export interface PlayerProgressionSummary {
+  rankTier: number;
+  maxRankTier: number;
+  rankTitle: string;
+  nextRankTitle: string | null;
+  totalXp: number;
+  totalCompletedRuns: number;
+  totalUniqueCompletedGames: number;
+  totalReplays: number;
+  distinctGenres: number;
+  distinctPlatforms: number;
+  totalPlatinums: number;
+  nextRank?: NextRankRequirements | null;
+}
+
+export type AvatarColor =
+  | "violet"
+  | "fuchsia"
+  | "indigo"
+  | "emerald"
+  | "amber"
+  | "rose";
+
+export type BannerStyle =
+  | "ambient"
+  | "cyber-grid"
+  | "nebula"
+  | "scanlines"
+  | "minimal";
 
 export interface PlayerSummaryDto {
   id: string;
@@ -21,6 +73,10 @@ export interface PlayerProfileDto extends PlayerSummaryDto {
   favoritePlatform: string | null;
   isPublicProfile: boolean;
   favoriteGenre: string | null;
+  gamerTitle?: string | null;
+  bannerStyle?: BannerStyle;
+  createdAt?: string | null;
+  lastLoginAt?: string | null;
 }
 
 export interface CatalogGameDto {
@@ -31,13 +87,23 @@ export interface CatalogGameDto {
   coverUrl: string;
   releaseYear: number;
   genres: string[];
+  platforms: string[];
   officialPlatforms: string[];
   availableShelfPlatforms: string[];
+  themes: string[];
+  gameModes: string[];
   timeToBeatHastilyMinutes?: number | null;
   timeToBeatNormallyMinutes?: number | null;
   timeToBeatCompletelyMinutes?: number | null;
+  mainStoryMinutes?: number | null;
+  explorerMinutes?: number | null;
+  completionistMinutes?: number | null;
+  durationSource?: string | null;
   summary?: string | null;
   developer?: string | null;
+  registeredPlatforms: string[];
+  existingUserGameId?: string | null;
+  runs?: CampaignRun[];
 }
 
 export interface GenreDiscoverySectionDto {
@@ -69,8 +135,12 @@ export interface ShelfEntryDto {
   coverUrl: string;
   releaseYear: number;
   genres: string[];
+  platforms: string[];
   officialPlatforms?: string[];
+  themes: string[];
+  gameModes: string[];
   platform: string;
+  playedPlatform?: string | null;
   status: ShelfStatusSlug;
   percentageReached: number;
   totalMinutes: number;
@@ -81,10 +151,28 @@ export interface ShelfEntryDto {
   timeToBeatHastilyMinutes?: number | null;
   timeToBeatNormallyMinutes?: number | null;
   timeToBeatCompletelyMinutes?: number | null;
+  mainStoryMinutes?: number | null;
+  explorerMinutes?: number | null;
+  completionistMinutes?: number | null;
+  durationSource?: string | null;
   summary?: string | null;
   developer?: string | null;
+  completionYear?: number | null;
   completion: CompletionRecordDto | null;
   logs: ProgressLogDto[];
+  userGameId?: string;
+  completionTier?: CompletionTier;
+  runs: CampaignRun[];
+  replayCount: number;
+  registeredPlatforms?: string[];
+}
+
+export type ShelfEntry = ShelfEntryDto;
+export type ShelfItem = ShelfEntryDto;
+
+export interface ShelfResponseDto {
+  items: ShelfEntryDto[];
+  progression?: PlayerProgressionSummary | null;
 }
 
 export interface LogSessionRequestDto {
@@ -92,6 +180,20 @@ export interface LogSessionRequestDto {
   durationMinutes: number;
   checkpointNote: string | null;
   sessionDate?: string;
+  igdbId?: number;
+  title?: string;
+  slug?: string;
+  coverUrl?: string | null;
+  releaseYear?: number | null;
+  developer?: string | null;
+  platforms?: string[];
+  genres?: string[];
+  themes?: string[];
+  gameModes?: string[];
+  timeToBeatHastilyMinutes?: number | null;
+  timeToBeatNormallyMinutes?: number | null;
+  timeToBeatCompletelyMinutes?: number | null;
+  summary?: string | null;
 }
 
 export interface LogSessionResponseDto {
@@ -103,6 +205,51 @@ export interface LogSessionResponseDto {
   sessionCount: number;
   lastCheckpointNote: string | null;
   sessionDate: string;
+}
+
+export interface GameSessionItemDto {
+  id: string;
+  gameId: string;
+  durationMinutes: number;
+  playedAt: string;
+  checkpointNote: string | null;
+}
+
+export interface GameSessionsResponseDto {
+  gameId: string;
+  title: string;
+  coverUrl: string | null;
+  platform: string;
+  status: ShelfStatusSlug | number | string;
+  lastCheckpointNote: string | null;
+  totalMinutes: number;
+  sessionCount: number;
+  sessions: GameSessionItemDto[];
+}
+
+export interface UpdateSessionRequestDto {
+  durationMinutes: number;
+  checkpointNote: string | null;
+  playedAt?: string;
+}
+
+export interface UpdateSessionResponseDto {
+  sessionId: string;
+  gameId: string;
+  durationMinutes: number;
+  playedAt: string;
+  checkpointNote: string | null;
+  totalMinutes: number;
+  sessionCount: number;
+  lastCheckpointNote: string | null;
+}
+
+export interface DeleteSessionResponseDto {
+  deletedSessionId: string;
+  gameId: string;
+  totalMinutes: number;
+  sessionCount: number;
+  lastCheckpointNote: string | null;
 }
 
 export interface DistributionItemDto {

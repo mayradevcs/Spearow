@@ -12,7 +12,16 @@ public sealed record CatalogGameDto(
     int? TimeToBeatNormallyMinutes = null,
     int? TimeToBeatCompletelyMinutes = null,
     string? Summary = null,
-    string? Developer = null);
+    string? Developer = null,
+    IReadOnlyList<string>? Themes = null,
+    IReadOnlyList<string>? GameModes = null,
+    int? MainStoryMinutes = null,
+    int? ExplorerMinutes = null,
+    int? CompletionistMinutes = null,
+    string? DurationSource = null,
+    IReadOnlyList<CampaignRunDto>? Runs = null,
+    IReadOnlyList<string>? RegisteredPlatforms = null,
+    Guid? UserGameId = null);
 
 public sealed record GenreDiscoverySectionDto(
     string Slug,
@@ -24,4 +33,5 @@ public interface IGameCatalogProvider
 {
     Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct);
     Task<IReadOnlyList<GenreDiscoverySectionDto>> DiscoverByGenreAsync(CancellationToken ct);
+    Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(IEnumerable<int> igdbIds, CancellationToken ct);
 }

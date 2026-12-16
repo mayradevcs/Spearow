@@ -7,11 +7,12 @@ import type {
 } from "../../../shared/api/types";
 import {
   abbreviatePlatform,
-  formatTimeToBeat,
+  formatCampaignHours,
 } from "../../../shared/lib/formatters";
 
 export const SHELF_STATUS_LABELS: Record<ShelfStatusSlug, string> = {
   "jogando-agora": "Jogando Agora",
+  pausados: "Pausado",
   "quero-jogar": "Quero Jogar",
   finalizados: "Finalizado",
   abandonados: "Abandonado",
@@ -34,16 +35,22 @@ export function CatalogGameCard({
     shelfEntry?.status === "finalizados" ? "zerados" : shelfEntry?.status;
 
   const avgTimeLabel =
-    formatTimeToBeat(game.timeToBeatNormallyMinutes) ??
-    formatTimeToBeat(game.timeToBeatHastilyMinutes);
+    formatCampaignHours(game.mainStoryMinutes) ??
+    formatCampaignHours(game.explorerMinutes) ??
+    formatCampaignHours(game.timeToBeatNormallyMinutes);
 
-  const visibleGenres = game.genres.slice(0, 2);
-  const extraGenresCount = Math.max(0, game.genres.length - visibleGenres.length);
+  const combinedTags = Array.from(
+    new Set([...game.genres, ...(game.themes ?? [])])
+  );
+  const visibleGenres = combinedTags.slice(0, 2);
+  const extraGenresCount = Math.max(0, combinedTags.length - visibleGenres.length);
 
-  const visiblePlatforms = game.officialPlatforms.slice(0, 3);
+  const sourcePlatforms =
+    game.platforms?.length > 0 ? game.platforms : game.officialPlatforms;
+  const visiblePlatforms = sourcePlatforms.slice(0, 3);
   const extraPlatformsCount = Math.max(
     0,
-    game.officialPlatforms.length - visiblePlatforms.length
+    sourcePlatforms.length - visiblePlatforms.length
   );
 
   return (
@@ -89,7 +96,7 @@ export function CatalogGameCard({
           </span>
         ) : avgTimeLabel ? (
           <span
-            title="Tempo médio estimado para zerar (IGDB)"
+            title="Tempo médio estimado para zerar"
             className="font-hud-mono absolute top-2 right-2 inline-flex items-center gap-1 rounded-sm border border-[#10B981]/45 bg-[#06070A]/90 px-1.5 py-0.5 text-[10px] font-semibold text-[#10B981] backdrop-blur-sm"
           >
             <Clock className="h-2.5 w-2.5" />
@@ -147,7 +154,7 @@ export function CatalogGameCard({
               </h3>
             </button>
             {game.developer && (
-              <p className="truncate text-[11px] text-zinc-500 mt-0.5">
+              <p className="truncate text-[11px] text-zinc-400 mt-0.5">
                 {game.developer}
               </p>
             )}

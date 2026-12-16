@@ -11,6 +11,8 @@ const AVATAR_GRADIENTS: Record<AvatarColor, string> = {
   fuchsia: "from-fuchsia-500 to-pink-700",
   indigo: "from-[#38BDF8] to-indigo-700",
   emerald: "from-[#10B981] to-teal-700",
+  amber: "from-amber-400 to-orange-600",
+  rose: "from-rose-500 to-red-700",
 };
 
 interface FeedSessionCardProps {

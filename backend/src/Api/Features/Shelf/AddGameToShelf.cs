@@ -1,9 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using Application.Abstractions;
+using Application.Contracts;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
+using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +27,16 @@ public static class AddGameToShelf
         int? TimeToBeatCompletelyMinutes = null,
         string? Summary = null,
         string? Developer = null,
-        string? Platform = null);
+        string? Platform = null,
+        GameStatus Status = GameStatus.WantToPlay,
+        int? CompletionYear = null,
+        [MaxLength(UserGame.MaxCheckpointLength)] string? CheckpointNote = null,
+        IReadOnlyList<string>? Themes = null,
+        IReadOnlyList<string>? GameModes = null,
+        [MaxLength(UserGame.MaxPlayedPlatformLength)] string? PlayedPlatform = null,
+        IReadOnlyList<string>? Platforms = null,
+        int? CompletedYear = null,
+        CompletionTier? CompletionTier = null);
 
     public sealed record Response(
         Guid Id,
@@ -44,7 +56,20 @@ public static class AddGameToShelf
         int? TimeToBeatNormallyMinutes = null,
         int? TimeToBeatCompletelyMinutes = null,
         string? Summary = null,
-        string? Developer = null);
+        string? Developer = null,
+        int? CompletionYear = null,
+        IReadOnlyList<string>? Themes = null,
+        IReadOnlyList<string>? GameModes = null,
+        string? PlayedPlatform = null,
+        IReadOnlyList<string>? Platforms = null,
+        int? MainStoryMinutes = null,
+        int? ExplorerMinutes = null,
+        int? CompletionistMinutes = null,
+        string? DurationSource = null,
+        CompletionTier CompletionTier = Domain.Enums.CompletionTier.None,
+        int ReplayCount = 0,
+        IReadOnlyList<CampaignRunDto>? Runs = null,
+        IReadOnlyList<string>? RegisteredPlatforms = null);
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -57,6 +82,7 @@ public static class AddGameToShelf
         Request request,
         ClaimsPrincipal user,
         AppDbContext db,
+        IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
@@ -68,6 +94,13 @@ public static class AddGameToShelf
 
         try
         {
+            var canonicalOfficialPlatforms = IgdbPlatformNormalizer.NormalizeLabels(request.OfficialPlatforms ?? request.Platforms);
+            var rawPlatform = request.PlayedPlatform ?? request.Platform;
+            var canonicalPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawPlatform)
+                ?? (string.IsNullOrWhiteSpace(rawPlatform) ? null : rawPlatform.Trim());
+            var canonicalUserPlatform = canonicalPlayedPlatform ?? "PC";
+            var effectiveCompletedYear = request.CompletedYear ?? request.CompletionYear;
+
             var game = await db.Games.FirstOrDefaultAsync(g => g.IgdbId == request.IgdbId, ct);
             if (game is null)
             {
@@ -78,12 +111,14 @@ public static class AddGameToShelf
                     request.CoverUrl,
                     request.ReleaseYear,
                     request.Genres,
-                    request.OfficialPlatforms,
+                    canonicalOfficialPlatforms,
                     request.TimeToBeatHastilyMinutes,
                     request.TimeToBeatNormallyMinutes,
                     request.TimeToBeatCompletelyMinutes,
                     request.Summary,
-                    request.Developer);
+                    request.Developer,
+                    request.Themes,
+                    gameModes: null);
                 db.Games.Add(game);
             }
             else
@@ -92,25 +127,104 @@ public static class AddGameToShelf
                     request.CoverUrl,
                     request.ReleaseYear,
                     request.Genres,
-                    request.OfficialPlatforms,
+                    canonicalOfficialPlatforms,
                     request.TimeToBeatHastilyMinutes,
                     request.TimeToBeatNormallyMinutes,
                     request.TimeToBeatCompletelyMinutes,
                     request.Summary,
-                    request.Developer);
-            }
-
-            var exists = await db.UserGames
-                .AnyAsync(ug => ug.UserId == userId && ug.GameId == game.Id, ct);
-            if (exists)
-            {
-                return TypedResults.Conflict("Este jogo já está na sua estante.");
+                    request.Developer,
+                    request.Themes,
+                    gameModes: null);
             }
 
             var now = timeProvider.GetUtcNow();
-            var userGame = UserGame.CreateInWantToPlay(userId, game.Id, now, request.Platform);
-            db.UserGames.Add(userGame);
-            await db.SaveChangesAsync(ct);
+            if (game.NeedsDurationSync())
+            {
+                var estimate = await durationProvider.ResolveAsync(
+                    game.IgdbId,
+                    game.Title,
+                    game.ReleaseYear > 0 ? game.ReleaseYear : null,
+                    game.Developer,
+                    ct);
+
+                game.ApplySyncedDurations(
+                    estimate?.MainStoryMinutes,
+                    estimate?.ExplorerMinutes,
+                    estimate?.CompletionistMinutes,
+                    estimate?.Source,
+                    now);
+            }
+
+            var existingUserGame = await db.UserGames
+                .Include(ug => ug.Runs)
+                .FirstOrDefaultAsync(ug => ug.UserId == userId && ug.GameId == game.Id, ct);
+
+            UserGame userGame;
+            if (existingUserGame is not null)
+            {
+                if (existingUserGame.HasRunOnPlatform(canonicalUserPlatform))
+                {
+                    return TypedResults.Conflict($"Este jogo já possui um registro na plataforma {canonicalUserPlatform}.");
+                }
+
+                var newRun = existingUserGame.AddRun(
+                    canonicalUserPlatform,
+                    request.Status,
+                    request.CompletionTier,
+                    effectiveCompletedYear,
+                    now);
+                db.CampaignRuns.Add(newRun);
+
+                if (!string.IsNullOrWhiteSpace(request.CheckpointNote))
+                {
+                    existingUserGame.SyncLastCheckpointNote(request.CheckpointNote, now);
+                }
+
+                userGame = existingUserGame;
+            }
+            else
+            {
+                userGame = UserGame.Create(
+                    userId,
+                    game.Id,
+                    now,
+                    request.Status,
+                    canonicalUserPlatform,
+                    effectiveCompletedYear,
+                    game.ReleaseYear,
+                    request.CheckpointNote,
+                    canonicalPlayedPlatform,
+                    request.CompletionTier);
+                db.UserGames.Add(userGame);
+            }
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException)
+            {
+                return TypedResults.Conflict($"Este jogo já possui um registro na plataforma {canonicalUserPlatform}.");
+            }
+
+            var normalizedGamePlatforms = IgdbPlatformNormalizer.NormalizeLabels(game.OfficialPlatforms);
+            var orderedRuns = userGame.Runs
+                .OrderBy(r => r.CreatedAtUtc)
+                .ThenBy(r => r.Id)
+                .Select(r => new CampaignRunDto(
+                    r.Id,
+                    r.Platform,
+                    r.Status,
+                    r.CompletionTier,
+                    r.CompletedYear,
+                    r.IsReplay,
+                    r.CreatedAtUtc,
+                    r.CompletedAtUtc))
+                .ToList();
+            var registeredPlatforms = orderedRuns
+                .Select(r => r.Platform)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
             var response = new Response(
                 userGame.Id,
@@ -125,12 +239,25 @@ public static class AddGameToShelf
                 userGame.UpdatedAt,
                 userGame.Platform,
                 game.Genres,
-                game.OfficialPlatforms,
+                normalizedGamePlatforms,
                 game.TimeToBeatHastilyMinutes,
                 game.TimeToBeatNormallyMinutes,
                 game.TimeToBeatCompletelyMinutes,
                 game.Summary,
-                game.Developer);
+                game.Developer,
+                userGame.CompletionYear,
+                game.Themes,
+                [],
+                userGame.PlayedPlatform,
+                normalizedGamePlatforms,
+                game.MainStoryMinutes,
+                game.ExplorerMinutes,
+                game.CompletionistMinutes,
+                game.DurationSource,
+                userGame.CompletionTier,
+                userGame.ReplayCount,
+                orderedRuns,
+                registeredPlatforms);
 
             return TypedResults.Created($"/api/shelf/{game.Id}", response);
         }

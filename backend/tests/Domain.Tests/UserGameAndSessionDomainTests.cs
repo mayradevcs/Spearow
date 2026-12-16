@@ -103,6 +103,133 @@ public class UserGameAndSessionDomainTests
     }
 
     [Test]
+    public void UserGame_Create_SupportsCompletedWithYearAndPlatform_AndValidatesCompletionYear()
+    {
+        var userId = Guid.CreateVersion7();
+        var gameId = Guid.CreateVersion7();
+        var now = new DateTimeOffset(2026, 12, 10, 20, 0, 0, TimeSpan.Zero);
+
+        var completed = UserGame.Create(
+            userId,
+            gameId,
+            now,
+            GameStatus.Completed,
+            platform: "PS5",
+            completionYear: 2024,
+            gameReleaseYear: 2022);
+
+        Assert.That(completed.Status, Is.EqualTo(GameStatus.Completed));
+        Assert.That(completed.Platform, Is.EqualTo("PS5"));
+        Assert.That(completed.CompletionYear, Is.EqualTo(2024));
+
+        var playingIgnoringYear = UserGame.Create(
+            userId,
+            gameId,
+            now,
+            GameStatus.Playing,
+            platform: "PC",
+            completionYear: 2024,
+            gameReleaseYear: 2022);
+        Assert.That(playingIgnoringYear.CompletionYear, Is.Null);
+
+        Assert.Throws<DomainException>(() => UserGame.Create(
+            userId,
+            gameId,
+            now,
+            GameStatus.Completed,
+            platform: "PC",
+            completionYear: 2020,
+            gameReleaseYear: 2022));
+
+        Assert.Throws<DomainException>(() => UserGame.Create(
+            userId,
+            gameId,
+            now,
+            GameStatus.Completed,
+            platform: "PC",
+            completionYear: 2027,
+            gameReleaseYear: 2022));
+    }
+
+    [Test]
+    public void UserGame_ChangeStatus_HandlesCompletionYearPlatformAndDropped()
+    {
+        var t1 = new DateTimeOffset(2026, 12, 10, 18, 0, 0, TimeSpan.Zero);
+        var t2 = new DateTimeOffset(2026, 12, 10, 22, 0, 0, TimeSpan.Zero);
+        var userGame = UserGame.CreateInWantToPlay(Guid.CreateVersion7(), Guid.CreateVersion7(), t1, "PC");
+
+        userGame.ChangeStatus(GameStatus.Completed, t2, completionYear: 2025, platform: "Switch", gameReleaseYear: 2017);
+        Assert.That(userGame.Status, Is.EqualTo(GameStatus.Completed));
+        Assert.That(userGame.CompletionYear, Is.EqualTo(2025));
+        Assert.That(userGame.Platform, Is.EqualTo("Switch"));
+
+        userGame.ChangeStatus(GameStatus.Completed, t2, completionYear: 2026, platform: "Emulador", gameReleaseYear: 2017);
+        Assert.That(userGame.CompletionYear, Is.EqualTo(2026));
+        Assert.That(userGame.Platform, Is.EqualTo("Emulador"));
+
+        userGame.ChangeStatus(GameStatus.Playing, t2);
+        Assert.That(userGame.Status, Is.EqualTo(GameStatus.Playing));
+        Assert.That(userGame.CompletionYear, Is.Null);
+
+        userGame.ChangeStatus(GameStatus.Dropped, t2);
+        Assert.That(userGame.Status, Is.EqualTo(GameStatus.Dropped));
+        Assert.That(userGame.CompletionYear, Is.Null);
+    }
+
+    [Test]
+    public void UserGame_Paused_SavesFarewellCheckpoint_PreservesPreviousWhenBlank_AndResumesOnSession()
+    {
+        var t1 = new DateTimeOffset(2026, 12, 10, 18, 0, 0, TimeSpan.Zero);
+        var t2 = new DateTimeOffset(2026, 12, 11, 20, 0, 0, TimeSpan.Zero);
+        var t3 = new DateTimeOffset(2026, 12, 12, 21, 0, 0, TimeSpan.Zero);
+
+        var createdPaused = UserGame.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            t1,
+            GameStatus.Paused,
+            platform: "PC",
+            checkpointNote: "  Parei antes da dungeon de água  ");
+
+        Assert.That(createdPaused.Status, Is.EqualTo(GameStatus.Paused));
+        Assert.That(createdPaused.LastCheckpointNote, Is.EqualTo("Parei antes da dungeon de água"));
+
+        Assert.Throws<DomainException>(() => UserGame.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            t1,
+            GameStatus.Paused,
+            checkpointNote: new string('a', 141)));
+
+        var completedGame = UserGame.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            t1,
+            GameStatus.Completed,
+            completionYear: 2025,
+            gameReleaseYear: 2020);
+
+        completedGame.ChangeStatus(GameStatus.Paused, t2, checkpointNote: "  Falta pegar a chave azul  ");
+        Assert.That(completedGame.Status, Is.EqualTo(GameStatus.Paused));
+        Assert.That(completedGame.CompletionYear, Is.Null);
+        Assert.That(completedGame.LastCheckpointNote, Is.EqualTo("Falta pegar a chave azul"));
+
+        // Pausar sem nova nota preserva o checkpoint anterior
+        completedGame.ChangeStatus(GameStatus.Paused, t2, checkpointNote: "   ");
+        Assert.That(completedGame.LastCheckpointNote, Is.EqualTo("Falta pegar a chave azul"));
+
+        // Rejeita checkpoint > 140 chars
+        Assert.Throws<DomainException>(() =>
+            completedGame.ChangeStatus(GameStatus.Paused, t2, checkpointNote: new string('x', 141)));
+
+        // Registrar sessão retoma Paused -> Playing
+        completedGame.OnSessionRecorded("Peguei a chave azul", t3);
+        Assert.That(completedGame.Status, Is.EqualTo(GameStatus.Playing));
+        Assert.That(completedGame.LastCheckpointNote, Is.EqualTo("Peguei a chave azul"));
+        Assert.That(completedGame.UpdatedAt, Is.EqualTo(t3));
+    }
+
+    [Test]
     public void GameSession_Create_ValidatesBounds_TrimsNote_AndUsesUuidV7()
     {
         var userId = Guid.CreateVersion7();
@@ -134,6 +261,48 @@ public class UserGameAndSessionDomainTests
         Assert.Throws<DomainException>(() => GameSession.Create(userId, gameId, 0, playedAt));
         Assert.Throws<DomainException>(() => GameSession.Create(userId, gameId, 1441, playedAt));
         Assert.Throws<DomainException>(() => GameSession.Create(userId, gameId, 60, playedAt, new string('a', 141)));
+    }
+
+    [Test]
+    public void GameSession_Update_UpdatesBoundsAndOptionalPlayedAt_AndTrimsOrClearsNote()
+    {
+        var userId = Guid.CreateVersion7();
+        var gameId = Guid.CreateVersion7();
+        var t1 = new DateTimeOffset(2026, 12, 10, 20, 0, 0, TimeSpan.Zero);
+        var t2 = new DateTimeOffset(2026, 12, 11, 22, 0, 0, TimeSpan.Zero);
+        var session = GameSession.Create(userId, gameId, 60, t1, "Nota inicial");
+
+        session.Update(120, "  Nota editada  ", t2);
+        Assert.That(session.DurationMinutes, Is.EqualTo(120));
+        Assert.That(session.CheckpointNote, Is.EqualTo("Nota editada"));
+        Assert.That(session.PlayedAt, Is.EqualTo(t2));
+
+        session.Update(45, "   ");
+        Assert.That(session.DurationMinutes, Is.EqualTo(45));
+        Assert.That(session.CheckpointNote, Is.Null);
+        Assert.That(session.PlayedAt, Is.EqualTo(t2));
+
+        Assert.Throws<DomainException>(() => session.Update(14, "Curto"));
+        Assert.Throws<DomainException>(() => session.Update(1441, "Longo"));
+        Assert.Throws<DomainException>(() => session.Update(60, new string('a', 141)));
+    }
+
+    [Test]
+    public void UserGame_SyncLastCheckpointNote_UpdatesClearsAndValidatesLength()
+    {
+        var t1 = new DateTimeOffset(2026, 12, 10, 18, 0, 0, TimeSpan.Zero);
+        var t2 = new DateTimeOffset(2026, 12, 11, 18, 0, 0, TimeSpan.Zero);
+        var userGame = UserGame.CreateInWantToPlay(Guid.CreateVersion7(), Guid.CreateVersion7(), t1);
+
+        userGame.SyncLastCheckpointNote("  Checkpoint 1  ", t2);
+        Assert.That(userGame.LastCheckpointNote, Is.EqualTo("Checkpoint 1"));
+        Assert.That(userGame.UpdatedAt, Is.EqualTo(t2));
+
+        userGame.SyncLastCheckpointNote("   ", t2);
+        Assert.That(userGame.LastCheckpointNote, Is.Null);
+
+        Assert.Throws<DomainException>(() =>
+            userGame.SyncLastCheckpointNote(new string('x', 141), t2));
     }
 
     [Test]

@@ -30,8 +30,119 @@ public static class AnalyticsCalculator
         new("Uncharted 4: A Thief's End", 2016, "Aventura")
     ];
 
+    private sealed record AnalyticsShelfItem(
+        Guid Id,
+        Guid GameId,
+        string Title,
+        string Platform,
+        string PrimaryGenre,
+        ShelfStatus Status,
+        int PercentageReached);
+
+    private sealed record AnalyticsSessionItem(
+        Guid Id,
+        Guid ShelfEntryId,
+        Guid GameId,
+        string GameTitle,
+        string Platform,
+        int PercentageReached,
+        int? MinutesPlayed,
+        string? Note,
+        DateOnly SessionDate,
+        DateTimeOffset SortTimestamp);
+
     public static AnalyticsDto Compute(
         IReadOnlyList<UserGameEntry> shelf,
+        IReadOnlyList<Game> catalog,
+        TimeProvider timeProvider)
+    {
+        var shelfItems = shelf
+            .Select(e => new AnalyticsShelfItem(
+                e.Id,
+                e.GameId,
+                e.Game?.Title ?? string.Empty,
+                e.Platform,
+                e.Game?.Genres.FirstOrDefault() ?? "Outros",
+                e.Status,
+                e.PercentageReached))
+            .ToList();
+
+        var sessionItems = shelf
+            .SelectMany(e => e.Logs.Select(l => new AnalyticsSessionItem(
+                l.Id,
+                e.Id,
+                e.GameId,
+                e.Game?.Title ?? string.Empty,
+                e.Platform,
+                l.PercentageReached,
+                l.MinutesPlayed,
+                l.Note,
+                l.SessionDate,
+                new DateTimeOffset(l.SessionDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero))))
+            .ToList();
+
+        return ComputeCore(shelfItems, sessionItems, catalog, timeProvider);
+    }
+
+    public static AnalyticsDto ComputeFromUserGames(
+        IReadOnlyList<(UserGame UserGame, Game Game)> userGames,
+        IReadOnlyList<GameSession> sessions,
+        IReadOnlyList<Game> catalog,
+        TimeProvider timeProvider)
+    {
+        var byGameId = userGames.ToDictionary(x => x.Game.Id, x => x);
+
+        var shelfItems = userGames
+            .Select(x => new AnalyticsShelfItem(
+                x.UserGame.Id,
+                x.Game.Id,
+                x.Game.Title,
+                x.UserGame.PlayedPlatform ?? x.UserGame.Platform,
+                x.Game.Genres.FirstOrDefault() ?? "Outros",
+                MapStatus(x.UserGame.Status),
+                0))
+            .ToList();
+
+        var sessionItems = sessions
+            .Select(s =>
+            {
+                byGameId.TryGetValue(s.GameId, out var matched);
+                var game = matched.Game ?? catalog.FirstOrDefault(g => g.Id == s.GameId);
+                var platform = matched.UserGame?.PlayedPlatform
+                    ?? matched.UserGame?.Platform
+                    ?? game?.OfficialPlatforms.FirstOrDefault()
+                    ?? "PC";
+
+                return new AnalyticsSessionItem(
+                    s.Id,
+                    matched.UserGame?.Id ?? s.GameId,
+                    s.GameId,
+                    game?.Title ?? string.Empty,
+                    platform,
+                    0,
+                    s.DurationMinutes,
+                    s.CheckpointNote,
+                    DateOnly.FromDateTime(s.PlayedAt.UtcDateTime),
+                    s.PlayedAt);
+            })
+            .ToList();
+
+        return ComputeCore(shelfItems, sessionItems, catalog, timeProvider);
+    }
+
+    private static ShelfStatus MapStatus(GameStatus status) => status switch
+    {
+        GameStatus.WantToPlay => ShelfStatus.QueroJogar,
+        GameStatus.Playing => ShelfStatus.JogandoAgora,
+        GameStatus.Completed => ShelfStatus.Finalizados,
+        GameStatus.Dropped => ShelfStatus.Abandonados,
+        GameStatus.Paused => ShelfStatus.Pausados,
+        _ => ShelfStatus.QueroJogar
+    };
+
+    private static AnalyticsDto ComputeCore(
+        IReadOnlyList<AnalyticsShelfItem> shelf,
+        IReadOnlyList<AnalyticsSessionItem> allLogs,
         IReadOnlyList<Game> catalog,
         TimeProvider timeProvider)
     {
@@ -41,18 +152,15 @@ public static class AnalyticsCalculator
         var counts = new Dictionary<string, int>
         {
             ["jogando-agora"] = shelf.Count(e => e.Status == ShelfStatus.JogandoAgora),
+            ["pausados"] = shelf.Count(e => e.Status == ShelfStatus.Pausados),
             ["quero-jogar"] = shelf.Count(e => e.Status == ShelfStatus.QueroJogar),
             ["finalizados"] = shelf.Count(e => e.Status == ShelfStatus.Finalizados),
             ["abandonados"] = shelf.Count(e => e.Status == ShelfStatus.Abandonados)
         };
 
         var totalGames = shelf.Count;
-        var allLogs = shelf
-            .SelectMany(e => e.Logs.Select(l => (Entry: e, Log: l)))
-            .ToList();
-
-        var timedLogs = allLogs.Where(x => x.Log.MinutesPlayed is > 0).ToList();
-        var totalMinutes = timedLogs.Sum(x => x.Log.MinutesPlayed ?? 0);
+        var timedLogs = allLogs.Where(x => x.MinutesPlayed is > 0).ToList();
+        var totalMinutes = timedLogs.Sum(x => x.MinutesPlayed ?? 0);
         var totalSessions = timedLogs.Count;
         var avgMinutes = totalSessions > 0 ? (int)Math.Round((double)totalMinutes / totalSessions) : 0;
 
@@ -68,24 +176,29 @@ public static class AnalyticsCalculator
         var todaySummary = BuildDaySummary(today, allLogs);
         var yesterdaySummary = BuildDaySummary(yesterday, allLogs);
 
-        var genreDistribution = BuildGenreDistribution(shelf, totalMinutes);
-        var platformDistribution = BuildPlatformDistribution(shelf, totalMinutes);
+        var minutesByGame = allLogs
+            .GroupBy(x => x.GameId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.MinutesPlayed ?? 0));
+
+        var genreDistribution = BuildGenreDistribution(shelf, minutesByGame, totalMinutes);
+        var platformDistribution = BuildPlatformDistribution(shelf, minutesByGame, totalMinutes);
         var dominantGenre = genreDistribution.FirstOrDefault()?.Name;
 
         var sessionRhythm = BuildSessionRhythm(timedLogs, today, yesterday);
         var recentSessions = allLogs
-            .OrderByDescending(x => x.Log.SessionDate)
-            .ThenByDescending(x => x.Log.Id)
-            .Take(8)
+            .OrderByDescending(x => x.SessionDate)
+            .ThenByDescending(x => x.SortTimestamp)
+            .ThenByDescending(x => x.Id)
+            .Take(30)
             .Select(x => new RecentSessionDto(
-                x.Log.Id,
-                x.Entry.Id,
-                x.Entry.Game?.Title ?? string.Empty,
-                x.Entry.Platform,
-                x.Log.PercentageReached,
-                x.Log.MinutesPlayed,
-                x.Log.Note,
-                x.Log.SessionDate))
+                x.Id,
+                x.ShelfEntryId,
+                x.GameTitle,
+                x.Platform,
+                x.PercentageReached,
+                x.MinutesPlayed,
+                x.Note,
+                x.SessionDate))
             .ToList();
 
         var recommendation = BuildRecommendation(shelf, catalog, genreDistribution);
@@ -111,43 +224,43 @@ public static class AnalyticsCalculator
 
     private static DaySummaryDto BuildDaySummary(
         DateOnly date,
-        List<(UserGameEntry Entry, GameProgressLog Log)> allLogs)
+        IReadOnlyList<AnalyticsSessionItem> allLogs)
     {
-        var dayLogs = allLogs.Where(x => x.Log.SessionDate == date).ToList();
-        var minutes = dayLogs.Sum(x => x.Log.MinutesPlayed ?? 0);
+        var dayLogs = allLogs.Where(x => x.SessionDate == date).ToList();
+        var minutes = dayLogs.Sum(x => x.MinutesPlayed ?? 0);
         var titles = dayLogs
-            .Select(x => x.Entry.Game?.Title)
+            .Select(x => x.GameTitle)
             .Where(t => !string.IsNullOrWhiteSpace(t))
-            .Cast<string>()
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
         return new DaySummaryDto(date, minutes, titles);
     }
 
     private static List<DistributionItemDto> BuildGenreDistribution(
-        IReadOnlyList<UserGameEntry> shelf,
+        IReadOnlyList<AnalyticsShelfItem> shelf,
+        Dictionary<Guid, int> minutesByGame,
         int totalMinutes)
     {
         var buckets = new Dictionary<string, (int Games, int Minutes)>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in shelf)
         {
-            var entryMinutes = entry.Logs.Sum(l => l.MinutesPlayed ?? 0);
-            var primaryGenre = entry.Game?.Genres.FirstOrDefault() ?? "Outros";
-            buckets.TryGetValue(primaryGenre, out var acc);
-            buckets[primaryGenre] = (acc.Games + 1, acc.Minutes + entryMinutes);
+            minutesByGame.TryGetValue(entry.GameId, out var entryMinutes);
+            buckets.TryGetValue(entry.PrimaryGenre, out var acc);
+            buckets[entry.PrimaryGenre] = (acc.Games + 1, acc.Minutes + entryMinutes);
         }
 
         return FinalizeDistribution(buckets, shelf.Count, totalMinutes);
     }
 
     private static List<DistributionItemDto> BuildPlatformDistribution(
-        IReadOnlyList<UserGameEntry> shelf,
+        IReadOnlyList<AnalyticsShelfItem> shelf,
+        Dictionary<Guid, int> minutesByGame,
         int totalMinutes)
     {
         var buckets = new Dictionary<string, (int Games, int Minutes)>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in shelf)
         {
-            var entryMinutes = entry.Logs.Sum(l => l.MinutesPlayed ?? 0);
+            minutesByGame.TryGetValue(entry.GameId, out var entryMinutes);
             buckets.TryGetValue(entry.Platform, out var acc);
             buckets[entry.Platform] = (acc.Games + 1, acc.Minutes + entryMinutes);
         }
@@ -177,13 +290,13 @@ public static class AnalyticsCalculator
     }
 
     private static List<DailyRhythmBarDto> BuildSessionRhythm(
-        List<(UserGameEntry Entry, GameProgressLog Log)> timedLogs,
+        List<AnalyticsSessionItem> timedLogs,
         DateOnly today,
         DateOnly yesterday)
     {
         var grouped = timedLogs
-            .GroupBy(x => x.Log.SessionDate)
-            .Select(g => new { Date = g.Key, Minutes = g.Sum(x => x.Log.MinutesPlayed ?? 0) })
+            .GroupBy(x => x.SessionDate)
+            .Select(g => new { Date = g.Key, Minutes = g.Sum(x => x.MinutesPlayed ?? 0) })
             .OrderByDescending(x => x.Date)
             .Take(7)
             .OrderBy(x => x.Date)
@@ -208,7 +321,7 @@ public static class AnalyticsCalculator
     }
 
     private static RecommendationDto? BuildRecommendation(
-        IReadOnlyList<UserGameEntry> shelf,
+        IReadOnlyList<AnalyticsShelfItem> shelf,
         IReadOnlyList<Game> catalog,
         IReadOnlyList<DistributionItemDto> genreDistribution)
     {
@@ -221,9 +334,9 @@ public static class AnalyticsCalculator
         var playerGenres = genreDistribution.Select(g => g.Name).ToList();
         var ownedIds = shelf.Select(e => e.GameId).ToHashSet();
         var ownedTitles = shelf
-            .Select(e => e.Game?.Title)
+            .Select(e => e.Title)
             .Where(t => !string.IsNullOrWhiteSpace(t))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase)!;
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var candidates = catalog
             .Where(g => !ownedIds.Contains(g.Id) && !ownedTitles.Contains(g.Title))

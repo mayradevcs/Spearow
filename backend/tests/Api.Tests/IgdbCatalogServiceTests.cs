@@ -60,10 +60,15 @@ public class IgdbCatalogServiceTests
         Assert.That(game.CoverUrl, Is.EqualTo("https://images.igdb.com/igdb/image/upload/t_cover_big/co891v.jpg"));
         Assert.That(game.ReleaseYear, Is.EqualTo(2024));
         Assert.That(game.Genres, Is.EquivalentTo(new[] { "Aventura", "Puzzle" }));
-        Assert.That(game.Platforms, Is.EquivalentTo(new[] { "PC", "PlayStation 5" }));
-        Assert.That(game.TimeToBeatHastilyMinutes, Is.EqualTo(960));
-        Assert.That(game.TimeToBeatNormallyMinutes, Is.EqualTo(1140));
-        Assert.That(game.TimeToBeatCompletelyMinutes, Is.EqualTo(1860));
+        Assert.That(game.Platforms, Is.EquivalentTo(new[] { "PC", "PS5" }));
+        Assert.That(game.TimeToBeatHastilyMinutes, Is.Null);
+        Assert.That(game.TimeToBeatNormallyMinutes, Is.Null);
+        Assert.That(game.TimeToBeatCompletelyMinutes, Is.Null);
+        Assert.That(game.MainStoryMinutes, Is.Null);
+        Assert.That(game.ExplorerMinutes, Is.Null);
+        Assert.That(game.CompletionistMinutes, Is.Null);
+        Assert.That(game.DurationSource, Is.Null);
+        Assert.That(handler.TimeToBeatRequestCount, Is.EqualTo(0));
         Assert.That(game.Developer, Is.EqualTo("Bloober Team"));
         Assert.That(game.Summary, Does.Contain("James Sunderland"));
     }
@@ -85,11 +90,13 @@ public class IgdbCatalogServiceTests
         var cached = await service.DiscoverByGenreAsync(CancellationToken.None);
 
         Assert.That(handler.MultiQueryRequestCount, Is.EqualTo(1));
-        Assert.That(handler.TimeToBeatRequestCount, Is.EqualTo(1));
+        Assert.That(handler.TimeToBeatRequestCount, Is.EqualTo(0));
         Assert.That(first.Count, Is.EqualTo(2));
         Assert.That(first[0].Slug, Is.EqualTo("rpg"));
         Assert.That(first[0].Games[0].Title, Is.EqualTo("Elden Ring"));
-        Assert.That(first[0].Games[0].TimeToBeatNormallyMinutes, Is.EqualTo(5940));
+        Assert.That(first[0].Games[0].TimeToBeatHastilyMinutes, Is.Null);
+        Assert.That(first[0].Games[0].TimeToBeatNormallyMinutes, Is.Null);
+        Assert.That(first[0].Games[0].MainStoryMinutes, Is.Null);
         Assert.That(cached.Count, Is.EqualTo(2));
     }
 
@@ -109,11 +116,116 @@ public class IgdbCatalogServiceTests
         await service.SearchAsync("Silent \"Hill\" \\ 2\n", CancellationToken.None);
 
         Assert.That(handler.LastGamesBody, Does.Contain("search \"Silent Hill  2\";"));
+        Assert.That(handler.LastGamesBody, Does.Contain("platforms.id"));
         Assert.That(handler.LastClientIdHeader, Is.EqualTo("my-client-id"));
         Assert.That(handler.LastAuthorizationHeader, Is.EqualTo("Bearer fake-twitch-token"));
     }
 
-    private sealed class FakeIgdbHttpMessageHandler : HttpMessageHandler
+    [Test]
+    public void IgdbPlatformNormalizer_MapsCanonicalIds_DiscardsUnsupportedPlatforms_DeduplicatesAndOrders()
+    {
+        var result = IgdbPlatformNormalizer.NormalizeFromIds([170, 39, 34, 3, 137, 130, 7, 37, 6, 48, 167]);
+
+        Assert.That(result, Is.EqualTo(new[] { "PC", "PS5", "PS4", "PS1", "Switch", "3DS" }));
+
+        var onlyUnsupported = IgdbPlatformNormalizer.NormalizeFromIds([39, 34, 3, 170]);
+        Assert.That(onlyUnsupported, Is.Empty);
+    }
+
+    [Test]
+    public void IgdbPlatformNormalizer_MapsClassicConsolesToRetroWithoutDuplicates()
+    {
+        var retroOnly = IgdbPlatformNormalizer.NormalizeFromIds([19, 24, 29]);
+        Assert.That(retroOnly, Is.EqualTo(new[] { "Retrô" }));
+
+        var allRetroIds = IgdbPlatformNormalizer.NormalizeFromIds([18, 19, 4, 21, 5, 33, 22, 24, 64, 29, 32, 23, 52, 80]);
+        Assert.That(allRetroIds, Is.EqualTo(new[] { "Retrô" }));
+
+        var mixed = IgdbPlatformNormalizer.NormalizeFromIds([19, 6, 24, 167, 29]);
+        Assert.That(mixed, Is.EqualTo(new[] { "PC", "PS5", "Retrô" }));
+    }
+
+    [Test]
+    public async Task SearchAsync_FiltersUnsupportedPlatforms_MapsPlayStationToPs1AndSwitch_AndReturnsEmptyWhenNoneMatch()
+    {
+        var handler = new FakeIgdbHttpMessageHandler(customGamesJson: """
+            [
+              {
+                "id": 9901,
+                "name": "Retro Classic",
+                "slug": "retro-classic",
+                "first_release_date": 946684800,
+                "cover": { "image_id": "co1111" },
+                "genres": [{ "name": "Adventure" }],
+                "platforms": [
+                  { "id": 39, "name": "iOS" },
+                  { "id": 34, "name": "Android" },
+                  { "id": 3, "name": "Linux" },
+                  { "id": 170, "name": "Google Stadia" },
+                  { "id": 7, "name": "PlayStation" },
+                  { "id": 130, "name": "Nintendo Switch" }
+                ]
+              },
+              {
+                "id": 9902,
+                "name": "Mobile Only Game",
+                "slug": "mobile-only-game",
+                "first_release_date": 1609459200,
+                "cover": { "image_id": "co2222" },
+                "genres": [{ "name": "Puzzle" }],
+                "platforms": [
+                  { "id": 39, "name": "iOS" },
+                  { "id": 34, "name": "Android" }
+                ]
+              }
+            ]
+            """);
+
+        using var httpClient = new HttpClient(handler);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var options = Options.Create(new IgdbOptions
+        {
+            ClientId = "test-client-id",
+            ClientSecret = "test-client-secret"
+        });
+
+        var service = new IgdbCatalogService(httpClient, cache, options);
+        var results = await service.SearchAsync("Retro", CancellationToken.None);
+
+        Assert.That(results.Count, Is.EqualTo(2));
+        Assert.That(results[0].Platforms, Is.EqualTo(new[] { "PS1", "Switch" }));
+        Assert.That(results[1].Platforms, Is.Empty);
+    }
+
+    [Test]
+    public async Task GetByIdsAsync_FetchesGamesAndTimeToBeat_CachesResults_AndOmitsSinglePlayer()
+    {
+        var handler = new FakeIgdbHttpMessageHandler();
+        using var httpClient = new HttpClient(handler);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var options = Options.Create(new IgdbOptions
+        {
+            ClientId = "test-client-id",
+            ClientSecret = "test-client-secret"
+        });
+
+        var service = new IgdbCatalogService(httpClient, cache, options);
+        var first = await service.GetByIdsAsync([215206, 215206, -1], CancellationToken.None);
+        var cached = await service.GetByIdsAsync([215206], CancellationToken.None);
+
+        Assert.That(handler.GamesRequestCount, Is.EqualTo(1));
+        Assert.That(handler.TimeToBeatRequestCount, Is.EqualTo(0));
+        Assert.That(handler.LastGamesBody, Does.Contain("where id = (215206);"));
+        Assert.That(first.Count, Is.EqualTo(1));
+        Assert.That(first[0].Developer, Is.EqualTo("Bloober Team"));
+        Assert.That(first[0].TimeToBeatHastilyMinutes, Is.Null);
+        Assert.That(first[0].TimeToBeatNormallyMinutes, Is.Null);
+        Assert.That(first[0].MainStoryMinutes, Is.Null);
+        Assert.That(first[0].GameModes ?? [], Does.Not.Contain("Single-player"));
+        Assert.That(cached.Count, Is.EqualTo(1));
+    }
+
+    private sealed class FakeIgdbHttpMessageHandler(string? customGamesJson = null) : HttpMessageHandler
     {
         public int TokenRequestCount { get; private set; }
         public int GamesRequestCount { get; private set; }
@@ -150,7 +262,7 @@ public class IgdbCatalogServiceTests
                     : null;
                 LastAuthorizationHeader = request.Headers.Authorization?.ToString();
 
-                const string gamesJson = """
+                var gamesJson = customGamesJson ?? """
                     [
                       {
                         "id": 215206,
@@ -160,7 +272,7 @@ public class IgdbCatalogServiceTests
                         "first_release_date": 1728345600,
                         "cover": { "image_id": "co891v" },
                         "genres": [{ "name": "Adventure" }, { "name": "Puzzle" }],
-                        "platforms": [{ "name": "PC (Microsoft Windows)" }, { "name": "PlayStation 5" }],
+                        "platforms": [{ "id": 6, "name": "PC (Microsoft Windows)" }, { "id": 167, "name": "PlayStation 5" }],
                         "involved_companies": [{ "developer": true, "company": { "name": "Bloober Team" } }]
                       }
                     ]
@@ -187,7 +299,7 @@ public class IgdbCatalogServiceTests
                             "first_release_date": 1645747200,
                             "cover": { "image_id": "co4jni" },
                             "genres": [{ "name": "Role-playing (RPG)" }],
-                            "platforms": [{ "name": "PC (Microsoft Windows)" }, { "name": "PlayStation 5" }],
+                            "platforms": [{ "id": 6, "name": "PC (Microsoft Windows)" }, { "id": 167, "name": "PlayStation 5" }],
                             "involved_companies": [{ "developer": true, "company": { "name": "FromSoftware" } }]
                           }
                         ]
@@ -203,7 +315,7 @@ public class IgdbCatalogServiceTests
                             "first_release_date": 1728345600,
                             "cover": { "image_id": "co891v" },
                             "genres": [{ "name": "Adventure" }],
-                            "platforms": [{ "name": "PlayStation 5" }]
+                            "platforms": [{ "id": 167, "name": "PlayStation 5" }]
                           }
                         ]
                       }

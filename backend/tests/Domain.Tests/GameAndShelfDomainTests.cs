@@ -142,6 +142,28 @@ public class GameAndShelfDomainTests
         Assert.Throws<DomainException>(() => entry.RecordSession(30, new string('a', 141), new DateOnly(2026, 12, 9)));
     }
 
+    [Test]
+    public void ShelfStatusExtensions_And_PausedEntryResumeOnSession()
+    {
+        Assert.That(ShelfStatus.Pausados.ToSlug(), Is.EqualTo("pausados"));
+        Assert.That(ShelfStatusExtensions.TryFromSlug("pausados", out var s1), Is.True);
+        Assert.That(s1, Is.EqualTo(ShelfStatus.Pausados));
+        Assert.That(ShelfStatusExtensions.TryFromSlug("pausado", out var s2), Is.True);
+        Assert.That(s2, Is.EqualTo(ShelfStatus.Pausados));
+
+        var userId = Guid.CreateVersion7();
+        var game = Game.Create(15, "Baldur's Gate 3", "url", 2023, ["RPG"], ["PC"], true, 0, null);
+        var entry = UserGameEntry.Create(userId, game, "PC", ShelfStatus.JogandoAgora);
+
+        entry.MoveTo(ShelfStatus.Pausados, "Parei no Ato II antes da torre");
+        Assert.That(entry.Status, Is.EqualTo(ShelfStatus.Pausados));
+        Assert.That(entry.LastCheckpointNote, Is.EqualTo("Parei no Ato II antes da torre"));
+
+        entry.RecordSession(45, "Entrei na torre", new DateOnly(2026, 12, 14));
+        Assert.That(entry.Status, Is.EqualTo(ShelfStatus.JogandoAgora));
+        Assert.That(entry.LastCheckpointNote, Is.EqualTo("Entrei na torre"));
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => utcNow;

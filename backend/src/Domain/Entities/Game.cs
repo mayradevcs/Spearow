@@ -17,12 +17,19 @@ public sealed class Game
     public int ReleaseYear { get; private set; }
     public List<string> Genres { get; private set; } = [];
     public List<string> OfficialPlatforms { get; private set; } = [];
+    public List<string> Themes { get; private set; } = [];
+    public List<string> GameModes { get; private set; } = [];
     public bool HasSinglePlayerCampaign { get; private set; }
     public int? TimeToBeatHastilyMinutes { get; private set; }
     public int? TimeToBeatNormallyMinutes { get; private set; }
     public int? TimeToBeatCompletelyMinutes { get; private set; }
     public string? Summary { get; private set; }
     public string? Developer { get; private set; }
+    public int? MainStoryMinutes { get; private set; }
+    public int? ExplorerMinutes { get; private set; }
+    public int? CompletionistMinutes { get; private set; }
+    public string? DurationSource { get; private set; }
+    public DateTimeOffset? DurationSyncedAtUtc { get; private set; }
 
     public static Game Create(
         long igdbId,
@@ -38,7 +45,9 @@ public sealed class Game
         int? timeToBeatNormallyMinutes = null,
         int? timeToBeatCompletelyMinutes = null,
         string? summary = null,
-        string? developer = null)
+        string? developer = null,
+        IEnumerable<string>? themes = null,
+        IEnumerable<string>? gameModes = null)
     {
         if (!hasSinglePlayerCampaign)
         {
@@ -83,7 +92,9 @@ public sealed class Game
             TimeToBeatNormallyMinutes = NormalizeDuration(timeToBeatNormallyMinutes),
             TimeToBeatCompletelyMinutes = NormalizeDuration(timeToBeatCompletelyMinutes),
             Summary = NormalizeOptionalText(summary, 1000),
-            Developer = NormalizeOptionalText(developer, 160)
+            Developer = NormalizeOptionalText(developer, 160),
+            Themes = themes is null ? [] : NormalizeList(themes),
+            GameModes = gameModes is null ? [] : NormalizeList(gameModes)
         };
     }
 
@@ -99,7 +110,9 @@ public sealed class Game
         int? timeToBeatNormallyMinutes = null,
         int? timeToBeatCompletelyMinutes = null,
         string? summary = null,
-        string? developer = null)
+        string? developer = null,
+        IEnumerable<string>? themes = null,
+        IEnumerable<string>? gameModes = null)
     {
         var cleanTitle = title?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(cleanTitle))
@@ -128,7 +141,9 @@ public sealed class Game
             TimeToBeatNormallyMinutes = NormalizeDuration(timeToBeatNormallyMinutes),
             TimeToBeatCompletelyMinutes = NormalizeDuration(timeToBeatCompletelyMinutes),
             Summary = NormalizeOptionalText(summary, 1000),
-            Developer = NormalizeOptionalText(developer, 160)
+            Developer = NormalizeOptionalText(developer, 160),
+            Themes = themes is null ? [] : NormalizeList(themes),
+            GameModes = gameModes is null ? [] : NormalizeList(gameModes)
         };
     }
 
@@ -141,7 +156,9 @@ public sealed class Game
         int? timeToBeatNormallyMinutes,
         int? timeToBeatCompletelyMinutes,
         string? summary,
-        string? developer)
+        string? developer,
+        IEnumerable<string>? themes = null,
+        IEnumerable<string>? gameModes = null)
     {
         if (string.IsNullOrWhiteSpace(CoverUrl) && !string.IsNullOrWhiteSpace(coverUrl))
         {
@@ -185,6 +202,70 @@ public sealed class Game
 
         var cleanDeveloper = NormalizeOptionalText(developer, 160);
         if (!string.IsNullOrWhiteSpace(cleanDeveloper)) Developer = cleanDeveloper;
+
+        if (themes is not null)
+        {
+            var cleanThemes = NormalizeList(themes);
+            if (cleanThemes.Count > 0)
+            {
+                Themes = cleanThemes;
+            }
+        }
+
+        if (gameModes is not null)
+        {
+            var cleanGameModes = NormalizeList(gameModes);
+            if (cleanGameModes.Count > 0)
+            {
+                GameModes = cleanGameModes;
+            }
+        }
+    }
+
+    public bool NeedsDurationSync() =>
+        DurationSyncedAtUtc is null ||
+        (string.Equals(DurationSource, "igdb", StringComparison.OrdinalIgnoreCase) &&
+         MainStoryMinutes is null);
+
+    public void ApplySyncedDurations(
+        int? mainStoryMinutes,
+        int? explorerMinutes,
+        int? completionistMinutes,
+        string? source,
+        DateTimeOffset syncedAtUtc)
+    {
+        if (string.Equals(DurationSource, "manual", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        DurationSyncedAtUtc = syncedAtUtc;
+
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            MainStoryMinutes = mainStoryMinutes is >= 0 ? mainStoryMinutes : null;
+            ExplorerMinutes = explorerMinutes is >= 0 ? explorerMinutes : null;
+            CompletionistMinutes = completionistMinutes is >= 0 ? completionistMinutes : null;
+            DurationSource = NormalizeOptionalText(source.ToLowerInvariant(), 16);
+        }
+    }
+
+    public void SetManualDurations(
+        int? mainStoryMinutes,
+        int? explorerMinutes,
+        int? completionistMinutes,
+        DateTimeOffset updatedAtUtc)
+    {
+        if (mainStoryMinutes < 0 || explorerMinutes < 0 || completionistMinutes < 0)
+        {
+            throw new DomainException("As estimativas de duração devem ser maiores ou iguais a zero.");
+        }
+
+        MainStoryMinutes = mainStoryMinutes;
+        ExplorerMinutes = explorerMinutes;
+        CompletionistMinutes = completionistMinutes;
+        DurationSource = "manual";
+        DurationSyncedAtUtc = updatedAtUtc;
     }
 
     public IReadOnlyList<string> GetAvailableShelfPlatforms() =>

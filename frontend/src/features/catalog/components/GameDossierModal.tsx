@@ -1,23 +1,38 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   AlertCircle,
   Building2,
   Calendar,
-  Check,
   Clock,
   Gamepad2,
   Layers,
+  RotateCcw,
   X,
 } from "lucide-react";
 import type {
   CatalogGameDto,
+  CompletionTier,
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../../shared/api/types";
-import { formatTimeToBeat } from "../../../shared/lib/formatters";
+import {
+  CANONICAL_PLATFORMS,
+  filterCanonicalPlatforms,
+} from "../../../shared/constants/platforms";
+import { formatCampaignHours } from "../../../shared/lib/formatters";
+import { buildCompletionYearOptions } from "../../shelf/lib/completionOptions";
 import { SHELF_STATUS_LABELS } from "./CatalogGameCard";
+
+const COMPLETION_TIER_OPTIONS: Array<{
+  value: Exclude<CompletionTier, "None">;
+  label: string;
+}> = [
+  { value: "MainStory", label: "História" },
+  { value: "Explorer", label: "Explorador" },
+  { value: "Platinum", label: "100%" },
+];
 
 export interface GameDossierModalProps {
   game: CatalogGameDto | null;
@@ -27,7 +42,25 @@ export interface GameDossierModalProps {
     gameId: string;
     game: CatalogGameDto;
     platform: string;
-    status: Exclude<ShelfStatusSlug, "finalizados">;
+    status: ShelfStatusSlug;
+    completionYear?: number | null;
+    completionTier?: CompletionTier;
+    checkpointNote?: string | null;
+  }) => Promise<void>;
+  onRegisterReplay?: (payload: {
+    userGameId: string;
+    game: CatalogGameDto;
+    platform: string;
+    status: "jogando-agora" | "finalizados";
+    completionTier?: CompletionTier;
+    completedYear?: number | null;
+  }) => Promise<void>;
+  onUpdateShelfStatus?: (payload: {
+    entry: ShelfEntryDto;
+    status: ShelfStatusSlug;
+    platform: string;
+    completionYear: number | null;
+    checkpointNote?: string | null;
   }) => Promise<void>;
 }
 
@@ -36,26 +69,144 @@ export function GameDossierModal({
   shelfEntry,
   onClose,
   onAddToShelf,
+  onRegisterReplay,
+  onUpdateShelfStatus,
 }: GameDossierModalProps) {
+  const currentYear = new Date().getFullYear();
+  const maxYear = currentYear + 1;
   const [selectedPlatform, setSelectedPlatform] = useState("PC");
   const [selectedStatus, setSelectedStatus] =
-    useState<Exclude<ShelfStatusSlug, "finalizados">>("quero-jogar");
+    useState<ShelfStatusSlug>("quero-jogar");
+  const [selectedCompletionYear, setSelectedCompletionYear] = useState<string>("");
+  const [selectedCompletionTier, setSelectedCompletionTier] =
+    useState<Exclude<CompletionTier, "None">>("MainStory");
+  const [pauseCheckpoint, setPauseCheckpoint] = useState("");
+  const [isEditingExisting, setIsEditingExisting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const registeredPlatforms = useMemo(() => {
+    const raw = [
+      ...(game?.registeredPlatforms ?? []),
+      ...(shelfEntry?.registeredPlatforms ?? []),
+      ...(shelfEntry?.runs?.map((r) => r.platform) ?? []),
+      ...(shelfEntry && (!shelfEntry.runs || shelfEntry.runs.length === 0)
+        ? [shelfEntry.playedPlatform ?? shelfEntry.platform]
+        : []),
+    ];
+    const seen = new Set<string>();
+    const deduped: string[] = [];
+    for (const item of raw) {
+      const trimmed = item?.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        deduped.push(trimmed);
+      }
+    }
+    return deduped;
+  }, [game?.registeredPlatforms, shelfEntry]);
+
+  const registeredNormalizedSet = useMemo(
+    () => new Set(registeredPlatforms.map((p) => p.trim().toLowerCase())),
+    [registeredPlatforms]
+  );
+
+  const hasExistingRegistration = registeredPlatforms.length > 0;
+  const isReplayMode = hasExistingRegistration && !isEditingExisting;
+
+  const quickPlatformOptions = useMemo(() => {
+    if (!game) return [...CANONICAL_PLATFORMS];
+    const official = filterCanonicalPlatforms(
+      game.officialPlatforms.length > 0
+        ? game.officialPlatforms
+        : game.platforms,
+      { includeEmulator: false }
+    );
+    const base =
+      official.length > 0
+        ? [...official, "Emulador"]
+        : [...CANONICAL_PLATFORMS];
+    const seen = new Set<string>();
+    const result: string[] = [];
+    for (const p of base) {
+      const trimmed = p.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(trimmed);
+      }
+    }
+    return result;
+  }, [game]);
+
   useEffect(() => {
     if (!game) return;
+    const official = filterCanonicalPlatforms(
+      game.officialPlatforms.length > 0
+        ? game.officialPlatforms
+        : game.platforms,
+      { includeEmulator: false }
+    );
     const platforms =
-      game.availableShelfPlatforms.length > 0
-        ? game.availableShelfPlatforms
-        : game.officialPlatforms.length > 0
-          ? [...game.officialPlatforms, "Emulador"]
-          : ["PC", "Emulador"];
-    setSelectedPlatform(platforms[0] ?? "PC");
-    setSelectedStatus("quero-jogar");
+      official.length > 0
+        ? [...official, "Emulador"]
+        : [...CANONICAL_PLATFORMS];
+    const regSet = new Set(
+      [
+        ...(game.registeredPlatforms ?? []),
+        ...(shelfEntry?.registeredPlatforms ?? []),
+        ...(shelfEntry?.runs?.map((r) => r.platform) ?? []),
+        ...(shelfEntry && (!shelfEntry.runs || shelfEntry.runs.length === 0)
+          ? [shelfEntry.playedPlatform ?? shelfEntry.platform]
+          : []),
+      ]
+        .map((p) => p?.trim().toLowerCase())
+        .filter((p): p is string => Boolean(p))
+    );
+
+    const existingYear =
+      shelfEntry?.completionYear ??
+      shelfEntry?.completion?.completionYear ??
+      null;
+
+    if (regSet.size > 0) {
+      const firstAvailable =
+        platforms.find((p) => !regSet.has(p.trim().toLowerCase())) ?? "";
+      setSelectedPlatform(firstAvailable);
+      setSelectedStatus("jogando-agora");
+      setSelectedCompletionYear("");
+      setSelectedCompletionTier("MainStory");
+    } else {
+      setSelectedPlatform(
+        shelfEntry?.playedPlatform ||
+          shelfEntry?.platform ||
+          game.officialPlatforms[0] ||
+          platforms[0] ||
+          "PC"
+      );
+      setSelectedStatus(shelfEntry?.status ?? "quero-jogar");
+      setSelectedCompletionYear(
+        existingYear !== null ? String(existingYear) : ""
+      );
+      setSelectedCompletionTier(
+        shelfEntry?.completionTier && shelfEntry.completionTier !== "None"
+          ? shelfEntry.completionTier
+          : "MainStory"
+      );
+    }
+
+    setPauseCheckpoint(
+      shelfEntry?.status === "pausados"
+        ? (shelfEntry.lastCheckpointNote ?? shelfEntry.lastNote ?? "").slice(0, 140)
+        : ""
+    );
+    setIsEditingExisting(false);
     setSubmitError(null);
     setIsSubmitting(false);
-  }, [game]);
+  }, [game, shelfEntry, currentYear]);
 
   if (!game) {
     return null;
@@ -64,37 +215,112 @@ export function GameDossierModal({
   const shelfTarget =
     shelfEntry?.status === "finalizados" ? "zerados" : shelfEntry?.status;
 
-  const platformOptions =
-    game.availableShelfPlatforms.length > 0
-      ? game.availableShelfPlatforms
-      : game.officialPlatforms.length > 0
-        ? [...game.officialPlatforms, "Emulador"]
-        : ["PC", "Emulador"];
+  const trimmedSelectedPlatform = selectedPlatform.trim();
+  const isPlatformAlreadyRegistered =
+    trimmedSelectedPlatform.length > 0 &&
+    registeredNormalizedSet.has(trimmedSelectedPlatform.toLowerCase());
+  const isPlatformBlocked =
+    !isEditingExisting &&
+    (trimmedSelectedPlatform.length === 0 || isPlatformAlreadyRegistered);
 
-  const hastilyLabel = formatTimeToBeat(game.timeToBeatHastilyMinutes);
-  const normallyLabel = formatTimeToBeat(game.timeToBeatNormallyMinutes);
-  const completelyLabel = formatTimeToBeat(game.timeToBeatCompletelyMinutes);
-  const hasAnyTimeToBeat = Boolean(
-    hastilyLabel || normallyLabel || completelyLabel
+  const parsedYearRaw = selectedCompletionYear.trim();
+  const parsedYearNum = parsedYearRaw === "" ? null : Number(parsedYearRaw);
+  const isYearValid =
+    parsedYearNum === null ||
+    (Number.isInteger(parsedYearNum) &&
+      parsedYearNum >= 1970 &&
+      parsedYearNum <= maxYear);
+
+  const hasStructuredDurations =
+    game.mainStoryMinutes != null ||
+    game.explorerMinutes != null ||
+    game.completionistMinutes != null ||
+    Boolean(game.durationSource);
+
+  const mainStoryLabel = formatCampaignHours(game.mainStoryMinutes);
+  const explorerLabel = hasStructuredDurations
+    ? formatCampaignHours(game.explorerMinutes)
+    : formatCampaignHours(game.timeToBeatNormallyMinutes);
+  const completionistLabel = hasStructuredDurations
+    ? formatCampaignHours(game.completionistMinutes)
+    : formatCampaignHours(game.timeToBeatCompletelyMinutes);
+  const hasAnyDuration = Boolean(
+    mainStoryLabel || explorerLabel || completionistLabel
   );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPlatformBlocked) {
+      setSubmitError(
+        isPlatformAlreadyRegistered
+          ? `Plataforma "${trimmedSelectedPlatform}" já registrada para este jogo.`
+          : "Informe uma plataforma válida."
+      );
+      return;
+    }
+    if (selectedStatus === "finalizados" && !isYearValid) {
+      setSubmitError(`Informe um ano válido entre 1970 e ${maxYear}.`);
+      return;
+    }
+
     setSubmitError(null);
     setIsSubmitting(true);
+    const completionYear =
+      selectedStatus === "finalizados" &&
+      parsedYearNum !== null &&
+      Number.isFinite(parsedYearNum)
+        ? parsedYearNum
+        : null;
+
+    const trimmedPauseNote = pauseCheckpoint.trim().slice(0, 140);
+    const checkpointNote =
+      selectedStatus === "pausados" && trimmedPauseNote.length > 0
+        ? trimmedPauseNote
+        : undefined;
+
     try {
-      await onAddToShelf({
-        gameId: game.id,
-        game,
-        platform: selectedPlatform,
-        status: selectedStatus,
-      });
+      if (isEditingExisting && shelfEntry && onUpdateShelfStatus) {
+        await onUpdateShelfStatus({
+          entry: shelfEntry,
+          status: selectedStatus,
+          platform: trimmedSelectedPlatform,
+          completionYear,
+          ...(checkpointNote ? { checkpointNote } : {}),
+        });
+      } else if (isReplayMode && onRegisterReplay) {
+        const userGameId =
+          game.existingUserGameId ??
+          shelfEntry?.userGameId ??
+          shelfEntry?.id ??
+          game.id;
+        await onRegisterReplay({
+          userGameId,
+          game,
+          platform: trimmedSelectedPlatform,
+          status:
+            selectedStatus === "finalizados" ? "finalizados" : "jogando-agora",
+          completionTier:
+            selectedStatus === "finalizados" ? selectedCompletionTier : "None",
+          completedYear: completionYear,
+        });
+      } else {
+        await onAddToShelf({
+          gameId: game.id,
+          game,
+          platform: trimmedSelectedPlatform,
+          status: selectedStatus,
+          completionYear,
+          completionTier:
+            selectedStatus === "finalizados" ? selectedCompletionTier : "None",
+          ...(checkpointNote ? { checkpointNote } : {}),
+        });
+      }
       onClose();
     } catch (err) {
       setSubmitError(
         err instanceof Error
           ? err.message
-          : "Não foi possível adicionar o jogo à estante."
+          : "Não foi possível salvar o jogo na estante."
       );
     } finally {
       setIsSubmitting(false);
@@ -125,7 +351,7 @@ export function GameDossierModal({
             <div className="relative flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="font-hud-mono text-[10px] font-semibold uppercase tracking-widest text-[#38BDF8]">
-                  [ DOSSIÊ DA CAMPANHA // IGDB ]
+                  [ DOSSIÊ DA CAMPANHA ]
                 </p>
                 <Dialog.Title className="font-pixel mt-1 text-2xl sm:text-3xl font-bold text-zinc-100 leading-tight">
                   {game.title}
@@ -184,8 +410,16 @@ export function GameDossierModal({
                     Na sua estante
                   </p>
                   <p className="mt-0.5 text-xs font-semibold text-white">
-                    {SHELF_STATUS_LABELS[shelfEntry.status]} •{" "}
-                    {shelfEntry.platform}
+                    {SHELF_STATUS_LABELS[shelfEntry.status]}
+                    {shelfEntry.status === "finalizados" &&
+                    (shelfEntry.completionYear ??
+                      shelfEntry.completion?.completionYear)
+                      ? ` em ${
+                          shelfEntry.completionYear ??
+                          shelfEntry.completion?.completionYear
+                        }`
+                      : ""}{" "}
+                    • {shelfEntry.platform}
                   </p>
                 </div>
               )}
@@ -211,49 +445,63 @@ export function GameDossierModal({
                     ))
                   ) : (
                     <span className="font-hud-mono text-xs text-zinc-500">
-                      Gênero não informado na IGDB
+                      Gênero não informado
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Barra inline de Tempo Médio para Zerar */}
+              {/* Temas */}
+              {game.themes.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {game.themes.map((theme) => (
+                    <span
+                      key={theme}
+                      className="font-hud-mono rounded-sm border border-[#8B5CF6]/35 bg-[#8B5CF6]/10 px-2 py-0.5 text-[11px] text-[#D8B4FE]"
+                    >
+                      {theme}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Barra inline de Estimativa de Campanha */}
               <div className="space-y-1.5">
                 <p className="font-hud-mono inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
                   <Clock className="h-3 w-3 text-[#10B981]" />
-                  <span>Tempo médio para zerar (IGDB)</span>
+                  <span>ESTIMATIVA DE CAMPANHA</span>
                 </p>
 
-                {hasAnyTimeToBeat ? (
+                {hasAnyDuration ? (
                   <div className="font-hud-mono flex flex-wrap items-center divide-x divide-white/[0.08] rounded-sm border border-white/[0.08] bg-[#06070A]">
                     <div className="flex-1 min-w-[100px] px-3 py-2">
                       <span className="block text-[10px] uppercase text-zinc-500">
-                        História
+                        MAIN STORY
                       </span>
                       <span className="text-sm font-semibold text-zinc-200">
-                        {hastilyLabel ?? "—"}
+                        {mainStoryLabel ?? "—"}
                       </span>
                     </div>
                     <div className="flex-1 min-w-[100px] px-3 py-2">
                       <span className="block text-[10px] uppercase text-zinc-500">
-                        Média Normal
+                        EXPLORADOR
                       </span>
                       <span className="text-sm font-semibold text-[#10B981]">
-                        {normallyLabel ?? hastilyLabel ?? "—"}
+                        {explorerLabel ?? "—"}
                       </span>
                     </div>
                     <div className="flex-1 min-w-[100px] px-3 py-2">
                       <span className="block text-[10px] uppercase text-zinc-500">
-                        Complecionista
+                        100%
                       </span>
                       <span className="text-sm font-semibold text-[#C084FC]">
-                        {completelyLabel ?? "—"}
+                        {completionistLabel ?? "—"}
                       </span>
                     </div>
                   </div>
                 ) : (
                   <p className="font-hud-mono rounded-sm border border-white/[0.06] bg-[#06070A] px-3 py-2 text-xs text-zinc-500">
-                    Ainda sem estimativa média de conclusão registrada na IGDB.
+                    Ainda sem estimativa média de conclusão registrada.
                   </p>
                 )}
               </div>
@@ -287,7 +535,7 @@ export function GameDossierModal({
                     })
                   ) : (
                     <span className="font-hud-mono text-xs text-zinc-500">
-                      Plataformas não especificadas pela IGDB
+                      Plataformas não especificadas
                     </span>
                   )}
                 </div>
@@ -305,97 +553,284 @@ export function GameDossierModal({
                 </div>
               )}
 
-              {/* Formulário de Adição à Estante */}
-              {shelfEntry ? (
-                <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-[#10B981]">
-                    <Check className="h-4 w-4" />
-                    <span>Campanha já sincronizada na sua estante</span>
-                  </span>
-                  <Link
-                    to={`/estante/${shelfTarget}`}
-                    onClick={onClose}
-                    className="hud-cut-sm inline-flex items-center justify-center border border-[#8B5CF6]/50 bg-[#8B5CF6]/20 px-4 py-2 text-xs font-semibold text-white hover:bg-[#8B5CF6]/30 transition-colors"
+              {/* Formulário de Adição / Replay à Estante */}
+              <form
+                onSubmit={handleSubmit}
+                className="pt-4 border-t border-white/[0.08] space-y-3"
+              >
+                {isReplayMode && (
+                  <div
+                    role="status"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-sm border-l-2 border-[#8B5CF6] bg-[#8B5CF6]/12 px-3 py-2 text-xs text-[#E9D5FF]"
                   >
-                    Ir para estante
-                  </Link>
-                </div>
-              ) : (
-                <form
-                  onSubmit={handleSubmit}
-                  className="pt-4 border-t border-white/[0.08] space-y-3"
-                >
-                  {submitError && (
-                    <div
-                      role="alert"
-                      className="flex items-start gap-2 rounded-sm border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
-                    >
-                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
-                      <span>{submitError}</span>
+                    <span className="font-hud-mono inline-flex items-center gap-1.5 font-semibold tracking-wider">
+                      <RotateCcw className="h-3.5 w-3.5 text-[#C084FC]" />
+                      <span>
+                        JÁ NA ESTANTE // REGISTRADO EM:{" "}
+                        {registeredPlatforms.join(", ")}
+                      </span>
+                    </span>
+                    {shelfEntry && (
+                      <div className="flex items-center gap-2">
+                        {onUpdateShelfStatus && (
+                          <button
+                            type="button"
+                            onClick={() => setIsEditingExisting(true)}
+                            className="font-hud-mono rounded-sm border border-white/[0.12] bg-[#06070A] px-2 py-1 text-[10px] uppercase text-zinc-200 hover:border-[#38BDF8]/50"
+                          >
+                            Alterar estado
+                          </button>
+                        )}
+                        <Link
+                          to={`/estante/${shelfTarget}`}
+                          onClick={onClose}
+                          className="font-hud-mono rounded-sm border border-[#8B5CF6]/45 bg-[#06070A] px-2 py-1 text-[10px] uppercase text-[#D8B4FE] hover:bg-[#8B5CF6]/20"
+                        >
+                          Ir para estante
+                        </Link>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-sm border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+                  >
+                    <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="dossier-platform-input"
+                        className="font-hud-mono block text-[10px] uppercase tracking-wider text-zinc-400"
+                      >
+                        {selectedStatus === "finalizados"
+                          ? "PLATAFORMA EM QUE ZEROU"
+                          : "ONDE VAI JOGAR?"}
+                      </label>
+                      {isPlatformAlreadyRegistered && !isEditingExisting && (
+                        <span className="font-hud-mono rounded-sm border border-rose-500/45 bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-rose-300">
+                          Já registrado
+                        </span>
+                      )}
                     </div>
-                  )}
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {quickPlatformOptions.map((p) => {
+                        const isRegistered =
+                          !isEditingExisting &&
+                          registeredNormalizedSet.has(p.trim().toLowerCase());
+                        const isPicked =
+                          selectedPlatform.trim().toLowerCase() ===
+                          p.trim().toLowerCase();
+                        return (
+                          <button
+                            key={p}
+                            type="button"
+                            disabled={isRegistered}
+                            onClick={() => setSelectedPlatform(p)}
+                            className={`font-hud-mono inline-flex items-center gap-1 rounded-sm border px-2 py-1 text-[11px] transition-colors ${
+                              isRegistered
+                                ? "cursor-not-allowed border-white/[0.06] bg-[#06070A]/60 text-zinc-500 opacity-60"
+                                : isPicked
+                                  ? "border-[#38BDF8]/70 bg-[#38BDF8]/20 text-white"
+                                  : "border-white/[0.08] bg-[#06070A] text-zinc-300 hover:border-[#38BDF8]/40"
+                            }`}
+                          >
+                            <span>{p}</span>
+                            {isRegistered && (
+                              <span className="text-[9px] uppercase text-rose-300/90">
+                                Já registrado
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <input
+                      id="dossier-platform-input"
+                      aria-label="Plataforma"
+                      type="text"
+                      value={selectedPlatform}
+                      onChange={(e) => setSelectedPlatform(e.target.value)}
+                      placeholder="Ou digite uma plataforma (ex: Steam Deck, SNES, GBA...)"
+                      className={`w-full rounded-sm bg-[#06070A] border px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:outline-none ${
+                        isPlatformAlreadyRegistered && !isEditingExisting
+                          ? "border-rose-500/60 focus:border-rose-400"
+                          : "border-white/[0.12] focus:border-[#38BDF8]"
+                      }`}
+                    />
+
+                    {isPlatformAlreadyRegistered && !isEditingExisting && (
+                      <p className="font-hud-mono text-[11px] text-rose-300">
+                        Esta plataforma já foi registrada para este jogo. Escolha outra plataforma para registrar um replay.
+                      </p>
+                    )}
+                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="space-y-1 block">
                       <span className="font-hud-mono block text-[10px] uppercase tracking-wider text-zinc-400">
-                        Onde vai jogar
-                      </span>
-                      <select
-                        aria-label="Plataforma"
-                        value={selectedPlatform}
-                        onChange={(e) => setSelectedPlatform(e.target.value)}
-                        className="w-full rounded-sm bg-[#06070A] border border-white/[0.12] px-3 py-2 text-xs text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
-                      >
-                        {platformOptions.map((p) => (
-                          <option key={p} value={p}>
-                            {p}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="space-y-1 block">
-                      <span className="font-hud-mono block text-[10px] uppercase tracking-wider text-zinc-400">
-                        Status inicial
+                        STATUS INICIAL
                       </span>
                       <select
                         aria-label="Status inicial"
                         value={selectedStatus}
                         onChange={(e) =>
-                          setSelectedStatus(
-                            e.target.value as Exclude<
-                              ShelfStatusSlug,
-                              "finalizados"
-                            >
-                          )
+                          setSelectedStatus(e.target.value as ShelfStatusSlug)
                         }
                         className="w-full rounded-sm bg-[#06070A] border border-white/[0.12] px-3 py-2 text-xs text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
                       >
-                        <option value="quero-jogar">Quero Jogar</option>
+                        {!isReplayMode && (
+                          <option value="quero-jogar">Quero Jogar</option>
+                        )}
                         <option value="jogando-agora">Jogando Agora</option>
-                        <option value="abandonados">Abandonados</option>
+                        {!isReplayMode && (
+                          <option value="pausados">Pausado</option>
+                        )}
+                        <option value="finalizados">Zerado</option>
+                        {!isReplayMode && (
+                          <option value="abandonados">Abandonados</option>
+                        )}
                       </select>
                     </label>
+
+                    {selectedStatus === "finalizados" && (
+                      <label className="space-y-1 block">
+                        <span className="font-hud-mono block text-[10px] uppercase tracking-wider text-zinc-400">
+                          ANO QUE ZEROU
+                        </span>
+                        <select
+                          aria-label="Ano em que zerou"
+                          value={selectedCompletionYear}
+                          onChange={(e) =>
+                            setSelectedCompletionYear(e.target.value)
+                          }
+                          className="font-hud-mono tabular-nums w-full rounded-sm bg-[#06070A] border border-white/[0.12] px-3 py-2 text-xs text-zinc-100 focus:border-[#8B5CF6] focus:outline-none"
+                        >
+                          <option value="">Não informar ano</option>
+                          {buildCompletionYearOptions(
+                            game.releaseYear,
+                            maxYear
+                          ).map((year) => (
+                            <option key={year} value={String(year)}>
+                              {year}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="rounded-sm border border-white/[0.1] bg-[#06070A] px-3.5 py-2 text-xs font-medium text-zinc-300 hover:text-white transition-colors"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="hud-cut-sm border border-[#10B981]/60 bg-[#10B981]/20 hover:bg-[#10B981]/30 px-5 py-2 text-xs font-semibold text-[#10B981] transition-colors disabled:opacity-50"
-                    >
-                      {isSubmitting ? "Salvando..." : "Confirmar"}
-                    </button>
-                  </div>
-                </form>
-              )}
+                  {selectedStatus === "pausados" && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label
+                          htmlFor="dossier-pause-checkpoint"
+                          className="font-hud-mono block text-[10px] uppercase tracking-wider text-[#FBBF24]"
+                        >
+                          Checkpoint de despedida (opcional)
+                        </label>
+                        <span className="font-hud-mono text-[10px] tabular-nums text-zinc-400">
+                          {pauseCheckpoint.length}/140
+                        </span>
+                      </div>
+                      <input
+                        id="dossier-pause-checkpoint"
+                        type="text"
+                        maxLength={140}
+                        value={pauseCheckpoint}
+                        onChange={(e) =>
+                          setPauseCheckpoint(e.target.value.slice(0, 140))
+                        }
+                        placeholder="Ex: Parei antes da dungeon de água — falta pegar a chave azul"
+                        className="w-full rounded-sm border border-[#F59E0B]/35 bg-[#06070A] px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#F59E0B] focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {selectedStatus === "finalizados" && (
+                    <div className="space-y-1.5">
+                      <span className="font-hud-mono block text-[10px] uppercase tracking-wider text-zinc-400">
+                        ESTILO DE CONCLUSÃO
+                      </span>
+                      <div
+                        role="radiogroup"
+                        aria-label="Estilo de conclusão"
+                        className="grid grid-cols-3 gap-1.5 rounded-sm border border-white/[0.08] bg-[#06070A] p-1"
+                      >
+                        {COMPLETION_TIER_OPTIONS.map((tier) => {
+                          const active = selectedCompletionTier === tier.value;
+                          const durationLabel =
+                            tier.value === "MainStory"
+                              ? mainStoryLabel
+                              : tier.value === "Explorer"
+                                ? explorerLabel
+                                : completionistLabel;
+                          return (
+                            <button
+                              key={tier.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              aria-label={tier.label}
+                              onClick={() => setSelectedCompletionTier(tier.value)}
+                              className={`font-hud-mono flex flex-col items-center justify-center rounded-sm px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                                active
+                                  ? "border border-[#8B5CF6]/60 bg-[#8B5CF6]/25 text-[#E9D5FF]"
+                                  : "border border-transparent text-zinc-400 hover:text-zinc-200"
+                              }`}
+                            >
+                              <span>{tier.label}</span>
+                              {durationLabel && (
+                                <span className="text-[9px] font-normal text-zinc-400 tabular-nums">
+                                  ~{durationLabel}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      shelfEntry && isEditingExisting
+                        ? setIsEditingExisting(false)
+                        : onClose()
+                    }
+                    className="rounded-sm border border-white/[0.1] bg-[#06070A] px-3.5 py-2 text-xs font-medium text-zinc-300 hover:text-white transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={
+                      isSubmitting ||
+                      isPlatformBlocked ||
+                      (selectedStatus === "finalizados" && !isYearValid)
+                    }
+                    className="hud-cut-sm border border-[#10B981]/60 bg-[#10B981]/20 hover:bg-[#10B981]/30 px-5 py-2 text-xs font-semibold text-[#10B981] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSubmitting
+                      ? "Salvando..."
+                      : isReplayMode
+                        ? "Registrar Replay"
+                        : "Confirmar"}
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         </Dialog.Content>

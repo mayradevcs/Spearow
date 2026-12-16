@@ -1,7 +1,10 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
+using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,13 +12,23 @@ namespace Api.Features.Shelf;
 
 public static class UpdateShelfStatus
 {
-    public sealed record Request(GameStatus Status);
+    public sealed record Request(
+        GameStatus Status,
+        int? CompletionYear = null,
+        string? Platform = null,
+        [MaxLength(UserGame.MaxCheckpointLength)] string? CheckpointNote = null,
+        [MaxLength(UserGame.MaxPlayedPlatformLength)] string? PlayedPlatform = null,
+        CompletionTier? CompletionTier = null);
 
     public sealed record Response(
         Guid GameId,
         GameStatus Status,
         string? LastCheckpointNote,
-        DateTimeOffset UpdatedAt);
+        DateTimeOffset UpdatedAt,
+        string Platform = "PC",
+        int? CompletionYear = null,
+        string? PlayedPlatform = null,
+        CompletionTier CompletionTier = Domain.Enums.CompletionTier.None);
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -24,7 +37,7 @@ public static class UpdateShelfStatus
             .RequireRateLimiting("api-write");
     }
 
-    public static async Task<Results<Ok<Response>, BadRequest<string>, NotFound>> HandleAsync(
+    public static async Task<Results<Ok<Response>, BadRequest<string>, Conflict<string>, NotFound>> HandleAsync(
         Guid gameId,
         Request request,
         ClaimsPrincipal user,
@@ -39,7 +52,8 @@ public static class UpdateShelfStatus
         }
 
         var userGame = await db.UserGames
-            .FirstOrDefaultAsync(ug => ug.UserId == userId && ug.GameId == gameId, ct);
+            .Include(ug => ug.Runs)
+            .FirstOrDefaultAsync(ug => ug.UserId == userId && (ug.GameId == gameId || ug.Id == gameId), ct);
 
         if (userGame is null)
         {
@@ -48,17 +62,43 @@ public static class UpdateShelfStatus
 
         try
         {
-            userGame.ChangeStatus(request.Status, timeProvider.GetUtcNow());
+            var gameReleaseYear = await db.Games
+                .AsNoTracking()
+                .Where(g => g.Id == userGame.GameId)
+                .Select(g => (int?)g.ReleaseYear)
+                .FirstOrDefaultAsync(ct);
+
+            var normalizedPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(
+                request.PlayedPlatform ?? request.Platform);
+
+            userGame.ChangeStatus(
+                request.Status,
+                timeProvider.GetUtcNow(),
+                request.CompletionYear,
+                normalizedPlayedPlatform,
+                gameReleaseYear,
+                request.CheckpointNote,
+                normalizedPlayedPlatform,
+                request.CompletionTier);
             await db.SaveChangesAsync(ct);
 
             return TypedResults.Ok(new Response(
                 userGame.GameId,
                 userGame.Status,
                 userGame.LastCheckpointNote,
-                userGame.UpdatedAt));
+                userGame.UpdatedAt,
+                userGame.Platform,
+                userGame.CompletionYear,
+                userGame.PlayedPlatform,
+                userGame.CompletionTier));
         }
         catch (DomainException ex)
         {
+            if (ex.Message.Contains("já possui um registro na plataforma", StringComparison.OrdinalIgnoreCase))
+            {
+                return TypedResults.Conflict(ex.Message);
+            }
+
             return TypedResults.BadRequest(ex.Message);
         }
     }

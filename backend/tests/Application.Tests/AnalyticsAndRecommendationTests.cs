@@ -38,6 +38,32 @@ public class AnalyticsAndRecommendationTests
         Assert.That(result.Recommendation.Justification, Does.Contain("75%"));
     }
 
+    [Test]
+    public void AnalyticsCalculator_ComputeFromUserGames_IncludesRealGameSessions()
+    {
+        var userId = Guid.CreateVersion7();
+        var today = new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
+        var timeProvider = new FixedTimeProvider(today);
+
+        var g1 = Game.Create(10, "Grand Theft Auto: San Andreas", "gta-sa", "url-gta", 2004, ["Shooter"], ["PC"]);
+        var ug1 = UserGame.CreateInWantToPlay(userId, g1.Id, today, "PC");
+        var session = GameSession.Create(userId, g1.Id, 90, today, "Missão em Los Santos");
+        ug1.OnSessionRecorded("Missão em Los Santos", today);
+
+        var result = AnalyticsCalculator.ComputeFromUserGames(
+            [(ug1, g1)],
+            [session],
+            [g1],
+            timeProvider);
+
+        Assert.That(result.TotalMinutes, Is.EqualTo(90));
+        Assert.That(result.TotalSessions, Is.EqualTo(1));
+        Assert.That(result.RecentSessions, Has.Count.EqualTo(1));
+        Assert.That(result.RecentSessions[0].GameTitle, Is.EqualTo("Grand Theft Auto: San Andreas"));
+        Assert.That(result.RecentSessions[0].MinutesPlayed, Is.EqualTo(90));
+        Assert.That(result.RecentSessions[0].Note, Is.EqualTo("Missão em Los Santos"));
+    }
+
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => utcNow;

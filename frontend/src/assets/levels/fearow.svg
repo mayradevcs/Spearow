@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bg-11" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#3B0764" />
+      <stop offset="60%" stop-color="#1E1B4B" />
+      <stop offset="100%" stop-color="#0B0F17" />
+    </radialGradient>
+    <linearGradient id="rim-11" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#F43F5E" />
+    </linearGradient>
+    <linearGradient id="wing-11" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+  </defs>
+  
+  <polygon points="128,12 222,52 242,148 188,228 68,228 14,148 34,52" fill="#0B0F17" stroke="url(#rim-11)" stroke-width="6" stroke-linejoin="round" />
+  <polygon points="128,24 211,60 229,144 181,216 75,216 27,144 45,60" fill="url(#bg-11)" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.45" />
+  <polygon points="116,12 140,12 134,22 122,22" fill="#38BDF8" />
+  <polygon points="104,228 152,228 142,240 114,240" fill="#8B5CF6" />
+  <line x1="30" y1="96" x2="42" y2="96" stroke="#38BDF8" stroke-width="3" />
+  <line x1="214" y1="96" x2="226" y2="96" stroke="#38BDF8" stroke-width="3" />
+  <circle cx="128" cy="126" r="68" fill="none" stroke="#F43F5E" stroke-width="2" stroke-dasharray="6 6" opacity="0.7" />
+
+  
+  
+  <path d="M116,122 L54,84 L66,108 L48,112 L74,132 L58,140 L98,146 Z" fill="url(#wing-11)" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" />
+  <path d="M140,122 L202,84 L190,108 L208,112 L182,132 L198,140 L158,146 Z" fill="url(#wing-11)" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round" />
+  
+  <polygon points="118,154 106,192 124,174 128,198 134,174 150,192 138,154" fill="#8B5CF6" stroke="#38BDF8" stroke-width="2.5" stroke-linejoin="round" />
+  
+  <ellipse cx="128" cy="138" rx="18" ry="24" fill="#1E293B" stroke="#38BDF8" stroke-width="3" />
+  <polygon points="108,124 118,134 128,124 138,134 148,124 142,114 114,114" fill="#FFFFFF" />
+  
+  <path d="M120,116 L122,86 L136,86 L136,116 Z" fill="#8B5CF6" stroke="#38BDF8" stroke-width="2.5" />
+  
+  <polygon points="118,86 106,62 124,74 128,54 134,74 148,62 138,86" fill="#F43F5E" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" />
+  
+  <circle cx="129" cy="86" r="11" fill="#8B5CF6" stroke="#38BDF8" stroke-width="2.5" />
+  <polygon points="124,84 132,87 125,89" fill="#FFFFFF" />
+  
+  <polygon points="135,84 182,94 135,93" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" />
+</svg>

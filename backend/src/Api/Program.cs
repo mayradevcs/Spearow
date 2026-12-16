@@ -8,6 +8,7 @@ using Api.Features.Games;
 using Api.Features.Profile;
 using Api.Features.Sessions;
 using Api.Features.Shelf;
+using Application.Abstractions;
 using Application.Analytics;
 using Application.Contracts;
 using Application.DTOs;
@@ -17,8 +18,10 @@ using Domain.Exceptions;
 using Infrastructure.Data;
 using Infrastructure.Email;
 using Infrastructure.ExternalApis;
+using Infrastructure.ExternalApis.Durations;
 using Infrastructure.ExternalApis.Igdb;
 using Infrastructure.Igdb;
+using Infrastructure.Persistence.Seed;
 using Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -109,6 +112,17 @@ else
 {
     builder.Services.AddSingleton<IGameCatalogProvider, StubGameCatalogProvider>();
 }
+builder.Services.Configure<CatalogSeedOptions>(
+    builder.Configuration.GetSection(CatalogSeedOptions.SectionName));
+builder.Services.AddScoped<DurationCatalogSeedImporter>();
+builder.Services.AddScoped<SeedDurationProvider>();
+builder.Services.AddHttpClient<IgdbTimeToBeatProvider>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddScoped<CompositeGameDurationProvider>();
+builder.Services.AddScoped<IGameDurationProvider>(sp => sp.GetRequiredService<CompositeGameDurationProvider>());
+
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<AuthTokenService>();
 
@@ -218,6 +232,14 @@ using (var scope = app.Services.CreateScope())
         await db.Database.MigrateAsync();
         await db.InitializeSqlitePragmasAsync();
     }
+
+    if (!app.Environment.IsEnvironment("Testing") ||
+        !string.IsNullOrWhiteSpace(builder.Configuration["CatalogSeed:CsvPath"]))
+    {
+        var seedImporter = scope.ServiceProvider.GetRequiredService<DurationCatalogSeedImporter>();
+        await seedImporter.ImportAsync(app.Environment.ContentRootPath);
+    }
+
     await DatabaseSeeder.SeedAsync(db);
 
     if (app.Environment.IsDevelopment())
@@ -266,7 +288,7 @@ auth.MapPost("/register", async Task<Results<Created, BadRequest<string>, Confli
 
     try
     {
-        var user = User.Create(request.DisplayName, request.Username, request.Email);
+        var user = User.Create(request.DisplayName, request.Username, request.Email, timeProvider.GetUtcNow());
         user.SetPasswordHash(hasher.HashPassword(user, request.Password));
 
         var rawToken = AuthTokenService.GenerateRandomTokenBase64Url(32);
@@ -345,6 +367,7 @@ auth.MapPost("/login", async Task<Results<Ok<AuthTokenResponse>, UnauthorizedHtt
     }
 
     var now = timeProvider.GetUtcNow();
+    user.RecordLastLogin(now);
     var rawRefresh = AuthTokenService.GenerateRandomTokenBase64Url(64);
     var refreshEntity = RefreshToken.Create(
         user.Id,
@@ -410,6 +433,7 @@ auth.MapPost("/refresh", async Task<Results<Ok<AuthTokenResponse>, UnauthorizedH
     }
 
     existing.MarkRotated();
+    user.RecordLastLogin(now);
     var nextRawRefresh = AuthTokenService.GenerateRandomTokenBase64Url(64);
     var nextRefresh = RefreshToken.Create(
         user.Id,
@@ -483,14 +507,27 @@ api.MapGet("/catalog", async (AppDbContext db, CancellationToken ct) =>
         g.ReleaseYear,
         g.Genres,
         g.OfficialPlatforms,
-        g.GetAvailableShelfPlatforms())).ToList();
+        g.GetAvailableShelfPlatforms(),
+        g.MainStoryMinutes,
+        g.ExplorerMinutes,
+        g.CompletionistMinutes,
+        g.DurationSource)).ToList();
     return TypedResults.Ok(dtos);
 }).RequireRateLimiting("api-read");
 
 GetMyShelf.MapEndpoint(api);
 AddGameToShelf.MapEndpoint(api);
 UpdateShelfStatus.MapEndpoint(api);
+RegisterReplay.MapEndpoint(api);
+UpdateCampaignRun.MapEndpoint(api);
+BulkManageShelf.MapEndpoint(api);
+GetGameDetails.MapEndpoint(api);
+UpdateGameDurations.MapEndpoint(api);
+Api.Features.Profile.DeleteAccount.MapEndpoint(api);
 LogSession.MapEndpoint(api);
+GetGameSessions.MapEndpoint(api);
+UpdateSession.MapEndpoint(api);
+DeleteSession.MapEndpoint(api);
 
 api.MapPost("/shelf/{entryId:guid}/sessions", async Task<Results<Ok<ShelfEntryDto>, BadRequest<string>, NotFound>> (
     Guid entryId,
@@ -556,14 +593,38 @@ api.MapGet("/analytics", async (
     CancellationToken ct) =>
 {
     var userId = GetUserId(user);
-    var shelf = await db.UserGameEntries
+    var catalog = await db.Games.AsNoTracking().ToListAsync(ct);
+    var catalogById = catalog.ToDictionary(g => g.Id);
+
+    var userGamesRaw = await db.UserGames
+        .AsNoTracking()
+        .Where(ug => ug.UserId == userId)
+        .ToListAsync(ct);
+
+    var sessions = await db.GameSessions
+        .AsNoTracking()
+        .Where(s => s.UserId == userId)
+        .ToListAsync(ct);
+
+    if (userGamesRaw.Count > 0 || sessions.Count > 0)
+    {
+        var userGames = userGamesRaw
+            .Where(ug => catalogById.ContainsKey(ug.GameId))
+            .Select(ug => (ug, catalogById[ug.GameId]))
+            .ToList();
+
+        return TypedResults.Ok(
+            AnalyticsCalculator.ComputeFromUserGames(userGames, sessions, catalog, timeProvider));
+    }
+
+    var legacyShelf = await db.UserGameEntries
+        .AsNoTracking()
         .Include(e => e.Game)
         .Include(e => e.Logs)
         .Where(e => e.UserId == userId)
         .ToListAsync(ct);
-    var catalog = await db.Games.ToListAsync(ct);
 
-    return TypedResults.Ok(AnalyticsCalculator.Compute(shelf, catalog, timeProvider));
+    return TypedResults.Ok(AnalyticsCalculator.Compute(legacyShelf, catalog, timeProvider));
 }).RequireRateLimiting("api-read");
 
 ProfileEndpoints.MapEndpoints(api);

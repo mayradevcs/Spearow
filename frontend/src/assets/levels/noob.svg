@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bg-1" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#1E1B4B" />
+      <stop offset="65%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#0B0F17" />
+    </radialGradient>
+    <linearGradient id="rim-1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#F43F5E" />
+    </linearGradient>
+  </defs>
+  
+  <polygon points="128,12 222,52 242,148 188,228 68,228 14,148 34,52" fill="#0B0F17" stroke="url(#rim-1)" stroke-width="6" stroke-linejoin="round" />
+  <polygon points="128,24 211,60 229,144 181,216 75,216 27,144 45,60" fill="url(#bg-1)" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.45" />
+  
+  <polygon points="116,12 140,12 134,22 122,22" fill="#38BDF8" />
+  <polygon points="104,228 152,228 142,240 114,240" fill="#8B5CF6" />
+  <line x1="30" y1="96" x2="42" y2="96" stroke="#38BDF8" stroke-width="3" />
+  <line x1="214" y1="96" x2="226" y2="96" stroke="#38BDF8" stroke-width="3" />
+  <circle cx="128" cy="126" r="68" fill="none" stroke="#8B5CF6" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.5" />
+
+  
+  <rect x="64" y="100" width="128" height="62" rx="28" fill="#1E293B" stroke="#38BDF8" stroke-width="5" />
+  <rect x="74" y="109" width="108" height="44" rx="20" fill="#0B0F17" />
+  
+  <path d="M96,121 h10 v10 h10 v10 h-10 v10 h-10 v-10 h-10 v-10 h10 z" fill="#38BDF8" />
+  
+  <circle cx="152" cy="136" r="7" fill="#F43F5E" />
+  <circle cx="168" cy="124" r="7" fill="#10B981" />
+  
+  <path d="M128,100 V84 C128,76 138,76 138,68" fill="none" stroke="#8B5CF6" stroke-width="4" stroke-linecap="round" />
+</svg>

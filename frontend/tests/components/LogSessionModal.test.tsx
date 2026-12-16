@@ -7,8 +7,11 @@ import { AuthProvider, useAuth } from "../../src/app/AuthContext";
 import { ShelfPage } from "../../src/features/shelf";
 import { LogSessionModal } from "../../src/features/sessions";
 import type { FetchLike } from "../../src/shared/api/apiClient";
-import type { ShelfEntryDto } from "../../src/shared/api/types";
-import { mockPlayerProfile, mockShelfEntries } from "../../src/shared/api/mockData";
+import type {
+  LogSessionRequestDto,
+  ShelfEntryDto,
+} from "../../src/shared/api/types";
+import { mockPlayerProfile, mockShelfEntries } from "../fixtures/mockData";
 
 function AuthSessionHydrator() {
   const { setSession } = useAuth();
@@ -55,11 +58,7 @@ describe("LogSessionModal", () => {
 
   test("ao gravar sessão em Quero Jogar, invalida query do TanStack Query e promove para Jogando Agora", async () => {
     let serverShelf: ShelfEntryDto[] = mockShelfEntries.map((item) => ({ ...item }));
-    const postedPayloads: Array<{
-      shelfEntryId: string;
-      durationMinutes: number;
-      checkpointNote: string | null;
-    }> = [];
+    const postedPayloads: LogSessionRequestDto[] = [];
 
     const mockFetch: FetchLike = async (input, init) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -148,6 +147,13 @@ describe("LogSessionModal", () => {
       shelfEntryId: "0193748a-2000-7000-8000-000000000002",
       durationMinutes: 90,
       checkpointNote: "Derrotei Margit no Castelo Stormveil",
+      title: "Elden Ring",
+      coverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg",
+      releaseYear: 2022,
+      developer: "FromSoftware",
+      platforms: ["PC", "PS5"],
+      genres: ["Action RPG"],
+      themes: ["Fantasia", "Mundo Aberto"],
     });
 
     // Após invalidação da query ["shelf"], a UI navega e mostra Elden Ring em Jogando Agora com o checkpoint atualizado
@@ -161,5 +167,34 @@ describe("LogSessionModal", () => {
     expect(playingTab).toHaveAttribute("aria-current", "page");
     expect(playingTab).toHaveTextContent("2");
     expect(backlogTab).toHaveTextContent("0");
+  });
+
+  test("ao abrir para jogo Pausado, exibe aviso de retomada para Jogando Agora e lembra o último checkpoint", () => {
+    const pausedEntry: ShelfEntryDto = {
+      ...mockShelfEntries[0]!,
+      status: "pausados",
+      lastCheckpointNote:
+        "Parei antes da dungeon de água — falta pegar a chave azul",
+      lastNote: "Parei antes da dungeon de água — falta pegar a chave azul",
+    };
+    const noopFetch: FetchLike = async () => new Response("{}", { status: 200 });
+
+    render(
+      <QueryProvider>
+        <AuthProvider disableAutoRefresh fetchImpl={noopFetch}>
+          <LogSessionModal entry={pausedEntry} open onOpenChange={() => {}} />
+        </AuthProvider>
+      </QueryProvider>
+    );
+
+    expect(
+      screen.getByText(/Retoma para Jogando Agora/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Onde você parou:/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Parei antes da dungeon de água — falta pegar a chave azul/
+      )
+    ).toBeInTheDocument();
   });
 });

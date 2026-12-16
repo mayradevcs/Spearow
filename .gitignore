@@ -171,3 +171,8 @@ $RECYCLE.BIN/
 *.ipr
 .fleet/
 .zed/
+
+# =========================
+# Seed de durações HLTB (local)
+# =========================
+backend/src/Infrastructure/Data/hltb-seed.csv

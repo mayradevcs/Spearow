@@ -18,6 +18,8 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.NormalizedEmail).IsRequired();
         builder.Property(u => u.PasswordHash).IsRequired();
         builder.Property(u => u.AvatarUrl).HasMaxLength(512000);
+        builder.Property(u => u.GamerTitle).HasMaxLength(36);
+        builder.Property(u => u.BannerStyle).HasMaxLength(24).HasDefaultValue("ambient");
         builder.Property(u => u.IsProfilePublic).HasDefaultValue(true);
 
         builder.HasIndex(u => u.NormalizedUsername).IsUnique();

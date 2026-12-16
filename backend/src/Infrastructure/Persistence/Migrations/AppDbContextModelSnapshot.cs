@@ -17,6 +17,92 @@ namespace Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("Domain.Entities.CampaignRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("CompletedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CompletedYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CompletionTier")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<long>("CreatedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsReplay")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("UserGameId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserGameId", "CreatedAtUtc");
+
+                    b.HasIndex("UserGameId", "Platform")
+                        .IsUnique();
+
+                    b.ToTable("CampaignRuns", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.DurationCatalogEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CompletionistMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Developer")
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ExplorerMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MainStoryMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NormalizedTitle")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OriginalTitle")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ReleaseYear")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedTitle")
+                        .HasDatabaseName("IX_DurationCatalogEntries_NormalizedTitle");
+
+                    b.ToTable("DurationCatalogEntries", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.EmailVerificationToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -74,12 +160,29 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("CompletionistMinutes")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CoverUrl")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Developer")
                         .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DurationSource")
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("DurationSyncedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ExplorerMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("GameModes")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Genres")
@@ -90,6 +193,9 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<long>("IgdbId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MainStoryMinutes")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("OfficialPlatforms")
@@ -105,6 +211,10 @@ namespace Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Summary")
                         .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Themes")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("TimeToBeatCompletelyMinutes")
@@ -166,6 +276,9 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("CampaignRunId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("CheckpointNote")
                         .HasMaxLength(140)
                         .HasColumnType("TEXT");
@@ -183,6 +296,8 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CampaignRunId");
 
                     b.HasIndex("GameId");
 
@@ -244,8 +359,18 @@ namespace Infrastructure.Persistence.Migrations
                         .HasMaxLength(512000)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BannerStyle")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("ambient");
+
                     b.Property<string>("Bio")
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("CreatedAt")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("DisplayName")
                         .IsRequired()
@@ -261,12 +386,19 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<string>("FavoritePlatform")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("GamerTitle")
+                        .HasMaxLength(36)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsProfilePublic")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(true);
 
                     b.Property<bool>("IsPublicProfile")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("LastLoginAt")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("NormalizedEmail")
@@ -301,6 +433,14 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("CompletionTier")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<int?>("CompletionYear")
+                        .HasColumnType("INTEGER");
+
                     b.Property<Guid>("GameId")
                         .HasColumnType("TEXT");
 
@@ -314,6 +454,10 @@ namespace Infrastructure.Persistence.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("TEXT")
                         .HasDefaultValue("PC");
+
+                    b.Property<string>("PlayedPlatform")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("Status")
                         .HasColumnType("INTEGER");
@@ -381,6 +525,15 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("UserGameEntries");
                 });
 
+            modelBuilder.Entity("Domain.Entities.CampaignRun", b =>
+                {
+                    b.HasOne("Domain.Entities.UserGame", null)
+                        .WithMany("Runs")
+                        .HasForeignKey("UserGameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Domain.Entities.EmailVerificationToken", b =>
                 {
                     b.HasOne("Domain.Entities.User", null)
@@ -416,6 +569,11 @@ namespace Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Domain.Entities.GameSession", b =>
                 {
+                    b.HasOne("Domain.Entities.CampaignRun", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignRunId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Domain.Entities.Game", null)
                         .WithMany()
                         .HasForeignKey("GameId")
@@ -468,6 +626,11 @@ namespace Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Game");
+                });
+
+            modelBuilder.Entity("Domain.Entities.UserGame", b =>
+                {
+                    b.Navigation("Runs");
                 });
 
             modelBuilder.Entity("Domain.Entities.UserGameEntry", b =>

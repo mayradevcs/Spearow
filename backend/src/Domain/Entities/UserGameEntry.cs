@@ -75,7 +75,7 @@ public sealed class UserGameEntry
 
         _logs.Add(log);
 
-        if (Status == ShelfStatus.QueroJogar)
+        if (Status is ShelfStatus.QueroJogar or ShelfStatus.Pausados)
         {
             Status = ShelfStatus.JogandoAgora;
         }
@@ -116,7 +116,7 @@ public sealed class UserGameEntry
 
         _logs.Add(log);
 
-        if (minutesPlayed is > 0 && Status == ShelfStatus.QueroJogar)
+        if (minutesPlayed is > 0 && Status is ShelfStatus.QueroJogar or ShelfStatus.Pausados)
         {
             Status = ShelfStatus.JogandoAgora;
         }
@@ -129,11 +129,21 @@ public sealed class UserGameEntry
         return log;
     }
 
-    public void MoveTo(ShelfStatus nextStatus)
+    public void MoveTo(ShelfStatus nextStatus, string? checkpointNote = null)
     {
         if (nextStatus == ShelfStatus.Finalizados)
         {
             throw new DomainException("Use a conclusão manual para mover um jogo para Finalizados.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(checkpointNote))
+        {
+            var cleanNote = checkpointNote.Trim();
+            if (cleanNote.Length > UserGame.MaxCheckpointLength)
+            {
+                throw new DomainException($"O checkpoint deve ter no máximo {UserGame.MaxCheckpointLength} caracteres.");
+            }
+            LastCheckpointNote = cleanNote;
         }
 
         Status = nextStatus;

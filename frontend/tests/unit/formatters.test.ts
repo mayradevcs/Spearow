@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  formatCampaignHours,
   formatDurationCompact,
   formatHoursDecimal,
   formatRelativeDate,
@@ -20,6 +21,23 @@ describe("formatters (pt-BR)", () => {
     expect(formatDurationCompact(45)).toBe("45m");
     expect(formatDurationCompact(120)).toBe("2h");
     expect(formatDurationCompact(0)).toBe("0m");
+  });
+
+  test("formata estimativa de campanha apenas em horas inteiras com arredondamento acima de 30 minutos e piso de 1h", () => {
+    expect(formatCampaignHours(990)).toBe("16h");
+    expect(formatCampaignHours(991)).toBe("17h");
+    expect(formatCampaignHours(25)).toBe("1h");
+    expect(formatCampaignHours(1)).toBe("1h");
+    expect(formatCampaignHours(30)).toBe("1h");
+    expect(formatCampaignHours(31)).toBe("1h");
+    expect(formatCampaignHours(60)).toBe("1h");
+    expect(formatCampaignHours(90)).toBe("1h");
+    expect(formatCampaignHours(91)).toBe("2h");
+    expect(formatCampaignHours(0)).toBeNull();
+    expect(formatCampaignHours(-10)).toBeNull();
+    expect(formatCampaignHours(null)).toBeNull();
+    expect(formatCampaignHours(undefined)).toBeNull();
+    expect(formatCampaignHours(Number.NaN)).toBeNull();
   });
 
   test("formata datas relativas Hoje, Ontem e DD/MM/AAAA", () => {

@@ -10,7 +10,11 @@ public sealed record CatalogGameDto(
     int ReleaseYear,
     IReadOnlyList<string> Genres,
     IReadOnlyList<string> OfficialPlatforms,
-    IReadOnlyList<string> AvailableShelfPlatforms);
+    IReadOnlyList<string> AvailableShelfPlatforms,
+    int? MainStoryMinutes = null,
+    int? ExplorerMinutes = null,
+    int? CompletionistMinutes = null,
+    string? DurationSource = null);
 
 public sealed record ProgressLogDto(
     Guid Id,
@@ -126,7 +130,11 @@ public sealed record PlayerProfileDto(
     string AvatarColor,
     bool IsPublicProfile,
     string? FavoriteGenre,
-    string? AvatarUrl = null);
+    string? AvatarUrl = null,
+    string? GamerTitle = null,
+    string BannerStyle = "ambient",
+    DateTimeOffset? CreatedAt = null,
+    DateTimeOffset? LastLoginAt = null);
 
 public sealed record UpdateProfileRequest(
     [Required, MaxLength(60)] string DisplayName,
@@ -134,7 +142,9 @@ public sealed record UpdateProfileRequest(
     [MaxLength(40)] string? FavoritePlatform,
     [Required] string AvatarColor,
     string? AvatarUrl = null,
-    bool? IsPublicProfile = null);
+    bool? IsPublicProfile = null,
+    [MaxLength(36)] string? GamerTitle = null,
+    [MaxLength(24)] string? BannerStyle = null);
 
 public sealed record FriendActivityDto(
     Guid Id,

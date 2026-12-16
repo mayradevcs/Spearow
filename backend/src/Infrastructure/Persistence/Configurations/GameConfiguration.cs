@@ -33,7 +33,20 @@ public sealed class GameConfiguration : IEntityTypeConfiguration<Game>
                 v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>())
             .Metadata.SetValueComparer(listComparer);
 
+        builder.Property(g => g.Themes)
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>())
+            .Metadata.SetValueComparer(listComparer);
+
+        builder.Property(g => g.GameModes)
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>())
+            .Metadata.SetValueComparer(listComparer);
+
         builder.Property(g => g.Summary).HasMaxLength(1000);
         builder.Property(g => g.Developer).HasMaxLength(160);
+        builder.Property(g => g.DurationSource).HasMaxLength(16);
     }
 }

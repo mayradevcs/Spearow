@@ -20,7 +20,7 @@ import { HomePage } from "../features/home/HomePage";
 import { ShelfPage } from "../features/shelf";
 import {
   addGameToShelfRequest,
-  fetchMyShelf,
+  fetchMyShelfWithProgression,
   updateShelfStatusRequest,
 } from "../features/shelf/api/shelfApi";
 import { CatalogPage } from "../features/catalog/CatalogPage";
@@ -31,6 +31,7 @@ import type {
   AnalyticsDto,
   AvatarColor,
   CatalogGameDto,
+  CompletionTier,
   FriendActivityDto,
   PlayerProfileDto,
   ShelfEntryDto,
@@ -42,6 +43,7 @@ const EMPTY_ANALYTICS: AnalyticsDto = {
   countsByStatus: {
     "jogando-agora": 0,
     "quero-jogar": 0,
+    pausados: 0,
     finalizados: 0,
     abandonados: 0,
   },
@@ -94,7 +96,7 @@ export function AppRouter() {
 
   const shelfQuery = useQuery({
     queryKey: ["shelf"],
-    queryFn: () => fetchMyShelf(apiClient),
+    queryFn: () => fetchMyShelfWithProgression(apiClient),
     enabled: isAuthenticated,
     retry: false,
   });
@@ -136,7 +138,10 @@ export function AppRouter() {
       : null;
 
   const catalog = isAuthenticated ? (catalogQuery.data ?? []) : [];
-  const shelf = isAuthenticated ? (shelfQuery.data ?? []) : [];
+  const shelf = isAuthenticated ? (shelfQuery.data?.items ?? []) : [];
+  const shelfProgression = isAuthenticated
+    ? (shelfQuery.data?.progression ?? null)
+    : null;
   const analytics = isAuthenticated
     ? (analyticsQuery.data ?? EMPTY_ANALYTICS)
     : EMPTY_ANALYTICS;
@@ -161,6 +166,7 @@ export function AppRouter() {
       completedMainStory: boolean;
       completed100Percent: boolean;
       completionYear: number | null;
+      platform?: string;
     }
   ) => {
     if (!isAuthenticated) return;
@@ -168,7 +174,10 @@ export function AppRouter() {
       await apiClient.post(`/api/shelf/${entryId}/complete`, payload);
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        await updateShelfStatusRequest(apiClient, entryId, "finalizados");
+        await updateShelfStatusRequest(apiClient, entryId, "finalizados", {
+          completionYear: payload.completionYear,
+          platform: payload.platform,
+        });
       } else {
         throw err;
       }
@@ -178,10 +187,11 @@ export function AppRouter() {
 
   const handleMoveStatus = async (
     entryId: string,
-    status: Exclude<ShelfStatusSlug, "finalizados">
+    status: Exclude<ShelfStatusSlug, "finalizados">,
+    options?: { checkpointNote?: string | null }
   ) => {
     if (!isAuthenticated) return;
-    await updateShelfStatusRequest(apiClient, entryId, status);
+    await updateShelfStatusRequest(apiClient, entryId, status, options);
     await invalidateDashboard();
   };
 
@@ -189,7 +199,10 @@ export function AppRouter() {
     gameId: string;
     game?: CatalogGameDto;
     platform: string;
-    status: Exclude<ShelfStatusSlug, "finalizados">;
+    status: ShelfStatusSlug;
+    completionYear?: number | null;
+    completionTier?: CompletionTier;
+    checkpointNote?: string | null;
   }) => {
     if (!isAuthenticated) {
       openAuthModal("register");
@@ -199,7 +212,15 @@ export function AppRouter() {
     if (!game) {
       throw new Error("Jogo não encontrado no catálogo.");
     }
-    await addGameToShelfRequest(apiClient, game, payload.status, payload.platform);
+    await addGameToShelfRequest(
+      apiClient,
+      game,
+      payload.status,
+      payload.platform,
+      payload.completionYear,
+      payload.checkpointNote,
+      payload.completionTier
+    );
     await invalidateDashboard();
   };
 
@@ -259,6 +280,9 @@ export function AppRouter() {
 
     const existing = shelf.find((entry) => entry.gameId === game.id);
     if (existing) {
+      if (existing.status === "finalizados") {
+        return;
+      }
       setQuickLogNeedsShelfCreate(null);
       setQuickLogEntry(existing);
       return;
@@ -272,6 +296,9 @@ export function AppRouter() {
       coverUrl: game.coverUrl,
       releaseYear: game.releaseYear,
       genres: game.genres,
+      platforms: game.officialPlatforms ?? [],
+      themes: game.themes ?? [],
+      gameModes: game.gameModes ?? [],
       platform: game.availableShelfPlatforms[0] ?? "PC",
       status: "quero-jogar",
       percentageReached: 0,
@@ -281,6 +308,8 @@ export function AppRouter() {
       lastNote: null,
       lastCheckpointNote: null,
       completion: null,
+      replayCount: 0,
+      runs: [],
       logs: [],
     });
   };
@@ -307,6 +336,7 @@ export function AppRouter() {
                   shelf={shelf}
                   analytics={analytics}
                   friends={friends}
+                  progression={shelfProgression}
                   onRegisterSession={handleRegisterSession}
                   onStartGame={(id) => handleMoveStatus(id, "jogando-agora")}
                   onAddRecommendation={(gameId) =>
@@ -316,7 +346,9 @@ export function AppRouter() {
                       status: "quero-jogar",
                     })
                   }
+                  onCompleteGame={handleCompleteGame}
                   onOpenLogSession={(entry) => {
+                    if (entry.status === "finalizados") return;
                     setQuickLogNeedsShelfCreate(null);
                     setQuickLogEntry(entry);
                   }}
@@ -334,7 +366,12 @@ export function AppRouter() {
             path="/estante"
             element={
               isAuthenticated ? (
-                <Navigate to="/estante/jogando-agora" replace />
+                <ShelfPage
+                  shelf={shelf}
+                  progression={shelfProgression}
+                  analytics={analytics}
+                  onCompleteGame={handleCompleteGame}
+                />
               ) : (
                 <Navigate to="/login?returnTo=/estante/jogando-agora" replace />
               )
@@ -346,6 +383,7 @@ export function AppRouter() {
               isAuthenticated ? (
                 <ShelfPage
                   shelf={shelf}
+                  progression={shelfProgression}
                   analytics={analytics}
                   onCompleteGame={handleCompleteGame}
                 />
@@ -375,6 +413,7 @@ export function AppRouter() {
                   shelf={shelf}
                   analytics={analytics}
                   friends={friends}
+                  progression={shelfProgression}
                   onUpdateProfile={handleUpdateProfile}
                   onToggleFriend={handleToggleFriend}
                   onStartGame={(id) => handleMoveStatus(id, "jogando-agora")}
@@ -382,6 +421,7 @@ export function AppRouter() {
                   onCompleteGame={handleCompleteGame}
                   onMoveStatus={handleMoveStatus}
                   onOpenLogSession={(entry) => {
+                    if (entry.status === "finalizados") return;
                     setQuickLogNeedsShelfCreate(null);
                     setQuickLogEntry(entry);
                   }}

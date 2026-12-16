@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type {
   CatalogGameDto,
+  CompletionTier,
   GenreDiscoverySectionDto,
   ShelfEntryDto,
   ShelfStatusSlug,
@@ -26,7 +27,25 @@ export interface CatalogPageProps {
     gameId: string;
     game?: CatalogGameDto;
     platform: string;
-    status: Exclude<ShelfStatusSlug, "finalizados">;
+    status: ShelfStatusSlug;
+    completionYear?: number | null;
+    completionTier?: CompletionTier;
+    checkpointNote?: string | null;
+  }) => Promise<void>;
+  onRegisterReplay?: (payload: {
+    userGameId: string;
+    game: CatalogGameDto;
+    platform: string;
+    status: "jogando-agora" | "finalizados";
+    completionTier?: CompletionTier;
+    completedYear?: number | null;
+  }) => Promise<void>;
+  onUpdateShelfStatus?: (payload: {
+    entry: ShelfEntryDto;
+    status: ShelfStatusSlug;
+    platform: string;
+    completionYear: number | null;
+    checkpointNote?: string | null;
   }) => Promise<void>;
   onSearchIgdb?: (query: string) => Promise<CatalogGameDto[]>;
   onDiscoverGames?: () => Promise<GenreDiscoverySectionDto[]>;
@@ -153,6 +172,8 @@ export function CatalogPage({
   catalog,
   shelf,
   onAddToShelf,
+  onRegisterReplay,
+  onUpdateShelfStatus,
   onSearchIgdb,
   onDiscoverGames,
 }: CatalogPageProps) {
@@ -197,7 +218,7 @@ export function CatalogPage({
           setDiscoverError(
             err instanceof Error
               ? err.message
-              : "Não foi possível carregar os jogos populares da IGDB agora."
+              : "Não foi possível carregar os jogos populares do catálogo agora."
           );
         }
       })
@@ -251,7 +272,7 @@ export function CatalogPage({
           setSearchError(
             err instanceof Error
               ? err.message
-              : "Não foi possível consultar a API da IGDB agora."
+              : "Não foi possível consultar o catálogo de jogos agora."
           );
         }
       })
@@ -303,21 +324,21 @@ export function CatalogPage({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#38BDF8]">
-              [ EXPLORAR // IGDB LIVE DISCOVERY ]
+              [ EXPLORAR // DESCOBERTA DE CAMPANHAS ]
             </p>
             <h1 className="font-pixel mt-1 text-2xl sm:text-3xl font-bold text-zinc-100">
               Catálogo de Campanhas
             </h1>
             <p className="text-sm text-zinc-400 mt-1 max-w-2xl">
-              Descubra os jogos single-player mais populares separados por
-              gênero ou busque qualquer título na IGDB com plataformas, gêneros
+              Descubra os jogos mais populares separados por
+              gênero ou busque qualquer título no catálogo com plataformas, gêneros
               e tempo médio para zerar.
             </p>
           </div>
 
           <span className="font-hud-mono inline-flex items-center gap-1.5 rounded-sm border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#10B981]">
             <Sparkles className="h-3 w-3" />
-            <span>IGDB + TIME TO BEAT</span>
+            <span>CATÁLOGO + TIME TO BEAT</span>
           </span>
         </div>
 
@@ -331,10 +352,10 @@ export function CatalogPage({
             )}
             <input
               type="search"
-              aria-label="Buscar campanhas na IGDB"
+              aria-label="Buscar campanhas no catálogo"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar jogos na IGDB... (ex: Zelda, Silent Hill, Persona 5, Red Dead)"
+              placeholder="Buscar jogos no catálogo... (ex: Zelda, Silent Hill, Persona 5, Red Dead)"
               className="ml-3 flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
             />
             {query.length > 0 && (
@@ -376,7 +397,7 @@ export function CatalogPage({
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3">
             <p className="font-hud-mono text-[11px] uppercase tracking-wider text-zinc-400">
-              [ RESULTADOS IGDB //{" "}
+              [ RESULTADOS //{" "}
               <span className="text-[#38BDF8]">
                 {igdbResults.length}{" "}
                 {igdbResults.length === 1 ? "jogo" : "jogos"}
@@ -422,7 +443,7 @@ export function CatalogPage({
           ) : igdbResults.length === 0 ? (
             <div className="hud-panel hud-brackets rounded-sm p-10 text-center space-y-2">
               <p className="font-pixel text-lg font-bold text-zinc-200">
-                Nenhuma campanha encontrada na IGDB para “{trimmedDebounced}”
+                Nenhuma campanha encontrada no catálogo para “{trimmedDebounced}”
               </p>
               <p className="text-xs text-zinc-400">
                 Tente buscar pelo título original em inglês ou por parte do nome.
@@ -517,8 +538,8 @@ export function CatalogPage({
                 Catálogo em preparação
               </p>
               <p className="text-xs text-zinc-400">
-                Use a barra de busca acima para encontrar qualquer campanha na
-                IGDB.
+                Use a barra de busca acima para encontrar qualquer campanha no
+                catálogo.
               </p>
             </div>
           ) : activeSection ? (
@@ -574,6 +595,8 @@ export function CatalogPage({
         shelfEntry={inspectedShelfEntry}
         onClose={() => setInspectGame(null)}
         onAddToShelf={onAddToShelf}
+        onRegisterReplay={onRegisterReplay}
+        onUpdateShelfStatus={onUpdateShelfStatus}
       />
     </div>
   );

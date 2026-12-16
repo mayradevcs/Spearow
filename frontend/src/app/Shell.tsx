@@ -10,6 +10,8 @@ const AVATAR_GRADIENTS: Record<AvatarColor, string> = {
   fuchsia: "from-fuchsia-500 to-pink-700",
   indigo: "from-[#38BDF8] to-indigo-700",
   emerald: "from-[#10B981] to-teal-700",
+  amber: "from-amber-500 to-orange-700",
+  rose: "from-rose-500 to-pink-700",
 };
 
 interface ShellProps {

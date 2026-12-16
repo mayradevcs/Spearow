@@ -8,7 +8,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 {
     public DbSet<User> Users => Set<User>();
     public DbSet<Game> Games => Set<Game>();
+    public DbSet<DurationCatalogEntry> DurationCatalogEntries => Set<DurationCatalogEntry>();
     public DbSet<UserGame> UserGames => Set<UserGame>();
+    public DbSet<CampaignRun> CampaignRuns => Set<CampaignRun>();
     public DbSet<GameSession> GameSessions => Set<GameSession>();
     public DbSet<UserGameEntry> UserGameEntries => Set<UserGameEntry>();
     public DbSet<GameProgressLog> GameProgressLogs => Set<GameProgressLog>();

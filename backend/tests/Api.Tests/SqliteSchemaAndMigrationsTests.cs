@@ -3,6 +3,8 @@ using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using NUnit.Framework;
 
 namespace Api.Tests;
@@ -152,5 +154,85 @@ public class SqliteSchemaAndMigrationsTests
         await _db.SaveChangesAsync();
         _db.Friendships.Add(Friendship.Create(u1.Id, u2.Id));
         await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
+        _db.ChangeTracker.Clear();
+
+        // Duplicate CampaignRun (UserGameId, Platform) case-insensitive
+        var ug = await _db.UserGames.FirstAsync(x => x.UserId == u1.Id && x.GameId == g1.Id);
+        _db.CampaignRuns.Add(CampaignRun.Create(ug.Id, "PS2", GameStatus.Completed, CompletionTier.MainStory, 2011, false, DateTimeOffset.UtcNow));
+        await _db.SaveChangesAsync();
+        _db.CampaignRuns.Add(CampaignRun.Create(ug.Id, "ps2", GameStatus.Playing, CompletionTier.None, null, true, DateTimeOffset.UtcNow));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
+    }
+
+    [Test]
+    public async Task Migration_AddCampaignRunsAndReplayHistory_BackfillsExistingUserGamesAndSessions()
+    {
+        await using var legacyConn = new SqliteConnection("DataSource=:memory:");
+        await legacyConn.OpenAsync();
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(legacyConn)
+            .Options;
+
+        await using var legacyDb = new AppDbContext(options);
+        var migrator = legacyDb.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261215120000_AddUserAccountTimestamps");
+
+        var userId = Guid.CreateVersion7();
+        var game1Id = Guid.CreateVersion7();
+        var game2Id = Guid.CreateVersion7();
+        var ug1Id = Guid.CreateVersion7();
+        var ug2Id = Guid.CreateVersion7();
+        var sessionId = Guid.CreateVersion7();
+        var updatedAtTicks = new DateTimeOffset(2026, 12, 10, 15, 0, 0, TimeSpan.Zero).ToFileTime();
+
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO Users (Id, DisplayName, Username, NormalizedUsername, Email, NormalizedEmail, PasswordHash, EmailConfirmed, Bio, FavoritePlatform, AvatarColor, IsPublicProfile)
+            VALUES ({userId}, {"Mayra"}, {"mayra_mig"}, {"MAYRA_MIG"}, {"mayra.mig@spearow.app"}, {"MAYRA.MIG@SPEAROW.APP"}, {""}, {1}, {"Bio"}, {"PC"}, {0}, {1});
+            """);
+
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO Games (Id, IgdbId, Title, Slug, CoverUrl, ReleaseYear, Genres, OfficialPlatforms, Themes, GameModes, HasSinglePlayerCampaign)
+            VALUES ({game1Id}, {551}, {"God of War"}, {"god-of-war"}, {""}, {2005}, {"[]"}, {"[]"}, {"[]"}, {"[]"}, {1});
+            """);
+
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO Games (Id, IgdbId, Title, Slug, CoverUrl, ReleaseYear, Genres, OfficialPlatforms, Themes, GameModes, HasSinglePlayerCampaign)
+            VALUES ({game2Id}, {119133}, {"Elden Ring"}, {"elden-ring"}, {""}, {2022}, {"[]"}, {"[]"}, {"[]"}, {"[]"}, {1});
+            """);
+
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO UserGames (Id, UserId, GameId, Status, Platform, PlayedPlatform, CompletionYear, UpdatedAt)
+            VALUES ({ug1Id}, {userId}, {game1Id}, {2}, {"PS4"}, {"PS4"}, {2019}, {updatedAtTicks});
+            """);
+
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO UserGames (Id, UserId, GameId, Status, Platform, PlayedPlatform, CompletionYear, UpdatedAt)
+            VALUES ({ug2Id}, {userId}, {game2Id}, {0}, {"PC"}, {null}, {null}, {updatedAtTicks});
+            """);
+
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO GameSessions (Id, UserId, GameId, DurationMinutes, PlayedAt, CheckpointNote)
+            VALUES ({sessionId}, {userId}, {game1Id}, {60}, {updatedAtTicks}, {"Sessão legada"});
+            """);
+
+        await migrator.MigrateAsync();
+
+        var run1 = await legacyDb.CampaignRuns.AsNoTracking().SingleAsync(r => r.UserGameId == ug1Id);
+        Assert.That(run1.Platform, Is.EqualTo("PS4"));
+        Assert.That(run1.Status, Is.EqualTo(GameStatus.Completed));
+        Assert.That(run1.CompletionTier, Is.EqualTo(CompletionTier.MainStory));
+        Assert.That(run1.CompletedYear, Is.EqualTo(2019));
+        Assert.That(run1.IsReplay, Is.False);
+
+        var run2 = await legacyDb.CampaignRuns.AsNoTracking().SingleAsync(r => r.UserGameId == ug2Id);
+        Assert.That(run2.Platform, Is.EqualTo("PC"));
+        Assert.That(run2.Status, Is.EqualTo(GameStatus.WantToPlay));
+        Assert.That(run2.CompletionTier, Is.EqualTo(CompletionTier.None));
+        Assert.That(run2.CompletedYear, Is.Null);
+        Assert.That(run2.IsReplay, Is.False);
+
+        var migratedSession = await legacyDb.GameSessions.AsNoTracking().SingleAsync(s => s.Id == sessionId);
+        Assert.That(migratedSession.CampaignRunId, Is.EqualTo(run1.Id));
     }
 }

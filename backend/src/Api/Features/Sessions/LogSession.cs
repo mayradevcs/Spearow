@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using Application.Abstractions;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
+using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,14 +14,26 @@ namespace Api.Features.Sessions;
 public static class LogSession
 {
     public sealed record Request(
-        [Range(1, int.MaxValue)] int IgdbId,
-        [Required] string Title,
-        [Required] string Slug,
-        string? CoverUrl,
-        int? ReleaseYear,
-        [Range(15, 1440)] int DurationMinutes,
+        [Range(1, int.MaxValue)] int? IgdbId = null,
+        string? Title = null,
+        string? Slug = null,
+        string? CoverUrl = null,
+        int? ReleaseYear = null,
+        [Range(15, 1440)] int DurationMinutes = 0,
         DateTimeOffset? PlayedAt = null,
-        [MaxLength(140)] string? CheckpointNote = null);
+        [MaxLength(140)] string? CheckpointNote = null,
+        Guid? ShelfEntryId = null,
+        Guid? GameId = null,
+        IReadOnlyList<string>? Genres = null,
+        IReadOnlyList<string>? Platforms = null,
+        IReadOnlyList<string>? Themes = null,
+        IReadOnlyList<string>? GameModes = null,
+        string? Developer = null,
+        int? TimeToBeatHastilyMinutes = null,
+        int? TimeToBeatNormallyMinutes = null,
+        int? TimeToBeatCompletelyMinutes = null,
+        string? Summary = null,
+        Guid? CampaignRunId = null);
 
     public sealed record Response(
         Guid SessionId,
@@ -30,7 +44,8 @@ public static class LogSession
         DateTimeOffset PlayedAt,
         string? CheckpointNote,
         GameStatus Status,
-        string? LastCheckpointNote);
+        string? LastCheckpointNote,
+        Guid? CampaignRunId = null);
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -43,6 +58,7 @@ public static class LogSession
         Request request,
         ClaimsPrincipal user,
         AppDbContext db,
+        IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
@@ -56,27 +72,102 @@ public static class LogSession
 
         try
         {
-            var game = await db.Games.FirstOrDefaultAsync(g => g.IgdbId == request.IgdbId, ct);
-            if (game is null)
+            var canonicalPlatforms = IgdbPlatformNormalizer.NormalizeLabels(request.Platforms);
+            Game? game = null;
+            var targetId = request.ShelfEntryId ?? request.GameId;
+
+            if (targetId.HasValue && targetId.Value != Guid.Empty)
             {
-                game = Game.Create(
-                    request.IgdbId,
-                    request.Title,
-                    request.Slug,
+                var resolvedGameId = await db.UserGames
+                    .AsNoTracking()
+                    .Where(ug => ug.UserId == userId && (ug.Id == targetId.Value || ug.GameId == targetId.Value))
+                    .Select(ug => (Guid?)ug.GameId)
+                    .FirstOrDefaultAsync(ct) ?? targetId.Value;
+
+                game = await db.Games.FirstOrDefaultAsync(g => g.Id == resolvedGameId, ct);
+                if (game is null)
+                {
+                    return TypedResults.BadRequest("Jogo não encontrado para registrar sessão.");
+                }
+
+                game.UpdateMetadata(
                     request.CoverUrl,
-                    request.ReleaseYear);
-                db.Games.Add(game);
+                    request.ReleaseYear,
+                    request.Genres,
+                    canonicalPlatforms,
+                    request.TimeToBeatHastilyMinutes,
+                    request.TimeToBeatNormallyMinutes,
+                    request.TimeToBeatCompletelyMinutes,
+                    request.Summary,
+                    request.Developer,
+                    request.Themes,
+                    gameModes: null);
+            }
+            else
+            {
+                if (request.IgdbId is null or <= 0 ||
+                    string.IsNullOrWhiteSpace(request.Title) ||
+                    string.IsNullOrWhiteSpace(request.Slug))
+                {
+                    return TypedResults.BadRequest("Informe IgdbId, Title e Slug ou ShelfEntryId.");
+                }
+
+                game = await db.Games.FirstOrDefaultAsync(g => g.IgdbId == request.IgdbId.Value, ct);
+                if (game is null)
+                {
+                    game = Game.Create(
+                        request.IgdbId.Value,
+                        request.Title,
+                        request.Slug,
+                        request.CoverUrl,
+                        request.ReleaseYear,
+                        request.Genres,
+                        canonicalPlatforms,
+                        timeToBeatHastilyMinutes: request.TimeToBeatHastilyMinutes,
+                        timeToBeatNormallyMinutes: request.TimeToBeatNormallyMinutes,
+                        timeToBeatCompletelyMinutes: request.TimeToBeatCompletelyMinutes,
+                        summary: request.Summary,
+                        developer: request.Developer,
+                        themes: request.Themes,
+                        gameModes: null);
+                    db.Games.Add(game);
+                }
+                else
+                {
+                    game.UpdateMetadata(
+                        request.CoverUrl,
+                        request.ReleaseYear,
+                        request.Genres,
+                        canonicalPlatforms,
+                        request.TimeToBeatHastilyMinutes,
+                        request.TimeToBeatNormallyMinutes,
+                        request.TimeToBeatCompletelyMinutes,
+                        request.Summary,
+                        request.Developer,
+                        request.Themes,
+                        gameModes: null);
+                }
             }
 
-            var session = GameSession.Create(
-                userId,
-                game.Id,
-                request.DurationMinutes,
-                playedAt,
-                request.CheckpointNote);
-            db.GameSessions.Add(session);
+            if (game.NeedsDurationSync())
+            {
+                var estimate = await durationProvider.ResolveAsync(
+                    game.IgdbId,
+                    game.Title,
+                    game.ReleaseYear > 0 ? game.ReleaseYear : null,
+                    game.Developer,
+                    ct);
+
+                game.ApplySyncedDurations(
+                    estimate?.MainStoryMinutes,
+                    estimate?.ExplorerMinutes,
+                    estimate?.CompletionistMinutes,
+                    estimate?.Source,
+                    timeProvider.GetUtcNow());
+            }
 
             var userGame = await db.UserGames
+                .Include(ug => ug.Runs)
                 .FirstOrDefaultAsync(ug => ug.UserId == userId && ug.GameId == game.Id, ct);
             if (userGame is null)
             {
@@ -85,6 +176,20 @@ public static class LogSession
             }
 
             userGame.OnSessionRecorded(request.CheckpointNote, playedAt);
+
+            var targetRunId = request.CampaignRunId.HasValue && userGame.Runs.Any(r => r.Id == request.CampaignRunId.Value)
+                ? request.CampaignRunId.Value
+                : userGame.GetActiveRun()?.Id;
+
+            var session = GameSession.Create(
+                userId,
+                game.Id,
+                request.DurationMinutes,
+                playedAt,
+                request.CheckpointNote,
+                targetRunId);
+            db.GameSessions.Add(session);
+
             await db.SaveChangesAsync(ct);
 
             var response = new Response(
@@ -96,7 +201,8 @@ public static class LogSession
                 session.PlayedAt,
                 session.CheckpointNote,
                 userGame.Status,
-                userGame.LastCheckpointNote);
+                userGame.LastCheckpointNote,
+                session.CampaignRunId);
 
             return TypedResults.Created($"/api/sessions/{session.Id}", response);
         }

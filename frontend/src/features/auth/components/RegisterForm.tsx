@@ -200,6 +200,18 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
         {submitting ? "Criando conta..." : "Criar conta"}
       </button>
 
+      <p className="text-center text-[11px] text-zinc-400">
+        Ao criar sua conta, você concorda com nossa{" "}
+        <Link
+          to="/privacidade"
+          onClick={closeAuthModal}
+          className="font-medium text-[#38BDF8] underline underline-offset-4 hover:text-sky-300"
+        >
+          Política de Privacidade
+        </Link>
+        .
+      </p>
+
       {onSwitchToLogin && (
         <p className="text-center text-xs text-zinc-400">
           Já possui conta?{" "}

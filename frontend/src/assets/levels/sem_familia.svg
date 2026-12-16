@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bg-10" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#2E1065" />
+      <stop offset="65%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#0B0F17" />
+    </radialGradient>
+    <linearGradient id="rim-10" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#8B5CF6" />
+      <stop offset="100%" stop-color="#F43F5E" />
+    </linearGradient>
+  </defs>
+  
+  <polygon points="128,12 222,52 242,148 188,228 68,228 14,148 34,52" fill="#0B0F17" stroke="url(#rim-10)" stroke-width="6" stroke-linejoin="round" />
+  <polygon points="128,24 211,60 229,144 181,216 75,216 27,144 45,60" fill="url(#bg-10)" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.45" />
+  <polygon points="116,12 140,12 134,22 122,22" fill="#38BDF8" />
+  <polygon points="104,228 152,228 142,240 114,240" fill="#8B5CF6" />
+  <line x1="30" y1="96" x2="42" y2="96" stroke="#38BDF8" stroke-width="3" />
+  <line x1="214" y1="96" x2="226" y2="96" stroke="#38BDF8" stroke-width="3" />
+  <circle cx="128" cy="126" r="68" fill="none" stroke="#8B5CF6" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.5" />
+
+  
+  
+  <path d="M142,68 C112,72 94,98 98,128 C102,158 128,176 158,172 C136,164 122,144 124,120 C126,96 140,78 162,72 C156,69 149,67 142,68 Z" fill="#8B5CF6" stroke="#38BDF8" stroke-width="3" />
+  
+  <path d="M84,132 Q128,96 172,132 Q128,168 84,132 Z" fill="#0B0F17" stroke="#F43F5E" stroke-width="4.5" />
+  <circle cx="128" cy="132" r="14" fill="#38BDF8" />
+  <circle cx="128" cy="132" r="6" fill="#0B0F17" />
+  <circle cx="133" cy="127" r="3" fill="#FFFFFF" />
+</svg>

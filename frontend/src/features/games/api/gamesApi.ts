@@ -1,11 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../../app/AuthContext";
 import type { ApiClient } from "../../../shared/api/apiClient";
-import { mockCatalogGames } from "../../../shared/api/mockData";
+import {
+  CANONICAL_PLATFORMS,
+  filterCanonicalPlatforms,
+} from "../../../shared/constants/platforms";
 import type {
   CatalogGameDto,
   GenreDiscoverySectionDto,
 } from "../../../shared/api/types";
+import {
+  normalizeCampaignRun,
+  type RawCampaignRun,
+} from "../../shelf/api/shelfApi";
 
 interface RawSearchGameItem {
   id?: string;
@@ -18,11 +25,21 @@ interface RawSearchGameItem {
   platforms?: string[] | null;
   officialPlatforms?: string[] | null;
   availableShelfPlatforms?: string[] | null;
+  themes?: string[] | null;
+  gameModes?: string[] | null;
   timeToBeatHastilyMinutes?: number | null;
   timeToBeatNormallyMinutes?: number | null;
   timeToBeatCompletelyMinutes?: number | null;
+  mainStoryMinutes?: number | null;
+  explorerMinutes?: number | null;
+  completionistMinutes?: number | null;
+  durationSource?: string | null;
   summary?: string | null;
   developer?: string | null;
+  registeredPlatforms?: string[] | null;
+  existingUserGameId?: string | null;
+  userGameId?: string | null;
+  runs?: RawCampaignRun[] | null;
 }
 
 interface RawGenreDiscoverySection {
@@ -42,16 +59,19 @@ type DiscoverGamesApiResponse =
 
 export function normalizeGameItem(item: RawSearchGameItem): CatalogGameDto {
   const rawPlatforms = item.officialPlatforms ?? item.platforms ?? [];
-  const officialPlatforms = rawPlatforms.filter(
-    (p): p is string => typeof p === "string" && p.trim().length > 0
-  );
+  const officialPlatforms = filterCanonicalPlatforms(rawPlatforms, {
+    includeEmulator: false,
+  });
 
   const availableShelfPlatforms =
-    item.availableShelfPlatforms && item.availableShelfPlatforms.length > 0
-      ? item.availableShelfPlatforms
-      : officialPlatforms.length > 0
-        ? [...officialPlatforms, "Emulador"]
-        : ["PC", "Emulador"];
+    officialPlatforms.length > 0
+      ? [...officialPlatforms, "Emulador"]
+      : [...CANONICAL_PLATFORMS];
+
+  const normalizeTags = (values?: string[] | null) =>
+    (values ?? [])
+      .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+      .map((v) => v.trim());
 
   return {
     id: item.id ?? String(item.igdbId),
@@ -60,30 +80,25 @@ export function normalizeGameItem(item: RawSearchGameItem): CatalogGameDto {
     slug: item.slug,
     coverUrl: item.coverUrl ?? "",
     releaseYear: item.releaseYear ?? 0,
-    genres: (item.genres ?? []).filter(
-      (g): g is string => typeof g === "string" && g.trim().length > 0
-    ),
+    genres: normalizeTags(item.genres),
+    platforms: officialPlatforms,
     officialPlatforms,
     availableShelfPlatforms,
+    themes: normalizeTags(item.themes),
+    gameModes: normalizeTags(item.gameModes),
     timeToBeatHastilyMinutes: item.timeToBeatHastilyMinutes ?? null,
     timeToBeatNormallyMinutes: item.timeToBeatNormallyMinutes ?? null,
     timeToBeatCompletelyMinutes: item.timeToBeatCompletelyMinutes ?? null,
+    mainStoryMinutes: item.mainStoryMinutes ?? null,
+    explorerMinutes: item.explorerMinutes ?? null,
+    completionistMinutes: item.completionistMinutes ?? null,
+    durationSource: item.durationSource ?? null,
     summary: item.summary ?? null,
     developer: item.developer ?? null,
+    registeredPlatforms: normalizeTags(item.registeredPlatforms),
+    existingUserGameId: item.existingUserGameId ?? item.userGameId ?? null,
+    runs: (item.runs ?? []).map(normalizeCampaignRun),
   };
-}
-
-export function filterMockCatalog(query: string): CatalogGameDto[] {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) {
-    return mockCatalogGames;
-  }
-
-  return mockCatalogGames.filter(
-    (game) =>
-      game.title.toLowerCase().includes(normalized) ||
-      game.genres.some((genre) => genre.toLowerCase().includes(normalized))
-  );
 }
 
 export async function searchIgdbGamesLive(
@@ -125,32 +140,21 @@ export async function searchGamesRequest(
 ): Promise<CatalogGameDto[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) {
-    try {
-      const sections = await fetchDiscoverGames(apiClient);
-      const unique = new Map<number, CatalogGameDto>();
-      for (const section of sections) {
-        for (const game of section.games) {
-          if (!unique.has(game.igdbId)) {
-            unique.set(game.igdbId, game);
-          }
-          if (unique.size >= 10) break;
+    const sections = await fetchDiscoverGames(apiClient);
+    const unique = new Map<number, CatalogGameDto>();
+    for (const section of sections) {
+      for (const game of section.games) {
+        if (!unique.has(game.igdbId)) {
+          unique.set(game.igdbId, game);
         }
         if (unique.size >= 10) break;
       }
-      if (unique.size > 0) {
-        return Array.from(unique.values());
-      }
-    } catch {
-      // fallback abaixo em caso de offline/teste sem endpoint discover
+      if (unique.size >= 10) break;
     }
-    return filterMockCatalog(trimmed);
+    return Array.from(unique.values());
   }
 
-  try {
-    return await searchIgdbGamesLive(apiClient, trimmed);
-  } catch {
-    return filterMockCatalog(trimmed);
-  }
+  return searchIgdbGamesLive(apiClient, trimmed);
 }
 
 export function useGameSearchQuery(debouncedQuery: string, enabled: boolean) {

@@ -122,6 +122,36 @@
   .hud-boot-bar {
     animation: hud-boot-scan 1.15s ease-in-out infinite;
   }
+
+  .hud-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hud-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.22) 50%,
+      transparent 100%
+    );
+    transform: translateX(-100%);
+    animation: hud-shimmer-sweep 3.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .hud-scanline-overlay {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  }
 }
 
 @keyframes hud-boot-scan {
@@ -130,5 +160,22 @@
   }
   100% {
     transform: translateX(200%);
+  }
+}
+
+@keyframes hud-shimmer-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  45%,
+  100% {
+    transform: translateX(140%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-boot-bar,
+  .hud-shimmer::after {
+    animation: none;
   }
 }

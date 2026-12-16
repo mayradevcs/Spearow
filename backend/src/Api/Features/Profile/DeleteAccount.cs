@@ -1,0 +1,71 @@
+using System.Security.Claims;
+using Infrastructure.Data;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
+
+namespace Api.Features.Profile;
+
+public static class DeleteAccount
+{
+    public static void MapEndpoint(IEndpointRouteBuilder group)
+    {
+        group.MapDelete("/account", HandleAsync)
+            .RequireRateLimiting("api-write");
+    }
+
+    public static async Task<Results<NoContent, NotFound>> HandleAsync(
+        ClaimsPrincipal user,
+        HttpResponse httpResponse,
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(rawUserId, out var userId))
+        {
+            throw new UnauthorizedAccessException();
+        }
+
+        var player = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
+        if (player is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var sessions = await db.GameSessions.Where(s => s.UserId == userId).ToListAsync(ct);
+        db.GameSessions.RemoveRange(sessions);
+
+        var userGames = await db.UserGames.Where(ug => ug.UserId == userId).ToListAsync(ct);
+        db.UserGames.RemoveRange(userGames);
+
+        var entries = await db.UserGameEntries
+            .Include(e => e.Logs)
+            .Where(e => e.UserId == userId)
+            .ToListAsync(ct);
+        db.UserGameEntries.RemoveRange(entries);
+
+        var friendships = await db.Friendships
+            .Where(f => f.RequesterId == userId || f.AddresseeId == userId)
+            .ToListAsync(ct);
+        db.Friendships.RemoveRange(friendships);
+
+        var refreshTokens = await db.RefreshTokens.Where(rt => rt.UserId == userId).ToListAsync(ct);
+        db.RefreshTokens.RemoveRange(refreshTokens);
+
+        var verificationTokens = await db.EmailVerificationTokens
+            .Where(et => et.UserId == userId)
+            .ToListAsync(ct);
+        db.EmailVerificationTokens.RemoveRange(verificationTokens);
+
+        db.Users.Remove(player);
+        await db.SaveChangesAsync(ct);
+
+        httpResponse.Cookies.Delete("spearow_refresh", new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict
+        });
+
+        return TypedResults.NoContent();
+    }
+}

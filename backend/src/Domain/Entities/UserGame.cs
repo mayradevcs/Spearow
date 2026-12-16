@@ -6,6 +6,9 @@ namespace Domain.Entities;
 public sealed class UserGame
 {
     public const int MaxCheckpointLength = 140;
+    public const int MaxPlayedPlatformLength = 32;
+
+    private readonly List<CampaignRun> _runs = [];
 
     private UserGame() { }
 
@@ -13,15 +16,42 @@ public sealed class UserGame
     public Guid UserId { get; private set; }
     public Guid GameId { get; private set; }
     public GameStatus Status { get; private set; }
+    public CompletionTier CompletionTier { get; private set; }
     public string Platform { get; private set; } = "PC";
+    public string? PlayedPlatform { get; private set; }
+    public int? CompletionYear { get; private set; }
     public string? LastCheckpointNote { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
+    public IReadOnlyList<CampaignRun> Runs => _runs;
+    public int ReplayCount => _runs.Count(r => r.IsReplay);
 
-    public static UserGame CreateInWantToPlay(
+    public bool HasRunOnPlatform(string platform)
+    {
+        if (string.IsNullOrWhiteSpace(platform))
+        {
+            return false;
+        }
+
+        var trimmed = platform.Trim();
+        return _runs.Any(r => string.Equals(r.Platform, trimmed, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public CampaignRun? GetActiveRun() =>
+        _runs.OrderByDescending(r => r.CreatedAtUtc)
+            .ThenByDescending(r => r.Id)
+            .FirstOrDefault();
+
+    public static UserGame Create(
         Guid userId,
         Guid gameId,
         DateTimeOffset now,
-        string? platform = null)
+        GameStatus initialStatus = GameStatus.WantToPlay,
+        string? platform = null,
+        int? completionYear = null,
+        int? gameReleaseYear = null,
+        string? checkpointNote = null,
+        string? playedPlatform = null,
+        CompletionTier? completionTier = null)
     {
         if (userId == Guid.Empty)
         {
@@ -33,37 +63,72 @@ public sealed class UserGame
             throw new DomainException("GameId é obrigatório.");
         }
 
-        var cleanPlatform = string.IsNullOrWhiteSpace(platform) ? "PC" : platform.Trim();
-        if (cleanPlatform.Length > 60)
+        if (!Enum.IsDefined(initialStatus))
         {
-            cleanPlatform = cleanPlatform[..60];
+            throw new DomainException("Status de jogo inválido.");
         }
 
-        return new UserGame
+        var cleanPlayedPlatform = NormalizePlayedPlatform(playedPlatform);
+        var cleanPlatform = NormalizePlatform(platform ?? cleanPlayedPlatform);
+        var validatedYear = ValidateCompletionYear(initialStatus, completionYear, gameReleaseYear, now.Year);
+        var cleanNote = NormalizeCheckpointNote(checkpointNote);
+
+        var userGame = new UserGame
         {
             Id = Guid.CreateVersion7(),
             UserId = userId,
             GameId = gameId,
-            Status = GameStatus.WantToPlay,
-            Platform = cleanPlatform,
-            LastCheckpointNote = null,
-            UpdatedAt = now
+            PlayedPlatform = cleanPlayedPlatform,
+            LastCheckpointNote = cleanNote
         };
+
+        userGame.AddRunInternal(cleanPlatform, initialStatus, completionTier, validatedYear, now, preservePlayedPlatform: true);
+        return userGame;
+    }
+
+    public static UserGame CreateInWantToPlay(
+        Guid userId,
+        Guid gameId,
+        DateTimeOffset now,
+        string? platform = null) =>
+        Create(userId, gameId, now, GameStatus.WantToPlay, platform);
+
+    public CampaignRun AddRun(
+        string platform,
+        GameStatus status,
+        CompletionTier? completionTier,
+        int? completedYear,
+        DateTimeOffset now) =>
+        AddRunInternal(platform, status, completionTier, completedYear, now, preservePlayedPlatform: false);
+
+    public CampaignRun? UpdateRun(
+        Guid runId,
+        GameStatus? status,
+        CompletionTier? completionTier,
+        int? completedYear,
+        DateTimeOffset now)
+    {
+        var run = _runs.FirstOrDefault(r => r.Id == runId);
+        if (run is null)
+        {
+            return null;
+        }
+
+        run.Update(status, completionTier, completedYear, now);
+        SyncFromActiveRun(now);
+        return run;
     }
 
     public void OnSessionRecorded(string? checkpointNote, DateTimeOffset playedAt)
     {
-        if (Status == GameStatus.WantToPlay)
+        if (Status is GameStatus.WantToPlay or GameStatus.Paused)
         {
             Status = GameStatus.Playing;
         }
 
-        var cleanNote = string.IsNullOrWhiteSpace(checkpointNote) ? null : checkpointNote.Trim();
-        if (cleanNote is { Length: > MaxCheckpointLength })
-        {
-            throw new DomainException($"O checkpoint deve ter no máximo {MaxCheckpointLength} caracteres.");
-        }
+        GetActiveRun()?.PromoteToPlaying();
 
+        var cleanNote = NormalizeCheckpointNote(checkpointNote);
         if (cleanNote is not null)
         {
             LastCheckpointNote = cleanNote;
@@ -72,14 +137,189 @@ public sealed class UserGame
         UpdatedAt = playedAt;
     }
 
-    public void ChangeStatus(GameStatus newStatus, DateTimeOffset now)
+    public void SyncLastCheckpointNote(string? checkpointNote, DateTimeOffset updatedAt)
+    {
+        LastCheckpointNote = NormalizeCheckpointNote(checkpointNote);
+        UpdatedAt = updatedAt;
+    }
+
+    public void ChangeStatus(
+        GameStatus newStatus,
+        DateTimeOffset now,
+        int? completionYear = null,
+        string? platform = null,
+        int? gameReleaseYear = null,
+        string? checkpointNote = null,
+        string? playedPlatform = null,
+        CompletionTier? completionTier = null)
     {
         if (!Enum.IsDefined(newStatus))
         {
             throw new DomainException("Status de jogo inválido.");
         }
 
+        var cleanNote = NormalizeCheckpointNote(checkpointNote);
+        var cleanPlayedPlatform = NormalizePlayedPlatform(playedPlatform);
+        var nextPlatform = Platform;
+        var nextPlayedPlatform = PlayedPlatform;
+        var platformChanged = false;
+
+        if (cleanPlayedPlatform is not null)
+        {
+            nextPlayedPlatform = cleanPlayedPlatform;
+            nextPlatform = NormalizePlatform(cleanPlayedPlatform);
+            platformChanged = !string.Equals(Platform, nextPlatform, StringComparison.OrdinalIgnoreCase);
+        }
+        else if (!string.IsNullOrWhiteSpace(platform))
+        {
+            nextPlatform = NormalizePlatform(platform);
+            nextPlayedPlatform = NormalizePlayedPlatform(platform);
+            platformChanged = !string.Equals(Platform, nextPlatform, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var validatedYear = ValidateCompletionYear(newStatus, completionYear, gameReleaseYear, now.Year);
+        var nextTier = newStatus == GameStatus.Completed
+            ? (completionTier is null or CompletionTier.None
+                ? (CompletionTier == CompletionTier.None ? CompletionTier.MainStory : CompletionTier)
+                : completionTier.Value)
+            : CompletionTier.None;
+
+        var activeRun = GetActiveRun();
+        if (activeRun is not null)
+        {
+            if (platformChanged && _runs.Any(r => r.Id != activeRun.Id && string.Equals(r.Platform, nextPlatform, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new DomainException($"Este jogo já possui um registro na plataforma {nextPlatform}.");
+            }
+
+            if (platformChanged)
+            {
+                activeRun.UpdatePlatform(nextPlatform);
+            }
+
+            activeRun.Update(newStatus, nextTier, validatedYear, now);
+            if (newStatus == GameStatus.Completed && validatedYear is null)
+            {
+                activeRun.ClearCompletedYear();
+            }
+        }
+
+        Platform = nextPlatform;
+        PlayedPlatform = nextPlayedPlatform;
+
+        if (cleanNote is not null)
+        {
+            LastCheckpointNote = cleanNote;
+        }
+
+        CompletionTier = nextTier;
+        CompletionYear = validatedYear;
         Status = newStatus;
         UpdatedAt = now;
+    }
+
+    private CampaignRun AddRunInternal(
+        string platform,
+        GameStatus status,
+        CompletionTier? completionTier,
+        int? completedYear,
+        DateTimeOffset now,
+        bool preservePlayedPlatform)
+    {
+        var normalizedPlatform = CampaignRun.NormalizePlatform(platform);
+        if (_runs.Any(r => string.Equals(r.Platform, normalizedPlatform, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new DomainException($"Este jogo já possui um registro na plataforma {normalizedPlatform}.");
+        }
+
+        var isReplay = _runs.Count > 0;
+        var run = CampaignRun.Create(Id, normalizedPlatform, status, completionTier, completedYear, isReplay, now);
+        _runs.Add(run);
+
+        Platform = run.Platform;
+        if (!preservePlayedPlatform)
+        {
+            PlayedPlatform = run.Platform.Length <= MaxPlayedPlatformLength
+                ? run.Platform
+                : run.Platform[..MaxPlayedPlatformLength];
+        }
+
+        Status = run.Status;
+        CompletionTier = run.CompletionTier;
+        CompletionYear = run.CompletedYear;
+        UpdatedAt = now;
+        return run;
+    }
+
+    private void SyncFromActiveRun(DateTimeOffset now)
+    {
+        var activeRun = GetActiveRun();
+        if (activeRun is not null)
+        {
+            Platform = activeRun.Platform;
+            if (PlayedPlatform is not null)
+            {
+                PlayedPlatform = activeRun.Platform.Length <= MaxPlayedPlatformLength
+                    ? activeRun.Platform
+                    : activeRun.Platform[..MaxPlayedPlatformLength];
+            }
+
+            Status = activeRun.Status;
+            CompletionTier = activeRun.CompletionTier;
+            CompletionYear = activeRun.CompletedYear;
+        }
+
+        UpdatedAt = now;
+    }
+
+    private static string? NormalizeCheckpointNote(string? checkpointNote)
+    {
+        var cleanNote = string.IsNullOrWhiteSpace(checkpointNote) ? null : checkpointNote.Trim();
+        if (cleanNote is { Length: > MaxCheckpointLength })
+        {
+            throw new DomainException($"O checkpoint deve ter no máximo {MaxCheckpointLength} caracteres.");
+        }
+
+        return cleanNote;
+    }
+
+    private static string NormalizePlatform(string? platform)
+    {
+        var cleanPlatform = string.IsNullOrWhiteSpace(platform) ? "PC" : platform.Trim();
+        return cleanPlatform.Length > 60 ? cleanPlatform[..60] : cleanPlatform;
+    }
+
+    private static string? NormalizePlayedPlatform(string? playedPlatform)
+    {
+        var clean = string.IsNullOrWhiteSpace(playedPlatform) ? null : playedPlatform.Trim();
+        if (clean is { Length: > MaxPlayedPlatformLength })
+        {
+            throw new DomainException($"A plataforma jogada deve ter no máximo {MaxPlayedPlatformLength} caracteres.");
+        }
+
+        return clean;
+    }
+
+    private static int? ValidateCompletionYear(
+        GameStatus status,
+        int? completionYear,
+        int? gameReleaseYear,
+        int currentYear)
+    {
+        if (status != GameStatus.Completed || completionYear is null)
+        {
+            return null;
+        }
+
+        var minYear = Math.Min(
+            currentYear,
+            Math.Max(1970, gameReleaseYear is > 0 ? gameReleaseYear.Value : 1970));
+
+        if (completionYear.Value < minYear || completionYear.Value > currentYear)
+        {
+            throw new DomainException($"Ano de conclusão deve estar entre {minYear} e {currentYear}.");
+        }
+
+        return completionYear.Value;
     }
 }

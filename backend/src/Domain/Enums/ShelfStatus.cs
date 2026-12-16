@@ -5,7 +5,8 @@ public enum ShelfStatus
     JogandoAgora = 0,
     QueroJogar = 1,
     Finalizados = 2,
-    Abandonados = 3
+    Abandonados = 3,
+    Pausados = 4
 }
 
 public static class ShelfStatusExtensions
@@ -16,6 +17,7 @@ public static class ShelfStatusExtensions
         ShelfStatus.QueroJogar => "quero-jogar",
         ShelfStatus.Finalizados => "finalizados",
         ShelfStatus.Abandonados => "abandonados",
+        ShelfStatus.Pausados => "pausados",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
     };
 
@@ -35,6 +37,10 @@ public static class ShelfStatusExtensions
                 return true;
             case "abandonados":
                 status = ShelfStatus.Abandonados;
+                return true;
+            case "pausados":
+            case "pausado":
+                status = ShelfStatus.Pausados;
                 return true;
             default:
                 status = default;

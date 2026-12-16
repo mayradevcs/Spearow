@@ -123,10 +123,12 @@ public class SpearowApiIntegrationTests
             new UpdateProfileRequest(
                 DisplayName: "Mayra HUD",
                 Bio: "Zerando RPGs clássicos sem pressa.",
-                FavoritePlatform: "Nintendo Switch",
-                AvatarColor: "emerald",
+                FavoritePlatform: "Switch",
+                AvatarColor: "amber",
                 AvatarUrl: sampleDataUrl,
-                IsPublicProfile: true));
+                IsPublicProfile: true,
+                GamerTitle: "Exploradora de RPGs",
+                BannerStyle: "cyber-grid"));
 
         Assert.That(updateResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var updated = await updateResp.Content.ReadFromJsonAsync<PlayerProfileDto>();
@@ -134,14 +136,18 @@ public class SpearowApiIntegrationTests
         Assert.That(updated!.DisplayName, Is.EqualTo("Mayra HUD"));
         Assert.That(updated.Username, Is.EqualTo("mayra"));
         Assert.That(updated.Bio, Is.EqualTo("Zerando RPGs clássicos sem pressa."));
-        Assert.That(updated.FavoritePlatform, Is.EqualTo("Nintendo Switch"));
-        Assert.That(updated.AvatarColor, Is.EqualTo("emerald"));
+        Assert.That(updated.FavoritePlatform, Is.EqualTo("Switch"));
+        Assert.That(updated.AvatarColor, Is.EqualTo("amber"));
         Assert.That(updated.AvatarUrl, Is.EqualTo(sampleDataUrl));
+        Assert.That(updated.GamerTitle, Is.EqualTo("Exploradora de RPGs"));
+        Assert.That(updated.BannerStyle, Is.EqualTo("cyber-grid"));
 
         var reloaded = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
         Assert.That(reloaded!.DisplayName, Is.EqualTo("Mayra HUD"));
         Assert.That(reloaded.Username, Is.EqualTo("mayra"));
         Assert.That(reloaded.AvatarUrl, Is.EqualTo(sampleDataUrl));
+        Assert.That(reloaded.GamerTitle, Is.EqualTo("Exploradora de RPGs"));
+        Assert.That(reloaded.BannerStyle, Is.EqualTo("cyber-grid"));
 
         // Rejeita esquema perigoso em AvatarUrl
         var invalidResp = await client.PutAsJsonAsync(

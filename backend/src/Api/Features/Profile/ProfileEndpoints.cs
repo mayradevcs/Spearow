@@ -49,7 +49,11 @@ public static class ProfileEndpoints
             player.AvatarColor.ToString().ToLowerInvariant(),
             player.IsPublicProfile,
             dominantGenre,
-            player.AvatarUrl));
+            player.AvatarUrl,
+            player.GamerTitle,
+            player.BannerStyle,
+            player.CreatedAt,
+            player.LastLoginAt));
     }
 
     public static async Task<Results<Ok<PlayerProfileDto>, BadRequest<string>, NotFound>> UpdateAsync(
@@ -79,7 +83,9 @@ public static class ProfileEndpoints
                 request.FavoritePlatform,
                 color,
                 request.AvatarUrl,
-                request.IsPublicProfile);
+                request.IsPublicProfile,
+                request.GamerTitle,
+                request.BannerStyle);
             await db.SaveChangesAsync(ct);
         }
         catch (DomainException ex)
@@ -100,7 +106,11 @@ public static class ProfileEndpoints
             player.AvatarColor.ToString().ToLowerInvariant(),
             player.IsPublicProfile,
             dominantGenre,
-            player.AvatarUrl));
+            player.AvatarUrl,
+            player.GamerTitle,
+            player.BannerStyle,
+            player.CreatedAt,
+            player.LastLoginAt));
     }
 
     private static async Task<string?> ResolveDominantGenreAsync(

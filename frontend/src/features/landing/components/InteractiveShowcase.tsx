@@ -27,7 +27,7 @@ const SHOWCASE_PRESETS: ShowcasePreset[] = [
   {
     id: "hollow-knight",
     title: "Hollow Knight",
-    platform: "Nintendo Switch",
+    platform: "Switch",
     genre: "Metroidvania",
     year: 2017,
     suggestedNote: "Cheguei na Cidade das Lágrimas e melhorei o ferrão.",
