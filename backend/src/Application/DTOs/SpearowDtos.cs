@@ -46,11 +46,6 @@ public sealed record ShelfEntryDto(
     IReadOnlyList<ProgressLogDto> Logs,
     string? LastCheckpointNote = null);
 
-public sealed record AddToShelfRequest(
-    [Required] Guid GameId,
-    [Required] string Platform,
-    [Required] string Status);
-
 public sealed record LogProgressRequest(
     [Range(0, 100)] int PercentageReached,
     [Range(0, 100000)] int? MinutesPlayed,
@@ -61,8 +56,6 @@ public sealed record CompleteGameRequest(
     bool CompletedMainStory,
     bool Completed100Percent,
     [Range(1970, 2100)] int? CompletionYear);
-
-public sealed record MoveStatusRequest([Required] string Status);
 
 public sealed record DistributionItemDto(
     string Name,

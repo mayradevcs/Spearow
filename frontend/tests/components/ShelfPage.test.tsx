@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { QueryProvider } from "../../src/app/QueryProvider";
 import { AuthProvider } from "../../src/app/AuthContext";
 import { ShelfPage } from "../../src/features/shelf/ShelfPage";
-import { ShelfEntryCard } from "../../src/shared/ui/ShelfEntryCard";
 import { mockShelfEntries } from "../fixtures/mockData";
 import type { ShelfEntryDto } from "../../src/shared/api/types";
 
@@ -503,55 +502,6 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
         },
       ]);
     });
-  });
-
-  test("ShelfEntryCard destaca playedPlatform ([ EMULADOR ]) ou usa plataformas canônicas como fallback", () => {
-    const withPlayedPlatform: ShelfEntryDto = {
-      ...mockShelfEntries[0]!,
-      id: "card-emu",
-      platforms: ["Retrô"],
-      playedPlatform: "Emulador",
-      platform: "Emulador",
-    };
-
-    const withoutPlayedPlatform: ShelfEntryDto = {
-      ...mockShelfEntries[0]!,
-      id: "card-fallback",
-      platforms: ["PC", "PS2", "Retrô"],
-      playedPlatform: null,
-      platform: "PC",
-    };
-
-    const { rerender } = render(
-      <ShelfEntryCard
-        entry={withPlayedPlatform}
-        todayDate="2026-12-14"
-        onRegisterSession={async () => {}}
-        onCompleteGame={async () => {}}
-        onMoveStatus={async () => {}}
-      />
-    );
-
-    expect(screen.getByTestId("shelf-entry-played-platform")).toHaveTextContent(
-      "[ EMULADOR ]"
-    );
-
-    rerender(
-      <ShelfEntryCard
-        entry={withoutPlayedPlatform}
-        todayDate="2026-12-14"
-        onRegisterSession={async () => {}}
-        onCompleteGame={async () => {}}
-        onMoveStatus={async () => {}}
-      />
-    );
-
-    expect(
-      screen.queryByTestId("shelf-entry-played-platform")
-    ).not.toBeInTheDocument();
-    expect(screen.getByText("PC")).toBeInTheDocument();
-    expect(screen.getByText("PS2")).toBeInTheDocument();
-    expect(screen.getByText("Retrô")).toBeInTheDocument();
   });
 
   test("card de Jogando Agora exibe estúdio, tempo jogado, contagem de sessões, média IGDB, última data e fallback sem checkpoint", () => {

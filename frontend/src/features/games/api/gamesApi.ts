@@ -166,14 +166,3 @@ export function useGameSearchQuery(debouncedQuery: string, enabled: boolean) {
     placeholderData: (prev) => prev,
   });
 }
-
-export function useDiscoverGamesQuery(enabled = true) {
-  const { apiClient } = useAuth();
-  return useQuery({
-    queryKey: ["games", "discover"],
-    queryFn: () => fetchDiscoverGames(apiClient),
-    enabled,
-    staleTime: 1000 * 60 * 15,
-    retry: 1,
-  });
-}

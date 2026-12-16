@@ -269,13 +269,6 @@ export async function fetchMyShelfWithProgression(
   };
 }
 
-export async function fetchMyShelf(
-  apiClient: ApiClient
-): Promise<ShelfEntryDto[]> {
-  const response = await fetchMyShelfWithProgression(apiClient);
-  return response.items;
-}
-
 export async function addGameToShelfRequest(
   apiClient: ApiClient,
   game: CatalogGameDto,
@@ -464,19 +457,4 @@ export async function updateCampaignRunRequest(
     }
   );
   return normalizeRunMutationResponse(response);
-}
-
-export async function bulkManageShelfRequest(
-  apiClient: ApiClient,
-  payload: {
-    gameIds: string[];
-    action: "move-status" | "remove";
-    status?: ShelfStatusSlug;
-  }
-): Promise<{ affectedCount: number }> {
-  return apiClient.post<{ affectedCount: number }>("/api/shelf/bulk", {
-    gameIds: payload.gameIds,
-    action: payload.action,
-    ...(payload.status ? { status: STATUS_TO_BACKEND[payload.status] } : {}),
-  });
 }

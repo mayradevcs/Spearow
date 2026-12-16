@@ -79,10 +79,6 @@ const PLATFORM_ALIASES: Record<string, CanonicalPlatform> = {
   "neo geo aes": "Retrô",
 };
 
-export function isCanonicalPlatform(value: string): value is CanonicalPlatform {
-  return CANONICAL_INDEX.has(value);
-}
-
 export function normalizeCanonicalPlatform(
   value?: string | null
 ): CanonicalPlatform | null {

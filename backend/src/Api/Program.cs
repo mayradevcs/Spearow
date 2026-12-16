@@ -20,7 +20,6 @@ using Infrastructure.Email;
 using Infrastructure.ExternalApis;
 using Infrastructure.ExternalApis.Durations;
 using Infrastructure.ExternalApis.Igdb;
-using Infrastructure.Igdb;
 using Infrastructure.Persistence.Seed;
 using Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -41,7 +40,6 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
                        ?? Environment.GetEnvironmentVariable("SPEAROW_CONNECTION_STRING")
                        ?? "Data Source=spearow.db";
 builder.Services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(connectionString));
-builder.Services.AddHttpClient<IIgdbCatalogClient, IgdbCatalogClient>();
 
 var twitchClientId = new[]
 {
