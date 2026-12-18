@@ -3,8 +3,7 @@ import {
   filterCanonicalPlatforms,
   normalizeCanonicalPlatform,
 } from "../../../shared/constants/platforms";
-import type { ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
-import { STATUS_CARD_VISUAL } from "../../../shared/constants/shelfStatus";
+import type { ShelfEntryDto } from "../../../shared/api/types";
 import { getEntryCompletionYear } from "../../../shared/lib/campaignRuns";
 import {
   abbreviatePlatform,
@@ -41,7 +40,6 @@ export interface ShelfCardViewModel {
   isPaused: boolean;
   isWantToPlay: boolean;
   isCompleted: boolean;
-  visual: (typeof STATUS_CARD_VISUAL)[ShelfStatusSlug];
   lastPlayedLabel: string | null;
 }
 
@@ -165,7 +163,6 @@ export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewMode
     isPaused: entry.status === "pausados",
     isWantToPlay: entry.status === "quero-jogar",
     isCompleted: entry.status === "finalizados",
-    visual: STATUS_CARD_VISUAL[entry.status],
     lastPlayedLabel:
       entry.sessionCount > 0 ? formatShortDatePtBr(entry.lastSessionDate) : null,
   };

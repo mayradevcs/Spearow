@@ -976,7 +976,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task UnreleasedGame_AllowsOnlyWantToPlay_AndRejectsOtherStatusesWithBadRequest()
     {
-        var futureRelease = new DateTimeOffset(2027, 10, 15, 0, 0, 0, TimeSpan.Zero);
+        var futureRelease = new DateTimeOffset(DateTimeOffset.UtcNow.Date.AddYears(2), TimeSpan.Zero);
         var externalGames = new List<CatalogGameDto>
         {
             new(
@@ -984,7 +984,7 @@ public class ShelfAndSessionsIntegrationTests
                 Title: "Chrono Odyssey 2027",
                 Slug: "chrono-odyssey-2027",
                 CoverUrl: "https://img/chrono2027.jpg",
-                ReleaseYear: 2027,
+                ReleaseYear: futureRelease.Year,
                 Genres: ["RPG"],
                 Platforms: ["PC", "PS5"],
                 GameType: 0,
@@ -1021,7 +1021,7 @@ public class ShelfAndSessionsIntegrationTests
                     Title: "Chrono Odyssey 2027",
                     Slug: "chrono-odyssey-2027",
                     CoverUrl: "https://img/chrono2027.jpg",
-                    ReleaseYear: 2027,
+                    ReleaseYear: futureRelease.Year,
                     Platform: "PS5",
                     Status: blockedStatus,
                     FirstReleaseDate: futureRelease));
@@ -1036,7 +1036,7 @@ public class ShelfAndSessionsIntegrationTests
                 Title: "Chrono Odyssey 2027",
                 Slug: "chrono-odyssey-2027",
                 CoverUrl: "https://img/chrono2027.jpg",
-                ReleaseYear: 2027,
+                ReleaseYear: futureRelease.Year,
                 Platform: "PS5",
                 Status: GameStatus.WantToPlay,
                 FirstReleaseDate: futureRelease));

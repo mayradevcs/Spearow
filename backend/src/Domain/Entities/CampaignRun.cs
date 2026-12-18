@@ -46,7 +46,7 @@ public sealed class CampaignRun
         }
 
         var cleanPlatform = NormalizePlatform(platform);
-        ValidateCompletedYear(completedYear);
+        ValidateCompletedYear(completedYear, createdAtUtc.Year);
 
         CompletionTier effectiveTier;
         int? effectiveCompletedYear;
@@ -98,7 +98,7 @@ public sealed class CampaignRun
             throw new DomainException("Nível de conclusão inválido.");
         }
 
-        ValidateCompletedYear(completedYear);
+        ValidateCompletedYear(completedYear, now.Year);
 
         var nextStatus = status ?? Status;
         if (nextStatus == GameStatus.Completed)
@@ -174,14 +174,14 @@ public sealed class CampaignRun
         return clean;
     }
 
-    private static void ValidateCompletedYear(int? completedYear)
+    private static void ValidateCompletedYear(int? completedYear, int referenceYear)
     {
         if (!completedYear.HasValue)
         {
             return;
         }
 
-        var maxYear = DateTime.UtcNow.Year + 1;
+        var maxYear = referenceYear + 1;
         if (completedYear.Value < MinCompletedYear || completedYear.Value > maxYear)
         {
             throw new DomainException($"Ano de conclusão deve estar entre {MinCompletedYear} e {maxYear}.");

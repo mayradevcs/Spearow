@@ -4,6 +4,8 @@ namespace Infrastructure.ExternalApis;
 
 public sealed class StubGameCatalogProvider : IGameCatalogProvider
 {
+    public bool SupportsAggregatedPlatforms => false;
+
     private static readonly IReadOnlyList<CatalogGameDto> StubGames =
     [
         new(

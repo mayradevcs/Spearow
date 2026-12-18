@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import type { ShelfViewMode } from "../components/ShelfCampaignCard";
@@ -16,7 +16,6 @@ export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
   const [viewMode, setViewMode] = useState<ShelfViewMode>("grid");
   const [showingAbandoned, setShowingAbandoned] = useState(false);
   const [filtersExpanded, setFiltersExpanded] = useState(false);
-  const controlBarRef = useRef<HTMLDivElement>(null);
 
   const activeTab = resolveActiveTab(
     statusSlug ?? searchParams.get("status") ?? undefined
@@ -65,7 +64,6 @@ export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
     setShowingAbandoned,
     filtersExpanded,
     toggleFiltersExpanded: () => setFiltersExpanded((prev) => !prev),
-    controlBarRef,
     activeTab,
     isCompletedTab,
     tabSummary,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../../app/AuthContext";
-import type { ApiClient } from "../../../shared/api/apiClient";
+import { isAbortError, type ApiClient } from "../../../shared/api/apiClient";
 import {
   buildSelectablePlatforms,
   filterCanonicalPlatforms,
@@ -63,7 +63,7 @@ type DiscoverGamesApiResponse =
   | RawGenreDiscoverySection[]
   | { sections?: RawGenreDiscoverySection[] };
 
-export function normalizeGameItem(item: RawSearchGameItem): CatalogGameDto {
+function normalizeGameItem(item: RawSearchGameItem): CatalogGameDto {
   const rawPlatforms = item.officialPlatforms ?? item.platforms ?? [];
   const officialPlatforms = filterCanonicalPlatforms(rawPlatforms, {
     includeEmulator: false,
@@ -112,13 +112,6 @@ export function normalizeGameItem(item: RawSearchGameItem): CatalogGameDto {
 
 export const MIN_SEARCH_QUERY_LENGTH = 3;
 export const SEARCH_DEBOUNCE_MS = 350;
-
-export function isAbortError(err: unknown): boolean {
-  return (
-    (err instanceof DOMException && err.name === "AbortError") ||
-    (err instanceof Error && err.name === "AbortError")
-  );
-}
 
 export async function searchIgdbGamesLive(
   apiClient: ApiClient,

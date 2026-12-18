@@ -15,17 +15,20 @@ public class AnalyticsAndRecommendationTests
         var today = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
         var timeProvider = new FixedTimeProvider(today);
 
-        var g1 = Game.Create(1, "Hollow Knight", "url1", 2017, ["Metroidvania"], ["PC"], true, 0, null);
-        var g2 = Game.Create(2, "Clair Obscur", "url2", 2025, ["RPG"], ["PC"], true, 0, null);
-        var g3 = Game.Create(3, "Blasphemous", "url3", 2019, ["Metroidvania"], ["PC"], true, 0, null);
+        var g1 = Game.Create(1, "Hollow Knight", "hollow-knight", "url1", 2017, ["Metroidvania"], ["PC"]);
+        var g2 = Game.Create(2, "Clair Obscur", "clair-obscur", "url2", 2025, ["RPG"], ["PC"]);
+        var g3 = Game.Create(3, "Blasphemous", "blasphemous", "url3", 2019, ["Metroidvania"], ["PC"]);
 
-        var e1 = UserGameEntry.Create(userId, g1, "PC", ShelfStatus.JogandoAgora);
-        e1.LogProgress(50, 180, "Cidade das Lágrimas", new DateOnly(2026, 11, 27));
+        var ug1 = UserGame.Create(userId, g1.Id, today, GameStatus.Playing, platform: "PC");
+        var ug2 = UserGame.Create(userId, g2.Id, today, GameStatus.Playing, platform: "PC");
+        var s1 = GameSession.Create(userId, g1.Id, 180, today.AddDays(-1), "Cidade das Lágrimas");
+        var s2 = GameSession.Create(userId, g2.Id, 60, today, "Ato I");
 
-        var e2 = UserGameEntry.Create(userId, g2, "PC", ShelfStatus.JogandoAgora);
-        e2.LogProgress(20, 60, "Ato I", new DateOnly(2026, 11, 28));
-
-        var result = AnalyticsCalculator.Compute([e1, e2], [g1, g2, g3], timeProvider);
+        var result = AnalyticsCalculator.ComputeFromUserGames(
+            [(ug1, g1), (ug2, g2)],
+            [s1, s2],
+            [g1, g2, g3],
+            timeProvider);
 
         Assert.That(result.TotalMinutes, Is.EqualTo(240));
         Assert.That(result.TotalSessions, Is.EqualTo(2));
@@ -42,26 +45,30 @@ public class AnalyticsAndRecommendationTests
     public void AnalyticsCalculator_DistributionsCountOnlyPlayingAndCompletedGames_IgnoringMinutesAndOtherStatuses()
     {
         var userId = Guid.CreateVersion7();
-        var timeProvider = new FixedTimeProvider(new DateTimeOffset(2026, 12, 17, 10, 0, 0, TimeSpan.Zero));
+        var now = new DateTimeOffset(2026, 12, 17, 10, 0, 0, TimeSpan.Zero);
+        var timeProvider = new FixedTimeProvider(now);
 
-        var g1 = Game.Create(101, "Portal 2", "url1", 2011, ["Puzzle"], ["PC"], true, 0, null);
-        var g2 = Game.Create(102, "Doom Eternal", "url2", 2020, ["Shooter"], ["PC"], true, 0, null);
-        var g3 = Game.Create(103, "Tetris", "url3", 1984, ["Puzzle"], ["NES"], true, 0, null);
-        var g4 = Game.Create(104, "Celeste", "url4", 2018, ["Plataforma"], ["PC"], true, 0, null);
-        var g5 = Game.Create(105, "Hades", "url5", 2020, ["RPG"], ["Switch"], true, 0, null);
+        var g1 = Game.Create(101, "Portal 2", "portal-2", "url1", 2011, ["Puzzle"], ["PC"]);
+        var g2 = Game.Create(102, "Doom Eternal", "doom-eternal", "url2", 2020, ["Shooter"], ["PC"]);
+        var g3 = Game.Create(103, "Tetris", "tetris", "url3", 1984, ["Puzzle"], ["NES"]);
+        var g4 = Game.Create(104, "Celeste", "celeste", "url4", 2018, ["Plataforma"], ["PC"]);
+        var g5 = Game.Create(105, "Hades", "hades", "url5", 2020, ["RPG"], ["Switch"]);
 
-        var e1 = UserGameEntry.Create(userId, g1, "PC", ShelfStatus.JogandoAgora);
-        e1.Complete(true, false, 2026, g1.ReleaseYear, timeProvider);
-        var e2 = UserGameEntry.Create(userId, g2, "PC", ShelfStatus.JogandoAgora);
-        var e3 = UserGameEntry.Create(userId, g3, "Emulador", ShelfStatus.JogandoAgora);
-        e3.LogProgress(100, 500, "Muito tempo no emulador", new DateOnly(2026, 12, 16));
-        e3.Complete(true, false, 2026, g3.ReleaseYear, timeProvider);
+        var ug1 = UserGame.Create(userId, g1.Id, now, GameStatus.Completed, platform: "PC", completionYear: 2026, gameReleaseYear: 2011);
+        var ug2 = UserGame.Create(userId, g2.Id, now, GameStatus.Playing, platform: "PC");
+        var ug3 = UserGame.Create(userId, g3.Id, now, GameStatus.Completed, platform: "Emulador", completionYear: 2026, gameReleaseYear: 1984);
+        var ug4 = UserGame.CreateInWantToPlay(userId, g4.Id, now, "Emulador");
+        var ug5 = UserGame.CreateInWantToPlay(userId, g5.Id, now, "Switch");
+        ug5.ChangeStatus(GameStatus.Dropped, now);
 
-        var e4 = UserGameEntry.Create(userId, g4, "Emulador", ShelfStatus.QueroJogar);
-        var e5 = UserGameEntry.Create(userId, g5, "Switch", ShelfStatus.JogandoAgora);
-        e5.MoveTo(ShelfStatus.Abandonados);
+        // Minutos altos no emulador não devem pesar na distribuição (conta jogos, não tempo)
+        var longSession = GameSession.Create(userId, g3.Id, 500, now.AddDays(-1), "Muito tempo no emulador");
 
-        var result = AnalyticsCalculator.Compute([e1, e2, e3, e4, e5], [g1, g2, g3, g4, g5], timeProvider);
+        var result = AnalyticsCalculator.ComputeFromUserGames(
+            [(ug1, g1), (ug2, g2), (ug3, g3), (ug4, g4), (ug5, g5)],
+            [longSession],
+            [g1, g2, g3, g4, g5],
+            timeProvider);
 
         Assert.That(result.PlatformDistribution, Has.Count.EqualTo(2));
         Assert.That(result.PlatformDistribution[0].Name, Is.EqualTo("PC"));

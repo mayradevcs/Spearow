@@ -27,10 +27,17 @@ public sealed class IgdbTimeToBeatProvider(
         string? developer,
         CancellationToken ct = default)
     {
-        if (igdbId <= 0 ||
-            string.IsNullOrWhiteSpace(_options.ClientId) ||
+        if (igdbId <= 0)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(_options.ClientId) ||
             string.IsNullOrWhiteSpace(_options.ClientSecret))
         {
+            logger.LogWarning(
+                "Credenciais Twitch/IGDB ausentes ao resolver time_to_beat para IgdbId {IgdbId}.",
+                igdbId);
             return null;
         }
 

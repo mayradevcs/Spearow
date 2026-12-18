@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { ArrowRight, UserPlus } from "lucide-react";
-import heroTrophyImg from "../../../assets/hero-trophy.jpg";
-import spearowEmblem from "../../../assets/spearow-emblem.png";
+import heroTrophyImg from "../../../assets/hero-trophy.webp";
+import spearowEmblem from "../../../assets/spearow-emblem.webp";
 import { TypewriterBrand } from "./TypewriterBrand";
 
 export interface LandingHeroSectionProps {

@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router";
 import { LogIn, LogOut, Search, UserPlus } from "lucide-react";
 import type { AvatarColor, PlayerSummaryDto } from "../../shared/api/types";
 import { getAvatarInitials } from "../../shared/lib/formatters";
-import spearowLogo from "../../assets/spearow-logo.jpeg";
+import spearowLogo from "../../assets/spearow-logo.webp";
 
 const AVATAR_GRADIENTS: Record<AvatarColor, string> = {
   violet: "from-[#8B5CF6] to-purple-700",

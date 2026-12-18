@@ -1,8 +1,37 @@
+using System.Data.Common;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Infrastructure.Data;
+
+public sealed class SqlitePragmaConnectionInterceptor : DbConnectionInterceptor
+{
+    private const string PerConnectionPragmasSql =
+        "PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;";
+
+    public static SqlitePragmaConnectionInterceptor Instance { get; } = new();
+
+    private SqlitePragmaConnectionInterceptor() { }
+
+    public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = PerConnectionPragmasSql;
+        command.ExecuteNonQuery();
+    }
+
+    public override async Task ConnectionOpenedAsync(
+        DbConnection connection,
+        ConnectionEndEventData eventData,
+        CancellationToken cancellationToken = default)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = PerConnectionPragmasSql;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+}
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {

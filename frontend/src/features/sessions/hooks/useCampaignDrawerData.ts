@@ -76,8 +76,6 @@ export function useConnectedCampaignDrawer({
 
   const data = sessionsQuery.data;
   const sessions = data?.sessions ?? fallbackSessions;
-  const totalMinutes = data?.totalMinutes ?? entry?.totalMinutes ?? 0;
-  const sessionCount = data?.sessionCount ?? entry?.sessionCount ?? 0;
   const lastCheckpointNote =
     data?.lastCheckpointNote ??
     entry?.lastCheckpointNote ??
@@ -94,8 +92,6 @@ export function useConnectedCampaignDrawer({
   return {
     runs: localRuns ?? entry?.runs ?? [],
     sessions,
-    totalMinutes,
-    sessionCount,
     lastCheckpointNote,
     isLoading: sessionsQuery.isLoading && !data,
     errorMessage,
@@ -185,8 +181,6 @@ export function useStandaloneCampaignDrawer({
   return {
     runs: localRuns ?? entry?.runs ?? [],
     sessions: fallbackSessions,
-    totalMinutes: entry?.totalMinutes ?? 0,
-    sessionCount: entry?.sessionCount ?? fallbackSessions.length,
     lastCheckpointNote:
       entry?.lastCheckpointNote ?? entry?.lastNote ?? null,
     isLoading: false,

@@ -122,7 +122,6 @@ export function useCampaignDrawerViewModel({
     togglePanel: (panel: "status" | "replay") =>
       setActivePanel((prev) => (prev === panel ? "none" : panel)),
     maxYear,
-    startedRuns,
     displayRuns,
     registeredRunPlatformsSet,
     gameReplayPlatforms,

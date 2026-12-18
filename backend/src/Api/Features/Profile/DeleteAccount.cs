@@ -17,6 +17,7 @@ public static class DeleteAccount
         ClaimsPrincipal user,
         HttpResponse httpResponse,
         AppDbContext db,
+        IHostEnvironment environment,
         CancellationToken ct)
     {
         var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -62,7 +63,7 @@ public static class DeleteAccount
         httpResponse.Cookies.Delete("spearow_refresh", new CookieOptions
         {
             HttpOnly = true,
-            Secure = true,
+            Secure = !environment.IsDevelopment(),
             SameSite = SameSiteMode.Strict
         });
 

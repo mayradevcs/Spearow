@@ -25,17 +25,25 @@ public static class GetCommunityStats
             .AsNoTracking()
             .CountAsync(ct);
 
-        var totalSessionsLogged = await db.GameProgressLogs
+        var currentSessionsCount = await db.GameSessions
             .AsNoTracking()
             .CountAsync(ct);
 
-        var totalGamesCompleted = await db.UserGameEntries
+        var legacySessionsCount = await db.GameProgressLogs
+            .AsNoTracking()
+            .CountAsync(ct);
+
+        var currentCompletedCount = await db.UserGames
+            .AsNoTracking()
+            .CountAsync(ug => ug.Status == Domain.Enums.GameStatus.Completed, ct);
+
+        var legacyCompletedCount = await db.UserGameEntries
             .AsNoTracking()
             .CountAsync(e => e.Status == Domain.Enums.ShelfStatus.Finalizados, ct);
 
         return TypedResults.Ok(new Response(
             memberCount,
-            totalSessionsLogged,
-            totalGamesCompleted));
+            currentSessionsCount + legacySessionsCount,
+            currentCompletedCount + legacyCompletedCount));
     }
 }

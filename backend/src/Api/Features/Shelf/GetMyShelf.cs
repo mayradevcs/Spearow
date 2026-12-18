@@ -5,7 +5,6 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Services;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis;
 using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -60,6 +59,7 @@ public static class GetMyShelf
         PlayerProgressionSummary Progression);
 
     private const string HydrateCooldownPrefix = "igdb:shelf_hydrate_attempt:v2:";
+    private const int MaxOnDemandDurationSyncPerRequest = 5;
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -75,6 +75,7 @@ public static class GetMyShelf
         IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
         IMemoryCache cache,
+        ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
         var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -175,7 +176,7 @@ public static class GetMyShelf
 
         var nowUtc = timeProvider.GetUtcNow();
         var hydratedByIgdbId = new Dictionary<int, CatalogGameDto>();
-        var shouldSyncAggregatedPlatforms = catalogProvider is not StubGameCatalogProvider;
+        var shouldSyncAggregatedPlatforms = catalogProvider.SupportsAggregatedPlatforms;
         var missingIgdbIds = joined
             .Where(x => x.IgdbId > 0 && (
                 (NeedsMetadataHydration(
@@ -288,13 +289,17 @@ public static class GetMyShelf
                     }
                 }
             }
-            catch
+            catch (Exception ex) when (!ct.IsCancellationRequested)
             {
+                var logger = loggerFactory.CreateLogger("Api.Features.Shelf.GetMyShelf");
+                logger.LogWarning(
+                    ex,
+                    "Falha ao hidratar metadados na IGDB para {Count} jogos da estante. Mantendo dados locais.",
+                    missingIgdbIds.Count);
                 foreach (var id in missingIgdbIds)
                 {
                     cache.Set($"{IgdbCatalogService.PlatformSyncCooldownPrefix}{id}", true, TimeSpan.FromMinutes(10));
                 }
-                // Fallback silencioso: mantém dados locais caso a IGDB esteja indisponível.
             }
         }
 
@@ -305,6 +310,7 @@ public static class GetMyShelf
                          x.MainStoryMinutes is null))
             .Select(x => x.GameId)
             .Distinct()
+            .Take(MaxOnDemandDurationSyncPerRequest)
             .ToList();
 
         if (gamesNeedingDurationSync.Count > 0)
@@ -371,7 +377,6 @@ public static class GetMyShelf
                 var summary = !string.IsNullOrWhiteSpace(x.Summary) ? x.Summary : hydrated?.Summary;
                 var developer = !string.IsNullOrWhiteSpace(x.Developer) ? x.Developer : hydrated?.Developer;
                 var themes = x.Themes.Count > 0 ? x.Themes : (hydrated?.Themes?.ToList() ?? []);
-                _ = themes;
 
                 var runs = runsByUserGameId.TryGetValue(x.UserGameId, out var userGameRuns)
                     ? userGameRuns
@@ -405,7 +410,7 @@ public static class GetMyShelf
                     summary,
                     developer,
                     x.CompletionYear,
-                    x.Themes.Count > 0 ? x.Themes : (hydrated?.Themes?.ToList() ?? []),
+                    themes,
                     [],
                     normalizedPlayedPlatform,
                     normalizedPlatforms,

@@ -5,23 +5,13 @@ namespace Api.Features.Shelf;
 
 internal static class GameEditionRegistrationGuard
 {
-    public static async Task<string?> ValidateAsync(
-        int igdbId,
-        string? title,
-        int? versionParentId,
-        IGameCatalogProvider catalogProvider,
-        CancellationToken ct)
-    {
-        var (error, _) = await ValidateAndFetchAsync(igdbId, title, versionParentId, catalogProvider, ct);
-        return error;
-    }
-
     public static async Task<(string? Error, CatalogGameDto? CatalogGame)> ValidateAndFetchAsync(
         int igdbId,
         string? title,
         int? versionParentId,
         IGameCatalogProvider catalogProvider,
-        CancellationToken ct)
+        CancellationToken ct,
+        ILogger? logger = null)
     {
         if (versionParentId is > 0)
         {
@@ -43,12 +33,14 @@ internal static class GameEditionRegistrationGuard
         {
             catalogMatches = await catalogProvider.GetByIdsAsync([igdbId], ct);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex)
         {
+            logger?.LogWarning(ex, "Falha HTTP ao validar edição do jogo IgdbId {IgdbId} na IGDB.", igdbId);
             return (null, null);
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
         {
+            logger?.LogWarning(ex, "Timeout ao validar edição do jogo IgdbId {IgdbId} na IGDB.", igdbId);
             return (null, null);
         }
 

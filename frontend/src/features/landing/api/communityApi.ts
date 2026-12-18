@@ -8,24 +8,14 @@ export interface CommunityStatsDto {
   totalGamesCompleted: number;
 }
 
-const FALLBACK_STATS: CommunityStatsDto = {
-  memberCount: 0,
-  totalSessionsLogged: 0,
-  totalGamesCompleted: 0,
-};
-
-export async function fetchCommunityStats(
+async function fetchCommunityStats(
   apiClient: ApiClient
 ): Promise<CommunityStatsDto> {
-  try {
-    const data = await apiClient.get<CommunityStatsDto>("/api/community/stats");
-    if (!data || typeof data.memberCount !== "number") {
-      return FALLBACK_STATS;
-    }
-    return data;
-  } catch {
-    return FALLBACK_STATS;
+  const data = await apiClient.get<CommunityStatsDto>("/api/community/stats");
+  if (!data || typeof data.memberCount !== "number") {
+    throw new Error("Resposta inválida ao carregar estatísticas da comunidade.");
   }
+  return data;
 }
 
 export function useCommunityStatsQuery() {

@@ -239,9 +239,6 @@ export interface ShelfEntryDto {
   registeredPlatforms?: string[];
 }
 
-export type ShelfEntry = ShelfEntryDto;
-export type ShelfItem = ShelfEntryDto;
-
 export interface ShelfResponseDto {
   items: ShelfEntryDto[];
   progression?: PlayerProgressionSummary | null;

@@ -1,12 +1,4 @@
-import {
-  Bookmark,
-  Gamepad2,
-  PauseCircle,
-  Trophy,
-  type LucideIcon,
-} from "lucide-react";
 import type { ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
-import { isPlatinumEntry, isReplayEntry } from "../../../shared/lib/campaignRuns";
 
 export type ShelfTabKey =
   | "jogando-agora"
@@ -19,11 +11,6 @@ export interface ShelfTabConfig {
   slug: string;
   label: string;
   matchStatus: ShelfStatusSlug;
-  icon: LucideIcon;
-  activeTextClass: string;
-  activePillClass: string;
-  ambientOrbClass: string;
-  subtitle: string;
 }
 
 export const SHELF_TABS: ShelfTabConfig[] = [
@@ -32,45 +19,24 @@ export const SHELF_TABS: ShelfTabConfig[] = [
     slug: "jogando-agora",
     label: "Jogando Agora",
     matchStatus: "jogando-agora",
-    icon: Gamepad2,
-    activeTextClass: "text-[#6EE7B7]",
-    activePillClass: "border-[#10B981]/50 bg-[#10B981]/15",
-    ambientOrbClass: "bg-[#10B981]/12",
-    subtitle: "Suas campanhas ativas e o último checkpoint de cada jornada.",
   },
   {
     key: "pausados",
     slug: "pausados",
     label: "Pausado",
     matchStatus: "pausados",
-    icon: PauseCircle,
-    activeTextClass: "text-[#FCD34D]",
-    activePillClass: "border-[#F59E0B]/50 bg-[#F59E0B]/15",
-    ambientOrbClass: "bg-[#F59E0B]/12",
-    subtitle:
-      "Campanhas em pausa sem culpa — seu último checkpoint fica salvo para quando você voltar.",
   },
   {
     key: "quero-jogar",
     slug: "quero-jogar",
     label: "Quero Jogar",
     matchStatus: "quero-jogar",
-    icon: Bookmark,
-    activeTextClass: "text-[#7DD3FC]",
-    activePillClass: "border-[#38BDF8]/45 bg-[#38BDF8]/15",
-    ambientOrbClass: "bg-[#38BDF8]/12",
-    subtitle: "Sua fila curada de próximas histórias para começar sem pressa.",
   },
   {
     key: "zerados",
     slug: "zerados",
     label: "Zerados",
     matchStatus: "finalizados",
-    icon: Trophy,
-    activeTextClass: "text-[#D8B4FE]",
-    activePillClass: "border-[#8B5CF6]/50 bg-[#8B5CF6]/18",
-    ambientOrbClass: "bg-[#8B5CF6]/14",
-    subtitle: "Sua galeria pessoal de campanhas concluídas ao longo dos anos.",
   },
 ];
 
@@ -87,7 +53,7 @@ export function resolveActiveTab(statusSlug?: string): ShelfTabKey {
   return "jogando-agora";
 }
 
-export function matchesShelfTab(
+function matchesShelfTab(
   entry: ShelfEntryDto,
   matchStatus: ShelfStatusSlug
 ): boolean {
@@ -135,8 +101,5 @@ export function computeShelfTabSummary(
     abandonedEntries,
     tabCounts,
     tabEntries,
-    tabReplaysCount: tabEntries.filter(isReplayEntry).length,
-    tabPlatinumCount: tabEntries.filter(isPlatinumEntry).length,
-    totalMinutesInTab: tabEntries.reduce((sum, e) => sum + e.totalMinutes, 0),
   };
 }

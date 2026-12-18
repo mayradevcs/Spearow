@@ -6,6 +6,7 @@ using Application.Contracts;
 using Domain.Entities;
 using Domain.Services;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Infrastructure.ExternalApis.Igdb;
@@ -14,7 +15,8 @@ public sealed class IgdbCatalogService(
     HttpClient httpClient,
     IMemoryCache cache,
     IOptions<IgdbOptions> options,
-    TimeProvider? timeProvider = null) : IGameCatalogProvider
+    TimeProvider? timeProvider = null,
+    ILogger<IgdbCatalogService>? logger = null) : IGameCatalogProvider
 {
     private const string TokenCacheKey = "twitch:igdb_token";
     private const string SearchCacheKeyPrefix = "igdb:search:v16:";
@@ -568,9 +570,12 @@ public sealed class IgdbCatalogService(
                 }
             }
         }
-        catch (Exception) when (!ct.IsCancellationRequested)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            // Fallback silencioso: preserva as plataformas do jogo base caso a consulta complementar falhe.
+            logger?.LogWarning(
+                ex,
+                "Falha ao consultar plataformas de versões filhas na IGDB para {Count} jogos base.",
+                distinctIds.Count);
         }
 
         return result.ToDictionary(
@@ -615,8 +620,12 @@ public sealed class IgdbCatalogService(
 
             return DeduplicateSearchResults(eligible);
         }
-        catch (Exception) when (!ct.IsCancellationRequested)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
+            logger?.LogWarning(
+                ex,
+                "Falha ao resolver jogos base a partir da consulta de remaster '{Query}' na IGDB.",
+                rawQuery);
             return [];
         }
     }

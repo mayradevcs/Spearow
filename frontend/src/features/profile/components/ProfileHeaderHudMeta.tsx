@@ -7,13 +7,6 @@ import { resolveRankCatalogItem } from "../../../shared/constants/ranks";
 import { DEFAULT_PROGRESSION } from "../../../shared/lib/rankProgression";
 import { resolveArchetypeRarityTone } from "./ProfileArchetypesCard";
 
-export interface ProfileHeaderStats {
-  playingCount: number;
-  completedCount: number;
-  totalMinutes: number;
-  totalSessions: number;
-}
-
 const SEGMENT_FILLED_COLORS = [
   "bg-[#8B5CF6]",
   "bg-[#8167F6]",

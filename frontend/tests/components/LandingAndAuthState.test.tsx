@@ -77,10 +77,10 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
     expect(screen.queryByText("Mayra")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
 
-    // Feed público offline exibe estado vazio limpo sem dados mockados
-    expect(await screen.findByTestId("landing-feed-empty")).toBeInTheDocument();
+    // Feed público offline exibe estado de erro explícito sem mascarar como vazio
+    expect(await screen.findByTestId("landing-feed-error")).toBeInTheDocument();
     expect(
-      screen.getByText(/Nenhuma sessão pública disponível no momento/i)
+      screen.getByText(/Não foi possível carregar o feed público agora/i)
     ).toBeInTheDocument();
   });
 

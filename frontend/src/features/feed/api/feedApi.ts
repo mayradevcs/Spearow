@@ -14,13 +14,11 @@ export function sortFeedNewestFirst(
 export async function fetchPublicFeed(
   apiClient: ApiClient
 ): Promise<FeedSessionItemDto[]> {
-  try {
-    const items = await apiClient.get<FeedSessionItemDto[]>("/api/feed");
-    if (!Array.isArray(items)) return [];
-    return sortFeedNewestFirst(items);
-  } catch {
-    return [];
+  const items = await apiClient.get<FeedSessionItemDto[]>("/api/feed");
+  if (!Array.isArray(items)) {
+    throw new Error("Resposta inválida ao carregar o feed público.");
   }
+  return sortFeedNewestFirst(items);
 }
 
 export function usePublicFeedQuery() {

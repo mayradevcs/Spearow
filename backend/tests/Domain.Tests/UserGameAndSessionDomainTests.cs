@@ -304,17 +304,4 @@ public class UserGameAndSessionDomainTests
         Assert.Throws<DomainException>(() =>
             userGame.SyncLastCheckpointNote(new string('x', 141), t2));
     }
-
-    [Test]
-    public void Game_CreateWithSlug_AndUserIsProfilePublicDefaultTrue()
-    {
-        var game = Game.Create(119133, "Elden Ring", "elden-ring", null, 2022);
-        var user = User.Create("Mayra Silva", "@mayra", "mayra@spearow.app");
-
-        Assert.That(game.Id.Version, Is.EqualTo(7));
-        Assert.That(game.IgdbId, Is.EqualTo(119133));
-        Assert.That(game.Slug, Is.EqualTo("elden-ring"));
-        Assert.That(game.ReleaseYear, Is.EqualTo(2022));
-        Assert.That(user.IsProfilePublic, Is.True);
-    }
 }

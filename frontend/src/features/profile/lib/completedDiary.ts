@@ -1,12 +1,5 @@
-import type { CampaignRun, CompletionTier, ShelfEntryDto } from "../../../shared/api/types";
+import type { CampaignRun, ShelfEntryDto } from "../../../shared/api/types";
 import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
-
-export const DIARY_TIER_LABEL: Record<CompletionTier, string> = {
-  None: "Zerado",
-  MainStory: "História Principal",
-  Explorer: "História + Extras",
-  Platinum: "100% / Platina",
-};
 
 export interface DiaryRunEntry {
   entry: ShelfEntryDto;

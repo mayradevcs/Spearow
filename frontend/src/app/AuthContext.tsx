@@ -34,7 +34,6 @@ interface AuthContextValue {
   player: PlayerSummaryDto | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
-  isBootstrapping: boolean;
   apiClient: ApiClient;
   setSession: (token: string | null, player: PlayerSummaryDto | null) => void;
   clearSession: () => void;
@@ -180,7 +179,6 @@ export function AuthProvider({
       player,
       isAuthenticated,
       isInitializing,
-      isBootstrapping: isInitializing,
       apiClient,
       setSession,
       clearSession,

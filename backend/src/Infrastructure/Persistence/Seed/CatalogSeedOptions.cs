@@ -4,5 +4,5 @@ public sealed class CatalogSeedOptions
 {
     public const string SectionName = "CatalogSeed";
 
-    public string CsvPath { get; set; } = "data/hltb-seed.csv";
+    public string CsvPath { get; set; } = "Data/hltb-seed.csv";
 }

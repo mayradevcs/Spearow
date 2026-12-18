@@ -88,7 +88,7 @@ export function ShelfPage({
         onOpenCommandPalette={onOpenCommandPalette}
       />
 
-      <div ref={ctrl.controlBarRef}>
+      <div>
         <ShelfControlBar
           filters={ctrl.filterState.filters}
           options={ctrl.filterState.options}

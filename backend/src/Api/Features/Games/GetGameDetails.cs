@@ -55,6 +55,7 @@ public static class GetGameDetails
         IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
         IMemoryCache cache,
+        ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
         var game = await db.Games.FirstOrDefaultAsync(g => g.Id == gameId, ct);
@@ -99,8 +100,13 @@ public static class GetGameDetails
 
                     cache.Set(cooldownKey, true, TimeSpan.FromHours(12));
                 }
-                catch (Exception) when (!ct.IsCancellationRequested)
+                catch (Exception ex) when (!ct.IsCancellationRequested)
                 {
+                    loggerFactory.CreateLogger("Api.Features.Games.GetGameDetails").LogWarning(
+                        ex,
+                        "Falha ao sincronizar plataformas na IGDB para o jogo {GameId} (IgdbId {IgdbId}).",
+                        game.Id,
+                        game.IgdbId);
                     cache.Set(cooldownKey, true, TimeSpan.FromMinutes(10));
                 }
             }

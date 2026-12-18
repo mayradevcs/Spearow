@@ -9,11 +9,9 @@ export function LandingCommunityStatsSection({
   onOpenRegister: () => void;
 }) {
   const communityStatsQuery = useCommunityStatsQuery();
-  const communityStats = communityStatsQuery.data ?? {
-    memberCount: 0,
-    totalSessionsLogged: 0,
-    totalGamesCompleted: 0,
-  };
+  const communityStats = communityStatsQuery.data;
+  const showPlaceholder =
+    communityStatsQuery.isLoading || communityStatsQuery.isError || !communityStats;
 
   return (
     <motion.section
@@ -66,9 +64,7 @@ export function LandingCommunityStatsSection({
               data-testid="community-member-count"
               className="mt-2 text-3xl sm:text-4xl font-bold text-white tabular-nums"
             >
-              {communityStatsQuery.isLoading
-                ? "—"
-                : communityStats.memberCount}
+              {showPlaceholder ? "—" : communityStats.memberCount}
             </p>
             <p className="font-hud-mono mt-1 text-[10px] text-zinc-400">
               participando agora
@@ -83,9 +79,7 @@ export function LandingCommunityStatsSection({
               <Gamepad2 className="h-4 w-4" />
             </div>
             <p className="mt-2 text-3xl sm:text-4xl font-bold text-zinc-100 tabular-nums">
-              {communityStatsQuery.isLoading
-                ? "—"
-                : communityStats.totalSessionsLogged}
+              {showPlaceholder ? "—" : communityStats.totalSessionsLogged}
             </p>
             <p className="font-hud-mono mt-1 text-[10px] text-zinc-400">
               registradas no diário
@@ -100,9 +94,7 @@ export function LandingCommunityStatsSection({
               <Trophy className="h-4 w-4" />
             </div>
             <p className="mt-2 text-3xl sm:text-4xl font-bold text-zinc-100 tabular-nums">
-              {communityStatsQuery.isLoading
-                ? "—"
-                : communityStats.totalGamesCompleted}
+              {showPlaceholder ? "—" : communityStats.totalGamesCompleted}
             </p>
             <p className="font-hud-mono mt-1 text-[10px] text-zinc-400">
               campanhas concluídas

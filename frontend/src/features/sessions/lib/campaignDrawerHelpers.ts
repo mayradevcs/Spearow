@@ -47,11 +47,6 @@ export interface UpdateRunPayload {
   completedYear?: number | null;
 }
 
-export type DeleteRunHandlerResult =
-  | { userGameDeleted?: boolean; runs?: CampaignRun[] }
-  | CampaignRun[]
-  | void;
-
 export interface NumberedSaveSlot {
   session: GameSessionItemDto;
   slotNumber: number;

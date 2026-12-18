@@ -6,7 +6,6 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis;
 using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -94,6 +93,7 @@ public static class AddGameToShelf
         IGameCatalogProvider catalogProvider,
         IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
+        ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
         var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -107,7 +107,8 @@ public static class AddGameToShelf
             request.Title,
             request.VersionParent,
             catalogProvider,
-            ct);
+            ct,
+            loggerFactory.CreateLogger("Api.Features.Shelf.AddGameToShelf"));
         if (editionError is not null)
         {
             return TypedResults.BadRequest(editionError);
@@ -115,7 +116,7 @@ public static class AddGameToShelf
 
         try
         {
-            var shouldMergeAggregatedPlatforms = catalogProvider is not StubGameCatalogProvider;
+            var shouldMergeAggregatedPlatforms = catalogProvider.SupportsAggregatedPlatforms;
             var canonicalOfficialPlatforms = IgdbPlatformNormalizer.NormalizeLabels(request.OfficialPlatforms ?? request.Platforms);
             var effectiveOfficialPlatforms = shouldMergeAggregatedPlatforms
                 ? IgdbPlatformNormalizer.MergeCanonical(canonicalOfficialPlatforms, catalogGame?.Platforms)

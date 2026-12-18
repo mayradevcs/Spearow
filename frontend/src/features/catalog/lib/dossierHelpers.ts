@@ -23,7 +23,7 @@ export interface GameDossierAddPayload {
 /**
  * Deduplica nomes de plataforma preservando a ordem original e ignorando vazios/case.
  */
-export function dedupePlatforms(
+function dedupePlatforms(
   items: ReadonlyArray<string | null | undefined>
 ): string[] {
   const seen = new Set<string>();

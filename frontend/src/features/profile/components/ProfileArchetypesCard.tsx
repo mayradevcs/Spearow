@@ -5,38 +5,28 @@ import type {
   ShelfEntryDto,
 } from "../../../shared/api/types";
 
-export const ARCHETYPE_RARITY_STYLES: Record<
+const ARCHETYPE_RARITY_STYLES: Record<
   ArchetypeRarity,
   {
     label: string;
     badge: string;
-    card: string;
-    accent: string;
   }
 > = {
   epico: {
     label: "Épico",
     badge: "border-[#F43F5E]/35 bg-[#F43F5E]/10 text-[#FDA4AF]",
-    card: "border-white/[0.07] bg-gradient-to-br from-[#F43F5E]/[0.06] via-[#131926]/80 to-[#0F1420]/70",
-    accent: "text-[#F43F5E]",
   },
   raro: {
     label: "Raro",
     badge: "border-[#38BDF8]/35 bg-[#38BDF8]/10 text-[#7DD3FC]",
-    card: "border-white/[0.07] bg-gradient-to-br from-[#38BDF8]/[0.06] via-[#131926]/80 to-[#0F1420]/70",
-    accent: "text-[#38BDF8]",
   },
   incomum: {
     label: "Incomum",
     badge: "border-[#10B981]/35 bg-[#10B981]/10 text-[#6EE7B7]",
-    card: "border-white/[0.07] bg-gradient-to-br from-[#10B981]/[0.06] via-[#131926]/80 to-[#0F1420]/70",
-    accent: "text-[#10B981]",
   },
   comum: {
     label: "Comum",
     badge: "border-[#94A3B8]/30 bg-[#94A3B8]/10 text-[#CBD5E1]",
-    card: "border-white/[0.07] bg-gradient-to-br from-white/[0.04] via-[#131926]/80 to-[#0F1420]/70",
-    accent: "text-[#94A3B8]",
   },
 };
 

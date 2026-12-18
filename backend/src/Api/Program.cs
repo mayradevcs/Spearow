@@ -34,12 +34,27 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddMemoryCache();
 builder.Services.AddValidation();
-builder.Services.AddOpenApi();
+if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddOpenApi();
+}
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-                       ?? Environment.GetEnvironmentVariable("SPEAROW_CONNECTION_STRING")
-                       ?? "Data Source=spearow.db";
-builder.Services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(connectionString));
+                       ?? Environment.GetEnvironmentVariable("SPEAROW_CONNECTION_STRING");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    if (builder.Environment.IsProduction())
+    {
+        throw new InvalidOperationException(
+            "ConnectionStrings:DefaultConnection (ou SPEAROW_CONNECTION_STRING) é obrigatória em produção.");
+    }
+
+    connectionString = "Data Source=spearow.db";
+}
+
+builder.Services.AddDbContext<AppDbContext>(opt => opt
+    .UseSqlite(connectionString)
+    .AddInterceptors(SqlitePragmaConnectionInterceptor.Instance));
 
 var twitchClientId = new[]
 {
@@ -107,6 +122,11 @@ if (hasTwitchCredentials)
 {
     builder.Services.AddTransient<IGameCatalogProvider>(sp => sp.GetRequiredService<IgdbCatalogService>());
 }
+else if (builder.Environment.IsProduction())
+{
+    throw new InvalidOperationException(
+        "Credenciais Twitch:ClientId e Twitch:ClientSecret (ou IGDB_CLIENT_ID / IGDB_CLIENT_SECRET) são obrigatórias em produção.");
+}
 else
 {
     builder.Services.AddSingleton<IGameCatalogProvider, StubGameCatalogProvider>();
@@ -129,13 +149,21 @@ builder.Services.AddScoped<IGameDurationProvider>(sp => sp.GetRequiredService<Co
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<AuthTokenService>();
 
-if (builder.Environment.IsProduction())
+if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
 {
-    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>();
+    builder.Services.AddScoped<IEmailSender, ConsoleEmailSender>();
 }
 else
 {
-    builder.Services.AddScoped<IEmailSender, ConsoleEmailSender>();
+    var resendApiKey = builder.Configuration["Resend:ApiKey"]
+                       ?? Environment.GetEnvironmentVariable("RESEND_API_KEY");
+    if (builder.Environment.IsProduction() && string.IsNullOrWhiteSpace(resendApiKey))
+    {
+        throw new InvalidOperationException(
+            "Resend:ApiKey (ou variável de ambiente RESEND_API_KEY) é obrigatória em produção.");
+    }
+
+    builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>();
 }
 
 var (jwtSecret, jwtIssuer, jwtAudience) = AuthTokenService.ResolveJwtSettings(builder.Configuration);
@@ -205,9 +233,20 @@ builder.Services.AddRateLimiter(options =>
     });
 });
 
-var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"]
-                      ?? Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS")
-                      ?? "http://localhost:5173")
+var rawAllowedOrigins = builder.Configuration["Cors:AllowedOrigins"]
+                        ?? Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS");
+if (string.IsNullOrWhiteSpace(rawAllowedOrigins))
+{
+    if (builder.Environment.IsProduction())
+    {
+        throw new InvalidOperationException(
+            "Cors:AllowedOrigins (ou CORS_ALLOWED_ORIGINS) é obrigatória em produção.");
+    }
+
+    rawAllowedOrigins = "http://localhost:5173";
+}
+
+var allowedOrigins = rawAllowedOrigins
     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
 builder.Services.AddCors(options =>
@@ -243,7 +282,10 @@ using (var scope = app.Services.CreateScope())
         await seedImporter.ImportAsync(app.Environment.ContentRootPath);
     }
 
-    await DatabaseSeeder.SeedAsync(db);
+    if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+    {
+        await DatabaseSeeder.SeedAsync(db);
+    }
 
     if (app.Environment.IsDevelopment())
     {
@@ -265,7 +307,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
-app.MapOpenApi();
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+{
+    app.MapOpenApi();
+}
 
 app.MapGet("/health", () => TypedResults.Ok(new { status = "healthy" }))
     .DisableRateLimiting();
@@ -529,7 +574,7 @@ UpdateCampaignRun.MapEndpoint(api);
 DeleteCampaignRun.MapEndpoint(api);
 BulkManageShelf.MapEndpoint(api);
 GetGameDetails.MapEndpoint(api);
-GetCatalogFranchises.MapEndpoint(app.MapGroup("/api"), api);
+GetCatalogFranchises.MapEndpoint(app.MapGroup("/api"), api, app.Environment.IsDevelopment());
 UpdateGameDurations.MapEndpoint(api);
 Api.Features.Profile.DeleteAccount.MapEndpoint(api);
 LogSession.MapEndpoint(api);
@@ -651,7 +696,12 @@ api.MapGet("/friends", async (
         .Select(f => f.AddresseeId)
         .ToListAsync(ct)).ToHashSet();
 
-    var otherUsers = await db.Users.AsNoTracking().Where(u => u.Id != userId).ToListAsync(ct);
+    var otherUsers = await db.Users
+        .AsNoTracking()
+        .Where(u => u.Id != userId && (u.IsPublicProfile || friendIds.Contains(u.Id)))
+        .OrderBy(u => u.DisplayName)
+        .Take(100)
+        .ToListAsync(ct);
     var otherUserIds = otherUsers.Select(u => u.Id).ToList();
 
     var otherUserGames = await db.UserGames

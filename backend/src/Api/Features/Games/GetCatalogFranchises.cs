@@ -23,13 +23,19 @@ public static class GetCatalogFranchises
         int UpdatedCount,
         IReadOnlyList<UnresolvedFranchiseGame> RemainingWithoutFranchise);
 
-    public static void MapEndpoint(IEndpointRouteBuilder publicApi, IEndpointRouteBuilder protectedApi)
+    public static void MapEndpoint(
+        IEndpointRouteBuilder publicApi,
+        IEndpointRouteBuilder protectedApi,
+        bool enableBackfill = false)
     {
         publicApi.MapGet("/catalog/franchises", HandleAsync)
             .RequireRateLimiting("api-read");
 
-        protectedApi.MapPost("/catalog/franchises/backfill", BackfillAsync)
-            .RequireRateLimiting("api-write");
+        if (enableBackfill)
+        {
+            protectedApi.MapPost("/catalog/franchises/backfill", BackfillAsync)
+                .RequireRateLimiting("api-write");
+        }
     }
 
     public static async Task<Ok<IReadOnlyList<FranchiseItemResponse>>> HandleAsync(

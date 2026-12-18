@@ -10,9 +10,9 @@ export function ConfirmEmailPage() {
   const queryToken = searchParams.get("token")?.trim() ?? "";
 
   const [manualToken, setManualToken] = useState(queryToken);
-  const [status, setStatus] = useState<
-    "idle" | "confirming" | "error" | "missing"
-  >(queryToken ? "confirming" : "missing");
+  const [status, setStatus] = useState<"confirming" | "error" | "missing">(
+    queryToken ? "confirming" : "missing"
+  );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const lastSubmittedTokenRef = useRef<string | null>(null);
 

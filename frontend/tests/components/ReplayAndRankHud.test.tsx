@@ -409,6 +409,9 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     expect(
       screen.getByRole("button", { name: "Alterar estado de jogo" })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Rejogar em outra plataforma/i })
+    ).not.toBeInTheDocument();
   });
 
   test("CampaignDrawer permite editar plataforma, limpar ano, alterar tier com feedback e trata erro 409", async () => {
@@ -712,40 +715,4 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     expect(screen.getByTestId("rank-progression-hud")).toHaveTextContent("140 XP");
   });
 
-  test("CampaignDrawer não permite abrir nova run/replay quando o jogo está apenas em Quero Jogar", () => {
-    const backlogEntry: ShelfEntryDto = {
-      ...mockShelfEntries[0]!,
-      id: "ug-backlog",
-      gameId: "game-backlog",
-      title: "The Legend of Zelda: Breath of the Wild",
-      status: "quero-jogar",
-      platform: "Switch",
-      runs: [
-        {
-          id: "run-backlog",
-          platform: "Switch",
-          status: "quero-jogar",
-          completionTier: "None",
-          completedYear: null,
-          isReplay: false,
-        },
-      ],
-    };
-
-    render(
-      <CampaignDrawer
-        entry={backlogEntry}
-        open
-        onOpenChange={() => {}}
-        onOpenLogSession={() => {}}
-        onChangeStatus={async () => {}}
-        onUpdateRun={async () => {}}
-        onRegisterReplay={async () => {}}
-      />
-    );
-
-    expect(
-      screen.queryByRole("button", { name: /Rejogar em outra plataforma/i })
-    ).not.toBeInTheDocument();
-  });
 });

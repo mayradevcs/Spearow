@@ -4,7 +4,7 @@ import type { ShelfEntryDto } from "../../../shared/api/types";
 export type BacklogDeckTab = "quero-jogar" | "pausados";
 export type RaffleStatus = "quero-jogar" | "jogando-agora" | "pausados";
 
-export const MINIMUM_RAFFLE_GAMES = 3;
+const MINIMUM_RAFFLE_GAMES = 3;
 
 interface UseBacklogRouletteParams {
   wantToPlay: ShelfEntryDto[];
@@ -142,7 +142,6 @@ export function useBacklogRoulette({
     highlightIndex,
     pickedEntry,
     clearPicked,
-    currentItems,
     visibleItems,
     triggerRoulette,
   };

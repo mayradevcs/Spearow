@@ -129,81 +129,9 @@ export const SHELF_STATUS_LABELS: Record<ShelfStatusSlug, string> = {
   abandonados: "Abandonado",
 };
 
-export interface StatusCardVisual {
-  accentBar: string;
-  badgeText: string;
-  badgeBg: string;
-  tagLabel: string;
-  hoverBorder: string;
-}
-
-export const STATUS_CARD_VISUAL: Record<ShelfStatusSlug, StatusCardVisual> = {
-  "jogando-agora": {
-    accentBar: "bg-[#10B981]",
-    badgeText: "text-[#6EE7B7]",
-    badgeBg: "border-[#10B981]/35 bg-[#10B981]/12",
-    tagLabel: "Jogando",
-    hoverBorder: "hover:border-[#10B981]/45",
-  },
-  pausados: {
-    accentBar: "bg-[#F59E0B]",
-    badgeText: "text-[#FCD34D]",
-    badgeBg: "border-[#F59E0B]/35 bg-[#F59E0B]/12",
-    tagLabel: "Pausado",
-    hoverBorder: "hover:border-[#F59E0B]/45",
-  },
-  "quero-jogar": {
-    accentBar: "bg-[#38BDF8]",
-    badgeText: "text-[#7DD3FC]",
-    badgeBg: "border-[#38BDF8]/35 bg-[#38BDF8]/12",
-    tagLabel: "Na fila",
-    hoverBorder: "hover:border-[#38BDF8]/45",
-  },
-  finalizados: {
-    accentBar: "bg-[#8B5CF6]",
-    badgeText: "text-[#C4B5FD]",
-    badgeBg: "border-[#8B5CF6]/40 bg-[#8B5CF6]/15",
-    tagLabel: "Zerado",
-    hoverBorder: "hover:border-[#8B5CF6]/45",
-  },
-  abandonados: {
-    accentBar: "bg-zinc-600",
-    badgeText: "text-zinc-300",
-    badgeBg: "border-white/15 bg-white/[0.06]",
-    tagLabel: "Abandonado",
-    hoverBorder: "hover:border-white/25",
-  },
-};
-
 export const COMPLETED_TIER_LABEL: Record<CompletionTier, string> = {
   None: "Zerado",
   MainStory: "História Principal",
   Explorer: "História + Extras",
   Platinum: "100% / Platina",
 };
-
-export const COMPLETION_TIER_OPTIONS: Array<{
-  value: Exclude<CompletionTier, "None">;
-  label: string;
-  description: string;
-  tierMultiplier: string;
-}> = [
-  {
-    value: "MainStory",
-    label: "História Principal",
-    description: "Foco nos objetivos principais até os créditos.",
-    tierMultiplier: "1.0x XP",
-  },
-  {
-    value: "Explorer",
-    label: "História + Extras",
-    description: "Campanha com missões secundárias e exploração.",
-    tierMultiplier: "1.3x XP",
-  },
-  {
-    value: "Platinum",
-    label: "100% / Platina",
-    description: "Todas as conquistas, troféus e conteúdos finais.",
-    tierMultiplier: "1.6x XP",
-  },
-];

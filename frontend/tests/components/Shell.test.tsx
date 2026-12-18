@@ -19,6 +19,10 @@ describe("Shell global (HUD)", () => {
     );
 
     expect(screen.getByText("Spearow")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Privacidade" })).toHaveAttribute(
+      "href",
+      "/privacidade"
+    );
     expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Cadastre-se já" })
@@ -77,6 +81,10 @@ describe("Shell global (HUD)", () => {
     );
 
     expect(screen.getByText("Spearow")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Privacidade" })).toHaveAttribute(
+      "href",
+      "/privacidade"
+    );
     expect(screen.getByRole("link", { name: "Início" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: "Estante" })).toHaveAttribute(
       "href",

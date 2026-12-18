@@ -57,6 +57,19 @@ export function LandingPage({ onOpenRegister, onOpenLogin }: LandingPageProps) {
 
         {feedQuery.isLoading ? (
           <FeedSkeleton count={3} />
+        ) : feedQuery.isError ? (
+          <div
+            role="alert"
+            data-testid="landing-feed-error"
+            className="rounded-xl border border-rose-500/30 bg-[#111622] p-8 text-center space-y-2"
+          >
+            <p className="font-hud-mono text-xs uppercase tracking-wider text-rose-300">
+              Não foi possível carregar o feed público agora.
+            </p>
+            <p className="mx-auto max-w-md text-xs text-zinc-400">
+              Tente novamente em instantes.
+            </p>
+          </div>
         ) : feedItems.length === 0 ? (
           <div
             data-testid="landing-feed-empty"

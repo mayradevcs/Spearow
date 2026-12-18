@@ -80,7 +80,7 @@ export const RANK_CATALOG: readonly RankCatalogItem[] = [
     requiredPlatformsLabel: "2",
     requiredPlatinums: 0,
     requiredPlatinumsLabel: "0",
-    summary: "Bagagem real de vários gêneros, plataformas e o primeiro 100%.",
+    summary: "Bagagem real de vários gêneros, plataformas e muitas campanhas.",
   },
   {
     tier: 5,

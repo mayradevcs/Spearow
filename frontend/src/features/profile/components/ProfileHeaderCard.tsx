@@ -3,7 +3,6 @@ import { CheckCircle2, Gamepad2 } from "lucide-react";
 import type {
   PlayerProfileDto,
   PlayerProgressionSummary,
-  ShelfEntryDto,
 } from "../../../shared/api/types";
 import { getAvatarInitials } from "../../../shared/lib/formatters";
 import { resolveProfileTheme } from "../lib/profileThemes";
@@ -14,18 +13,14 @@ import {
 import {
   ProfileHeaderPrimaryArchetype,
   ProfileHeaderRankPanel,
-  type ProfileHeaderStats,
 } from "./ProfileHeaderHudMeta";
 
 export interface ProfileHeaderCardProps {
   player: PlayerProfileDto;
-  activeGame: ShelfEntryDto | null;
   dominantGenre: string | null;
-  stats?: ProfileHeaderStats;
   progression?: PlayerProgressionSummary | null;
   onUpdateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   onDeleteAccount?: () => Promise<void>;
-  onNavigateTab?: (tab: "geral" | "sessoes") => void;
 }
 
 export function ProfileHeaderCard({

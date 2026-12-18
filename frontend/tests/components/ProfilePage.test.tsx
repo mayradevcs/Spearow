@@ -69,7 +69,13 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(within(screen.getByTestId("bento-shelf-highlights")).getAllByText("Elden Ring").length).toBeGreaterThan(0);
     expect(within(screen.getByTestId("bento-recent-completed")).getByText("Hollow Knight")).toBeInTheDocument();
 
-    // Sem contadores quebrados
+    // Sem contadores quebrados e sem abas removidas
+    expect(
+      screen.queryByRole("button", { name: /Jogando & Fila/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Amigos/i })
+    ).not.toBeInTheDocument();
     expect(container.textContent).not.toContain("• 0");
   });
 
@@ -129,20 +135,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(
       await screen.findByText(/Perfil atualizado com sucesso!/i)
     ).toBeInTheDocument();
-  });
-
-  test("perfil não exibe aba Jogando & Fila nem aba Amigos", () => {
-    const { container } = renderProfile("/perfil");
-
-    expect(
-      screen.queryByRole("button", { name: /Jogando & Fila/i })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^Amigos/i })
-    ).not.toBeInTheDocument();
-    expect(screen.getByTestId("bento-friends")).toBeInTheDocument();
-
-    expect(container.textContent).not.toContain("• 0");
   });
 
   test("aba Sessões (?aba=sessoes) renderiza timeline vertical sem caixas redundantes nem porcentagens", () => {

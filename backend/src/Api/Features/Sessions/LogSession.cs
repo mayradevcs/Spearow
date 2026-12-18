@@ -65,6 +65,7 @@ public static class LogSession
         IGameCatalogProvider catalogProvider,
         IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
+        ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
         var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -123,7 +124,8 @@ public static class LogSession
                     request.Title,
                     request.VersionParent,
                     catalogProvider,
-                    ct);
+                    ct,
+                    loggerFactory.CreateLogger("Api.Features.Sessions.LogSession"));
                 if (editionError is not null)
                 {
                     return TypedResults.BadRequest(editionError);

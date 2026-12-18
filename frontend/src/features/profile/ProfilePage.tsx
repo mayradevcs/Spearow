@@ -9,7 +9,6 @@ import type {
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../shared/api/types";
-import { resolveTotalMinutes } from "../../shared/lib/activityStats";
 import { computeProgressionFromShelf } from "../../shared/lib/rankProgression";
 import { ProfileActionModals } from "./components/ProfileActionModals";
 import { ProfileArchetypesCard } from "./components/ProfileArchetypesCard";
@@ -98,15 +97,9 @@ export function ProfilePage({
     setSearchParams(tab === "geral" ? {} : { aba: tab });
   };
 
-  const activeGame =
-    shelf.find((s) => s.status === "jogando-agora") ??
-    shelf.find((s) => Boolean(s.coverUrl)) ??
-    null;
-
   const playingCount = shelf.filter((s) => s.status === "jogando-agora").length;
   const completedCount = shelf.filter((s) => s.status === "finalizados").length;
   const wantToPlayCount = shelf.filter((s) => s.status === "quero-jogar").length;
-  const totalMinutes = resolveTotalMinutes(analytics, shelf);
   const effectiveProgression = useMemo(
     () => progression ?? computeProgressionFromShelf(shelf),
     [progression, shelf]
@@ -127,18 +120,10 @@ export function ProfilePage({
       <div className="relative z-10 space-y-6">
         <ProfileHeaderCard
         player={player}
-        activeGame={activeGame}
         dominantGenre={analytics.dominantGenre}
         progression={effectiveProgression}
-        stats={{
-          playingCount,
-          completedCount,
-          totalMinutes,
-          totalSessions: analytics.totalSessions,
-        }}
         onUpdateProfile={onUpdateProfile}
         onDeleteAccount={onDeleteAccount}
-        onNavigateTab={(tab) => handleSelectTab(tab)}
       />
 
       <ProfileTabsNav

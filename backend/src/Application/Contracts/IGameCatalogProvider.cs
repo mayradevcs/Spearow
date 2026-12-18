@@ -39,6 +39,7 @@ public sealed record GenreDiscoverySectionDto(
 
 public interface IGameCatalogProvider
 {
+    bool SupportsAggregatedPlatforms => true;
     Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct);
     Task<IReadOnlyList<GenreDiscoverySectionDto>> DiscoverByGenreAsync(CancellationToken ct);
     Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(IEnumerable<int> igdbIds, CancellationToken ct);

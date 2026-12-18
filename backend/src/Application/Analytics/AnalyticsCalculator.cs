@@ -20,16 +20,6 @@ public static class AnalyticsCalculator
         "Plataforma"
     };
 
-    private sealed record CuratedFallback(string Title, int ReleaseYear, string Genre);
-
-    private static readonly CuratedFallback[] CuratedFallbacks =
-    [
-        new("Sekiro: Shadows Die Twice", 2019, "Ação e Aventura"),
-        new("Ori and the Will of the Wisps", 2020, "Metroidvania"),
-        new("The Witcher 3: Wild Hunt", 2015, "Action RPG"),
-        new("Uncharted 4: A Thief's End", 2016, "Aventura")
-    ];
-
     private sealed record AnalyticsShelfItem(
         Guid Id,
         Guid GameId,
@@ -349,22 +339,7 @@ public static class AnalyticsCalculator
                 playerGenres.Take(3).ToList());
         }
 
-        var fallback = CuratedFallbacks
-            .Where(f => !ownedTitles.Contains(f.Title))
-            .OrderByDescending(f => GenreAffinity(f.Genre, dominant.Name))
-            .FirstOrDefault();
-
-        if (fallback is null) return null;
-
-        return new RecommendationDto(
-            null,
-            fallback.Title,
-            null,
-            fallback.ReleaseYear,
-            fallback.Genre,
-            $"Sugestão curada para quem joga {dominant.Name} ({dominant.SharePct}%).",
-            false,
-            playerGenres.Take(3).ToList());
+        return null;
     }
 
     private static int GenreAffinity(string a, string b)

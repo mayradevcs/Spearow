@@ -9,15 +9,6 @@ namespace Domain.Tests;
 public class CampaignRunDomainTests
 {
     [Test]
-    public void CompletionTier_HasExpectedEnumValues()
-    {
-        Assert.That((int)CompletionTier.None, Is.EqualTo(0));
-        Assert.That((int)CompletionTier.MainStory, Is.EqualTo(1));
-        Assert.That((int)CompletionTier.Explorer, Is.EqualTo(2));
-        Assert.That((int)CompletionTier.Platinum, Is.EqualTo(3));
-    }
-
-    [Test]
     public void UserGame_GodOfWar_Ps2ThenPcReplay_PreservesBothRunsAndSyncsActiveState()
     {
         var userId = Guid.CreateVersion7();

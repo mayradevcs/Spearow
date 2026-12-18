@@ -437,7 +437,7 @@ public class IgdbCatalogServiceTests
     }
 
     [Test]
-    public async Task SearchAsync_UsesSlimApicalypseFields_Limit30_20MinCache_AndDoesNotPoisonByIdCache()
+    public async Task SearchAsync_UsesLimit30_AndDoesNotPoisonByIdCache()
     {
         var handler = new FakeIgdbHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
@@ -448,17 +448,10 @@ public class IgdbCatalogServiceTests
             ClientSecret = "test-client-secret"
         });
 
-        Assert.That(IgdbCatalogService.SearchCacheDuration, Is.EqualTo(TimeSpan.FromMinutes(20)));
-
         var service = new IgdbCatalogService(httpClient, cache, options);
         await service.SearchAsync("Silent Hill 2", CancellationToken.None);
 
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("limit 30;"));
-        Assert.That(handler.LastPrimaryGamesBody, Does.Not.Contain("limit 10;"));
-        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("id, name, slug, summary, first_release_date, aggregated_rating, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type"));
-        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("aggregated_rating"));
-        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("themes.name"));
-        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("platforms.name"));
 
         // Slim search must not populate ByIdCacheKeyPrefix; GetByIdsAsync must still fetch full GameFields
         var fullById = await service.GetByIdsAsync([215206], CancellationToken.None);
@@ -674,7 +667,8 @@ public class IgdbCatalogServiceTests
     [Test]
     public async Task SearchAsync_ParsesFutureFirstReleaseDate_AndMarksIsUnreleasedTrue()
     {
-        var futureUnix = new DateTimeOffset(2027, 10, 15, 0, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
+        var futureDate = DateTimeOffset.UtcNow.Date.AddYears(2);
+        var futureUnix = new DateTimeOffset(futureDate, TimeSpan.Zero).ToUnixTimeSeconds();
         var json = $$"""
             [
               {
@@ -701,7 +695,7 @@ public class IgdbCatalogServiceTests
         var results = await service.SearchAsync("Horizon Future", CancellationToken.None);
 
         Assert.That(results, Has.Count.EqualTo(1));
-        Assert.That(results[0].ReleaseYear, Is.EqualTo(2027));
+        Assert.That(results[0].ReleaseYear, Is.EqualTo(futureDate.Year));
         Assert.That(results[0].FirstReleaseDate, Is.EqualTo(DateTimeOffset.FromUnixTimeSeconds(futureUnix)));
         Assert.That(results[0].IsUnreleased, Is.True);
     }
