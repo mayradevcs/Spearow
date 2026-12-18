@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { Shell } from "../../src/app/Shell";
+import { Shell } from "../../src/app/layouts/Shell";
 import { PrivacyPage } from "../../src/features/privacy";
 
 describe("PrivacyPage (/privacidade)", () => {

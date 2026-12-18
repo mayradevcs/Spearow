@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { Shell } from "../../src/app/Shell";
+import { Shell } from "../../src/app/layouts/Shell";
 
 describe("Shell global (HUD)", () => {
   test("visitante deslogado vê apenas logo Spearow, Entrar e Cadastre-se já (sem pílula de conta conectada)", () => {

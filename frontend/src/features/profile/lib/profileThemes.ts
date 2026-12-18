@@ -1,4 +1,4 @@
-import type { AvatarColor, BannerStyle } from "../../../shared/api/types";
+import type { AvatarColor } from "../../../shared/api/types";
 import { CANONICAL_PLATFORMS } from "../../../shared/constants/platforms";
 
 export interface ProfileThemeSpec {
@@ -111,55 +111,6 @@ export function resolveProfileTheme(
     return PROFILE_THEMES[color as AvatarColor];
   }
   return PROFILE_THEMES.violet;
-}
-
-export interface BannerStyleOption {
-  value: BannerStyle;
-  label: string;
-  description: string;
-}
-
-export const BANNER_STYLE_OPTIONS: BannerStyleOption[] = [
-  {
-    value: "ambient",
-    label: "Ambient Glow",
-    description: "Brilho desfocado da capa do jogo ativo",
-  },
-  {
-    value: "cyber-grid",
-    label: "Cyber Grid",
-    description: "Grade tática neon com aura do tema",
-  },
-  {
-    value: "nebula",
-    label: "Nebulosa",
-    description: "Camadas cósmicas em contraste profundo",
-  },
-  {
-    value: "scanlines",
-    label: "Arcade CRT",
-    description: "Linhas de varredura estilo monitor retrô",
-  },
-  {
-    value: "minimal",
-    label: "Stealth",
-    description: "Fundo escuro limpo com foco no texto",
-  },
-];
-
-export function resolveBannerStyle(
-  style: BannerStyle | string | null | undefined
-): BannerStyle {
-  if (
-    style === "ambient" ||
-    style === "cyber-grid" ||
-    style === "nebula" ||
-    style === "scanlines" ||
-    style === "minimal"
-  ) {
-    return style;
-  }
-  return "ambient";
 }
 
 export const PROFILE_PLATFORMS = CANONICAL_PLATFORMS;

@@ -75,6 +75,7 @@ builder.Services.AddHttpClient<IgdbCatalogService>(client =>
 }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
 {
     PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+    AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli,
     ConnectCallback = async (context, cancellationToken) =>
     {
         var addresses = await Dns.GetHostAddressesAsync(
@@ -117,6 +118,10 @@ builder.Services.AddScoped<SeedDurationProvider>();
 builder.Services.AddHttpClient<IgdbTimeToBeatProvider>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);
+}).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+{
+    PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+    AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli
 });
 builder.Services.AddScoped<CompositeGameDurationProvider>();
 builder.Services.AddScoped<IGameDurationProvider>(sp => sp.GetRequiredService<CompositeGameDurationProvider>());
@@ -376,7 +381,7 @@ auth.MapPost("/login", async Task<Results<Ok<AuthTokenResponse>, UnauthorizedHtt
     db.RefreshTokens.Add(refreshEntity);
     await db.SaveChangesAsync(ct);
 
-    SetRefreshCookie(httpResponse, rawRefresh, now.AddDays(14));
+    SetRefreshCookie(httpResponse, rawRefresh, now.AddDays(14), !app.Environment.IsDevelopment());
 
     var jwt = tokenService.IssueJwtAccessToken(user);
     return TypedResults.Ok(new AuthTokenResponse(
@@ -442,7 +447,7 @@ auth.MapPost("/refresh", async Task<Results<Ok<AuthTokenResponse>, UnauthorizedH
     db.RefreshTokens.Add(nextRefresh);
     await db.SaveChangesAsync(ct);
 
-    SetRefreshCookie(httpResponse, nextRawRefresh, now.AddDays(14));
+    SetRefreshCookie(httpResponse, nextRawRefresh, now.AddDays(14), !app.Environment.IsDevelopment());
 
     var jwt = tokenService.IssueJwtAccessToken(user);
     return TypedResults.Ok(new AuthTokenResponse(
@@ -480,7 +485,7 @@ auth.MapPost("/logout", async (
     httpResponse.Cookies.Delete("spearow_refresh", new CookieOptions
     {
         HttpOnly = true,
-        Secure = true,
+        Secure = !app.Environment.IsDevelopment(),
         SameSite = SameSiteMode.Strict
     });
 
@@ -494,9 +499,10 @@ GetCommunityStats.MapEndpoint(app.MapGroup("/api"));
 var api = app.MapGroup("/api")
     .RequireAuthorization("ApiScope");
 
-api.MapGet("/catalog", async (AppDbContext db, CancellationToken ct) =>
+api.MapGet("/catalog", async (AppDbContext db, TimeProvider timeProvider, CancellationToken ct) =>
 {
-    var games = await db.Games.OrderBy(g => g.Title).ToListAsync(ct);
+    var now = timeProvider.GetUtcNow();
+    var games = await db.Games.AsNoTracking().OrderBy(g => g.Title).ToListAsync(ct);
     var dtos = games.Select(g => new Application.DTOs.CatalogGameDto(
         g.Id,
         g.IgdbId,
@@ -509,7 +515,9 @@ api.MapGet("/catalog", async (AppDbContext db, CancellationToken ct) =>
         g.MainStoryMinutes,
         g.ExplorerMinutes,
         g.CompletionistMinutes,
-        g.DurationSource)).ToList();
+        g.DurationSource,
+        g.FirstReleaseDate,
+        g.IsUnreleased(now))).ToList();
     return TypedResults.Ok(dtos);
 }).RequireRateLimiting("api-read");
 
@@ -518,8 +526,10 @@ AddGameToShelf.MapEndpoint(api);
 UpdateShelfStatus.MapEndpoint(api);
 RegisterReplay.MapEndpoint(api);
 UpdateCampaignRun.MapEndpoint(api);
+DeleteCampaignRun.MapEndpoint(api);
 BulkManageShelf.MapEndpoint(api);
 GetGameDetails.MapEndpoint(api);
+GetCatalogFranchises.MapEndpoint(app.MapGroup("/api"), api);
 UpdateGameDurations.MapEndpoint(api);
 Api.Features.Profile.DeleteAccount.MapEndpoint(api);
 LogSession.MapEndpoint(api);
@@ -641,8 +651,31 @@ api.MapGet("/friends", async (
         .Select(f => f.AddresseeId)
         .ToListAsync(ct)).ToHashSet();
 
-    var otherUsers = await db.Users.Where(u => u.Id != userId).ToListAsync(ct);
+    var otherUsers = await db.Users.AsNoTracking().Where(u => u.Id != userId).ToListAsync(ct);
+    var otherUserIds = otherUsers.Select(u => u.Id).ToList();
+
+    var otherUserGames = await db.UserGames
+        .AsNoTracking()
+        .Where(ug => otherUserIds.Contains(ug.UserId))
+        .Join(
+            db.Games.AsNoTracking(),
+            ug => ug.GameId,
+            g => g.Id,
+            (ug, g) => new { ug.UserId, ug.GameId, ug.Status, ug.UpdatedAt, Game = g })
+        .ToListAsync(ct);
+
+    var otherSessions = await db.GameSessions
+        .AsNoTracking()
+        .Where(s => otherUserIds.Contains(s.UserId))
+        .Join(
+            db.Games.AsNoTracking(),
+            s => s.GameId,
+            g => g.Id,
+            (s, g) => new { s.UserId, s.GameId, s.DurationMinutes, s.CheckpointNote, s.PlayedAt, Game = g })
+        .ToListAsync(ct);
+
     var otherEntries = await db.UserGameEntries
+        .AsNoTracking()
         .Include(e => e.Game)
         .Include(e => e.Logs)
         .Where(e => e.UserId != userId)
@@ -650,11 +683,85 @@ api.MapGet("/friends", async (
 
     var result = otherUsers.Select(u =>
     {
+        var userSessions = otherSessions
+            .Where(s => s.UserId == u.Id)
+            .OrderByDescending(s => s.PlayedAt)
+            .ToList();
+        var userGames = otherUserGames.Where(ug => ug.UserId == u.Id).ToList();
         var userEntries = otherEntries.Where(e => e.UserId == u.Id).ToList();
-        var mainEntry = userEntries.FirstOrDefault(e => e.Status == ShelfStatus.JogandoAgora)
-                        ?? userEntries.LastOrDefault();
 
-        if (mainEntry is null)
+        var latestSession = userSessions.FirstOrDefault();
+        var activeOrPlayedUserGame = userGames
+            .Where(ug => ug.Status is GameStatus.Playing or GameStatus.Completed or GameStatus.Paused)
+            .OrderByDescending(ug => ug.Status == GameStatus.Playing)
+            .ThenByDescending(ug => ug.UpdatedAt)
+            .FirstOrDefault();
+        var activeOrPlayedEntry = userEntries
+            .Where(e => e.Status is ShelfStatus.JogandoAgora or ShelfStatus.Finalizados or ShelfStatus.Pausados)
+            .OrderByDescending(e => e.Status == ShelfStatus.JogandoAgora)
+            .FirstOrDefault();
+
+        if (latestSession is not null || activeOrPlayedUserGame is not null || activeOrPlayedEntry is not null)
+        {
+            var gameTitle = latestSession?.Game.Title
+                ?? activeOrPlayedUserGame?.Game.Title
+                ?? activeOrPlayedEntry?.Game?.Title
+                ?? string.Empty;
+            var gameGenre = latestSession?.Game.Genres.FirstOrDefault()
+                ?? activeOrPlayedUserGame?.Game.Genres.FirstOrDefault()
+                ?? activeOrPlayedEntry?.Game?.Genres.FirstOrDefault();
+
+            var todayMinutes = userSessions
+                .Where(s => DateOnly.FromDateTime(s.PlayedAt.UtcDateTime) == today)
+                .Sum(s => s.DurationMinutes);
+            if (todayMinutes == 0)
+            {
+                todayMinutes = userEntries
+                    .SelectMany(e => e.Logs)
+                    .Where(l => l.SessionDate == today && l.MinutesPlayed is > 0)
+                    .Sum(l => l.MinutesPlayed ?? 0);
+            }
+
+            var lastNote = latestSession?.CheckpointNote
+                ?? activeOrPlayedEntry?.Logs
+                    .OrderByDescending(l => l.SessionDate)
+                    .ThenByDescending(l => l.Id)
+                    .Select(l => l.Note)
+                    .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+
+            var activityText = !string.IsNullOrWhiteSpace(lastNote)
+                ? lastNote!
+                : "Último jogado";
+
+            if (todayMinutes > 0)
+            {
+                activityText = $"{Math.Round(todayMinutes / 60.0, 1).ToString().Replace('.', ',')} h hoje • {activityText}";
+            }
+
+            return new FriendActivityDto(
+                u.Id,
+                u.DisplayName,
+                u.Username,
+                u.AvatarColor.ToString().ToLowerInvariant(),
+                friendIds.Contains(u.Id),
+                gameTitle,
+                gameGenre,
+                activeOrPlayedEntry?.PercentageReached,
+                todayMinutes,
+                activityText);
+        }
+
+        var wantToPlayGame = userGames
+            .Where(ug => ug.Status == GameStatus.WantToPlay)
+            .OrderByDescending(ug => ug.UpdatedAt)
+            .Select(ug => ug.Game)
+            .FirstOrDefault()
+            ?? userEntries
+                .Where(e => e.Status == ShelfStatus.QueroJogar)
+                .Select(e => e.Game)
+                .FirstOrDefault();
+
+        if (wantToPlayGame is not null)
         {
             return new FriendActivityDto(
                 u.Id,
@@ -662,25 +769,16 @@ api.MapGet("/friends", async (
                 u.Username,
                 u.AvatarColor.ToString().ToLowerInvariant(),
                 friendIds.Contains(u.Id),
-                "Explorando catálogo",
-                null,
+                $"Quer jogar: {wantToPlayGame.Title}",
+                wantToPlayGame.Genres.FirstOrDefault(),
                 null,
                 0,
-                "Sem sessão recente");
+                "Quer jogar");
         }
 
-        var todayMinutes = userEntries
-            .SelectMany(e => e.Logs)
-            .Where(l => l.SessionDate == today && l.MinutesPlayed is > 0)
-            .Sum(l => l.MinutesPlayed ?? 0);
-
-        var lastNote = mainEntry.Logs.OrderByDescending(l => l.SessionDate).ThenByDescending(l => l.Id)
-            .Select(l => l.Note)
-            .FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? "Em andamento";
-
-        var activityText = todayMinutes > 0
-            ? $"{Math.Round(todayMinutes / 60.0, 1).ToString().Replace('.', ',')} h hoje • {lastNote}"
-            : lastNote;
+        var platform = !string.IsNullOrWhiteSpace(u.FavoritePlatform)
+            ? u.FavoritePlatform.Trim()
+            : u.OwnedPlatforms.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p))?.Trim();
 
         return new FriendActivityDto(
             u.Id,
@@ -688,11 +786,11 @@ api.MapGet("/friends", async (
             u.Username,
             u.AvatarColor.ToString().ToLowerInvariant(),
             friendIds.Contains(u.Id),
-            mainEntry.Game?.Title ?? string.Empty,
-            mainEntry.Game?.Genres.FirstOrDefault(),
-            mainEntry.PercentageReached,
-            todayMinutes,
-            activityText);
+            !string.IsNullOrWhiteSpace(platform) ? $"Plataforma: {platform}" : "Sem atividade recente",
+            null,
+            null,
+            0,
+            !string.IsNullOrWhiteSpace(platform) ? "Plataforma" : string.Empty);
     }).ToList();
 
     return TypedResults.Ok(result);
@@ -742,12 +840,12 @@ api.MapDelete("/friends/{friendId:guid}", async (
 
 app.Run();
 
-static void SetRefreshCookie(HttpResponse response, string rawRefresh, DateTimeOffset expiresAt)
+static void SetRefreshCookie(HttpResponse response, string rawRefresh, DateTimeOffset expiresAt, bool secure)
 {
     response.Cookies.Append("spearow_refresh", rawRefresh, new CookieOptions
     {
         HttpOnly = true,
-        Secure = true,
+        Secure = secure,
         SameSite = SameSiteMode.Strict,
         Expires = expiresAt
     });

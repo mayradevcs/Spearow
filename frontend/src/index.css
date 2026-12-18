@@ -1,20 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Space Grotesk", system-ui, -apple-system, sans-serif;
-  --font-pixel: "Pixelify Sans", "JetBrains Mono", monospace;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-pixel: "Silkscreen", "JetBrains Mono", monospace;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --color-hud-bg: #06070a;
-  --color-hud-surface: #0d1017;
+  --color-hud-bg: #0b0f17;
+  --color-hud-surface: #111622;
+  --color-hud-elevated: #161c2b;
   --color-hud-cyan: #38bdf8;
   --color-hud-violet: #8b5cf6;
+  --color-hud-magenta: #f43f5e;
   --color-hud-emerald: #10b981;
 }
 
 @layer base {
   :root {
-    --spearow-bg: #06070a;
-    --spearow-surface: #0d1017;
+    --spearow-bg: #0b0f17;
+    --spearow-surface: #111622;
+    --spearow-elevated: #161c2b;
     --spearow-border: rgba(255, 255, 255, 0.08);
   }
 
@@ -27,23 +30,48 @@
 
 @layer components {
   .hud-grid-bg {
-    background-color: #06070a;
+    background-color: #0b0f17;
     background-image:
-      radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.07), transparent 48%),
-      radial-gradient(circle at 85% 15%, rgba(139, 92, 246, 0.08), transparent 42%),
-      radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-      linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.045), transparent 52%),
+      radial-gradient(circle at 85% 15%, rgba(56, 189, 248, 0.04), transparent 46%),
+      radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px);
     background-size:
       100% 100%,
       100% 100%,
-      24px 24px,
-      48px 48px,
-      48px 48px;
+      24px 24px;
+  }
+
+  .profile-hud-bg {
+    background-color: #0b0f17;
+  }
+
+  .profile-top-grid {
+    background-image:
+      radial-gradient(
+        ellipse 60% 280px at 50% 0%,
+        rgba(139, 92, 246, 0.1),
+        transparent 72%
+      ),
+      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      36px 36px,
+      36px 36px;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 1) 15%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 1) 15%,
+      rgba(0, 0, 0, 0) 100%
+    );
   }
 
   .hud-panel {
-    background-color: #0d1017;
+    background-color: #111622;
     border: 1px solid rgba(255, 255, 255, 0.08);
   }
 
@@ -55,25 +83,24 @@
   .hud-brackets::after {
     content: "";
     position: absolute;
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     pointer-events: none;
-    border-color: rgba(56, 189, 248, 0.45);
     z-index: 1;
   }
 
   .hud-brackets::before {
     top: -1px;
     left: -1px;
-    border-top: 2px solid rgba(56, 189, 248, 0.55);
-    border-left: 2px solid rgba(56, 189, 248, 0.55);
+    border-top: 1px solid rgba(56, 189, 248, 0.4);
+    border-left: 1px solid rgba(56, 189, 248, 0.4);
   }
 
   .hud-brackets::after {
     bottom: -1px;
     right: -1px;
-    border-bottom: 2px solid rgba(139, 92, 246, 0.55);
-    border-right: 2px solid rgba(139, 92, 246, 0.55);
+    border-bottom: 1px solid rgba(139, 92, 246, 0.4);
+    border-right: 1px solid rgba(139, 92, 246, 0.4);
   }
 
   .font-pixel {
@@ -86,15 +113,15 @@
   }
 
   .hud-glow-cyan {
-    box-shadow: 0 0 24px -6px rgba(56, 189, 248, 0.45);
+    box-shadow: 0 0 12px -6px rgba(56, 189, 248, 0.2);
   }
 
   .hud-glow-violet {
-    box-shadow: 0 0 24px -6px rgba(139, 92, 246, 0.45);
+    box-shadow: 0 0 12px -6px rgba(139, 92, 246, 0.2);
   }
 
   .hud-glow-emerald {
-    box-shadow: 0 0 20px -6px rgba(16, 185, 129, 0.45);
+    box-shadow: 0 0 12px -6px rgba(16, 185, 129, 0.2);
   }
 
   .hud-cut {
@@ -151,6 +178,41 @@
       transparent 1px,
       transparent 4px
     );
+  }
+
+  .checkpoint-note-pad {
+    background-color: #1b1915;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(1.6rem - 1px),
+      rgba(236, 226, 200, 0.06) calc(1.6rem - 1px),
+      rgba(236, 226, 200, 0.06) 1.6rem
+    );
+    background-attachment: local;
+    background-position: 0 0.5rem;
+    border: 1px solid rgba(236, 226, 200, 0.14);
+    border-left: 2px solid rgba(217, 185, 132, 0.45);
+    color: #f3ede0;
+    line-height: 1.6rem;
+    transition:
+      border-color 150ms ease,
+      background-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .checkpoint-note-pad::placeholder {
+    color: rgba(184, 174, 156, 0.62);
+  }
+
+  .checkpoint-note-pad:focus {
+    outline: none;
+    background-color: #201d18;
+    border-color: rgba(236, 226, 200, 0.28);
+    border-left-color: rgba(236, 198, 130, 0.72);
+    box-shadow:
+      inset 0 1px 4px rgba(0, 0, 0, 0.24),
+      0 0 0 2px rgba(236, 226, 200, 0.06);
   }
 }
 

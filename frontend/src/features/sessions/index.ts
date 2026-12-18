@@ -1,14 +1,12 @@
 export { parseSessionMinutes } from "../../shared/lib/sessionTimeParser";
+export { RadialDurationPicker } from "../../shared/ui/RadialDurationPicker";
 export {
-  RadialDurationPicker,
   snapDurationMinutes,
   MIN_DURATION_MINUTES,
   MAX_DURATION_MINUTES,
-} from "./components/RadialDurationPicker";
-export {
-  LogSessionModal,
   MAX_CHECKPOINT_LENGTH,
-} from "./components/LogSessionModal";
+} from "../../shared/lib/sessionDuration";
+export { LogSessionModal } from "./components/LogSessionModal";
 export {
   CampaignDrawer,
   type CampaignDrawerProps,

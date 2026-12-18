@@ -57,13 +57,13 @@ export function ConfirmEmailPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-md items-center py-8">
-      <section className="hud-panel hud-brackets w-full space-y-5 rounded-2xl p-6 shadow-2xl">
+      <section className="w-full space-y-5 rounded-2xl border border-white/10 bg-[#111622] p-6 shadow-2xl">
         <div className="flex items-start gap-3">
-          <div className="rounded-xl border border-[#38BDF8]/35 bg-[#06070A] p-2.5 text-[#38BDF8]">
+          <div className="rounded-xl border border-[#38BDF8]/35 bg-[#161C2B] p-2.5 text-[#38BDF8]">
             <MailCheck className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="font-pixel text-xl font-bold tracking-tight text-zinc-100">
+            <h1 className="text-xl font-bold tracking-tight text-zinc-100">
               Confirmar e-mail
             </h1>
             <p className="mt-1 text-xs text-zinc-400">
@@ -75,7 +75,7 @@ export function ConfirmEmailPage() {
         {status === "confirming" && (
           <div
             role="status"
-            className="flex items-center gap-2.5 rounded-xl border border-white/[0.07] bg-[#0B0D11] px-4 py-3 text-sm text-zinc-300"
+            className="flex items-center gap-2.5 rounded-xl border border-white/[0.08] bg-[#161C2B] px-4 py-3 text-sm text-zinc-300"
           >
             <Loader2 className="h-4 w-4 animate-spin text-violet-400" />
             <span>Confirmando seu e-mail...</span>
@@ -108,7 +108,7 @@ export function ConfirmEmailPage() {
                 value={manualToken}
                 onChange={(e) => setManualToken(e.target.value)}
                 placeholder="Cole o token recebido"
-                className="w-full rounded-xl border border-white/[0.08] bg-[#06070A] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
               />
             </div>
 

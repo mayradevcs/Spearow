@@ -6,10 +6,7 @@ import { AuthProvider } from "../../src/app/AuthContext";
 import { CommandPalette } from "../../src/features/games";
 import type { FetchLike } from "../../src/shared/api/apiClient";
 import { mockCatalogGames, mockShelfEntries } from "../fixtures/mockData";
-import type {
-  CatalogGameDto,
-  ShelfStatusSlug,
-} from "../../src/shared/api/types";
+import type { CatalogGameDto } from "../../src/shared/api/types";
 
 function createTestQueryClient() {
   return new QueryClient({
@@ -66,8 +63,6 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
               open={open}
               onOpenChange={setOpen}
               shelf={mockShelfEntries}
-              onAddToWantToPlay={() => {}}
-              onOpenLogSession={() => {}}
               debounceMs={20}
             />
           </AuthProvider>
@@ -87,7 +82,7 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
     });
   });
 
-  test("aplica debounce de 300ms antes de chamar GET /api/games/search e exibe estado de erro se falhar", async () => {
+  test("aplica debounce de 350ms antes de chamar GET /api/games/search e exibe estado de erro se falhar", async () => {
     const searchCalls: string[] = [];
 
     const mockFetch: FetchLike = async (input) => {
@@ -106,9 +101,6 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
             open
             onOpenChange={() => {}}
             shelf={mockShelfEntries}
-            onAddToWantToPlay={() => {}}
-            onOpenLogSession={() => {}}
-            debounceMs={300}
           />
         </AuthProvider>
       </TestQueryProvider>
@@ -117,7 +109,8 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
     const input = await screen.findByLabelText("Buscar jogos");
     fireEvent.change(input, { target: { value: "Hollow" } });
 
-    // Antes dos 300ms, nenhuma chamada ao backend deve ter ocorrido
+    // Antes dos 350ms, nenhuma chamada ao backend deve ter ocorrido
+    await new Promise((r) => setTimeout(r, 250));
     expect(searchCalls).toHaveLength(0);
 
     await waitFor(
@@ -134,34 +127,15 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
     expect(screen.queryByText("Hollow Knight")).not.toBeInTheDocument();
   });
 
-  test("permite adicionar em Quero Jogar ou abrir LogSessionModal a partir do resultado", async () => {
-    const addedGames: CatalogGameDto[] = [];
-    const loggedGames: CatalogGameDto[] = [];
+  test("ignora buscas com menos de 3 caracteres após trim", async () => {
+    const searchCalls: string[] = [];
 
     const mockFetch: FetchLike = async (input) => {
       const url = String(input);
-      if (url.startsWith("/api/games/discover")) {
-        return new Response(
-          JSON.stringify({
-            sections: [
-              {
-                slug: "destaques",
-                name: "Destaques",
-                tagline: "Populares",
-                games: mockCatalogGames,
-              },
-            ],
-          }),
-          {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }
-        );
+      if (url.startsWith("/api/games/search")) {
+        searchCalls.push(url);
       }
-      return new Response(JSON.stringify(mockCatalogGames), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(JSON.stringify([]), { status: 200 });
     };
 
     render(
@@ -170,50 +144,96 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
           <CommandPalette
             open
             onOpenChange={() => {}}
-            shelf={[]}
-            onAddToWantToPlay={(game) => {
-              addedGames.push(game);
-            }}
-            onOpenLogSession={(game) => {
-              loggedGames.push(game);
-            }}
-            debounceMs={10}
+            shelf={mockShelfEntries}
+            debounceMs={20}
           />
         </AuthProvider>
       </TestQueryProvider>
     );
 
-    const wantButtons = await screen.findAllByRole("button", {
-      name: "Quero Jogar",
-    });
-    expect(screen.getByText(/Sandfall Interactive/)).toBeInTheDocument();
-    expect(screen.queryByText(/Single-player/i)).not.toBeInTheDocument();
-    expect(screen.getAllByText("PS5").length).toBeGreaterThan(0);
-    fireEvent.click(wantButtons[0]!);
-    expect(addedGames).toHaveLength(1);
-    expect(addedGames[0]?.id).toBe(mockCatalogGames[0]?.id);
+    const input = await screen.findByLabelText("Buscar jogos");
+    fireEvent.change(input, { target: { value: "  ab  " } });
 
-    const logButtons = screen.getAllByRole("button", {
-      name: "Registrar sessão",
-    });
-    fireEvent.click(logButtons[1]!);
-    expect(loggedGames).toHaveLength(1);
-    expect(loggedGames[0]?.id).toBe(mockCatalogGames[1]?.id);
+    await new Promise((r) => setTimeout(r, 80));
+    expect(searchCalls).toHaveLength(0);
   });
 
-  test("permite adicionar um jogo diretamente como Zerado escolhendo ano e plataforma, e alterar o estado de jogo já na estante", async () => {
-    const addedWithStatus: {
-      gameId: string;
-      status: ShelfStatusSlug;
-      platform: string;
-      completionYear: number | null;
-    }[] = [];
-    const updatedStatuses: {
-      entryId: string;
-      status: ShelfStatusSlug;
-      platform: string;
-      completionYear: number | null;
-    }[] = [];
+  test("aborta requisição in-flight ao alterar o termo ou fechar o modal e ignora AbortError", async () => {
+    const signals: AbortSignal[] = [];
+
+    const mockFetch: FetchLike = (input, init) => {
+      const url = String(input);
+      if (!url.startsWith("/api/games/search")) {
+        return Promise.resolve(new Response(JSON.stringify([]), { status: 200 }));
+      }
+      const signal = init?.signal as AbortSignal;
+      signals.push(signal);
+
+      return new Promise<Response>((resolve, reject) => {
+        signal.addEventListener("abort", () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+        if (url.includes("Zelda")) {
+          setTimeout(() => {
+            if (!signal.aborted) {
+              resolve(
+                new Response(JSON.stringify({ items: [mockCatalogGames[0]] }), {
+                  status: 200,
+                  headers: { "Content-Type": "application/json" },
+                })
+              );
+            }
+          }, 20);
+        }
+      });
+    };
+
+    function Harness() {
+      const [open, setOpen] = useState(true);
+      return (
+        <TestQueryProvider>
+          <AuthProvider disableAutoRefresh fetchImpl={mockFetch}>
+            <CommandPalette
+              open={open}
+              onOpenChange={setOpen}
+              shelf={mockShelfEntries}
+              debounceMs={15}
+            />
+            <button type="button" onClick={() => setOpen(false)}>
+              Fechar externo
+            </button>
+          </AuthProvider>
+        </TestQueryProvider>
+      );
+    }
+
+    render(<Harness />);
+    const input = await screen.findByLabelText("Buscar jogos");
+
+    // 1. Dispara busca "Hollow" que fica pendente
+    fireEvent.change(input, { target: { value: "Hollow" } });
+    await waitFor(() => expect(signals).toHaveLength(1));
+    expect(signals[0]!.aborted).toBe(false);
+
+    // 2. Muda termo para "Zelda" — deve abortar a primeira requisição sem mostrar erro
+    fireEvent.change(input, { target: { value: "Zelda" } });
+    await waitFor(() => expect(signals).toHaveLength(2));
+    expect(signals[0]!.aborted).toBe(true);
+    expect(
+      screen.queryByText("Não foi possível buscar jogos no momento")
+    ).not.toBeInTheDocument();
+
+    // 3. Dispara busca "Elden" pendente e fecha o modal — deve abortar a requisição ativa
+    fireEvent.change(input, { target: { value: "Elden" } });
+    await waitFor(() => expect(signals).toHaveLength(3));
+    expect(signals[2]!.aborted).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Fechar busca" }));
+    await waitFor(() => expect(signals[2]!.aborted).toBe(true));
+  });
+
+  test("exibe apenas informações básicas e abre o pop-up do jogo ao clicar no card", async () => {
+    const selectedGames: CatalogGameDto[] = [];
 
     const mockFetch: FetchLike = async (input) => {
       const url = String(input);
@@ -248,23 +268,8 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
             open
             onOpenChange={() => {}}
             shelf={[mockShelfEntries[0]!]}
-            onAddToWantToPlay={() => {}}
-            onOpenLogSession={() => {}}
-            onAddGameWithStatus={(payload) => {
-              addedWithStatus.push({
-                gameId: payload.game.id,
-                status: payload.status,
-                platform: payload.platform,
-                completionYear: payload.completionYear,
-              });
-            }}
-            onUpdateGameStatus={(payload) => {
-              updatedStatuses.push({
-                entryId: payload.entry.id,
-                status: payload.status,
-                platform: payload.platform,
-                completionYear: payload.completionYear,
-              });
+            onSelectGame={(game) => {
+              selectedGames.push(game);
             }}
             debounceMs={10}
           />
@@ -272,109 +277,27 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
       </TestQueryProvider>
     );
 
-    const zeradoButtons = await screen.findAllByRole("button", {
-      name: "Zerado",
+    expect(await screen.findByText(/Sandfall Interactive/)).toBeInTheDocument();
+    expect(screen.queryByText(/Single-player/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText("PS5").length).toBeGreaterThan(0);
+
+    // Não deve exibir os botões de ação direta no card da busca
+    expect(
+      screen.queryByRole("button", { name: "Quero Jogar" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Zerado" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Registrar sessão" })
+    ).not.toBeInTheDocument();
+
+    // Clicar no card do jogo dispara onSelectGame
+    const gameCardButton = screen.getByRole("button", {
+      name: new RegExp(mockCatalogGames[0]!.title, "i"),
     });
-    // mockShelfEntries[0] já está na estante, mockCatalogGames[1] não está
-    fireEvent.click(zeradoButtons[1]!);
-
-    const platformSelect = screen.getByLabelText("Plataforma");
-    fireEvent.change(platformSelect, { target: { value: "PS5" } });
-
-    const yearSelect = screen.getByLabelText("Ano em que zerou");
-    fireEvent.change(yearSelect, { target: { value: "2024" } });
-
-    fireEvent.click(screen.getByRole("button", { name: "Salvar na estante" }));
-
-    await waitFor(() => {
-      expect(addedWithStatus).toEqual([
-        {
-          gameId: mockCatalogGames[1]!.id,
-          status: "finalizados",
-          platform: "PS5",
-          completionYear: 2024,
-        },
-      ]);
-    });
-
-    // Agora altera o estado do jogo já na estante (mockShelfEntries[0])
-    fireEvent.click(zeradoButtons[0]!);
-    fireEvent.change(screen.getByLabelText("Estado do jogo"), {
-      target: { value: "abandonados" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar na estante" }));
-
-    await waitFor(() => {
-      expect(updatedStatuses).toEqual([
-        {
-          entryId: mockShelfEntries[0]!.id,
-          status: "abandonados",
-          platform: "PC",
-          completionYear: null,
-        },
-      ]);
-    });
-  });
-
-  test("expõe Emulador e Retrô no seletor Onde vai jogar? e envia playedPlatform ao adicionar em Quero Jogar", async () => {
-    const addedWithPlatform: { gameId: string; playedPlatform?: string }[] = [];
-
-    const mockFetch: FetchLike = async (input) => {
-      const url = String(input);
-      if (url.startsWith("/api/games/discover")) {
-        return new Response(
-          JSON.stringify({
-            sections: [
-              {
-                slug: "destaques",
-                name: "Destaques",
-                tagline: "Populares",
-                games: mockCatalogGames,
-              },
-            ],
-          }),
-          {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }
-        );
-      }
-      return new Response(JSON.stringify(mockCatalogGames), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    };
-
-    render(
-      <TestQueryProvider>
-        <AuthProvider disableAutoRefresh fetchImpl={mockFetch}>
-          <CommandPalette
-            open
-            onOpenChange={() => {}}
-            shelf={[]}
-            onAddToWantToPlay={(game, playedPlatform) => {
-              addedWithPlatform.push({ gameId: game.id, playedPlatform });
-            }}
-            onOpenLogSession={() => {}}
-            debounceMs={10}
-          />
-        </AuthProvider>
-      </TestQueryProvider>
-    );
-
-    const firstGame = mockCatalogGames[0]!;
-    const selector = await screen.findByLabelText(
-      `Onde vai jogar ${firstGame.title}?`
-    );
-    expect(selector).toHaveTextContent("Emulador");
-    expect(selector).toHaveTextContent("Retrô");
-
-    fireEvent.change(selector, { target: { value: "Emulador" } });
-    const wantButtons = screen.getAllByRole("button", { name: "Quero Jogar" });
-    fireEvent.click(wantButtons[0]!);
-
-    expect(addedWithPlatform).toEqual([
-      { gameId: firstGame.id, playedPlatform: "Emulador" },
-    ]);
+    fireEvent.click(gameCardButton);
+    expect(selectedGames).toHaveLength(1);
+    expect(selectedGames[0]?.id).toBe(mockCatalogGames[0]?.id);
   });
 });

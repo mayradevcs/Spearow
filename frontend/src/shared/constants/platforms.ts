@@ -1,5 +1,6 @@
 export const CANONICAL_PLATFORMS = [
   "PC",
+  "Portátil",
   "Emulador",
   "PS5",
   "PS4",
@@ -12,7 +13,14 @@ export const CANONICAL_PLATFORMS = [
   "Switch",
   "3DS",
   "DS",
+  "Mobile",
   "Retrô",
+] as const;
+
+export const UNIVERSAL_EXECUTION_PLATFORMS = [
+  "PC",
+  "Portátil",
+  "Emulador",
 ] as const;
 
 export type CanonicalPlatform = (typeof CANONICAL_PLATFORMS)[number];
@@ -24,6 +32,8 @@ const CANONICAL_INDEX = new Map<string, number>(
 const PLATFORM_ALIASES: Record<string, CanonicalPlatform> = {
   pc: "PC",
   "pc (microsoft windows)": "PC",
+  "portátil": "Portátil",
+  portatil: "Portátil",
   emulador: "Emulador",
   ps5: "PS5",
   "playstation 5": "PS5",
@@ -49,6 +59,9 @@ const PLATFORM_ALIASES: Record<string, CanonicalPlatform> = {
   "new nintendo 3ds": "3DS",
   ds: "DS",
   "nintendo ds": "DS",
+  mobile: "Mobile",
+  android: "Mobile",
+  ios: "Mobile",
   "retrô": "Retrô",
   retro: "Retrô",
   nes: "Retrô",
@@ -104,9 +117,41 @@ export function filterCanonicalPlatforms(
   for (const raw of values) {
     const normalized = normalizeCanonicalPlatform(raw);
     if (!normalized) continue;
-    if (!includeEmulator && normalized === "Emulador") continue;
+    if (
+      !includeEmulator &&
+      (normalized === "Emulador" || normalized === "Portátil")
+    ) {
+      continue;
+    }
     unique.add(normalized);
   }
 
   return Array.from(unique).sort(compareCanonicalPlatforms);
+}
+
+export function buildPlatformOptions(
+  _officialPlatforms?: string[],
+  currentPlatform?: string
+): string[] {
+  const currentCanonical = normalizeCanonicalPlatform(currentPlatform);
+  return filterCanonicalPlatforms([...CANONICAL_PLATFORMS, currentCanonical]);
+}
+
+export function buildSelectablePlatforms(
+  officialPlatforms?: readonly (string | null | undefined)[] | null
+): CanonicalPlatform[] {
+  const official = filterCanonicalPlatforms(officialPlatforms, {
+    includeEmulator: false,
+  });
+
+  if (official.length === 0) {
+    return [...CANONICAL_PLATFORMS];
+  }
+
+  const officialSet = new Set<CanonicalPlatform>(official);
+  const universal = UNIVERSAL_EXECUTION_PLATFORMS.filter(
+    (platform) => !officialSet.has(platform)
+  );
+
+  return [...official, ...universal];
 }

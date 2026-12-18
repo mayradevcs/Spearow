@@ -35,7 +35,49 @@ public class AnalyticsAndRecommendationTests
         Assert.That(result.Recommendation, Is.Not.Null);
         Assert.That(result.Recommendation!.Title, Is.EqualTo("Blasphemous"));
         Assert.That(result.Recommendation.IsFromCatalog, Is.True);
-        Assert.That(result.Recommendation.Justification, Does.Contain("75%"));
+        Assert.That(result.Recommendation.Justification, Does.Contain("50%"));
+    }
+
+    [Test]
+    public void AnalyticsCalculator_DistributionsCountOnlyPlayingAndCompletedGames_IgnoringMinutesAndOtherStatuses()
+    {
+        var userId = Guid.CreateVersion7();
+        var timeProvider = new FixedTimeProvider(new DateTimeOffset(2026, 12, 17, 10, 0, 0, TimeSpan.Zero));
+
+        var g1 = Game.Create(101, "Portal 2", "url1", 2011, ["Puzzle"], ["PC"], true, 0, null);
+        var g2 = Game.Create(102, "Doom Eternal", "url2", 2020, ["Shooter"], ["PC"], true, 0, null);
+        var g3 = Game.Create(103, "Tetris", "url3", 1984, ["Puzzle"], ["NES"], true, 0, null);
+        var g4 = Game.Create(104, "Celeste", "url4", 2018, ["Plataforma"], ["PC"], true, 0, null);
+        var g5 = Game.Create(105, "Hades", "url5", 2020, ["RPG"], ["Switch"], true, 0, null);
+
+        var e1 = UserGameEntry.Create(userId, g1, "PC", ShelfStatus.JogandoAgora);
+        e1.Complete(true, false, 2026, g1.ReleaseYear, timeProvider);
+        var e2 = UserGameEntry.Create(userId, g2, "PC", ShelfStatus.JogandoAgora);
+        var e3 = UserGameEntry.Create(userId, g3, "Emulador", ShelfStatus.JogandoAgora);
+        e3.LogProgress(100, 500, "Muito tempo no emulador", new DateOnly(2026, 12, 16));
+        e3.Complete(true, false, 2026, g3.ReleaseYear, timeProvider);
+
+        var e4 = UserGameEntry.Create(userId, g4, "Emulador", ShelfStatus.QueroJogar);
+        var e5 = UserGameEntry.Create(userId, g5, "Switch", ShelfStatus.JogandoAgora);
+        e5.MoveTo(ShelfStatus.Abandonados);
+
+        var result = AnalyticsCalculator.Compute([e1, e2, e3, e4, e5], [g1, g2, g3, g4, g5], timeProvider);
+
+        Assert.That(result.PlatformDistribution, Has.Count.EqualTo(2));
+        Assert.That(result.PlatformDistribution[0].Name, Is.EqualTo("PC"));
+        Assert.That(result.PlatformDistribution[0].GameCount, Is.EqualTo(2));
+        Assert.That(result.PlatformDistribution[0].SharePct, Is.EqualTo(67));
+        Assert.That(result.PlatformDistribution[1].Name, Is.EqualTo("Emulador"));
+        Assert.That(result.PlatformDistribution[1].GameCount, Is.EqualTo(1));
+        Assert.That(result.PlatformDistribution[1].SharePct, Is.EqualTo(33));
+
+        Assert.That(result.GenreDistribution, Has.Count.EqualTo(2));
+        Assert.That(result.GenreDistribution[0].Name, Is.EqualTo("Puzzle"));
+        Assert.That(result.GenreDistribution[0].GameCount, Is.EqualTo(2));
+        Assert.That(result.GenreDistribution[0].SharePct, Is.EqualTo(67));
+        Assert.That(result.GenreDistribution[1].Name, Is.EqualTo("Shooter"));
+        Assert.That(result.GenreDistribution[1].GameCount, Is.EqualTo(1));
+        Assert.That(result.GenreDistribution[1].SharePct, Is.EqualTo(33));
     }
 
     [Test]

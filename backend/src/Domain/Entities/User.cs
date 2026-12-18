@@ -47,6 +47,11 @@ public sealed class User
     public string? AvatarUrl { get; private set; }
     public string? GamerTitle { get; private set; }
     public string BannerStyle { get; private set; } = "ambient";
+    public Guid? FavoriteGameId { get; private set; }
+    public string? FavoriteFranchiseSlug { get; private set; }
+    public string? FavoriteFranchiseName { get; private set; }
+    public Guid? GuiltyPleasureGameId { get; private set; }
+    public List<string> OwnedPlatforms { get; private set; } = [];
     public bool IsPublicProfile { get; private set; }
     public bool IsProfilePublic { get; private set; } = true;
     public DateTimeOffset? CreatedAt { get; private set; }
@@ -104,7 +109,8 @@ public sealed class User
         string? avatarUrl = null,
         bool? isPublicProfile = null,
         string? gamerTitle = null,
-        string? bannerStyle = null)
+        string? bannerStyle = null,
+        IEnumerable<string>? ownedPlatforms = null)
     {
         var cleanDisplay = displayName?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(cleanDisplay))
@@ -156,6 +162,52 @@ public sealed class User
         {
             IsPublicProfile = isPublicProfile.Value;
         }
+
+        if (ownedPlatforms is not null)
+        {
+            OwnedPlatforms = ownedPlatforms
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Select(p => p.Trim())
+                .Where(p => p.Length <= MaxPlatformLength)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(20)
+                .ToList();
+        }
+    }
+
+    public void UpdateShowcase(
+        Guid? favoriteGameId,
+        string? favoriteFranchiseSlug,
+        string? favoriteFranchiseName,
+        Guid? guiltyPleasureGameId)
+    {
+        var cleanSlug = string.IsNullOrWhiteSpace(favoriteFranchiseSlug)
+            ? null
+            : favoriteFranchiseSlug.Trim().ToLowerInvariant();
+        var cleanName = string.IsNullOrWhiteSpace(favoriteFranchiseName)
+            ? null
+            : favoriteFranchiseName.Trim();
+
+        if (cleanSlug is not null && cleanSlug.Length > 160)
+        {
+            cleanSlug = cleanSlug[..160];
+        }
+
+        if (cleanName is not null && cleanName.Length > 160)
+        {
+            cleanName = cleanName[..160];
+        }
+
+        if (cleanSlug is null || cleanName is null)
+        {
+            cleanSlug = null;
+            cleanName = null;
+        }
+
+        FavoriteGameId = favoriteGameId;
+        FavoriteFranchiseSlug = cleanSlug;
+        FavoriteFranchiseName = cleanName;
+        GuiltyPleasureGameId = guiltyPleasureGameId;
     }
 
     private static string? NormalizeAndValidateAvatarUrl(string? rawAvatarUrl)

@@ -3,7 +3,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { QueryProvider } from "../../src/app/QueryProvider";
 import { AuthProvider, useAuth } from "../../src/app/AuthContext";
-import { Shell } from "../../src/app/Shell";
+import { RequireAuth } from "../../src/app/routes/AuthGuard";
+import { Shell } from "../../src/app/layouts/Shell";
 import { AuthPage, ConfirmEmailPage } from "../../src/features/auth";
 import type { FetchLike } from "../../src/shared/api/apiClient";
 
@@ -196,5 +197,99 @@ describe("Fluxo completo de Autenticação", () => {
     });
 
     expect(events).toEqual(["logout-api-called", "session-cleared"]);
+  });
+
+  test("RequireAuth aguarda isInitializing (refresh pendente) antes de redirecionar de /perfil", async () => {
+    let resolveRefresh!: (res: Response) => void;
+    const mockFetch: FetchLike = (input) => {
+      const url = String(input);
+      if (url === "/api/auth/refresh") {
+        return new Promise<Response>((resolve) => {
+          resolveRefresh = resolve;
+        });
+      }
+      if (url === "/api/profile") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              id: "0193748a-0000-7000-8000-000000000001",
+              displayName: "Mayra Silva",
+              username: "mayra",
+              avatarColor: "violet",
+              avatarUrl: null,
+              email: "mayra@exemplo.com",
+              emailConfirmed: true,
+              bio: null,
+              favoritePlatform: null,
+              isPublicProfile: true,
+              favoriteGenre: null,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          )
+        );
+      }
+      return Promise.resolve(new Response(null, { status: 404 }));
+    };
+
+    render(
+      <QueryProvider>
+        <AuthProvider fetchImpl={mockFetch}>
+          <MemoryRouter initialEntries={["/perfil"]}>
+            <Routes>
+              <Route element={<RequireAuth returnTo="/perfil" requirePlayer />}>
+                <Route path="/perfil" element={<div>Perfil carregado</div>} />
+              </Route>
+              <Route path="/login" element={<div>Tela de login</div>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryProvider>
+    );
+
+    expect(screen.getByTestId("hud-boot-loader")).toBeInTheDocument();
+    expect(screen.queryByText("Tela de login")).not.toBeInTheDocument();
+
+    resolveRefresh(
+      new Response(
+        JSON.stringify({
+          accessToken: "jwt-refreshed",
+          playerId: "0193748a-0000-7000-8000-000000000001",
+          displayName: "Mayra Silva",
+          username: "mayra",
+          avatarColor: "violet",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    expect(await screen.findByText("Perfil carregado")).toBeInTheDocument();
+    expect(screen.queryByText("Tela de login")).not.toBeInTheDocument();
+  });
+
+  test("RequireAuth redireciona para /login quando refresh retorna 401 e isInitializing vira false", async () => {
+    const mockFetch: FetchLike = async (input) => {
+      if (String(input) === "/api/auth/refresh") {
+        return new Response(null, { status: 401 });
+      }
+      return new Response(null, { status: 404 });
+    };
+
+    render(
+      <QueryProvider>
+        <AuthProvider fetchImpl={mockFetch}>
+          <MemoryRouter initialEntries={["/perfil"]}>
+            <Routes>
+              <Route element={<RequireAuth returnTo="/perfil" requirePlayer />}>
+                <Route path="/perfil" element={<div>Perfil carregado</div>} />
+              </Route>
+              <Route path="/login" element={<div>Tela de login</div>} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryProvider>
+    );
+
+    expect(await screen.findByText("Tela de login")).toBeInTheDocument();
+    expect(screen.queryByText("Perfil carregado")).not.toBeInTheDocument();
   });
 });

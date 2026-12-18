@@ -13,7 +13,7 @@ export function FeedSkeleton({ count = 4 }: FeedSkeletonProps) {
         <div
           key={index}
           data-testid="feed-skeleton-card"
-          className="animate-pulse hud-panel rounded-xl p-5"
+          className="animate-pulse rounded-xl border border-white/10 bg-[#111622] p-5"
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -35,7 +35,7 @@ export function FeedSkeleton({ count = 4 }: FeedSkeletonProps) {
             </div>
           </div>
 
-          <div className="mt-4 h-10 rounded-lg bg-[#06070A]/80 border border-white/[0.06]" />
+          <div className="mt-4 h-10 rounded-lg bg-[#161C2B]" />
         </div>
       ))}
     </div>

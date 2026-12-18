@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 
+export const MIN_SEARCH_QUERY_LENGTH = 3;
+export const SEARCH_DEBOUNCE_MS = 350;
+
 export function useDebouncedValue<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = useState(value);
 

@@ -36,6 +36,19 @@ public sealed class UserGame
         return _runs.Any(r => string.Equals(r.Platform, trimmed, StringComparison.OrdinalIgnoreCase));
     }
 
+    public bool HasOtherRunOnPlatform(Guid excludedRunId, string platform)
+    {
+        if (string.IsNullOrWhiteSpace(platform))
+        {
+            return false;
+        }
+
+        var trimmed = platform.Trim();
+        return _runs.Any(r =>
+            r.Id != excludedRunId &&
+            string.Equals(r.Platform, trimmed, StringComparison.OrdinalIgnoreCase));
+    }
+
     public CampaignRun? GetActiveRun() =>
         _runs.OrderByDescending(r => r.CreatedAtUtc)
             .ThenByDescending(r => r.Id)
@@ -98,15 +111,24 @@ public sealed class UserGame
         GameStatus status,
         CompletionTier? completionTier,
         int? completedYear,
-        DateTimeOffset now) =>
-        AddRunInternal(platform, status, completionTier, completedYear, now, preservePlayedPlatform: false);
+        DateTimeOffset now)
+    {
+        if (Status == GameStatus.WantToPlay || (_runs.Count > 0 && _runs.All(r => r.Status == GameStatus.WantToPlay)))
+        {
+            throw new DomainException("Não é possível registrar uma nova run enquanto o jogo estiver em Quero Jogar. Altere o estado atual para iniciar a primeira run.");
+        }
+
+        return AddRunInternal(platform, status, completionTier, completedYear, now, preservePlayedPlatform: false);
+    }
 
     public CampaignRun? UpdateRun(
         Guid runId,
         GameStatus? status,
         CompletionTier? completionTier,
         int? completedYear,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        string? platform = null,
+        bool clearCompletedYear = false)
     {
         var run = _runs.FirstOrDefault(r => r.Id == runId);
         if (run is null)
@@ -114,8 +136,47 @@ public sealed class UserGame
             return null;
         }
 
-        run.Update(status, completionTier, completedYear, now);
+        if (platform is not null)
+        {
+            var normalizedPlatform = CampaignRun.NormalizePlatform(platform);
+            if (HasOtherRunOnPlatform(runId, normalizedPlatform))
+            {
+                throw new DomainException("Você já possui uma run cadastrada nesta plataforma para este jogo.");
+            }
+
+            run.UpdatePlatform(normalizedPlatform);
+        }
+
+        run.Update(status, completionTier, completedYear, now, clearCompletedYear);
         SyncFromActiveRun(now);
+        return run;
+    }
+
+    public CampaignRun? RemoveRun(Guid runId, DateTimeOffset now)
+    {
+        var run = _runs.FirstOrDefault(r => r.Id == runId);
+        if (run is null)
+        {
+            return null;
+        }
+
+        _runs.Remove(run);
+
+        if (_runs.Count > 0)
+        {
+            var ordered = _runs
+                .OrderBy(r => r.CreatedAtUtc)
+                .ThenBy(r => r.Id)
+                .ToList();
+
+            for (var i = 0; i < ordered.Count; i++)
+            {
+                ordered[i].SetIsReplay(i > 0);
+            }
+
+            SyncFromActiveRun(now);
+        }
+
         return run;
     }
 

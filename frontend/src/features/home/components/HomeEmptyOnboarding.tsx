@@ -76,9 +76,9 @@ export function HomeEmptyOnboarding({
         <div className="lg:col-span-7 space-y-4">
           <div className="space-y-2">
             <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#8B5CF6]">
-              [ INÍCIO RÁPIDO // ZERO CAMPANHAS ]
+              Início Rápido
             </p>
-            <h2 className="font-pixel text-2xl sm:text-3xl font-bold text-zinc-100">
+            <h2 className="text-2xl sm:text-3xl font-bold text-zinc-100">
               Comece seu diário de campanhas no Spearow
             </h2>
             <p className="text-sm text-zinc-300 max-w-2xl leading-relaxed">
@@ -141,7 +141,7 @@ export function HomeEmptyOnboarding({
             )}
 
             <Link
-              to="/perfil?aba=amigos"
+              to="/perfil#amigos"
               className="inline-flex items-center gap-2 rounded-sm border border-white/[0.1] bg-[#06070A] hover:border-white/25 px-5 py-2.5 text-sm font-medium text-zinc-200 transition-colors"
             >
               <Users className="h-4 w-4 text-[#8B5CF6]" />
@@ -170,7 +170,7 @@ export function HomeEmptyOnboarding({
                 </span>
               </div>
 
-              <h3 className="font-pixel text-xl font-bold text-white">
+              <h3 className="text-xl font-bold text-white">
                 {currentStep.title}
               </h3>
 
@@ -190,7 +190,7 @@ export function HomeEmptyOnboarding({
       {friends.length > 0 && (
         <div className="space-y-3 border-t border-white/[0.08] pt-5">
           <p className="font-hud-mono text-[10px] uppercase tracking-widest text-zinc-400">
-            [ NA COMUNIDADE AGORA ]
+            Na Comunidade Agora
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {friends.slice(0, 3).map((f) => (

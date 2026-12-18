@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { ProfilePage } from "../../src/features/profile/ProfilePage";
-import type { UpdateProfilePayload } from "../../src/features/profile/components/ProfileHeaderCard";
+import type { UpdateProfilePayload } from "../../src/features/profile/components/ProfileEditModal";
 import type {
   PlayerProfileDto,
   PlayerProgressionSummary,
@@ -36,7 +36,6 @@ function renderProfile(
         onDeleteAccount={extraProps.onDeleteAccount}
         onToggleFriend={async () => {}}
         onStartGame={async () => {}}
-        onRegisterSession={async () => {}}
         onCompleteGame={async () => {}}
         onMoveStatus={async () => {}}
       />
@@ -51,30 +50,26 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(screen.getByText("Mayra Silva")).toBeInTheDocument();
     expect(screen.getByText("@mayra")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Editar perfil" })).toBeInTheDocument();
-    expect(screen.getByText("[ PC ]")).toBeInTheDocument();
-    expect(screen.getByText("[ METROIDVANIA ]")).toBeInTheDocument();
+    expect(screen.getByTestId("profile-primary-platform-badge")).toHaveTextContent("PC");
+    expect(screen.getByTestId("favorite-platform-card")).toHaveTextContent("PLATAFORMA FAVORITA");
+    expect(screen.getByTestId("favorite-platform-card")).toHaveTextContent("PC");
+    expect(screen.getByTestId("bento-friends")).toHaveTextContent("Amigos (1)");
+    expect(screen.queryByTestId("profile-ambient-glow")).not.toBeInTheDocument();
 
-    const glow = screen.getByTestId("profile-ambient-glow");
-    expect(glow).toHaveClass("blur-3xl");
-    expect(glow).toHaveClass("opacity-20");
-    expect(glow).toHaveClass("saturate-150");
-
-    // Desenho vetorial estático do controle no fundo do perfil (sem hover)
-    const gamepadArt = screen.getByTestId("profile-gamepad-art");
-    expect(gamepadArt).toBeInTheDocument();
-    expect(gamepadArt.className).not.toContain("group-hover");
-
-    // Bento Grid + vitrine de Quero Jogar e Zerados
-    expect(screen.getByTestId("bento-playing-now")).toBeInTheDocument();
+    // Bento Grid: Arquétipos no lugar de Jogando Agora + vitrine de Quero Jogar e Zerados
+    expect(screen.queryByTestId("bento-playing-now")).not.toBeInTheDocument();
+    expect(screen.getByTestId("bento-archetypes")).toBeInTheDocument();
     expect(screen.getByTestId("bento-telemetry")).toBeInTheDocument();
     expect(screen.getByTestId("activity-matrix")).toBeInTheDocument();
     expect(screen.getByTestId("bento-shelf-highlights")).toBeInTheDocument();
     expect(screen.getByTestId("bento-recent-sessions")).toBeInTheDocument();
-    expect(screen.getByText("Elden Ring")).toBeInTheDocument();
-    expect(screen.getByText("Hollow Knight")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("recent-sessions-two-weeks-metric")
+    ).toHaveTextContent(/nas últimas 2 semanas/i);
+    expect(within(screen.getByTestId("bento-shelf-highlights")).getAllByText("Elden Ring").length).toBeGreaterThan(0);
+    expect(within(screen.getByTestId("bento-recent-completed")).getByText("Hollow Knight")).toBeInTheDocument();
 
-    // Regra rígida: zero porcentagens ou contadores quebrados
-    expect(container.textContent).not.toMatch(/%/);
+    // Sem contadores quebrados
     expect(container.textContent).not.toContain("• 0");
   });
 
@@ -99,13 +94,12 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     fireEvent.change(screen.getByLabelText("Descrição"), {
       target: { value: "Zerando RPGs clássicos sem pressa." },
     });
-    fireEvent.change(screen.getByLabelText("Plataforma"), {
+    fireEvent.change(screen.getByLabelText("Plataforma principal"), {
       target: { value: "Switch" },
     });
     fireEvent.change(screen.getByLabelText("URL da foto de perfil"), {
       target: { value: "https://example.com/avatar.png" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Cyber Grid/i }));
     fireEvent.click(screen.getByRole("button", { name: /Âmbar/i }));
 
     expect(screen.getByTestId("profile-editor-preview")).toHaveTextContent(
@@ -129,7 +123,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       avatarUrl: "https://example.com/avatar.png",
       isPublicProfile: true,
       gamerTitle: "Exploradora de RPGs",
-      bannerStyle: "cyber-grid",
+      ownedPlatforms: [],
     });
 
     expect(
@@ -137,20 +131,17 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     ).toBeInTheDocument();
   });
 
-  test("perfil não exibe aba Jogando & Fila e direciona atalhos para a Estante", () => {
+  test("perfil não exibe aba Jogando & Fila nem aba Amigos", () => {
     const { container } = renderProfile("/perfil");
 
     expect(
       screen.queryByRole("button", { name: /Jogando & Fila/i })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /1 jogando/i })
-    ).toHaveAttribute("href", "/estante/jogando-agora");
-    expect(
-      screen.getByRole("link", { name: /1 concluída/i })
-    ).toHaveAttribute("href", "/estante?status=zerado");
+      screen.queryByRole("button", { name: /^Amigos/i })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("bento-friends")).toBeInTheDocument();
 
-    expect(container.textContent).not.toMatch(/%/);
     expect(container.textContent).not.toContain("• 0");
   });
 
@@ -169,21 +160,25 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(container.textContent).not.toContain("• 0");
   });
 
-  test("aba Amigos (?aba=amigos) exibe avatares com iniciais, jogo atual e sem porcentagens", () => {
-    const { container } = renderProfile("/perfil?aba=amigos");
+  test("caixa de Amigos no perfil exibe quantidade, avatares com iniciais, atividade abaixo do nome e descobrir comunidade", () => {
+    renderProfile("/perfil");
 
-    expect(screen.getByText("Descobrir na comunidade")).toBeInTheDocument();
-    expect(screen.getByText("LA")).toBeInTheDocument();
-    expect(screen.getByText("BC")).toBeInTheDocument();
-    expect(screen.getByText("Elden Ring")).toBeInTheDocument();
-    expect(screen.getByText("Hollow Knight")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Amigo" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Adicionar" }).length).toBeGreaterThan(0);
+    const friendsBox = screen.getByTestId("bento-friends");
+    expect(friendsBox).toHaveTextContent("Amigos (1)");
+    expect(within(friendsBox).getByText("LA")).toBeInTheDocument();
+    expect(within(friendsBox).getByText("Elden Ring")).toBeInTheDocument();
+    expect(within(friendsBox).getAllByRole("button", { name: "Amigo" }).length).toBeGreaterThan(0);
 
-    expect(container.textContent).not.toMatch(/%/);
+    fireEvent.click(within(friendsBox).getByRole("button", { name: /Descobrir/i }));
+    expect(within(friendsBox).getByText("Descobrir na comunidade")).toBeInTheDocument();
+    expect(within(friendsBox).getByText("BC")).toBeInTheDocument();
+    expect(within(friendsBox).getByText("Hollow Knight")).toBeInTheDocument();
+    expect(within(friendsBox).getAllByRole("button", { name: "Adicionar" }).length).toBeGreaterThan(0);
+
+    expect(friendsBox.textContent).not.toMatch(/%/);
   });
 
-  test("visão geral do perfil exibe vitrine compacta Últimas Campanhas Zeradas (máx. 4 runs) com link para /estante?status=zerado", () => {
+  test("visão geral do perfil exibe Diário de Campanhas Zeradas agrupado por ano com múltiplas runs, SEM DATA // ARQUIVO e link para /estante?status=zerado", () => {
     const multiCompletedShelf: ShelfEntryDto[] = [
       ...mockShelfEntries,
       {
@@ -220,9 +215,31 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
           },
         ],
       },
+      {
+        ...mockShelfEntries[2]!,
+        id: "0193748a-2000-7000-8000-000000000099",
+        gameId: "0193748a-1000-7000-8000-000000000099",
+        title: "Chrono Trigger",
+        developer: "Square",
+        platform: "SNES",
+        playedPlatform: "SNES",
+        status: "finalizados",
+        completionYear: null,
+        completion: null,
+        runs: [
+          {
+            id: "run-ct-snes",
+            platform: "SNES",
+            status: "finalizados",
+            completionTier: "Explorer",
+            completedYear: null,
+            isReplay: false,
+          },
+        ],
+      },
     ];
 
-    const { container } = render(
+    render(
       <MemoryRouter initialEntries={["/perfil"]}>
         <ProfilePage
           player={mockPlayerProfile}
@@ -232,27 +249,154 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
           onUpdateProfile={async () => {}}
           onToggleFriend={async () => {}}
           onStartGame={async () => {}}
-          onRegisterSession={async () => {}}
           onCompleteGame={async () => {}}
           onMoveStatus={async () => {}}
         />
       </MemoryRouter>
     );
 
-    const showcase = screen.getByTestId("bento-recent-completed");
-    expect(showcase).toHaveTextContent("Últimas Campanhas Zeradas");
-    expect(showcase).toHaveTextContent("Resident Evil 4");
-    expect(showcase).toHaveTextContent("Hollow Knight");
-    expect(showcase).toHaveTextContent("PS2");
-    expect(showcase).toHaveTextContent("PC");
-    expect(showcase).toHaveTextContent("Platina");
-    expect(showcase).toHaveTextContent("História");
+    const diary = screen.getByTestId("bento-recent-completed");
+    expect(diary).toHaveTextContent("Diário de Campanhas (4)");
+    expect(
+      within(diary).getByTestId("diary-year-group-2026")
+    ).toHaveTextContent("Hollow Knight");
+    expect(
+      within(diary).getByTestId("diary-year-group-2021")
+    ).toHaveTextContent("Resident Evil 4");
+    expect(
+      within(diary).getByTestId("diary-year-group-2011")
+    ).toHaveTextContent("Resident Evil 4");
+    expect(
+      within(diary).getByTestId("diary-year-group-sem-data")
+    ).toHaveTextContent("Chrono Trigger");
 
-    const link = within(showcase).getByRole("link", {
-      name: /Ver todas na Estante/i,
+    const link = within(diary).getByRole("link", {
+      name: /Estante/i,
     });
     expect(link).toHaveAttribute("href", "/estante?status=zerado");
-    expect(container.textContent).not.toMatch(/%/);
+
+    // Abre o Modal Diário Completo pelo rodapé do card
+    fireEvent.click(
+      within(diary).getByRole("button", {
+        name: /Abrir diário completo \(4 zerados\)/i,
+      })
+    );
+    const modal = screen.getByTestId("completed-diary-modal");
+    expect(modal).toHaveTextContent("Diário de Jogos Zerados");
+    expect(within(modal).getByTestId("diary-modal-counter")).toHaveTextContent(
+      "4 campanhas"
+    );
+
+    // Filtrar por 2021 via menu suspenso
+    const yearSelect = within(modal).getByLabelText(
+      "Filtrar diário completo por ano"
+    );
+    fireEvent.change(yearSelect, { target: { value: "2021" } });
+    expect(within(modal).getByTestId("diary-modal-counter")).toHaveTextContent(
+      "1 campanha em 2021"
+    );
+    expect(
+      within(modal).getByTestId("diary-modal-group-2021")
+    ).toHaveTextContent("Resident Evil 4");
+    expect(
+      within(modal).queryByTestId("diary-modal-group-2011")
+    ).not.toBeInTheDocument();
+
+    // Voltar para Todos
+    fireEvent.change(yearSelect, { target: { value: "todos" } });
+    expect(
+      within(modal).getByTestId("diary-modal-group-2011")
+    ).toHaveTextContent("PS2");
+    expect(
+      within(modal).getByTestId("diary-modal-group-sem-data")
+    ).toHaveTextContent("SEM DATA // ARQUIVO");
+
+    // Fechar com Esc
+    fireEvent.keyDown(modal, { key: "Escape" });
+    expect(
+      screen.queryByTestId("completed-diary-modal")
+    ).not.toBeInTheDocument();
+  });
+
+  test("timeline de Sessões recentes exibe soma das últimas 2 semanas e faz fallback para as últimas 3 sessões históricas quando 0h", async () => {
+    const oldOnlyAnalytics = {
+      ...mockAnalytics,
+      todayDate: "2026-12-16",
+      recentSessions: [
+        {
+          id: "old-1",
+          shelfEntryId: mockShelfEntries[0]!.id,
+          gameTitle: "Clair Obscur: Expedition 33",
+          platform: "PC",
+          percentageReached: 0,
+          minutesPlayed: 180,
+          note: "Sessão antiga 1",
+          sessionDate: "2026-10-01",
+        },
+        {
+          id: "old-2",
+          shelfEntryId: mockShelfEntries[1]!.id,
+          gameTitle: "Elden Ring",
+          platform: "PS5",
+          percentageReached: 0,
+          minutesPlayed: 90,
+          note: "Sessão antiga 2",
+          sessionDate: "2026-09-20",
+        },
+        {
+          id: "old-3",
+          shelfEntryId: mockShelfEntries[2]!.id,
+          gameTitle: "Hollow Knight",
+          platform: "Switch",
+          percentageReached: 0,
+          minutesPlayed: 60,
+          note: "Sessão antiga 3",
+          sessionDate: "2026-09-10",
+        },
+        {
+          id: "old-4",
+          shelfEntryId: mockShelfEntries[2]!.id,
+          gameTitle: "Hollow Knight",
+          platform: "Switch",
+          percentageReached: 0,
+          minutesPlayed: 45,
+          note: "Sessão antiga 4 (fora do top 3)",
+          sessionDate: "2026-08-01",
+        },
+      ],
+    };
+
+    render(
+      <MemoryRouter initialEntries={["/perfil"]}>
+        <ProfilePage
+          player={mockPlayerProfile}
+          shelf={mockShelfEntries}
+          analytics={oldOnlyAnalytics}
+          friends={mockFriends}
+          onUpdateProfile={async () => {}}
+          onToggleFriend={async () => {}}
+          onStartGame={async () => {}}
+          onCompleteGame={async () => {}}
+          onMoveStatus={async () => {}}
+        />
+      </MemoryRouter>
+    );
+
+    const timeline = screen.getByTestId("bento-recent-sessions");
+    expect(
+      within(timeline).getByTestId("recent-sessions-two-weeks-metric")
+    ).toHaveTextContent("0h nas últimas 2 semanas");
+    expect(timeline).toHaveTextContent("Sessão antiga 1");
+    expect(timeline).toHaveTextContent("Sessão antiga 2");
+    expect(timeline).toHaveTextContent("Sessão antiga 3");
+    expect(timeline).not.toHaveTextContent("Sessão antiga 4 (fora do top 3)");
+
+    fireEvent.click(
+      within(timeline).getByRole("button", {
+        name: /Clair Obscur: Expedition 33/i,
+      })
+    );
+    expect(await screen.findByTestId("campaign-drawer")).toBeInTheDocument();
   });
 
   test("expande Configurações da conta com datas privadas e exige 2 alertas seguidos para excluir tudo", async () => {
@@ -326,10 +470,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(levelCard.tagName).toBe("DIV");
     expect(levelCard).toHaveTextContent("NÍVEL 5/11");
     expect(levelCard).toHaveTextContent("Parte do Sofá");
-    expect(levelCard).toHaveTextContent("7.840 XP");
-    expect(levelCard).toHaveTextContent("Próx: Platinador");
-    expect(levelCard.className).not.toContain("border");
-    expect(levelCard.className).not.toContain("bg-[#06070A]");
+    expect(levelCard).not.toHaveTextContent(/próx/i);
     expect(levelCard.textContent).not.toMatch(/%/);
     expect(screen.getByTestId("profile-level-badge").className).not.toContain(
       "group-hover"
@@ -343,7 +484,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
 
     // Caixa na Visão geral falando sobre o nível atual
     const bentoLevel = screen.getByTestId("bento-level-overview");
-    expect(bentoLevel).toHaveTextContent("[ NÍVEL // SOBRE A PATENTE ]");
+    expect(bentoLevel).toHaveTextContent("Sobre a Patente");
     expect(bentoLevel).toHaveTextContent("Parte do Sofá");
     expect(bentoLevel).toHaveTextContent(
       "Já deixou o molde do corpo marcado jogando horas seguidas."
@@ -387,13 +528,13 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
 
     // Requisitos específicos da tabela
     const noobRow = screen.getByTestId("rank-tier-row-1");
-    expect(noobRow.textContent).toContain("Zeradas:0–4");
+    expect(noobRow.textContent).toContain("Zerados:0–4");
     expect(noobRow.textContent).toContain("Gêneros:—");
     expect(noobRow.textContent).toContain("Plataformas:—");
     expect(noobRow.textContent).toContain("Platinas:—");
 
     const fearowRow = screen.getByTestId("rank-tier-row-11");
-    expect(fearowRow.textContent).toContain("Zeradas:300");
+    expect(fearowRow.textContent).toContain("Zerados:300");
     expect(fearowRow.textContent).toContain("Gêneros:12");
     expect(fearowRow.textContent).toContain("Plataformas:6");
     expect(fearowRow.textContent).toContain("Platinas:30");
@@ -403,4 +544,146 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       expect(screen.queryByTestId("profile-rank-modal")).not.toBeInTheDocument();
     });
   }, 15000);
+
+  test("exibe arquétipo principal, até 2 secundários com tooltip de Reason e estado Em Calibração no Gamer Card", () => {
+    const playerWithArchetypes: PlayerProfileDto = {
+      ...mockPlayerProfile,
+      archetypes: {
+        primary: {
+          code: "sadico",
+          label: "Sádico",
+          rarity: "epico",
+          rarityLabel: "Épico",
+          score: 15,
+          reason: "3 de 10 zeradas (30%) foram em Soulslikes.",
+          exampleGames: [
+            {
+              gameId: "game-bb",
+              title: "Bloodborne",
+              coverUrl: null,
+              status: "finalizados",
+            },
+            {
+              gameId: "game-ds3",
+              title: "Dark Souls III",
+              coverUrl: null,
+              status: "jogando-agora",
+            },
+          ],
+        },
+        secondary: [
+          {
+            code: "nostalgico",
+            label: "Nostálgico",
+            rarity: "raro",
+            rarityLabel: "Raro",
+            score: 10,
+            reason: "3 de 10 zeradas (30%) são replays de campanhas.",
+          },
+          {
+            code: "retro",
+            label: "Retrô",
+            rarity: "incomum",
+            rarityLabel: "Incomum",
+            score: 5,
+            reason: "6 de 10 zeradas (60%) foram em plataformas clássicas.",
+          },
+        ],
+        isCalibrating: false,
+        completedRunsCount: 10,
+        minimumCompletedRunsRequired: 8,
+      },
+    };
+
+    const { rerender } = render(
+      <MemoryRouter initialEntries={["/perfil"]}>
+        <ProfilePage
+          player={playerWithArchetypes}
+          shelf={mockShelfEntries}
+          analytics={mockAnalytics}
+          friends={mockFriends}
+          onUpdateProfile={async () => {}}
+          onToggleFriend={async () => {}}
+          onStartGame={async () => {}}
+          onCompleteGame={async () => {}}
+          onMoveStatus={async () => {}}
+        />
+      </MemoryRouter>
+    );
+
+    const primaryBadge = screen.getByTestId("profile-archetype-primary");
+    expect(primaryBadge).toHaveTextContent("ARQUÉTIPO: Sádico");
+    expect(primaryBadge).toHaveAttribute(
+      "title",
+      "3 de 10 zeradas (30%) foram em Soulslikes."
+    );
+    // Tag compacta fica na mesma linha do displayName
+    expect(
+      within(primaryBadge.parentElement as HTMLElement).getByRole("heading", {
+        name: "Mayra Silva",
+      })
+    ).toBeInTheDocument();
+
+    const archetypesBlock = screen.getByTestId("bento-archetypes");
+    expect(within(archetypesBlock).getByTestId("bento-archetype-primary")).toHaveTextContent("Sádico");
+    expect(within(archetypesBlock).getByTestId("bento-archetype-primary")).toHaveTextContent("Épico");
+    expect(within(archetypesBlock).getByTestId("bento-archetype-primary")).not.toHaveTextContent("Principal");
+    expect(within(archetypesBlock).getByTestId("bento-archetype-primary")).toHaveTextContent(
+      "3 de 10 zeradas (30%) foram em Soulslikes."
+    );
+    const examplesBlock = within(archetypesBlock).getByTestId(
+      "bento-archetype-examples"
+    );
+    expect(examplesBlock).toHaveTextContent("Bloodborne");
+    expect(examplesBlock).toHaveTextContent("Zerado");
+    expect(examplesBlock).toHaveTextContent("Dark Souls III");
+    expect(examplesBlock).toHaveTextContent("Jogando Agora");
+
+    const secondaryChips = within(archetypesBlock).getAllByTestId("profile-archetype-secondary");
+    expect(secondaryChips).toHaveLength(2);
+    expect(secondaryChips[0]).toHaveTextContent("Nostálgico");
+    expect(secondaryChips[0]).toHaveTextContent("Raro");
+    expect(secondaryChips[0]).toHaveTextContent(
+      "3 de 10 zeradas (30%) são replays de campanhas."
+    );
+    expect(secondaryChips[1]).toHaveTextContent("Retrô");
+    expect(secondaryChips[1]).toHaveTextContent("Incomum");
+    expect(secondaryChips[1]).toHaveTextContent(
+      "6 de 10 zeradas (60%) foram em plataformas clássicas."
+    );
+
+    const calibratingPlayer: PlayerProfileDto = {
+      ...mockPlayerProfile,
+      archetypes: {
+        primary: null,
+        secondary: [],
+        isCalibrating: true,
+        completedRunsCount: 3,
+        minimumCompletedRunsRequired: 8,
+      },
+    };
+
+    rerender(
+      <MemoryRouter initialEntries={["/perfil"]}>
+        <ProfilePage
+          player={calibratingPlayer}
+          shelf={mockShelfEntries}
+          analytics={mockAnalytics}
+          friends={mockFriends}
+          onUpdateProfile={async () => {}}
+          onToggleFriend={async () => {}}
+          onStartGame={async () => {}}
+          onCompleteGame={async () => {}}
+          onMoveStatus={async () => {}}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId("profile-archetype-calibrating")).toHaveTextContent(
+      "Em Calibração (3/8)"
+    );
+    expect(screen.getByTestId("bento-archetypes-empty")).toHaveTextContent(
+      "Zere pelo menos 8 campanhas para revelar seu arquétipo principal."
+    );
+  });
 });

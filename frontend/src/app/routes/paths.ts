@@ -1,0 +1,16 @@
+export const ROUTES = {
+  HOME: "/",
+  SHELF: "/estante",
+  SHELF_STATUS: "/estante/:statusSlug",
+  SHELF_DEFAULT: "/estante/jogando-agora",
+  CATALOG: "/catalogo",
+  PROFILE: "/perfil",
+  FEED: "/feed",
+  LOGIN: "/login",
+  REGISTER: "/register",
+  CONFIRM_EMAIL: "/confirm-email",
+} as const;
+
+export function buildLoginRedirectPath(returnTo: string): string {
+  return `${ROUTES.LOGIN}?returnTo=${returnTo}`;
+}

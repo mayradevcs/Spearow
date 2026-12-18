@@ -18,11 +18,11 @@ interface FeedViewProps {
 function FeedView({ items, isLoading, now }: FeedViewProps) {
   return (
     <section className="mx-auto max-w-3xl space-y-6">
-      <header className="space-y-1.5">
+      <header className="rounded-xl border border-white/10 bg-[#111622] p-5 sm:p-6 space-y-1.5">
         <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#38BDF8]">
           [ TELEMETRIA // FEED PÚBLICO ]
         </p>
-        <h1 className="font-pixel text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
           Feed da Comunidade
         </h1>
         <p className="text-sm text-zinc-400">
@@ -33,7 +33,7 @@ function FeedView({ items, isLoading, now }: FeedViewProps) {
       {isLoading ? (
         <FeedSkeleton count={4} />
       ) : items.length === 0 ? (
-        <div className="hud-panel hud-brackets rounded-xl p-8 text-center">
+        <div className="rounded-xl border border-white/10 bg-[#111622] p-8 text-center">
           <p className="text-sm font-medium text-zinc-200">
             Nenhuma sessão registrada no feed ainda.
           </p>

@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { BookmarkCheck, Clock, Play, Sparkles } from "lucide-react";
-import { RadialDurationPicker } from "../../sessions/components/RadialDurationPicker";
+import { RadialDurationPicker } from "../../../shared/ui/RadialDurationPicker";
 import { formatDurationCompact } from "../../../shared/lib/formatters";
-
-const MAX_CHECKPOINT_LENGTH = 140;
+import { MAX_CHECKPOINT_LENGTH } from "../../../shared/lib/sessionDuration";
 
 interface ShowcasePreset {
   id: string;
@@ -73,19 +72,19 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
   return (
     <section
       data-testid="landing-interactive-showcase"
-      className="hud-panel hud-brackets rounded-2xl p-5 sm:p-7 shadow-2xl"
+      className="rounded-2xl border border-white/10 bg-[#111622] p-5 sm:p-7 shadow-2xl"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
         <div>
           <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#38BDF8]">
             [ SIMULADOR HUD // TESTE AO VIVO ]
           </p>
-          <h2 className="font-pixel mt-1 text-xl sm:text-2xl font-bold text-zinc-100">
+          <h2 className="mt-1 text-xl sm:text-2xl font-bold text-zinc-100">
             Experimente o Relógio Radial e o Save Slot
           </h2>
         </div>
 
-        <div className="inline-flex rounded-lg border border-white/[0.08] bg-[#06070A] p-1">
+        <div className="inline-flex rounded-lg border border-white/10 bg-[#0B0F17] p-1">
           {SHOWCASE_PRESETS.map((item) => {
             const active = item.id === preset.id;
             return (
@@ -113,7 +112,7 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-center">
         {/* Painel Esquerdo: Seletor Radial SVG real */}
-        <div className="rounded-xl border border-white/[0.08] bg-[#06070A]/75 p-5">
+        <div className="rounded-xl border border-white/[0.08] bg-[#161C2B] p-5">
           <div className="mb-3 flex items-center justify-between">
             <span className="font-hud-mono text-[11px] uppercase tracking-wider text-zinc-400">
               01 // Tempo da jogatina
@@ -130,7 +129,7 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
 
         {/* Painel Direito: Save Slot (140 chars) + Cartão ao vivo */}
         <div className="space-y-4">
-          <div className="rounded-xl border border-white/[0.08] bg-[#06070A]/85 p-4 space-y-3">
+          <div className="rounded-xl border border-white/[0.08] bg-[#161C2B] p-4 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h3 className="text-base font-semibold text-zinc-100">
@@ -166,7 +165,7 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
               </span>
             </div>
 
-            <div className="rounded-lg border border-white/[0.08] bg-[#0D1017] px-3 py-2.5">
+            <div className="rounded-lg border-l-2 border-l-[#8B5CF6] bg-[#111622] px-3 py-2.5">
               <div className="mb-1 flex items-center gap-1.5 font-hud-mono text-[10px] uppercase tracking-wider text-zinc-400">
                 <BookmarkCheck className="h-3 w-3 text-[#8B5CF6]" />
                 <span>Save Slot // Último checkpoint</span>
@@ -213,7 +212,7 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
                 setNote(e.target.value.slice(0, MAX_CHECKPOINT_LENGTH))
               }
               placeholder="Ex: Cheguei no hospital e peguei a chave..."
-              className="w-full resize-none rounded-xl border border-white/[0.08] bg-[#06070A] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
+              className="w-full resize-none rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
             />
           </div>
 

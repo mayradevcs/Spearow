@@ -21,7 +21,15 @@ public sealed record CatalogGameDto(
     string? DurationSource = null,
     IReadOnlyList<CampaignRunDto>? Runs = null,
     IReadOnlyList<string>? RegisteredPlatforms = null,
-    Guid? UserGameId = null);
+    Guid? UserGameId = null,
+    int? VersionParentId = null,
+    int? GameType = null,
+    string? FranchiseSlug = null,
+    string? FranchiseName = null,
+    DateTimeOffset? FirstReleaseDate = null,
+    bool IsUnreleased = false,
+    int? CriticRating = null,
+    string? CollectionName = null);
 
 public sealed record GenreDiscoverySectionDto(
     string Slug,

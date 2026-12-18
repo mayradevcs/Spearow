@@ -19,7 +19,6 @@ export const mockPlayerProfile: PlayerProfileDto = {
   isPublicProfile: true,
   favoriteGenre: "RPG",
   gamerTitle: "Exploradora de Campanhas",
-  bannerStyle: "ambient",
   createdAt: "2026-12-11T14:30:00.000Z",
   lastLoginAt: "2026-12-14T21:55:00.000Z",
 };

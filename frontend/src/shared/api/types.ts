@@ -51,19 +51,78 @@ export type AvatarColor =
   | "amber"
   | "rose";
 
-export type BannerStyle =
-  | "ambient"
-  | "cyber-grid"
-  | "nebula"
-  | "scanlines"
-  | "minimal";
-
 export interface PlayerSummaryDto {
   id: string;
   displayName: string;
   username: string;
   avatarColor: AvatarColor;
   avatarUrl?: string | null;
+}
+
+export interface PlayerArchetypeExampleGame {
+  gameId: string;
+  title: string;
+  coverUrl?: string | null;
+  status: string;
+}
+
+export type ArchetypeRarity = "epico" | "raro" | "incomum" | "comum";
+
+export interface PlayerArchetypeTag {
+  code: string;
+  label: string;
+  rarity: ArchetypeRarity;
+  rarityLabel: string;
+  score: number;
+  reason: string;
+  exampleGames?: PlayerArchetypeExampleGame[] | null;
+}
+
+export interface PlayerArchetypeSummary {
+  primary: PlayerArchetypeTag | null;
+  secondary: PlayerArchetypeTag[];
+  isCalibrating: boolean;
+  completedRunsCount: number;
+  minimumCompletedRunsRequired: number;
+}
+
+export interface FavoriteGameSummaryDto {
+  id: string;
+  title: string;
+  coverUrl?: string | null;
+}
+
+export interface FavoriteFranchiseSummaryDto {
+  slug: string;
+  name: string;
+  coverUrl?: string | null;
+}
+
+export interface ProfileFavoritesDto {
+  favoriteGame?: FavoriteGameSummaryDto | null;
+  favoriteFranchise?: FavoriteFranchiseSummaryDto | null;
+  guiltyPleasure?: FavoriteGameSummaryDto | null;
+}
+
+export interface TimelineYearGameDto {
+  id: string;
+  title: string;
+  coverUrl?: string | null;
+}
+
+export interface TimelineYearSummaryDto {
+  year: number;
+  completedCount: number;
+  dominantPlatform?: string | null;
+  dominantGenre?: string | null;
+  games: TimelineYearGameDto[];
+}
+
+export interface CatalogFranchiseDto {
+  slug: string;
+  name: string;
+  count: number;
+  coverUrl?: string | null;
 }
 
 export interface PlayerProfileDto extends PlayerSummaryDto {
@@ -74,9 +133,12 @@ export interface PlayerProfileDto extends PlayerSummaryDto {
   isPublicProfile: boolean;
   favoriteGenre: string | null;
   gamerTitle?: string | null;
-  bannerStyle?: BannerStyle;
   createdAt?: string | null;
   lastLoginAt?: string | null;
+  archetypes?: PlayerArchetypeSummary | null;
+  favorites?: ProfileFavoritesDto | null;
+  ownedPlatforms?: string[] | null;
+  timelineByYear?: TimelineYearSummaryDto[] | null;
 }
 
 export interface CatalogGameDto {
@@ -86,6 +148,8 @@ export interface CatalogGameDto {
   slug?: string;
   coverUrl: string;
   releaseYear: number;
+  firstReleaseDate?: string | null;
+  isUnreleased?: boolean;
   genres: string[];
   platforms: string[];
   officialPlatforms: string[];
@@ -101,6 +165,10 @@ export interface CatalogGameDto {
   durationSource?: string | null;
   summary?: string | null;
   developer?: string | null;
+  franchiseSlug?: string | null;
+  franchiseName?: string | null;
+  collectionName?: string | null;
+  criticRating?: number | null;
   registeredPlatforms: string[];
   existingUserGameId?: string | null;
   runs?: CampaignRun[];
@@ -134,6 +202,8 @@ export interface ShelfEntryDto {
   title: string;
   coverUrl: string;
   releaseYear: number;
+  firstReleaseDate?: string | null;
+  isUnreleased?: boolean;
   genres: string[];
   platforms: string[];
   officialPlatforms?: string[];
@@ -157,6 +227,8 @@ export interface ShelfEntryDto {
   durationSource?: string | null;
   summary?: string | null;
   developer?: string | null;
+  franchiseSlug?: string | null;
+  franchiseName?: string | null;
   completionYear?: number | null;
   completion: CompletionRecordDto | null;
   logs: ProgressLogDto[];

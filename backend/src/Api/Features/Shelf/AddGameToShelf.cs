@@ -6,6 +6,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
+using Infrastructure.ExternalApis;
 using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -36,7 +37,11 @@ public static class AddGameToShelf
         [MaxLength(UserGame.MaxPlayedPlatformLength)] string? PlayedPlatform = null,
         IReadOnlyList<string>? Platforms = null,
         int? CompletedYear = null,
-        CompletionTier? CompletionTier = null);
+        CompletionTier? CompletionTier = null,
+        int? VersionParent = null,
+        string? FranchiseSlug = null,
+        string? FranchiseName = null,
+        DateTimeOffset? FirstReleaseDate = null);
 
     public sealed record Response(
         Guid Id,
@@ -69,7 +74,11 @@ public static class AddGameToShelf
         CompletionTier CompletionTier = Domain.Enums.CompletionTier.None,
         int ReplayCount = 0,
         IReadOnlyList<CampaignRunDto>? Runs = null,
-        IReadOnlyList<string>? RegisteredPlatforms = null);
+        IReadOnlyList<string>? RegisteredPlatforms = null,
+        string? FranchiseSlug = null,
+        string? FranchiseName = null,
+        DateTimeOffset? FirstReleaseDate = null,
+        bool IsUnreleased = false);
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -82,6 +91,7 @@ public static class AddGameToShelf
         Request request,
         ClaimsPrincipal user,
         AppDbContext db,
+        IGameCatalogProvider catalogProvider,
         IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
         CancellationToken ct)
@@ -92,16 +102,52 @@ public static class AddGameToShelf
             throw new UnauthorizedAccessException();
         }
 
+        var (editionError, catalogGame) = await GameEditionRegistrationGuard.ValidateAndFetchAsync(
+            request.IgdbId,
+            request.Title,
+            request.VersionParent,
+            catalogProvider,
+            ct);
+        if (editionError is not null)
+        {
+            return TypedResults.BadRequest(editionError);
+        }
+
         try
         {
+            var shouldMergeAggregatedPlatforms = catalogProvider is not StubGameCatalogProvider;
             var canonicalOfficialPlatforms = IgdbPlatformNormalizer.NormalizeLabels(request.OfficialPlatforms ?? request.Platforms);
+            var effectiveOfficialPlatforms = shouldMergeAggregatedPlatforms
+                ? IgdbPlatformNormalizer.MergeCanonical(canonicalOfficialPlatforms, catalogGame?.Platforms)
+                : (canonicalOfficialPlatforms.Count > 0
+                    ? canonicalOfficialPlatforms
+                    : IgdbPlatformNormalizer.NormalizeLabels(catalogGame?.Platforms));
+            var effectiveSummary = string.IsNullOrWhiteSpace(request.Summary) ? catalogGame?.Summary : request.Summary;
+            var effectiveDeveloper = string.IsNullOrWhiteSpace(request.Developer) ? catalogGame?.Developer : request.Developer;
+            var effectiveThemes = request.Themes is { Count: > 0 } ? request.Themes : catalogGame?.Themes;
+            var effectiveGenres = request.Genres is { Count: > 0 } ? request.Genres : catalogGame?.Genres;
+            var effectiveFranchiseSlug = !string.IsNullOrWhiteSpace(request.FranchiseSlug)
+                ? request.FranchiseSlug
+                : catalogGame?.FranchiseSlug;
+            var effectiveFranchiseName = !string.IsNullOrWhiteSpace(request.FranchiseName)
+                ? request.FranchiseName
+                : catalogGame?.FranchiseName;
+
             var rawPlatform = request.PlayedPlatform ?? request.Platform;
             var canonicalPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawPlatform)
                 ?? (string.IsNullOrWhiteSpace(rawPlatform) ? null : rawPlatform.Trim());
             var canonicalUserPlatform = canonicalPlayedPlatform ?? "PC";
             var effectiveCompletedYear = request.CompletedYear ?? request.CompletionYear;
 
+            var now = timeProvider.GetUtcNow();
             var game = await db.Games.FirstOrDefaultAsync(g => g.IgdbId == request.IgdbId, ct);
+            var effectiveFirstReleaseDate =
+                catalogGame?.FirstReleaseDate ??
+                request.FirstReleaseDate ??
+                game?.FirstReleaseDate;
+
+            Game.EnsureStatusAllowed(effectiveFirstReleaseDate, request.Status, now);
+
             if (game is null)
             {
                 game = Game.Create(
@@ -109,35 +155,44 @@ public static class AddGameToShelf
                     request.Title,
                     request.Slug,
                     request.CoverUrl,
-                    request.ReleaseYear,
-                    request.Genres,
-                    canonicalOfficialPlatforms,
+                    request.ReleaseYear ?? catalogGame?.ReleaseYear,
+                    effectiveGenres,
+                    effectiveOfficialPlatforms,
                     request.TimeToBeatHastilyMinutes,
                     request.TimeToBeatNormallyMinutes,
                     request.TimeToBeatCompletelyMinutes,
-                    request.Summary,
-                    request.Developer,
-                    request.Themes,
-                    gameModes: null);
+                    effectiveSummary,
+                    effectiveDeveloper,
+                    effectiveThemes,
+                    gameModes: null,
+                    franchiseSlug: effectiveFranchiseSlug,
+                    franchiseName: effectiveFranchiseName,
+                    firstReleaseDate: effectiveFirstReleaseDate);
                 db.Games.Add(game);
             }
             else
             {
+                var updatedOfficialPlatforms = shouldMergeAggregatedPlatforms
+                    ? IgdbPlatformNormalizer.MergeCanonical(game.OfficialPlatforms, effectiveOfficialPlatforms)
+                    : effectiveOfficialPlatforms;
+
                 game.UpdateMetadata(
                     request.CoverUrl,
-                    request.ReleaseYear,
-                    request.Genres,
-                    canonicalOfficialPlatforms,
+                    request.ReleaseYear ?? catalogGame?.ReleaseYear,
+                    effectiveGenres,
+                    updatedOfficialPlatforms,
                     request.TimeToBeatHastilyMinutes,
                     request.TimeToBeatNormallyMinutes,
                     request.TimeToBeatCompletelyMinutes,
-                    request.Summary,
-                    request.Developer,
-                    request.Themes,
-                    gameModes: null);
+                    effectiveSummary,
+                    effectiveDeveloper,
+                    effectiveThemes,
+                    gameModes: null,
+                    franchiseSlug: effectiveFranchiseSlug,
+                    franchiseName: effectiveFranchiseName,
+                    firstReleaseDate: effectiveFirstReleaseDate);
             }
 
-            var now = timeProvider.GetUtcNow();
             if (game.NeedsDurationSync())
             {
                 var estimate = await durationProvider.ResolveAsync(
@@ -257,7 +312,11 @@ public static class AddGameToShelf
                 userGame.CompletionTier,
                 userGame.ReplayCount,
                 orderedRuns,
-                registeredPlatforms);
+                registeredPlatforms,
+                game.FranchiseSlug,
+                game.FranchiseName,
+                game.FirstReleaseDate,
+                game.IsUnreleased(now));
 
             return TypedResults.Created($"/api/shelf/{game.Id}", response);
         }

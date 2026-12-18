@@ -114,6 +114,8 @@ public class SpearowApiIntegrationTests
         var initial = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
         Assert.That(initial, Is.Not.Null);
         Assert.That(initial!.Username, Is.EqualTo("mayra"));
+        Assert.That(initial.Archetypes, Is.Not.Null);
+        Assert.That(initial.Archetypes!.MinimumCompletedRunsRequired, Is.EqualTo(8));
 
         const string sampleDataUrl =
             "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8XQAAAAASUVORK5CYII=";

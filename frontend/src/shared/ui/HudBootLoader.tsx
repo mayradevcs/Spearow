@@ -7,15 +7,15 @@ export function HudBootLoader() {
       role="status"
       aria-label="Sincronizando sessão"
       data-testid="hud-boot-loader"
-      className="min-h-screen bg-[#06070A] hud-grid-bg text-zinc-100 flex items-center justify-center px-4"
+      className="min-h-screen bg-[#0B0F17] hud-grid-bg text-zinc-100 flex items-center justify-center px-4"
     >
-      <div className="hud-panel hud-brackets w-full max-w-xs rounded-xl p-6 shadow-2xl">
+      <div className="w-full max-w-xs rounded-xl border border-white/10 bg-[#111622] p-6 shadow-2xl">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <span className="font-pixel flex h-8 w-8 items-center justify-center rounded-md border border-[#38BDF8]/40 bg-[#06070A] text-sm font-bold text-[#38BDF8] hud-glow-cyan">
+            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-[#38BDF8]/40 bg-[#161C2B] text-sm font-bold text-[#38BDF8] hud-glow-cyan">
               SP
             </span>
-            <span className="font-pixel text-lg font-bold tracking-wide text-zinc-100">
+            <span className="text-lg font-bold tracking-wide text-zinc-100">
               SPEAROW
             </span>
           </div>
@@ -24,7 +24,7 @@ export function HudBootLoader() {
           </span>
         </div>
 
-        <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full border border-white/[0.08] bg-[#06070A]">
+        <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full border border-white/[0.08] bg-[#0B0F17]">
           <div className="hud-boot-bar h-full w-1/2 rounded-full bg-gradient-to-r from-[#38BDF8] via-[#8B5CF6] to-[#10B981]" />
         </div>
 

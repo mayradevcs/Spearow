@@ -1,0 +1,164 @@
+import {
+  filterCanonicalPlatforms,
+  normalizeCanonicalPlatform,
+} from "../../../shared/constants/platforms";
+import {
+  fromBackendCompletionTier,
+  fromBackendGameStatus,
+  normalizeCampaignRun,
+  type RawCampaignRun,
+} from "../../../shared/lib/campaignRuns";
+import type {
+  CompletionTier,
+  PlayerProgressionSummary,
+  ShelfEntryDto,
+  ShelfStatusSlug,
+} from "../../../shared/api/types";
+
+export interface RawShelfItem {
+  id?: string;
+  userGameId?: string;
+  gameId: string;
+  igdbId?: number;
+  title: string;
+  slug?: string;
+  coverUrl?: string | null;
+  releaseYear?: number | null;
+  firstReleaseDate?: string | null;
+  isUnreleased?: boolean;
+  genres?: string[] | null;
+  platforms?: string[] | null;
+  officialPlatforms?: string[] | null;
+  themes?: string[] | null;
+  gameModes?: string[] | null;
+  platform?: string | null;
+  playedPlatform?: string | null;
+  status: ShelfStatusSlug | number | string;
+  percentageReached?: number;
+  totalMinutes?: number;
+  sessionCount?: number;
+  lastSessionDate?: string | null;
+  lastNote?: string | null;
+  lastCheckpointNote?: string | null;
+  timeToBeatHastilyMinutes?: number | null;
+  timeToBeatNormallyMinutes?: number | null;
+  timeToBeatCompletelyMinutes?: number | null;
+  mainStoryMinutes?: number | null;
+  explorerMinutes?: number | null;
+  completionistMinutes?: number | null;
+  durationSource?: string | null;
+  summary?: string | null;
+  developer?: string | null;
+  franchiseSlug?: string | null;
+  franchiseName?: string | null;
+  updatedAt?: string;
+  completionYear?: number | null;
+  completion?: ShelfEntryDto["completion"];
+  logs?: ShelfEntryDto["logs"];
+  completionTier?: CompletionTier | number | string | null;
+  replayCount?: number;
+  runs?: RawCampaignRun[] | null;
+  registeredPlatforms?: string[] | null;
+}
+
+export type RawShelfResponse =
+  | RawShelfItem[]
+  | {
+      items?: RawShelfItem[];
+      progression?: PlayerProgressionSummary | null;
+    };
+
+export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
+  const status = fromBackendGameStatus(raw.status);
+  const runs = (raw.runs ?? []).map(normalizeCampaignRun);
+  const replayCount = raw.replayCount ?? Math.max(0, runs.length - 1);
+  const completionTier = fromBackendCompletionTier(raw.completionTier);
+  const registeredPlatforms =
+    raw.registeredPlatforms?.filter(
+      (p): p is string => typeof p === "string" && p.trim().length > 0
+    ) ?? Array.from(new Set(runs.map((r) => r.platform)));
+  const lastNote = raw.lastNote ?? raw.lastCheckpointNote ?? null;
+  const completionYear =
+    raw.completionYear ?? raw.completion?.completionYear ?? null;
+  const normalizedPlayedPlatform =
+    raw.playedPlatform !== undefined
+      ? normalizeCanonicalPlatform(raw.playedPlatform)
+      : normalizeCanonicalPlatform(raw.platform) === "Emulador"
+        ? "Emulador"
+        : null;
+  const activePlatform =
+    normalizedPlayedPlatform ?? normalizeCanonicalPlatform(raw.platform) ?? "PC";
+  const officialPlatforms = filterCanonicalPlatforms(
+    raw.platforms ?? raw.officialPlatforms ?? [],
+    { includeEmulator: false }
+  );
+  const platforms =
+    officialPlatforms.length > 0
+      ? officialPlatforms
+      : activePlatform !== "Emulador" && activePlatform !== "Portátil"
+        ? [activePlatform]
+        : [];
+
+  return {
+    id: raw.id ?? raw.gameId,
+    gameId: raw.gameId,
+    igdbId: raw.igdbId,
+    title: raw.title,
+    coverUrl: raw.coverUrl ?? "",
+    releaseYear: raw.releaseYear ?? 0,
+    firstReleaseDate: raw.firstReleaseDate ?? null,
+    isUnreleased: Boolean(raw.isUnreleased),
+    genres: (raw.genres ?? []).filter(
+      (g): g is string => typeof g === "string" && g.trim().length > 0
+    ),
+    platforms,
+    officialPlatforms,
+    themes: (raw.themes ?? []).filter(
+      (t): t is string => typeof t === "string" && t.trim().length > 0
+    ),
+    gameModes: (raw.gameModes ?? []).filter(
+      (m): m is string => typeof m === "string" && m.trim().length > 0
+    ),
+    platform: activePlatform,
+    playedPlatform: normalizedPlayedPlatform,
+    status,
+    percentageReached:
+      raw.percentageReached ?? (status === "finalizados" ? 100 : 0),
+    totalMinutes: raw.totalMinutes ?? 0,
+    sessionCount: raw.sessionCount ?? 0,
+    lastSessionDate:
+      raw.lastSessionDate ??
+      (raw.sessionCount && raw.sessionCount > 0 && raw.updatedAt
+        ? raw.updatedAt.slice(0, 10)
+        : null),
+    lastNote,
+    lastCheckpointNote: raw.lastCheckpointNote ?? lastNote,
+    timeToBeatHastilyMinutes: raw.timeToBeatHastilyMinutes ?? null,
+    timeToBeatNormallyMinutes: raw.timeToBeatNormallyMinutes ?? null,
+    timeToBeatCompletelyMinutes: raw.timeToBeatCompletelyMinutes ?? null,
+    mainStoryMinutes: raw.mainStoryMinutes ?? null,
+    explorerMinutes: raw.explorerMinutes ?? null,
+    completionistMinutes: raw.completionistMinutes ?? null,
+    durationSource: raw.durationSource ?? null,
+    summary: raw.summary ?? null,
+    developer: raw.developer ?? null,
+    franchiseSlug: raw.franchiseSlug ?? null,
+    franchiseName: raw.franchiseName ?? null,
+    completionYear,
+    completion:
+      raw.completion ??
+      (status === "finalizados"
+        ? {
+            completedMainStory: true,
+            completed100Percent: completionTier === "Platinum",
+            completionYear,
+          }
+        : null),
+    logs: raw.logs ?? [],
+    userGameId: raw.userGameId ?? raw.id ?? raw.gameId,
+    completionTier,
+    runs,
+    replayCount,
+    registeredPlatforms,
+  };
+}

@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { motion } from "motion/react";
-import { History, LayoutGrid, Users } from "lucide-react";
 import type {
   AnalyticsDto,
   FriendActivityDto,
@@ -10,15 +9,16 @@ import type {
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../shared/api/types";
-import { computeProgressionFromShelf } from "../../shared/constants/ranks";
-import { CampaignDrawer } from "../sessions";
-import { CompleteGameModal } from "../shelf/components/CompleteGameModal";
-import { PauseGameModal } from "../shelf/components/PauseGameModal";
-import { ProfileFriendsTab } from "./components/ProfileFriendsTab";
-import { ProfileHeaderCard, type UpdateProfilePayload } from "./components/ProfileHeaderCard";
+import { resolveTotalMinutes } from "../../shared/lib/activityStats";
+import { computeProgressionFromShelf } from "../../shared/lib/rankProgression";
+import { ProfileActionModals } from "./components/ProfileActionModals";
+import { ProfileArchetypesCard } from "./components/ProfileArchetypesCard";
+import type { UpdateProfilePayload } from "./components/ProfileEditModal";
+import { ProfileFavoritesRow } from "./components/ProfileFavoritesRow";
+import { ProfileHeaderCard } from "./components/ProfileHeaderCard";
 import { ProfileOverviewBento } from "./components/ProfileOverviewBento";
-import { ProfileRankModal } from "./components/ProfileRankModal";
 import { ProfileSessionsTimeline } from "./components/ProfileSessionsTimeline";
+import { ProfileTabsNav, type ProfileTabKey } from "./components/ProfileTabsNav";
 
 export interface ProfilePageProps {
   player: PlayerProfileDto;
@@ -26,18 +26,17 @@ export interface ProfilePageProps {
   analytics: AnalyticsDto;
   friends: FriendActivityDto[];
   progression?: PlayerProgressionSummary | null;
+  isOwner?: boolean;
   onUpdateProfile: (payload: UpdateProfilePayload) => Promise<void>;
+  onUpdateShowcase?: (payload: {
+    favoriteGameId: string | null;
+    favoriteFranchiseSlug: string | null;
+    favoriteFranchiseName: string | null;
+    guiltyPleasureGameId: string | null;
+  }) => Promise<void>;
   onDeleteAccount?: () => Promise<void>;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
   onStartGame: (entryId: string) => Promise<void>;
-  onRegisterSession: (
-    entryId: string,
-    payload: {
-      percentageReached: number;
-      minutesPlayed: number | null;
-      note: string | null;
-    }
-  ) => Promise<void>;
   onCompleteGame: (
     entryId: string,
     payload: {
@@ -57,23 +56,18 @@ export interface ProfilePageProps {
   onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
 }
 
-const PROFILE_TABS = [
-  { key: "geral", label: "Visão geral", icon: LayoutGrid },
-  { key: "sessoes", label: "Sessões", icon: History },
-  { key: "amigos", label: "Amigos", icon: Users },
-] as const;
-
 export function ProfilePage({
   player,
   shelf,
   analytics,
   friends,
   progression,
+  isOwner = true,
   onUpdateProfile,
+  onUpdateShowcase,
   onDeleteAccount,
   onToggleFriend,
   onStartGame,
-  onRegisterSession,
   onCompleteGame,
   onMoveStatus,
   onOpenLogSession,
@@ -87,7 +81,7 @@ export function ProfilePage({
   const [pausingEntry, setPausingEntry] = useState<ShelfEntryDto | null>(null);
   const [drawerGameId, setDrawerGameId] = useState<string | null>(null);
   const [rankModalOpen, setRankModalOpen] = useState(false);
-  const activeTab = searchParams.get("aba") ?? "geral";
+  const activeTab = searchParams.get("aba") === "sessoes" ? "sessoes" : "geral";
 
   const drawerEntry =
     shelf.find((item) => item.gameId === drawerGameId) ?? null;
@@ -100,6 +94,10 @@ export function ProfilePage({
     setDrawerGameId(entry.gameId);
   };
 
+  const handleSelectTab = (tab: ProfileTabKey) => {
+    setSearchParams(tab === "geral" ? {} : { aba: tab });
+  };
+
   const activeGame =
     shelf.find((s) => s.status === "jogando-agora") ??
     shelf.find((s) => Boolean(s.coverUrl)) ??
@@ -107,31 +105,27 @@ export function ProfilePage({
 
   const playingCount = shelf.filter((s) => s.status === "jogando-agora").length;
   const completedCount = shelf.filter((s) => s.status === "finalizados").length;
-  const totalMinutes =
-    analytics.totalMinutes > 0
-      ? analytics.totalMinutes
-      : shelf.reduce((acc, item) => acc + item.totalMinutes, 0);
-  const connectedFriendsCount = friends.filter((f) => f.isFriend).length;
+  const wantToPlayCount = shelf.filter((s) => s.status === "quero-jogar").length;
+  const totalMinutes = resolveTotalMinutes(analytics, shelf);
   const effectiveProgression = useMemo(
     () => progression ?? computeProgressionFromShelf(shelf),
     [progression, shelf]
   );
-
-  const tabCount = (key: (typeof PROFILE_TABS)[number]["key"]) => {
-    if (key === "sessoes") return analytics.recentSessions.length;
-    if (key === "amigos") return connectedFriendsCount;
-    return null;
-  };
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: "easeOut" }}
-      className="space-y-6"
+      className="profile-hud-bg relative -mx-4 -my-8 min-h-[calc(100vh-5rem)] px-4 py-8 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12"
     >
-      {/* Gamer Card HUD com Ambient Cover Glow + PNG de Controle + Editor Modal */}
-      <ProfileHeaderCard
+      <div
+        aria-hidden="true"
+        className="profile-top-grid pointer-events-none absolute inset-x-0 top-0 h-[440px]"
+      />
+
+      <div className="relative z-10 space-y-6">
+        <ProfileHeaderCard
         player={player}
         activeGame={activeGame}
         dominantGenre={analytics.dominantGenre}
@@ -144,59 +138,15 @@ export function ProfilePage({
         }}
         onUpdateProfile={onUpdateProfile}
         onDeleteAccount={onDeleteAccount}
-        onNavigateTab={(tab) => {
-          if (tab === "geral") {
-            setSearchParams({});
-          } else {
-            setSearchParams({ aba: tab });
-          }
-        }}
+        onNavigateTab={(tab) => handleSelectTab(tab)}
       />
 
-      {/* Navegação de Abas HUD com layoutId */}
-      <nav
-        aria-label="Abas do perfil"
-        className="inline-flex flex-wrap gap-1 rounded-sm border border-white/[0.08] bg-[#0D1017] p-1"
-      >
-        {PROFILE_TABS.map((tab) => {
-          const isActive = activeTab === tab.key;
-          const Icon = tab.icon;
-          const count = tabCount(tab.key);
-          return (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() =>
-                setSearchParams(tab.key === "geral" ? {} : { aba: tab.key })
-              }
-              className={`relative inline-flex items-center gap-2 rounded-sm px-3.5 py-2 text-xs font-semibold transition-colors ${
-                isActive ? "text-white" : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId="profile-active-tab"
-                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-sm border border-[#38BDF8]/40 bg-[#38BDF8]/15"
-                />
-              )}
-              <Icon
-                className={`relative z-10 h-3.5 w-3.5 ${
-                  isActive ? "text-[#38BDF8]" : "text-zinc-500"
-                }`}
-              />
-              <span className="relative z-10">{tab.label}</span>
-              {count !== null && count > 0 && (
-                <span className="font-hud-mono relative z-10 rounded-sm bg-white/[0.08] px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-200">
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+      <ProfileTabsNav
+        activeTab={activeTab}
+        sessionsCount={analytics.recentSessions.length}
+        onSelectTab={handleSelectTab}
+      />
 
-      {/* Conteúdo animado da aba ativa */}
       <motion.div
         key={activeTab}
         initial={{ opacity: 0, y: 6 }}
@@ -204,19 +154,51 @@ export function ProfilePage({
         transition={{ duration: 0.18, ease: "easeOut" }}
       >
         {activeTab === "geral" && (
-          <ProfileOverviewBento
-            shelf={shelf}
-            analytics={analytics}
-            progression={effectiveProgression}
-            onOpenRankModal={() => setRankModalOpen(true)}
-            onStartGame={onStartGame}
-            onOpenLogSession={onOpenLogSession}
-            onRegisterSession={onRegisterSession}
-            onGoToSessions={() => setSearchParams({ aba: "sessoes" })}
-            onRequestComplete={(entry) => setCompletingEntry(entry)}
-            onOpenCommandPalette={onOpenCommandPalette}
-            onOpenCampaignDrawer={handleOpenDrawer}
-          />
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2 lg:items-start">
+              <ProfileFavoritesRow
+                favorites={player.favorites}
+                favoritePlatform={player.favoritePlatform}
+                shelf={shelf}
+                isOwner={isOwner}
+                onUpdateShowcase={onUpdateShowcase}
+                onSelectFavoritePlatform={async (platform) => {
+                  await onUpdateProfile({
+                    displayName: player.displayName,
+                    bio: player.bio ?? "",
+                    favoritePlatform: platform,
+                    avatarColor: player.avatarColor,
+                    avatarUrl: player.avatarUrl ?? null,
+                    isPublicProfile: player.isPublicProfile,
+                    gamerTitle: player.gamerTitle ?? null,
+                    ownedPlatforms: player.ownedPlatforms ?? undefined,
+                  });
+                }}
+              />
+
+              <ProfileArchetypesCard
+                archetypes={player.archetypes}
+                shelf={shelf}
+                onOpenCampaignDrawer={handleOpenDrawer}
+              />
+            </div>
+
+            <ProfileOverviewBento
+              shelf={shelf}
+              analytics={analytics}
+              friends={friends}
+              playingCount={playingCount}
+              wantToPlayCount={wantToPlayCount}
+              completedCount={completedCount}
+              progression={effectiveProgression}
+              onToggleFriend={onToggleFriend}
+              onOpenRankModal={() => setRankModalOpen(true)}
+              onStartGame={onStartGame}
+              onGoToSessions={() => setSearchParams({ aba: "sessoes" })}
+              onOpenCommandPalette={onOpenCommandPalette}
+              onOpenCampaignDrawer={handleOpenDrawer}
+            />
+          </div>
         )}
 
         {activeTab === "sessoes" && (
@@ -227,66 +209,25 @@ export function ProfilePage({
             onOpenCampaignDrawer={handleOpenDrawer}
           />
         )}
-
-        {activeTab === "amigos" && (
-          <ProfileFriendsTab friends={friends} onToggleFriend={onToggleFriend} />
-        )}
       </motion.div>
 
-      <CompleteGameModal
-        entry={completingEntry}
-        open={completingEntry !== null}
-        onOpenChange={(open) => {
-          if (!open) setCompletingEntry(null);
-        }}
-        onConfirm={async (entry, payload) => {
-          await onCompleteGame(entry.id, {
-            completedMainStory: true,
-            completed100Percent: false,
-            completionYear: payload.completionYear,
-            platform: payload.platform,
-          });
-        }}
-      />
-
-      <PauseGameModal
-        entry={pausingEntry}
-        open={pausingEntry !== null}
-        onOpenChange={(open) => {
-          if (!open) setPausingEntry(null);
-        }}
-        onConfirm={async (entry, payload) => {
-          await onMoveStatus(entry.id, "pausados", {
-            checkpointNote: payload.checkpointNote,
-          });
-        }}
-      />
-
-      <CampaignDrawer
-        entry={drawerEntry}
-        open={drawerEntry !== null}
-        onOpenChange={(open) => {
-          if (!open) setDrawerGameId(null);
-        }}
-        onOpenLogSession={onOpenLogSession}
-        onChangeStatus={async (targetEntry, nextStatus) => {
-          if (nextStatus === "finalizados") {
-            setCompletingEntry(targetEntry);
-            return;
-          }
-          if (nextStatus === "pausados") {
-            setPausingEntry(targetEntry);
-            return;
-          }
-          await onMoveStatus(targetEntry.id, nextStatus);
-        }}
-      />
-
-      <ProfileRankModal
-        open={rankModalOpen}
-        onOpenChange={setRankModalOpen}
+      <ProfileActionModals
+        completingEntry={completingEntry}
+        pausingEntry={pausingEntry}
+        drawerEntry={drawerEntry}
+        rankModalOpen={rankModalOpen}
         progression={effectiveProgression}
+        onCloseComplete={() => setCompletingEntry(null)}
+        onClosePause={() => setPausingEntry(null)}
+        onCloseDrawer={() => setDrawerGameId(null)}
+        onRankModalOpenChange={setRankModalOpen}
+        onRequestComplete={setCompletingEntry}
+        onRequestPause={setPausingEntry}
+        onOpenLogSession={onOpenLogSession}
+        onCompleteGame={onCompleteGame}
+        onMoveStatus={onMoveStatus}
       />
+      </div>
     </motion.div>
   );
 }

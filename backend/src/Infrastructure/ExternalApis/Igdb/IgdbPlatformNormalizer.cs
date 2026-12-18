@@ -16,6 +16,7 @@ public static class IgdbPlatformNormalizer
         "Switch",
         "3DS",
         "DS",
+        "Mobile",
         "Retrô"
     ];
 
@@ -34,6 +35,8 @@ public static class IgdbPlatformNormalizer
         [20] = "DS",
         [37] = "3DS",
         [137] = "3DS",
+        [34] = "Mobile",
+        [39] = "Mobile",
         [18] = "Retrô",
         [19] = "Retrô",
         [4] = "Retrô",
@@ -78,6 +81,9 @@ public static class IgdbPlatformNormalizer
         ["3DS"] = "3DS",
         ["Nintendo 3DS"] = "3DS",
         ["New Nintendo 3DS"] = "3DS",
+        ["Mobile"] = "Mobile",
+        ["Android"] = "Mobile",
+        ["iOS"] = "Mobile",
         ["Retrô"] = "Retrô",
         ["Retro"] = "Retrô",
         ["NES"] = "Retrô",
@@ -175,11 +181,40 @@ public static class IgdbPlatformNormalizer
             return "Emulador";
         }
 
+        if (string.Equals(trimmed, "Portátil", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(trimmed, "Portatil", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Portátil";
+        }
+
         return NormalizeLabel(trimmed);
     }
 
     public static string NormalizeUserPlatform(string? raw) =>
         NormalizeOptionalUserPlatform(raw) ?? "PC";
+
+    public static List<string> MergeCanonical(params IEnumerable<string>?[] sources)
+    {
+        var matched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var source in sources)
+        {
+            if (source is null)
+            {
+                continue;
+            }
+
+            foreach (var raw in source)
+            {
+                var canonical = NormalizeLabel(raw);
+                if (canonical is not null)
+                {
+                    matched.Add(canonical);
+                }
+            }
+        }
+
+        return OrderCanonical(matched);
+    }
 
     private static List<string> OrderCanonical(IEnumerable<string> values) =>
         values

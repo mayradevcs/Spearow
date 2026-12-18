@@ -181,6 +181,17 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<int?>("ExplorerMinutes")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("FirstReleaseDate")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("FranchiseName")
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FranchiseSlug")
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("GameModes")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -231,6 +242,8 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FranchiseSlug");
 
                     b.HasIndex("IgdbId")
                         .IsUnique();
@@ -383,11 +396,25 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("FavoriteFranchiseName")
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FavoriteFranchiseSlug")
+                        .HasMaxLength(160)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("FavoriteGameId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("FavoritePlatform")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("GamerTitle")
                         .HasMaxLength(36)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("GuiltyPleasureGameId")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsProfilePublic")
@@ -406,6 +433,10 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("NormalizedUsername")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OwnedPlatforms")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

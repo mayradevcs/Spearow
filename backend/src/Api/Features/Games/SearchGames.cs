@@ -1,6 +1,7 @@
 using System.Security.Claims;
-using Application.Abstractions;
 using Application.Contracts;
+using Domain.Entities;
+using Domain.Services;
 using Infrastructure.Data;
 using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -23,7 +24,8 @@ public static class SearchGames
         ClaimsPrincipal user,
         AppDbContext db,
         IGameCatalogProvider catalogProvider,
-        IGameDurationProvider durationProvider,
+        TimeProvider timeProvider,
+        ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
         var term = q?.Trim() ?? string.Empty;
@@ -32,7 +34,11 @@ public static class SearchGames
             return TypedResults.BadRequest("A busca deve ter pelo menos 2 caracteres.");
         }
 
-        var pattern = $"%{term}%";
+        var parsedQuery = IgdbSearchQueryParser.Parse(term);
+        var localSearchTerm = parsedQuery.CleanedTerm.Length >= 2 ? parsedQuery.CleanedTerm : term;
+
+        var now = timeProvider.GetUtcNow();
+        var pattern = $"%{localSearchTerm}%";
         var localRows = await db.Games
             .AsNoTracking()
             .Where(g => EF.Functions.Like(g.Title, pattern) ||
@@ -45,6 +51,7 @@ public static class SearchGames
                 g.Slug,
                 CoverUrl = string.IsNullOrWhiteSpace(g.CoverUrl) ? null : g.CoverUrl,
                 ReleaseYear = g.ReleaseYear == 0 ? (int?)null : g.ReleaseYear,
+                g.FirstReleaseDate,
                 g.Genres,
                 g.OfficialPlatforms,
                 g.Summary,
@@ -54,19 +61,15 @@ public static class SearchGames
                 g.ExplorerMinutes,
                 g.CompletionistMinutes,
                 g.DurationSource,
-                g.DurationSyncedAtUtc
+                g.DurationSyncedAtUtc,
+                g.FranchiseSlug,
+                g.FranchiseName
             })
-            .Take(20)
+            .Take(30)
             .ToListAsync(ct);
 
-        var syncedLocalIgdbIds = localRows
-            .Where(g => g.DurationSyncedAtUtc is not null &&
-                        !(string.Equals(g.DurationSource, "igdb", StringComparison.OrdinalIgnoreCase) &&
-                          g.MainStoryMinutes is null))
-            .Select(g => g.IgdbId)
-            .ToHashSet();
-
         var localResults = localRows
+            .Where(g => !GameEditionFilter.IsCommercialEditionTitle(g.Title))
             .Select(g => new CatalogGameDto(
                 g.IgdbId,
                 g.Title,
@@ -85,53 +88,162 @@ public static class SearchGames
                 g.MainStoryMinutes,
                 g.ExplorerMinutes,
                 g.CompletionistMinutes,
-                g.DurationSource))
+                g.DurationSource,
+                FranchiseSlug: g.FranchiseSlug,
+                FranchiseName: g.FranchiseName,
+                FirstReleaseDate: g.FirstReleaseDate,
+                IsUnreleased: Game.IsReleaseDateInFuture(g.FirstReleaseDate, now),
+                CollectionName: g.FranchiseName))
             .ToList();
 
-        var hasRichLocalResults = localResults.Count >= 5 &&
-            localResults.All(g => (g.Genres?.Count ?? 0) > 0 && (g.Platforms?.Count ?? 0) > 0);
-        if (hasRichLocalResults)
+        IReadOnlyList<CatalogGameDto> rawExternalResults;
+        try
         {
-            var enrichedLocal = await EnrichDurationsAsync(
-                localResults,
-                db,
-                durationProvider,
-                syncedLocalIgdbIds,
-                ct);
-            var withRunsLocal = await EnrichUserRunsAsync(enrichedLocal, user, db, ct);
-            return TypedResults.Ok(new Response(withRunsLocal));
+            rawExternalResults = await catalogProvider.SearchAsync(term, ct);
         }
-
-        var externalResults = await catalogProvider.SearchAsync(term, ct);
-        var byIgdbId = new Dictionary<int, CatalogGameDto>();
-        var merged = new List<CatalogGameDto>();
-
-        // Prefer external IGDB metadata (includes fresh genres, platforms, summary)
-        foreach (var item in externalResults)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
-            if (byIgdbId.TryAdd(item.IgdbId, item))
+            var logger = loggerFactory.CreateLogger("Api.Features.Games.SearchGames");
+            logger.LogWarning(
+                ex,
+                "Falha ao consultar o provedor externo de catálogo para '{Term}'. Usando fallback local ({LocalCount} jogos).",
+                term,
+                localResults.Count);
+            rawExternalResults = Array.Empty<CatalogGameDto>();
+        }
+        var externalResults = rawExternalResults
+            .Where(IsEligibleExternalItem)
+            .Select(item => item with
             {
-                merged.Add(item);
-            }
-        }
+                IsUnreleased = Game.IsReleaseDateInFuture(item.FirstReleaseDate, now) ||
+                               (item.FirstReleaseDate is null && item.IsUnreleased)
+            })
+            .ToList();
+        var externalByIgdbId = externalResults
+            .Where(e => e.IgdbId > 0)
+            .GroupBy(e => e.IgdbId)
+            .ToDictionary(g => g.Key, g => g.First());
 
+        var merged = new List<CatalogGameDto>();
+        var seenIgdbIds = new HashSet<int>();
+        var seenTitleKeys = new HashSet<string>(StringComparer.Ordinal);
+        var seenSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        // Keep local games first so shelf entries (and their badges/runs) are never lost or duplicated
         foreach (var local in localResults)
         {
-            if (byIgdbId.TryAdd(local.IgdbId, local))
+            var titleKey = BuildTitleDedupeKey(local.Title, local.ReleaseYear);
+            var slug = local.Slug?.Trim() ?? string.Empty;
+
+            if (local.IgdbId > 0 && !seenIgdbIds.Add(local.IgdbId))
             {
-                merged.Add(local);
+                continue;
             }
+            if (!string.IsNullOrEmpty(titleKey) && !seenTitleKeys.Add(titleKey))
+            {
+                continue;
+            }
+            if (!string.IsNullOrEmpty(slug) && !seenSlugs.Add(slug))
+            {
+                continue;
+            }
+
+            var enrichedLocal = externalByIgdbId.TryGetValue(local.IgdbId, out var extMatch)
+                ? MergeLocalWithExternalMetadata(local, extMatch, now)
+                : local;
+
+            merged.Add(enrichedLocal);
         }
 
-        var enrichedMerged = await EnrichDurationsAsync(
-            merged,
-            db,
-            durationProvider,
-            syncedLocalIgdbIds,
-            ct);
+        foreach (var item in externalResults)
+        {
+            var titleKey = BuildTitleDedupeKey(item.Title, item.ReleaseYear);
+            var slug = item.Slug?.Trim() ?? string.Empty;
+
+            if (item.IgdbId > 0 && seenIgdbIds.Contains(item.IgdbId))
+            {
+                continue;
+            }
+            if (!string.IsNullOrEmpty(titleKey) && seenTitleKeys.Contains(titleKey))
+            {
+                continue;
+            }
+            if (!string.IsNullOrEmpty(slug) && seenSlugs.Contains(slug))
+            {
+                continue;
+            }
+
+            if (item.IgdbId > 0) seenIgdbIds.Add(item.IgdbId);
+            if (!string.IsNullOrEmpty(titleKey)) seenTitleKeys.Add(titleKey);
+            if (!string.IsNullOrEmpty(slug)) seenSlugs.Add(slug);
+
+            merged.Add(item);
+        }
+
+        if (parsedQuery.HasRemakeIntent && merged.Count > 1)
+        {
+            merged = merged
+                .OrderBy(item =>
+                {
+                    if (item.GameType == 8) return 0;
+                    if (item.Title.Contains("remake", StringComparison.OrdinalIgnoreCase)) return 1;
+                    return 2;
+                })
+                .ToList();
+        }
+
+        var enrichedMerged = await LocalDurationEnricher.EnrichAsync(merged, db, ct);
         var withRunsMerged = await EnrichUserRunsAsync(enrichedMerged, user, db, ct);
 
         return TypedResults.Ok(new Response(withRunsMerged));
+    }
+
+    private static bool IsEligibleExternalItem(CatalogGameDto item)
+    {
+        if (item.VersionParentId is > 0)
+        {
+            return false;
+        }
+
+        if (item.GameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(item.GameType.Value))
+        {
+            return false;
+        }
+
+        return !GameEditionFilter.IsCommercialEditionTitle(item.Title);
+    }
+
+    private static string BuildTitleDedupeKey(string? title, int? releaseYear)
+    {
+        var titleKey = GameEditionFilter.NormalizeTitleKey(title);
+        return string.IsNullOrEmpty(titleKey)
+            ? string.Empty
+            : $"{titleKey}|{releaseYear?.ToString() ?? "unknown"}";
+    }
+
+    private static CatalogGameDto MergeLocalWithExternalMetadata(
+        CatalogGameDto local,
+        CatalogGameDto external,
+        DateTimeOffset now)
+    {
+        var effectiveFirstReleaseDate = local.FirstReleaseDate ?? external.FirstReleaseDate;
+        return local with
+        {
+            CoverUrl = string.IsNullOrWhiteSpace(local.CoverUrl) ? external.CoverUrl : local.CoverUrl,
+            ReleaseYear = local.ReleaseYear ?? external.ReleaseYear,
+            FirstReleaseDate = effectiveFirstReleaseDate,
+            IsUnreleased = Game.IsReleaseDateInFuture(effectiveFirstReleaseDate, now),
+            Genres = local.Genres is { Count: > 0 } ? local.Genres : external.Genres,
+            Platforms = IgdbPlatformNormalizer.MergeCanonical(local.Platforms, external.Platforms),
+            Summary = string.IsNullOrWhiteSpace(local.Summary) ? external.Summary : local.Summary,
+            Developer = string.IsNullOrWhiteSpace(local.Developer) ? external.Developer : local.Developer,
+            Themes = local.Themes is { Count: > 0 } ? local.Themes : external.Themes,
+            GameType = local.GameType ?? external.GameType,
+            FranchiseSlug = string.IsNullOrWhiteSpace(local.FranchiseSlug) ? external.FranchiseSlug : local.FranchiseSlug,
+            FranchiseName = string.IsNullOrWhiteSpace(local.FranchiseName) ? external.FranchiseName : local.FranchiseName,
+            CriticRating = local.CriticRating ?? external.CriticRating,
+            CollectionName = string.IsNullOrWhiteSpace(local.CollectionName) ? external.CollectionName : local.CollectionName
+        };
     }
 
     private static async Task<IReadOnlyList<CatalogGameDto>> EnrichUserRunsAsync(
@@ -245,97 +357,4 @@ public static class SearchGames
             .ToList();
     }
 
-    private static async Task<IReadOnlyList<CatalogGameDto>> EnrichDurationsAsync(
-        IReadOnlyList<CatalogGameDto> items,
-        AppDbContext db,
-        IGameDurationProvider durationProvider,
-        HashSet<int> syncedLocalIgdbIds,
-        CancellationToken ct)
-    {
-        if (items.Count == 0)
-        {
-            return items;
-        }
-
-        var igdbIds = items
-            .Where(i => i.IgdbId > 0)
-            .Select(i => (long)i.IgdbId)
-            .Distinct()
-            .ToList();
-
-        var manualByIgdbId = igdbIds.Count == 0
-            ? new Dictionary<long, (int? MainStoryMinutes, int? ExplorerMinutes, int? CompletionistMinutes, string? DurationSource)>()
-            : (await db.Games
-                .AsNoTracking()
-                .Where(g => igdbIds.Contains(g.IgdbId) && g.DurationSource == "manual")
-                .Select(g => new
-                {
-                    g.IgdbId,
-                    g.MainStoryMinutes,
-                    g.ExplorerMinutes,
-                    g.CompletionistMinutes,
-                    g.DurationSource
-                })
-                .ToListAsync(ct))
-                .ToDictionary(
-                    g => g.IgdbId,
-                    g => (g.MainStoryMinutes, g.ExplorerMinutes, g.CompletionistMinutes, g.DurationSource));
-
-        var enriched = new List<CatalogGameDto>(items.Count);
-        foreach (var item in items)
-        {
-            if (manualByIgdbId.TryGetValue(item.IgdbId, out var manual))
-            {
-                enriched.Add(item with
-                {
-                    TimeToBeatHastilyMinutes = null,
-                    TimeToBeatNormallyMinutes = null,
-                    TimeToBeatCompletelyMinutes = null,
-                    MainStoryMinutes = manual.MainStoryMinutes,
-                    ExplorerMinutes = manual.ExplorerMinutes,
-                    CompletionistMinutes = manual.CompletionistMinutes,
-                    DurationSource = manual.DurationSource
-                });
-                continue;
-            }
-
-            if (syncedLocalIgdbIds.Contains(item.IgdbId) && item.DurationSource is not null)
-            {
-                enriched.Add(item with
-                {
-                    TimeToBeatHastilyMinutes = null,
-                    TimeToBeatNormallyMinutes = null,
-                    TimeToBeatCompletelyMinutes = null
-                });
-                continue;
-            }
-
-            var estimate = await durationProvider.ResolveAsync(
-                item.IgdbId,
-                item.Title,
-                item.ReleaseYear,
-                item.Developer,
-                ct);
-
-            if (estimate is not null)
-            {
-                enriched.Add(item with
-                {
-                    TimeToBeatHastilyMinutes = null,
-                    TimeToBeatNormallyMinutes = null,
-                    TimeToBeatCompletelyMinutes = null,
-                    MainStoryMinutes = estimate.MainStoryMinutes,
-                    ExplorerMinutes = estimate.ExplorerMinutes,
-                    CompletionistMinutes = estimate.CompletionistMinutes,
-                    DurationSource = estimate.Source
-                });
-            }
-            else
-            {
-                enriched.Add(item);
-            }
-        }
-
-        return enriched;
-    }
 }

@@ -28,7 +28,7 @@ export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
   const note = item.checkpointNote?.trim();
 
   return (
-    <article className="hud-panel rounded-xl p-5 transition-colors hover:border-[#38BDF8]/30">
+    <article className="rounded-xl border border-white/10 bg-[#111622] p-5 transition-colors hover:border-[#38BDF8]/35">
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <span
@@ -59,7 +59,7 @@ export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
         <img
           src={item.gameCoverUrl}
           alt={item.gameTitle}
-          className="h-20 w-14 shrink-0 rounded-lg border border-white/10 bg-[#06070A] object-cover shadow-md"
+          className="h-20 w-14 shrink-0 rounded-lg border border-white/10 bg-[#0B0F17] object-cover shadow-md"
         />
 
         <div className="min-w-0 flex-1 space-y-2">
@@ -80,7 +80,7 @@ export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
       </div>
 
       {note && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-white/[0.08] bg-[#06070A] px-3.5 py-2.5">
+        <div className="mt-4 flex items-start gap-2.5 rounded-lg border-l-2 border-l-[#8B5CF6] bg-[#161C2B] px-3.5 py-2.5">
           <Bookmark className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8B5CF6]" />
           <p className="text-xs leading-relaxed text-zinc-300">{note}</p>
         </div>

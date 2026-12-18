@@ -62,21 +62,24 @@ public static class UpdateShelfStatus
 
         try
         {
-            var gameReleaseYear = await db.Games
+            var now = timeProvider.GetUtcNow();
+            var gameInfo = await db.Games
                 .AsNoTracking()
                 .Where(g => g.Id == userGame.GameId)
-                .Select(g => (int?)g.ReleaseYear)
+                .Select(g => new { g.ReleaseYear, g.FirstReleaseDate })
                 .FirstOrDefaultAsync(ct);
+
+            Game.EnsureStatusAllowed(gameInfo?.FirstReleaseDate, request.Status, now);
 
             var normalizedPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(
                 request.PlayedPlatform ?? request.Platform);
 
             userGame.ChangeStatus(
                 request.Status,
-                timeProvider.GetUtcNow(),
+                now,
                 request.CompletionYear,
                 normalizedPlayedPlatform,
-                gameReleaseYear,
+                gameInfo?.ReleaseYear,
                 request.CheckpointNote,
                 normalizedPlayedPlatform,
                 request.CompletionTier);

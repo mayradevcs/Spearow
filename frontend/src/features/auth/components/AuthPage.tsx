@@ -28,12 +28,12 @@ export function AuthPage({ initialMode }: AuthPageProps) {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-md items-center py-8">
-      <section className="hud-panel hud-brackets w-full rounded-2xl p-6 shadow-2xl">
+      <section className="w-full rounded-2xl border border-white/10 bg-[#111622] p-6 shadow-2xl">
         <div className="mb-5">
           <p className="font-hud-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
             [ ACESSO // SPEAROW HUD ]
           </p>
-          <h1 className="font-pixel mt-1 text-2xl font-bold tracking-tight text-zinc-100">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">
             {isLogin ? "Entrar no Spearow" : "Criar conta no Spearow"}
           </h1>
           <p className="mt-1 text-xs text-zinc-400">
@@ -43,7 +43,7 @@ export function AuthPage({ initialMode }: AuthPageProps) {
           </p>
         </div>
 
-        <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/[0.08] bg-[#06070A] p-1">
+        <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/10 bg-[#0B0F17] p-1">
           <button
             type="button"
             onClick={() => navigate("/login")}

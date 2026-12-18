@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using Api.Features.Shelf;
 using Application.Abstractions;
+using Application.Contracts;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
@@ -33,7 +35,9 @@ public static class LogSession
         int? TimeToBeatNormallyMinutes = null,
         int? TimeToBeatCompletelyMinutes = null,
         string? Summary = null,
-        Guid? CampaignRunId = null);
+        Guid? CampaignRunId = null,
+        int? VersionParent = null,
+        DateTimeOffset? FirstReleaseDate = null);
 
     public sealed record Response(
         Guid SessionId,
@@ -58,6 +62,7 @@ public static class LogSession
         Request request,
         ClaimsPrincipal user,
         AppDbContext db,
+        IGameCatalogProvider catalogProvider,
         IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
         CancellationToken ct)
@@ -101,7 +106,8 @@ public static class LogSession
                     request.Summary,
                     request.Developer,
                     request.Themes,
-                    gameModes: null);
+                    gameModes: null,
+                    firstReleaseDate: request.FirstReleaseDate);
             }
             else
             {
@@ -112,6 +118,26 @@ public static class LogSession
                     return TypedResults.BadRequest("Informe IgdbId, Title e Slug ou ShelfEntryId.");
                 }
 
+                var (editionError, catalogGame) = await GameEditionRegistrationGuard.ValidateAndFetchAsync(
+                    request.IgdbId.Value,
+                    request.Title,
+                    request.VersionParent,
+                    catalogProvider,
+                    ct);
+                if (editionError is not null)
+                {
+                    return TypedResults.BadRequest(editionError);
+                }
+
+                var effectivePlatforms = canonicalPlatforms.Count > 0
+                    ? canonicalPlatforms
+                    : IgdbPlatformNormalizer.NormalizeLabels(catalogGame?.Platforms);
+                var effectiveSummary = string.IsNullOrWhiteSpace(request.Summary) ? catalogGame?.Summary : request.Summary;
+                var effectiveDeveloper = string.IsNullOrWhiteSpace(request.Developer) ? catalogGame?.Developer : request.Developer;
+                var effectiveThemes = request.Themes is { Count: > 0 } ? request.Themes : catalogGame?.Themes;
+                var effectiveGenres = request.Genres is { Count: > 0 } ? request.Genres : catalogGame?.Genres;
+
+                var effectiveFirstReleaseDate = catalogGame?.FirstReleaseDate ?? request.FirstReleaseDate;
                 game = await db.Games.FirstOrDefaultAsync(g => g.IgdbId == request.IgdbId.Value, ct);
                 if (game is null)
                 {
@@ -120,34 +146,42 @@ public static class LogSession
                         request.Title,
                         request.Slug,
                         request.CoverUrl,
-                        request.ReleaseYear,
-                        request.Genres,
-                        canonicalPlatforms,
+                        request.ReleaseYear ?? catalogGame?.ReleaseYear,
+                        effectiveGenres,
+                        effectivePlatforms,
                         timeToBeatHastilyMinutes: request.TimeToBeatHastilyMinutes,
                         timeToBeatNormallyMinutes: request.TimeToBeatNormallyMinutes,
                         timeToBeatCompletelyMinutes: request.TimeToBeatCompletelyMinutes,
-                        summary: request.Summary,
-                        developer: request.Developer,
-                        themes: request.Themes,
-                        gameModes: null);
+                        summary: effectiveSummary,
+                        developer: effectiveDeveloper,
+                        themes: effectiveThemes,
+                        gameModes: null,
+                        franchiseSlug: catalogGame?.FranchiseSlug,
+                        franchiseName: catalogGame?.FranchiseName,
+                        firstReleaseDate: effectiveFirstReleaseDate);
                     db.Games.Add(game);
                 }
                 else
                 {
                     game.UpdateMetadata(
                         request.CoverUrl,
-                        request.ReleaseYear,
-                        request.Genres,
-                        canonicalPlatforms,
+                        request.ReleaseYear ?? catalogGame?.ReleaseYear,
+                        effectiveGenres,
+                        effectivePlatforms,
                         request.TimeToBeatHastilyMinutes,
                         request.TimeToBeatNormallyMinutes,
                         request.TimeToBeatCompletelyMinutes,
-                        request.Summary,
-                        request.Developer,
-                        request.Themes,
-                        gameModes: null);
+                        effectiveSummary,
+                        effectiveDeveloper,
+                        effectiveThemes,
+                        gameModes: null,
+                        franchiseSlug: catalogGame?.FranchiseSlug,
+                        franchiseName: catalogGame?.FranchiseName,
+                        firstReleaseDate: effectiveFirstReleaseDate);
                 }
             }
+
+            game.EnsureStatusAllowed(GameStatus.Playing, timeProvider.GetUtcNow());
 
             if (game.NeedsDurationSync())
             {

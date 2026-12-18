@@ -6,6 +6,7 @@ using Infrastructure.Data;
 using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Api.Features.Games;
 
@@ -32,7 +33,12 @@ public static class GetGameDetails
         CompletionTier CompletionTier = CompletionTier.None,
         int ReplayCount = 0,
         IReadOnlyList<CampaignRunDto>? Runs = null,
-        IReadOnlyList<string>? RegisteredPlatforms = null);
+        IReadOnlyList<string>? RegisteredPlatforms = null,
+        DateTimeOffset? FirstReleaseDate = null,
+        bool IsUnreleased = false,
+        string? FranchiseName = null,
+        string? CollectionName = null,
+        int? CriticRating = null);
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -45,14 +51,59 @@ public static class GetGameDetails
         Guid gameId,
         ClaimsPrincipal user,
         AppDbContext db,
+        IGameCatalogProvider catalogProvider,
         IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
+        IMemoryCache cache,
         CancellationToken ct)
     {
         var game = await db.Games.FirstOrDefaultAsync(g => g.Id == gameId, ct);
         if (game is null)
         {
             return TypedResults.NotFound();
+        }
+
+        var hasChanges = false;
+
+        if (game.IgdbId > 0)
+        {
+            var cooldownKey = $"{IgdbCatalogService.PlatformSyncCooldownPrefix}{game.IgdbId}";
+            if (!cache.TryGetValue(cooldownKey, out _))
+            {
+                try
+                {
+                    var fetched = await catalogProvider.GetByIdsAsync([(int)game.IgdbId], ct);
+                    var dto = fetched.FirstOrDefault();
+                    if (dto?.Platforms is { Count: > 0 })
+                    {
+                        var mergedPlatforms = IgdbPlatformNormalizer.MergeCanonical(
+                            game.OfficialPlatforms,
+                            dto.Platforms);
+
+                        if (mergedPlatforms.Count > 0 &&
+                            !game.OfficialPlatforms.SequenceEqual(mergedPlatforms, StringComparer.OrdinalIgnoreCase))
+                        {
+                            game.UpdateMetadata(
+                                coverUrl: null,
+                                releaseYear: null,
+                                genres: null,
+                                officialPlatforms: mergedPlatforms,
+                                timeToBeatHastilyMinutes: null,
+                                timeToBeatNormallyMinutes: null,
+                                timeToBeatCompletelyMinutes: null,
+                                summary: null,
+                                developer: null);
+                            hasChanges = true;
+                        }
+                    }
+
+                    cache.Set(cooldownKey, true, TimeSpan.FromHours(12));
+                }
+                catch (Exception) when (!ct.IsCancellationRequested)
+                {
+                    cache.Set(cooldownKey, true, TimeSpan.FromMinutes(10));
+                }
+            }
         }
 
         if (game.NeedsDurationSync())
@@ -71,6 +122,11 @@ public static class GetGameDetails
                 estimate?.Source,
                 timeProvider.GetUtcNow());
 
+            hasChanges = true;
+        }
+
+        if (hasChanges)
+        {
             await db.SaveChangesAsync(ct);
         }
 
@@ -136,6 +192,11 @@ public static class GetGameDetails
             completionTier,
             runs.Count(r => r.IsReplay),
             runs,
-            registeredPlatforms));
+            registeredPlatforms,
+            game.FirstReleaseDate,
+            game.IsUnreleased(timeProvider.GetUtcNow()),
+            game.FranchiseName,
+            game.FranchiseName,
+            null));
     }
 }

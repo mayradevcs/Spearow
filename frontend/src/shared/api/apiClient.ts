@@ -150,7 +150,8 @@ export function createApiClient(options: ApiClientOptions) {
   }
 
   return {
-    get: <T>(path: string) => request<T>(path, { method: "GET" }),
+    get: <T>(path: string, init?: { signal?: AbortSignal }) =>
+      request<T>(path, { method: "GET", signal: init?.signal }),
     post: <T>(path: string, body?: unknown) =>
       request<T>(path, {
         method: "POST",
@@ -172,3 +173,10 @@ export function createApiClient(options: ApiClientOptions) {
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;
+
+export function isAbortError(error: unknown): boolean {
+  return (
+    (error instanceof DOMException && error.name === "AbortError") ||
+    (error instanceof Error && error.name === "AbortError")
+  );
+}

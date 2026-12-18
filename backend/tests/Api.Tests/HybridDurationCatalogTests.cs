@@ -7,6 +7,7 @@ using System.Text;
 using Api.Features.Games;
 using Api.Features.Sessions;
 using Api.Features.Shelf;
+using Application.Abstractions;
 using Application.Contracts;
 using Domain.Entities;
 using Infrastructure.Data;
@@ -480,6 +481,80 @@ public class HybridDurationCatalogTests
         }
     }
 
+    [Test]
+    public async Task SearchGames_NeverCallsExternalDurationProvider_WhileAddGameToShelfStillEnrichesOnSave()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+
+        var spyDurationProvider = new SpyDurationProvider();
+
+        await using var factory = new WebApplicationFactory<Program>()
+            .WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Testing");
+                builder.UseSetting("Jwt:Secret", TestJwtSecret);
+                builder.UseSetting("Jwt:Issuer", "spearow-test");
+                builder.UseSetting("Jwt:Audience", "spearow-api");
+
+                builder.ConfigureServices(services =>
+                {
+                    var dbDescriptor = services.SingleOrDefault(
+                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
+                    if (dbDescriptor is not null) services.Remove(dbDescriptor);
+
+                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(connection));
+
+                    var catalogDescriptor = services.SingleOrDefault(
+                        d => d.ServiceType == typeof(IGameCatalogProvider));
+                    if (catalogDescriptor is not null) services.Remove(catalogDescriptor);
+                    services.AddSingleton<IGameCatalogProvider, FakeSpiderManCatalogProvider>();
+
+                    var durationDescriptor = services.SingleOrDefault(
+                        d => d.ServiceType == typeof(IGameDurationProvider));
+                    if (durationDescriptor is not null) services.Remove(durationDescriptor);
+                    services.AddSingleton<IGameDurationProvider>(spyDurationProvider);
+                });
+            });
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.DurationCatalogEntries.Add(
+                DurationCatalogEntry.Create(
+                    "Marvel's Spider-Man",
+                    "marvel s spider man",
+                    "Insomniac Games",
+                    2018,
+                    990,
+                    1440,
+                    1920));
+            await db.SaveChangesAsync();
+        }
+
+        var unauthClient = factory.CreateClient();
+        var searchResp = await unauthClient.GetAsync("/api/games/search?q=Spider-Man");
+        Assert.That(searchResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var searchPayload = await searchResp.Content.ReadFromJsonAsync<SearchGames.Response>();
+        Assert.That(searchPayload, Is.Not.Null);
+        var spiderMan = searchPayload!.Items.Single(g => g.IgdbId == 19560);
+        Assert.That(spiderMan.MainStoryMinutes, Is.EqualTo(990));
+        Assert.That(spiderMan.DurationSource, Is.EqualTo("seed"));
+        Assert.That(spyDurationProvider.ResolveCallCount, Is.EqualTo(0));
+
+        // Adding a game to shelf must still invoke IGameDurationProvider to enrich durations
+        var authClient = CreateAuthenticatedClient(factory, DatabaseSeeder.DefaultPlayerId, "mayra");
+        var addResp = await authClient.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(19560, "Marvel's Spider-Man", "marvels-spider-man", null, 2018));
+        Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
+        Assert.That(added, Is.Not.Null);
+        Assert.That(added!.MainStoryMinutes, Is.EqualTo(1000));
+        Assert.That(added.DurationSource, Is.EqualTo("igdb"));
+        Assert.That(spyDurationProvider.ResolveCallCount, Is.EqualTo(1));
+    }
+
     private static HttpClient CreateAuthenticatedClient(
         WebApplicationFactory<Program> factory,
         Guid userId,
@@ -504,6 +579,23 @@ public class HybridDurationCatalogTests
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
         return client;
+    }
+
+    private sealed class SpyDurationProvider : IGameDurationProvider
+    {
+        public int ResolveCallCount { get; private set; }
+
+        public Task<GameDurationEstimate?> ResolveAsync(
+            long igdbId,
+            string title,
+            int? releaseYear,
+            string? developer,
+            CancellationToken ct = default)
+        {
+            ResolveCallCount++;
+            return Task.FromResult<GameDurationEstimate?>(
+                new GameDurationEstimate(1000, 1500, 2000, "igdb"));
+        }
     }
 
     private sealed class FakeSpiderManCatalogProvider : IGameCatalogProvider

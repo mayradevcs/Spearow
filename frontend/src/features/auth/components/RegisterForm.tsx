@@ -93,7 +93,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           <Link
             to="/confirm-email"
             onClick={closeAuthModal}
-            className="rounded-lg border border-white/[0.08] bg-[#06070A] px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:text-white"
+            className="rounded-lg border border-white/10 bg-[#161C2B] px-3.5 py-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-[#1b2234] hover:text-white"
           >
             Inserir token manualmente
           </Link>
@@ -129,7 +129,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Mayra Silva"
-            className="w-full rounded-xl border border-white/[0.08] bg-[#06070A] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
           />
         </div>
 
@@ -147,7 +147,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="mayra"
-            className="w-full rounded-xl border border-white/[0.08] bg-[#06070A] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
+            className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
           />
         </div>
       </div>
@@ -167,7 +167,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="voce@exemplo.com"
-          className="w-full rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500/60 focus:outline-none"
+          className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
         />
       </div>
 
@@ -187,7 +187,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Mínimo 8 caracteres"
-          className="w-full rounded-xl border border-white/[0.07] bg-[#0B0D11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500/60 focus:outline-none"
+          className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
         />
       </div>
 

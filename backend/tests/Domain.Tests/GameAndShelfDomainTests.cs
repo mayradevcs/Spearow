@@ -17,16 +17,32 @@ public class GameAndShelfDomainTests
             coverUrl: "https://example.com/cover.jpg",
             releaseYear: 2025,
             genres: ["RPG"],
-            officialPlatforms: ["PC", "PlayStation 5", "Emulador"],
+            officialPlatforms: ["PC", "PlayStation 5", "Portátil", "Emulador"],
             hasSinglePlayerCampaign: true,
-            igdbCategory: 0,
+            igdbGameType: 0,
             versionParentId: null);
 
         Assert.That(game.Id.Version, Is.EqualTo(7));
         Assert.That(game.OfficialPlatforms, Is.EquivalentTo(new[] { "PC", "PlayStation 5" }));
         Assert.That(
             game.GetAvailableShelfPlatforms(),
-            Is.EquivalentTo(new[] { "PC", "PlayStation 5", "Emulador" }));
+            Is.EqualTo(new[] { "PC", "PlayStation 5", "Portátil", "Emulador" }));
+
+        var consoleOnly = Game.Create(
+            igdbId: 40001,
+            title: "Ben 10: Protector of Earth",
+            coverUrl: "https://example.com/ben10.jpg",
+            releaseYear: 2007,
+            genres: ["Action"],
+            officialPlatforms: ["PS2", "PSP", "DS", "Retrô"],
+            hasSinglePlayerCampaign: true,
+            igdbGameType: 0,
+            versionParentId: null);
+
+        Assert.That(consoleOnly.OfficialPlatforms, Is.EqualTo(new[] { "PS2", "PSP", "DS", "Retrô" }));
+        Assert.That(
+            consoleOnly.GetAvailableShelfPlatforms(),
+            Is.EqualTo(new[] { "PS2", "PSP", "DS", "Retrô", "PC", "Portátil", "Emulador" }));
     }
 
     [Test]

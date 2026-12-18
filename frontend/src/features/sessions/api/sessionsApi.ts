@@ -1,14 +1,57 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ApiClient } from "../../../shared/api/apiClient";
+import {
+  QUERY_KEYS,
+  invalidateSessionQueries,
+} from "../../../shared/api/queryKeys";
 import type {
   DeleteSessionResponseDto,
   GameSessionsResponseDto,
   LogSessionRequestDto,
   LogSessionResponseDto,
+  ShelfEntryDto,
   UpdateSessionRequestDto,
   UpdateSessionResponseDto,
 } from "../../../shared/api/types";
+import { MAX_CHECKPOINT_LENGTH } from "../../../shared/lib/sessionDuration";
 import { useAuth } from "../../../app/AuthContext";
+
+export function buildLogSessionPayload(
+  entry: ShelfEntryDto,
+  resolvedShelfEntryId: string,
+  durationMinutes: number,
+  checkpointNote: string
+): LogSessionRequestDto {
+  const trimmedNote = checkpointNote.trim().slice(0, MAX_CHECKPOINT_LENGTH);
+  const metadataPlatforms =
+    entry.platforms.length > 0
+      ? entry.platforms
+      : (entry.officialPlatforms ?? []);
+
+  return {
+    shelfEntryId: resolvedShelfEntryId,
+    durationMinutes,
+    checkpointNote: trimmedNote.length > 0 ? trimmedNote : null,
+    ...(entry.igdbId && entry.igdbId > 0 ? { igdbId: entry.igdbId } : {}),
+    title: entry.title,
+    coverUrl: entry.coverUrl || null,
+    releaseYear: entry.releaseYear > 0 ? entry.releaseYear : null,
+    developer: entry.developer ?? null,
+    platforms: metadataPlatforms,
+    genres: entry.genres,
+    themes: entry.themes,
+    ...(entry.timeToBeatHastilyMinutes != null
+      ? { timeToBeatHastilyMinutes: entry.timeToBeatHastilyMinutes }
+      : {}),
+    ...(entry.timeToBeatNormallyMinutes != null
+      ? { timeToBeatNormallyMinutes: entry.timeToBeatNormallyMinutes }
+      : {}),
+    ...(entry.timeToBeatCompletelyMinutes != null
+      ? { timeToBeatCompletelyMinutes: entry.timeToBeatCompletelyMinutes }
+      : {}),
+    ...(entry.summary ? { summary: entry.summary } : {}),
+  };
+}
 
 export function logSessionRequest(
   apiClient: ApiClient,
@@ -46,7 +89,7 @@ export function useGameSessionsQuery(gameId: string | null, enabled = true) {
   const { apiClient, isAuthenticated } = useAuth();
 
   return useQuery({
-    queryKey: ["game-sessions", gameId],
+    queryKey: QUERY_KEYS.gameSessions(gameId ?? undefined),
     queryFn: () => fetchGameSessions(apiClient, gameId!),
     enabled: Boolean(gameId) && isAuthenticated && enabled,
     retry: false,
@@ -61,14 +104,9 @@ export function useLogSessionMutation() {
     mutationFn: (payload: LogSessionRequestDto) =>
       logSessionRequest(apiClient, payload),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["game-sessions"] }),
-        queryClient.invalidateQueries({ queryKey: ["shelf"] }),
-        queryClient.invalidateQueries({ queryKey: ["analytics"] }),
-        queryClient.invalidateQueries({ queryKey: ["profile"] }),
-        queryClient.invalidateQueries({ queryKey: ["friends"] }),
-        queryClient.invalidateQueries({ queryKey: ["feed"] }),
-      ]);
+      await invalidateSessionQueries(queryClient, undefined, {
+        includeFriends: true,
+      });
     },
   });
 }
@@ -86,13 +124,7 @@ export function useUpdateSessionMutation(gameId: string | null) {
       payload: UpdateSessionRequestDto;
     }) => updateSessionRequest(apiClient, sessionId, payload),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["game-sessions", gameId] }),
-        queryClient.invalidateQueries({ queryKey: ["shelf"] }),
-        queryClient.invalidateQueries({ queryKey: ["analytics"] }),
-        queryClient.invalidateQueries({ queryKey: ["profile"] }),
-        queryClient.invalidateQueries({ queryKey: ["feed"] }),
-      ]);
+      await invalidateSessionQueries(queryClient, gameId ?? undefined);
     },
   });
 }
@@ -105,13 +137,7 @@ export function useDeleteSessionMutation(gameId: string | null) {
     mutationFn: (sessionId: string) =>
       deleteSessionRequest(apiClient, sessionId),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["game-sessions", gameId] }),
-        queryClient.invalidateQueries({ queryKey: ["shelf"] }),
-        queryClient.invalidateQueries({ queryKey: ["analytics"] }),
-        queryClient.invalidateQueries({ queryKey: ["profile"] }),
-        queryClient.invalidateQueries({ queryKey: ["feed"] }),
-      ]);
+      await invalidateSessionQueries(queryClient, gameId ?? undefined);
     },
   });
 }

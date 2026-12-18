@@ -4,7 +4,7 @@ import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import type {
   FilterOptionGroup,
   FilterOptionItem,
-} from "../lib/shelfFilters";
+} from "../lib/shelfFilterTypes";
 
 export interface ShelfFilterDropdownProps {
   label: string;
@@ -78,8 +78,8 @@ export function ShelfFilterDropdown({
           isFiltered
             ? "border-[#38BDF8]/50 bg-[#38BDF8]/12 text-[#E0F2FE] shadow-[0_0_20px_-10px_rgba(56,189,248,0.65)]"
             : open
-              ? "border-white/20 bg-[#121722] text-zinc-100"
-              : "border-white/[0.08] bg-[#0B0E16]/90 text-zinc-300 hover:border-white/[0.16] hover:text-white"
+              ? "border-white/20 bg-[#161C2B] text-zinc-100"
+              : "border-white/10 bg-[#0B0F17]/90 text-zinc-300 hover:border-white/20 hover:text-white"
         }`}
       >
         <Icon
@@ -108,7 +108,7 @@ export function ShelfFilterDropdown({
             transition={{ type: "spring", stiffness: 460, damping: 32 }}
             className={`absolute top-full mt-2 ${
               align === "right" ? "right-0" : "left-0"
-            } z-40 max-h-80 w-64 overflow-y-auto rounded-xl border border-white/[0.12] bg-[#0B0E16]/96 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.8)] backdrop-blur-xl [scrollbar-width:thin] [scrollbar-color:#1e293b_transparent]`}
+            } z-40 max-h-80 w-64 overflow-y-auto rounded-xl border border-white/10 bg-[#111622]/96 p-1.5 shadow-[0_20px_50px_rgba(0,0,0,0.75)] backdrop-blur-xl [scrollbar-width:thin] [scrollbar-color:#1e293b_transparent]`}
           >
             {showAllOption && (
               <button

@@ -7,6 +7,8 @@ using System.Text;
 using Api.Features.Games;
 using Api.Features.Sessions;
 using Api.Features.Shelf;
+using Application.Contracts;
+using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
@@ -648,6 +650,598 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(persisted.Developer, Is.EqualTo("Remedy Entertainment"));
         Assert.That(persisted.TimeToBeatNormallyMinutes, Is.EqualTo(1500));
         Assert.That(persisted.Genres, Is.EquivalentTo(new[] { "Aventura", "Shooter" }));
+    }
+
+    [Test]
+    public async Task PostShelfAndSessions_RejectsCommercialEditionTitlesAndVersionParents_WhileAllowingRemakes()
+    {
+        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+
+        var limitedResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 99001,
+                Title: "The Legend of Zelda: Breath of the Wild - Limited Edition",
+                Slug: "botw-limited-edition",
+                CoverUrl: null,
+                ReleaseYear: 2017));
+
+        Assert.That(limitedResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        var limitedError = await limitedResp.Content.ReadFromJsonAsync<string>();
+        Assert.That(limitedError, Is.EqualTo("Edições especiais devem ser registradas no jogo base."));
+
+        var sessionEditionResp = await client.PostAsJsonAsync(
+            "/api/sessions",
+            new LogSession.Request(
+                IgdbId: 99002,
+                Title: "Elden Ring - Collector's Edition",
+                Slug: "elden-ring-collectors-edition",
+                CoverUrl: null,
+                ReleaseYear: 2022,
+                DurationMinutes: 60));
+
+        Assert.That(sessionEditionResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        var sessionError = await sessionEditionResp.Content.ReadFromJsonAsync<string>();
+        Assert.That(sessionError, Is.EqualTo("Edições especiais devem ser registradas no jogo base."));
+
+        using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(
+                    d => d.ServiceType == typeof(IGameCatalogProvider));
+                if (descriptor is not null) services.Remove(descriptor);
+
+                services.AddSingleton<IGameCatalogProvider>(new FakeCatalogLookupProvider(
+                [
+                    new CatalogGameDto(
+                        IgdbId: 88001,
+                        Title: "The Legend of Zelda: Breath of the Wild",
+                        Slug: "botw-limited-edition",
+                        CoverUrl: null,
+                        ReleaseYear: 2017,
+                        VersionParentId: 7346,
+                        GameType: 0),
+                    new CatalogGameDto(
+                        IgdbId: 88002,
+                        Title: "Zelda Trilogy Bundle",
+                        Slug: "zelda-trilogy-bundle",
+                        CoverUrl: null,
+                        ReleaseYear: 2017,
+                        VersionParentId: null,
+                        GameType: 3),
+                    new CatalogGameDto(
+                        IgdbId: 11165,
+                        Title: "Final Fantasy VII Remake",
+                        Slug: "final-fantasy-vii-remake",
+                        CoverUrl: null,
+                        ReleaseYear: 2020,
+                        VersionParentId: null,
+                        GameType: 8)
+                ]));
+            });
+        });
+
+        var customClient = customFactory.CreateClient();
+        customClient.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+
+        var versionParentResp = await customClient.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 88001,
+                Title: "The Legend of Zelda: Breath of the Wild",
+                Slug: "botw-limited-edition",
+                CoverUrl: null,
+                ReleaseYear: 2017));
+
+        Assert.That(versionParentResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        var versionParentError = await versionParentResp.Content.ReadFromJsonAsync<string>();
+        Assert.That(versionParentError, Is.EqualTo("Edições especiais devem ser registradas no jogo base."));
+
+        var bundleResp = await customClient.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 88002,
+                Title: "Zelda Trilogy Bundle",
+                Slug: "zelda-trilogy-bundle",
+                CoverUrl: null,
+                ReleaseYear: 2017));
+
+        Assert.That(bundleResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+
+        var remakeResp = await customClient.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 11165,
+                Title: "Final Fantasy VII Remake",
+                Slug: "final-fantasy-vii-remake",
+                CoverUrl: null,
+                ReleaseYear: 2020));
+
+        Assert.That(remakeResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+
+        using var scope = customFactory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.That(await db.Games.AnyAsync(g => g.IgdbId == 99001 || g.IgdbId == 99002 || g.IgdbId == 88001 || g.IgdbId == 88002), Is.False);
+        Assert.That(await db.Games.AnyAsync(g => g.IgdbId == 11165), Is.True);
+    }
+
+    [Test]
+    public async Task SearchGames_DoesNotShortCircuitWhenFiveOrMoreLocalGamesExist_MergesDeduplicatesAndEnrichesShelfOnly()
+    {
+        var externalGames = new List<CatalogGameDto>
+        {
+            new(551, "God of War", "god-of-war-2005", "https://img/1.jpg", 2005, ["Ação & Combate"], ["PS2"]),
+            new(552, "God of War II", "god-of-war-ii", "https://img/2.jpg", 2007, ["Ação & Combate"], ["PS2"]),
+            new(553, "God of War III", "god-of-war-iii", "https://img/3.jpg", 2010, ["Ação & Combate"], ["PS3"]),
+            new(19560, "God of War (2018)", "god-of-war-2018", "https://img/4.jpg", 2018, ["Ação & Combate"], ["PS4", "PC"]),
+            new(112875, "God of War Ragnarök", "god-of-war-ragnarok", "https://img/5.jpg", 2022, ["Ação & Combate"], ["PS5", "PC"]),
+            new(554, "God of War: Chains of Olympus", "god-of-war-chains-of-olympus", "https://img/6.jpg", 2008, ["Ação & Combate"], ["PSP"]),
+            new(555, "God of War: Ghost of Sparta", "god-of-war-ghost-of-sparta", "https://img/7.jpg", 2010, ["Ação & Combate"], ["PSP"]),
+            new(556, "God of War: Ascension", "god-of-war-ascension", "https://img/8.jpg", 2013, ["Ação & Combate"], ["PS3"])
+        };
+        var spyProvider = new SpySearchCatalogProvider(externalGames);
+
+        await using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IGameCatalogProvider));
+                if (descriptor is not null) services.Remove(descriptor);
+                services.AddSingleton<IGameCatalogProvider>(spyProvider);
+            });
+        });
+
+        var client = customFactory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+
+        // Seed 5 rich local games of the same franchise on the user's shelf
+        foreach (var game in externalGames.Take(5))
+        {
+            var resp = await client.PostAsJsonAsync(
+                "/api/shelf",
+                new AddGameToShelf.Request(
+                    IgdbId: game.IgdbId,
+                    Title: game.Title,
+                    Slug: game.Slug,
+                    CoverUrl: game.CoverUrl,
+                    ReleaseYear: game.ReleaseYear ?? 2010,
+                    Platform: game.Platforms![0],
+                    Status: GameStatus.Completed,
+                    CompletedYear: 2024,
+                    Genres: game.Genres,
+                    OfficialPlatforms: game.Platforms));
+            Assert.That(resp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        }
+
+        var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=god%20of%20war");
+        Assert.That(search, Is.Not.Null);
+        Assert.That(spyProvider.SearchCallCount, Is.EqualTo(1));
+
+        // All 8 unique games returned without duplicates
+        Assert.That(search!.Items.Count, Is.EqualTo(8));
+        Assert.That(search.Items.Select(i => i.IgdbId).Distinct().Count(), Is.EqualTo(8));
+
+        // Shelf games carry UserGameId + Runs; non-shelf games have null UserGameId and empty Runs
+        var shelfIgdbIds = externalGames.Take(5).Select(g => g.IgdbId).ToHashSet();
+        foreach (var item in search.Items)
+        {
+            if (shelfIgdbIds.Contains(item.IgdbId))
+            {
+                Assert.That(item.UserGameId, Is.Not.Null, $"Expected UserGameId for shelf game {item.Title}");
+                Assert.That(item.Runs, Is.Not.Empty, $"Expected Runs for shelf game {item.Title}");
+            }
+            else
+            {
+                Assert.That(item.UserGameId, Is.Null, $"Expected null UserGameId for non-shelf game {item.Title}");
+                Assert.That(item.Runs, Is.Empty, $"Expected empty Runs for non-shelf game {item.Title}");
+            }
+        }
+    }
+
+    [Test]
+    public async Task SearchGames_FallsBackToLocalGames_WhenExternalCatalogProviderFails()
+    {
+        var failingProvider = new FailingSearchCatalogProvider();
+
+        await using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IGameCatalogProvider));
+                if (descriptor is not null) services.Remove(descriptor);
+                services.AddSingleton<IGameCatalogProvider>(failingProvider);
+            });
+        });
+
+        var client = customFactory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+
+        var addResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 77701,
+                Title: "Resident Evil 4",
+                Slug: "resident-evil-4",
+                CoverUrl: "https://img/re4.jpg",
+                ReleaseYear: 2023,
+                Platform: "PS5",
+                Status: GameStatus.Completed,
+                CompletedYear: 2024,
+                Genres: ["Ação & Combate"],
+                OfficialPlatforms: ["PS5", "PC"]));
+        Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+
+        var searchResp = await client.GetAsync("/api/games/search?q=resident%20evil");
+        Assert.That(searchResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var payload = await searchResp.Content.ReadFromJsonAsync<SearchGames.Response>();
+        Assert.That(payload, Is.Not.Null);
+        Assert.That(payload!.Items.Any(i => i.IgdbId == 77701 && i.UserGameId is not null), Is.True);
+    }
+
+    [Test]
+    public async Task SearchGames_DeduplicatesLocalAndExternalByNormalizedTitle_PreservingLocalShelfBadge()
+    {
+        var externalGames = new List<CatalogGameDto>
+        {
+            new(99552, "God of War II", "god-of-war-ii--1", "https://img/gow2-2009.jpg", 2009, ["Ação & Combate"], ["PS3"], GameType: 9),
+            new(554, "God of War: Chains of Olympus", "god-of-war-chains-of-olympus", "https://img/coo.jpg", 2008, ["Ação & Combate"], ["PSP"]),
+            new(555, "God of War: Ghost of Sparta", "god-of-war-ghost-of-sparta", "https://img/gos.jpg", 2010, ["Ação & Combate"], ["PSP"]),
+            new(556, "God of War: Ascension", "god-of-war-ascension", "https://img/asc.jpg", 2013, ["Ação & Combate"], ["PS3"]),
+            new(112875, "God of War Ragnarök", "god-of-war-ragnarok", "https://img/rag.jpg", 2022, ["Ação & Combate"], ["PS5", "PC"])
+        };
+        var spyProvider = new SpySearchCatalogProvider(externalGames);
+
+        await using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IGameCatalogProvider));
+                if (descriptor is not null) services.Remove(descriptor);
+                services.AddSingleton<IGameCatalogProvider>(spyProvider);
+            });
+        });
+
+        var client = customFactory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+
+        var addResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 552,
+                Title: "God of War II",
+                Slug: "god-of-war-ii",
+                CoverUrl: "https://img/gow2-2007.jpg",
+                ReleaseYear: 2007,
+                Platform: "PS2",
+                Status: GameStatus.Completed,
+                CompletedYear: 2024,
+                Genres: ["Ação & Combate"],
+                OfficialPlatforms: ["PS2"]));
+        Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+
+        var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=god%20of%20war");
+        Assert.That(search, Is.Not.Null);
+
+        var gow2Items = search!.Items.Where(i => i.Title == "God of War II").ToList();
+        Assert.That(gow2Items, Has.Count.EqualTo(1));
+        Assert.That(gow2Items[0].IgdbId, Is.EqualTo(552));
+        Assert.That(gow2Items[0].ReleaseYear, Is.EqualTo(2007));
+        Assert.That(gow2Items[0].UserGameId, Is.Not.Null);
+        Assert.That(gow2Items[0].Runs, Is.Not.Null);
+        Assert.That(gow2Items[0].Runs!.Any(r => r.Status == GameStatus.Completed), Is.True);
+
+        Assert.That(search.Items.Any(i => i.Title == "God of War: Chains of Olympus"), Is.True);
+        Assert.That(search.Items.Any(i => i.Title == "God of War: Ghost of Sparta"), Is.True);
+        Assert.That(search.Items.Any(i => i.Title == "God of War: Ascension"), Is.True);
+        Assert.That(search.Items.Any(i => i.Title == "God of War Ragnarök"), Is.True);
+    }
+
+    [Test]
+    public async Task SearchGames_KeepsOriginalAndRemakeWithSameTitleFromDifferentYears()
+    {
+        var externalGames = new List<CatalogGameDto>
+        {
+            new(974, "Resident Evil 2", "resident-evil-2", "https://img/re2-1998.jpg", 1998, ["Aventura"], ["PS1"], GameType: 0),
+            new(19686, "Resident Evil 2", "resident-evil-2--1", "https://img/re2-2019.jpg", 2019, ["Aventura"], ["PC", "PS4"], GameType: 8),
+            new(99010, "Resident Evil HD Remaster", "resident-evil-hd-remaster", "https://img/re1-remaster.jpg", 2015, ["Aventura"], ["PC"], GameType: 9)
+        };
+        var spyProvider = new SpySearchCatalogProvider(externalGames);
+
+        await using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IGameCatalogProvider));
+                if (descriptor is not null) services.Remove(descriptor);
+                services.AddSingleton<IGameCatalogProvider>(spyProvider);
+            });
+        });
+
+        var client = customFactory.CreateClient();
+        var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=resident%20evil");
+        Assert.That(search, Is.Not.Null);
+        Assert.That(search!.Items, Has.Count.EqualTo(2));
+        Assert.That(search.Items.Select(i => (i.IgdbId, i.ReleaseYear)).ToArray(), Is.EqualTo(new[]
+        {
+            (974, (int?)1998),
+            (19686, (int?)2019)
+        }));
+    }
+
+    [Test]
+    public async Task UnreleasedGame_AllowsOnlyWantToPlay_AndRejectsOtherStatusesWithBadRequest()
+    {
+        var futureRelease = new DateTimeOffset(2027, 10, 15, 0, 0, 0, TimeSpan.Zero);
+        var externalGames = new List<CatalogGameDto>
+        {
+            new(
+                IgdbId: 777900,
+                Title: "Chrono Odyssey 2027",
+                Slug: "chrono-odyssey-2027",
+                CoverUrl: "https://img/chrono2027.jpg",
+                ReleaseYear: 2027,
+                Genres: ["RPG"],
+                Platforms: ["PC", "PS5"],
+                GameType: 0,
+                FirstReleaseDate: futureRelease,
+                IsUnreleased: true)
+        };
+        var spyProvider = new SpySearchCatalogProvider(externalGames);
+
+        await using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IGameCatalogProvider));
+                if (descriptor is not null) services.Remove(descriptor);
+                services.AddSingleton<IGameCatalogProvider>(spyProvider);
+            });
+        });
+
+        var client = customFactory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+        var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=chrono%20odyssey");
+        Assert.That(search, Is.Not.Null);
+        Assert.That(search!.Items, Has.Count.EqualTo(1));
+        Assert.That(search.Items[0].IsUnreleased, Is.True);
+        Assert.That(search.Items[0].FirstReleaseDate, Is.EqualTo(futureRelease));
+
+        foreach (var blockedStatus in new[] { GameStatus.Playing, GameStatus.Paused, GameStatus.Completed, GameStatus.Dropped })
+        {
+            var blockedAddResp = await client.PostAsJsonAsync(
+                "/api/shelf",
+                new AddGameToShelf.Request(
+                    IgdbId: 777900,
+                    Title: "Chrono Odyssey 2027",
+                    Slug: "chrono-odyssey-2027",
+                    CoverUrl: "https://img/chrono2027.jpg",
+                    ReleaseYear: 2027,
+                    Platform: "PS5",
+                    Status: blockedStatus,
+                    FirstReleaseDate: futureRelease));
+
+            Assert.That(blockedAddResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        }
+
+        var wantToPlayResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 777900,
+                Title: "Chrono Odyssey 2027",
+                Slug: "chrono-odyssey-2027",
+                CoverUrl: "https://img/chrono2027.jpg",
+                ReleaseYear: 2027,
+                Platform: "PS5",
+                Status: GameStatus.WantToPlay,
+                FirstReleaseDate: futureRelease));
+
+        Assert.That(wantToPlayResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var created = await wantToPlayResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
+        Assert.That(created, Is.Not.Null);
+        Assert.That(created!.IsUnreleased, Is.True);
+        Assert.That(created.FirstReleaseDate, Is.EqualTo(futureRelease));
+
+        var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        var shelfItem = shelf!.Items.Single(i => i.IgdbId == 777900);
+        Assert.That(shelfItem.IsUnreleased, Is.True);
+        Assert.That(shelfItem.FirstReleaseDate, Is.EqualTo(futureRelease));
+
+        foreach (var blockedStatus in new[] { GameStatus.Playing, GameStatus.Paused, GameStatus.Completed })
+        {
+            var patchResp = await client.PatchAsJsonAsync(
+                $"/api/shelf/{created.GameId}/status",
+                new UpdateShelfStatus.Request(blockedStatus));
+            Assert.That(patchResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        }
+
+        var bulkResp = await client.PostAsJsonAsync(
+            "/api/shelf/bulk",
+            new BulkManageShelf.Request([created.GameId], "move-status", GameStatus.Playing));
+        Assert.That(bulkResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+
+        var sessionResp = await client.PostAsJsonAsync(
+            "/api/sessions",
+            new LogSession.Request(
+                ShelfEntryId: created.GameId,
+                DurationMinutes: 60));
+        Assert.That(sessionResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [Test]
+    public async Task SearchGames_WithRemakeIntent_PrioritizesRemakeOverLocalOriginal_AndMergesUpdatedPlatforms()
+    {
+        var externalGames = new List<CatalogGameDto>
+        {
+            new(975, "Resident Evil 3: Nemesis", "resident-evil-3-nemesis", "https://img/re3-1999.jpg", 1999, ["Aventura"], ["PS1"], GameType: 0),
+            new(127029, "Resident Evil 3", "resident-evil-3--1", "https://img/re3-2020.jpg", 2020, ["Aventura"], ["PC", "PS4", "PS5"], GameType: 8)
+        };
+        var spyProvider = new SpySearchCatalogProvider(externalGames);
+
+        await using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IGameCatalogProvider));
+                if (descriptor is not null) services.Remove(descriptor);
+                services.AddSingleton<IGameCatalogProvider>(spyProvider);
+            });
+        });
+
+        var client = customFactory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+
+        var addOriginalResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 975,
+                Title: "Resident Evil 3: Nemesis",
+                Slug: "resident-evil-3-nemesis",
+                CoverUrl: "https://img/re3-1999.jpg",
+                ReleaseYear: 1999,
+                Platform: "PS1",
+                Status: GameStatus.Completed,
+                CompletedYear: 2024,
+                Genres: ["Aventura"],
+                OfficialPlatforms: ["PS1"]));
+        Assert.That(addOriginalResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+
+        var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=resident%20evil%203%20remake");
+        Assert.That(search, Is.Not.Null);
+        Assert.That(search!.Items, Has.Count.EqualTo(2));
+        Assert.That(search.Items[0].IgdbId, Is.EqualTo(127029));
+        Assert.That(search.Items[0].Title, Is.EqualTo("Resident Evil 3"));
+        Assert.That(search.Items[0].ReleaseYear, Is.EqualTo(2020));
+        Assert.That(search.Items[1].IgdbId, Is.EqualTo(975));
+    }
+
+    [Test]
+    public async Task GetGameDetails_And_GetMyShelf_SyncAggregatedPlatformsToExistingSqliteGame()
+    {
+        var externalGames = new List<CatalogGameDto>
+        {
+            new(
+                IgdbId: 9926192,
+                Title: "The Last of Us Part II",
+                Slug: "the-last-of-us-part-ii",
+                CoverUrl: "https://img/tlou2.jpg",
+                ReleaseYear: 2020,
+                Genres: ["Aventura"],
+                Platforms: ["PC", "PS5", "PS4"],
+                Summary: "Ellie journey",
+                Developer: "Naughty Dog",
+                Themes: ["Ação"],
+                FranchiseSlug: "the-last-of-us",
+                FranchiseName: "The Last of Us",
+                GameType: 0)
+        };
+        var lookupProvider = new FakeCatalogLookupProvider(externalGames);
+
+        await using var customFactory = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IGameCatalogProvider));
+                if (descriptor is not null) services.Remove(descriptor);
+                services.AddSingleton<IGameCatalogProvider>(lookupProvider);
+            });
+        });
+
+        var client = customFactory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+
+        using (var scope = customFactory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var game = Game.Create(
+                igdbId: 9926192,
+                title: "The Last of Us Part II",
+                slug: "the-last-of-us-part-ii",
+                coverUrl: "https://img/tlou2.jpg",
+                releaseYear: 2020,
+                genres: ["Aventura"],
+                officialPlatforms: ["PS4"],
+                summary: "Ellie journey",
+                developer: "Naughty Dog",
+                themes: ["Ação"],
+                franchiseSlug: "the-last-of-us",
+                franchiseName: "The Last of Us");
+            db.Games.Add(game);
+            db.UserGames.Add(UserGame.Create(
+                DatabaseSeeder.DefaultPlayerId,
+                game.Id,
+                DateTimeOffset.UtcNow,
+                GameStatus.Completed,
+                "PS4",
+                2020,
+                2020));
+            await db.SaveChangesAsync();
+        }
+
+        var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        Assert.That(shelf, Is.Not.Null);
+        var shelfItem = shelf!.Items.Single(i => i.IgdbId == 9926192);
+        Assert.That(shelfItem.OfficialPlatforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
+
+        var details = await client.GetFromJsonAsync<GetGameDetails.Response>($"/api/games/{shelfItem.GameId}");
+        Assert.That(details, Is.Not.Null);
+        Assert.That(details!.OfficialPlatforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
+    }
+
+    private sealed class SpySearchCatalogProvider(IReadOnlyList<CatalogGameDto> games) : IGameCatalogProvider
+    {
+        public int SearchCallCount { get; private set; }
+
+        public Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct)
+        {
+            SearchCallCount++;
+            return Task.FromResult(games);
+        }
+
+        public Task<IReadOnlyList<GenreDiscoverySectionDto>> DiscoverByGenreAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<GenreDiscoverySectionDto>>([]);
+
+        public Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(IEnumerable<int> igdbIds, CancellationToken ct)
+        {
+            var ids = igdbIds.ToHashSet();
+            IReadOnlyList<CatalogGameDto> matches = games.Where(g => ids.Contains(g.IgdbId)).ToList();
+            return Task.FromResult(matches);
+        }
+    }
+
+    private sealed class FailingSearchCatalogProvider : IGameCatalogProvider
+    {
+        public Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct) =>
+            Task.FromException<IReadOnlyList<CatalogGameDto>>(new HttpRequestException("IGDB unreachable"));
+
+        public Task<IReadOnlyList<GenreDiscoverySectionDto>> DiscoverByGenreAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<GenreDiscoverySectionDto>>([]);
+
+        public Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(IEnumerable<int> igdbIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<CatalogGameDto>>([]);
+    }
+
+    private sealed class FakeCatalogLookupProvider(IReadOnlyList<CatalogGameDto> games) : IGameCatalogProvider
+    {
+        public Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<CatalogGameDto>>([]);
+
+        public Task<IReadOnlyList<GenreDiscoverySectionDto>> DiscoverByGenreAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<GenreDiscoverySectionDto>>([]);
+
+        public Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(IEnumerable<int> igdbIds, CancellationToken ct)
+        {
+            var ids = igdbIds.ToHashSet();
+            IReadOnlyList<CatalogGameDto> matches = games.Where(g => ids.Contains(g.IgdbId)).ToList();
+            return Task.FromResult(matches);
+        }
     }
 
     private HttpClient CreateAuthenticatedClient(Guid userId, string username)

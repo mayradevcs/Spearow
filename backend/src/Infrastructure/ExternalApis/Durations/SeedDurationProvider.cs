@@ -46,7 +46,7 @@ public sealed class SeedDurationProvider(AppDbContext db) : IGameDurationProvide
             "seed");
     }
 
-    private static DurationCatalogEntry SelectBestMatch(
+    public static DurationCatalogEntry SelectBestMatch(
         IReadOnlyList<DurationCatalogEntry> candidates,
         int? releaseYear,
         string? developer)

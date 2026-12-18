@@ -1,11 +1,21 @@
+using Domain.Enums;
 using Domain.Exceptions;
+using Domain.Services;
 
 namespace Domain.Entities;
 
 public sealed class Game
 {
     public const string GenericEmulatorPlatform = "Emulador";
-    private static readonly int[] AllowedIgdbCategories = [0, 8, 9];
+    public const string GenericPortablePlatform = "Portátil";
+    public static readonly IReadOnlyList<string> UniversalExecutionPlatforms =
+    [
+        "PC",
+        GenericPortablePlatform,
+        GenericEmulatorPlatform
+    ];
+    public const string UnreleasedGameStatusRejectionMessage =
+        "Este jogo ainda não foi lançado. Jogos futuros só podem ser registrados como Quero Jogar.";
 
     private Game() { }
 
@@ -15,6 +25,7 @@ public sealed class Game
     public string Slug { get; private set; } = string.Empty;
     public string CoverUrl { get; private set; } = string.Empty;
     public int ReleaseYear { get; private set; }
+    public DateTimeOffset? FirstReleaseDate { get; private set; }
     public List<string> Genres { get; private set; } = [];
     public List<string> OfficialPlatforms { get; private set; } = [];
     public List<string> Themes { get; private set; } = [];
@@ -25,6 +36,8 @@ public sealed class Game
     public int? TimeToBeatCompletelyMinutes { get; private set; }
     public string? Summary { get; private set; }
     public string? Developer { get; private set; }
+    public string? FranchiseSlug { get; private set; }
+    public string? FranchiseName { get; private set; }
     public int? MainStoryMinutes { get; private set; }
     public int? ExplorerMinutes { get; private set; }
     public int? CompletionistMinutes { get; private set; }
@@ -39,7 +52,7 @@ public sealed class Game
         IEnumerable<string> genres,
         IEnumerable<string> officialPlatforms,
         bool hasSinglePlayerCampaign,
-        int igdbCategory = 0,
+        int igdbGameType = 0,
         long? versionParentId = null,
         int? timeToBeatHastilyMinutes = null,
         int? timeToBeatNormallyMinutes = null,
@@ -47,22 +60,35 @@ public sealed class Game
         string? summary = null,
         string? developer = null,
         IEnumerable<string>? themes = null,
-        IEnumerable<string>? gameModes = null)
+        IEnumerable<string>? gameModes = null,
+        string? franchiseSlug = null,
+        string? franchiseName = null,
+        DateTimeOffset? firstReleaseDate = null)
     {
         if (!hasSinglePlayerCampaign)
         {
             throw new DomainException("Apenas jogos com campanha single-player são permitidos.");
         }
 
-        if (!AllowedIgdbCategories.Contains(igdbCategory) || versionParentId is not null)
+        if (versionParentId is > 0)
         {
-            throw new DomainException("DLCs, expansões, bundles e mods não são permitidos no catálogo.");
+            throw new DomainException(GameEditionFilter.SpecialEditionRejectionMessage);
+        }
+
+        if (!GameEditionFilter.IsAllowedIgdbGameType(igdbGameType))
+        {
+            throw new DomainException(GameEditionFilter.DisallowedGameTypeRejectionMessage);
         }
 
         var cleanTitle = title?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(cleanTitle))
         {
             throw new DomainException("Título do jogo é obrigatório.");
+        }
+
+        if (GameEditionFilter.IsCommercialEditionTitle(cleanTitle))
+        {
+            throw new DomainException(GameEditionFilter.SpecialEditionRejectionMessage);
         }
 
         var cleanGenres = NormalizeList(genres);
@@ -84,7 +110,8 @@ public sealed class Game
             Title = cleanTitle,
             Slug = cleanTitle.ToLowerInvariant().Replace(' ', '-'),
             CoverUrl = coverUrl?.Trim() ?? string.Empty,
-            ReleaseYear = releaseYear,
+            ReleaseYear = releaseYear > 0 ? releaseYear : (firstReleaseDate?.Year ?? 0),
+            FirstReleaseDate = firstReleaseDate,
             Genres = cleanGenres,
             OfficialPlatforms = cleanPlatforms,
             HasSinglePlayerCampaign = true,
@@ -93,6 +120,8 @@ public sealed class Game
             TimeToBeatCompletelyMinutes = NormalizeDuration(timeToBeatCompletelyMinutes),
             Summary = NormalizeOptionalText(summary, 1000),
             Developer = NormalizeOptionalText(developer, 160),
+            FranchiseSlug = NormalizeOptionalSlug(franchiseSlug, 160),
+            FranchiseName = NormalizeOptionalText(franchiseName, 160),
             Themes = themes is null ? [] : NormalizeList(themes),
             GameModes = gameModes is null ? [] : NormalizeList(gameModes)
         };
@@ -112,12 +141,32 @@ public sealed class Game
         string? summary = null,
         string? developer = null,
         IEnumerable<string>? themes = null,
-        IEnumerable<string>? gameModes = null)
+        IEnumerable<string>? gameModes = null,
+        int? versionParentId = null,
+        int? igdbGameType = null,
+        string? franchiseSlug = null,
+        string? franchiseName = null,
+        DateTimeOffset? firstReleaseDate = null)
     {
+        if (versionParentId is > 0)
+        {
+            throw new DomainException(GameEditionFilter.SpecialEditionRejectionMessage);
+        }
+
+        if (igdbGameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(igdbGameType.Value))
+        {
+            throw new DomainException(GameEditionFilter.DisallowedGameTypeRejectionMessage);
+        }
+
         var cleanTitle = title?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(cleanTitle))
         {
             throw new DomainException("Título do jogo é obrigatório.");
+        }
+
+        if (GameEditionFilter.IsCommercialEditionTitle(cleanTitle))
+        {
+            throw new DomainException(GameEditionFilter.SpecialEditionRejectionMessage);
         }
 
         var cleanSlug = slug?.Trim().ToLowerInvariant() ?? string.Empty;
@@ -133,7 +182,8 @@ public sealed class Game
             Title = cleanTitle,
             Slug = cleanSlug,
             CoverUrl = coverUrl?.Trim() ?? string.Empty,
-            ReleaseYear = releaseYear ?? 0,
+            ReleaseYear = releaseYear ?? firstReleaseDate?.Year ?? 0,
+            FirstReleaseDate = firstReleaseDate,
             Genres = genres is null ? [] : NormalizeList(genres),
             OfficialPlatforms = officialPlatforms is null ? [] : NormalizePlatforms(officialPlatforms),
             HasSinglePlayerCampaign = true,
@@ -142,6 +192,8 @@ public sealed class Game
             TimeToBeatCompletelyMinutes = NormalizeDuration(timeToBeatCompletelyMinutes),
             Summary = NormalizeOptionalText(summary, 1000),
             Developer = NormalizeOptionalText(developer, 160),
+            FranchiseSlug = NormalizeOptionalSlug(franchiseSlug, 160),
+            FranchiseName = NormalizeOptionalText(franchiseName, 160),
             Themes = themes is null ? [] : NormalizeList(themes),
             GameModes = gameModes is null ? [] : NormalizeList(gameModes)
         };
@@ -158,11 +210,23 @@ public sealed class Game
         string? summary,
         string? developer,
         IEnumerable<string>? themes = null,
-        IEnumerable<string>? gameModes = null)
+        IEnumerable<string>? gameModes = null,
+        string? franchiseSlug = null,
+        string? franchiseName = null,
+        DateTimeOffset? firstReleaseDate = null)
     {
         if (string.IsNullOrWhiteSpace(CoverUrl) && !string.IsNullOrWhiteSpace(coverUrl))
         {
             CoverUrl = coverUrl.Trim();
+        }
+
+        if (firstReleaseDate.HasValue)
+        {
+            FirstReleaseDate = firstReleaseDate;
+            if (ReleaseYear == 0)
+            {
+                ReleaseYear = firstReleaseDate.Value.Year;
+            }
         }
 
         if (ReleaseYear == 0 && releaseYear is > 0)
@@ -203,6 +267,18 @@ public sealed class Game
         var cleanDeveloper = NormalizeOptionalText(developer, 160);
         if (!string.IsNullOrWhiteSpace(cleanDeveloper)) Developer = cleanDeveloper;
 
+        var cleanFranchiseSlug = NormalizeOptionalSlug(franchiseSlug, 160);
+        if (string.IsNullOrWhiteSpace(FranchiseSlug) && !string.IsNullOrWhiteSpace(cleanFranchiseSlug))
+        {
+            FranchiseSlug = cleanFranchiseSlug;
+        }
+
+        var cleanFranchiseName = NormalizeOptionalText(franchiseName, 160);
+        if (string.IsNullOrWhiteSpace(FranchiseName) && !string.IsNullOrWhiteSpace(cleanFranchiseName))
+        {
+            FranchiseName = cleanFranchiseName;
+        }
+
         if (themes is not null)
         {
             var cleanThemes = NormalizeList(themes);
@@ -221,6 +297,23 @@ public sealed class Game
             }
         }
     }
+
+    public bool IsUnreleased(DateTimeOffset nowUtc) =>
+        IsReleaseDateInFuture(FirstReleaseDate, nowUtc);
+
+    public static bool IsReleaseDateInFuture(DateTimeOffset? firstReleaseDate, DateTimeOffset nowUtc) =>
+        firstReleaseDate.HasValue && firstReleaseDate.Value > nowUtc;
+
+    public static void EnsureStatusAllowed(DateTimeOffset? firstReleaseDate, GameStatus status, DateTimeOffset nowUtc)
+    {
+        if (IsReleaseDateInFuture(firstReleaseDate, nowUtc) && status != GameStatus.WantToPlay)
+        {
+            throw new DomainException(UnreleasedGameStatusRejectionMessage);
+        }
+    }
+
+    public void EnsureStatusAllowed(GameStatus status, DateTimeOffset nowUtc) =>
+        EnsureStatusAllowed(FirstReleaseDate, status, nowUtc);
 
     public bool NeedsDurationSync() =>
         DurationSyncedAtUtc is null ||
@@ -268,10 +361,29 @@ public sealed class Game
         DurationSyncedAtUtc = updatedAtUtc;
     }
 
-    public IReadOnlyList<string> GetAvailableShelfPlatforms() =>
-        OfficialPlatforms.Count > 0
-            ? [.. OfficialPlatforms, GenericEmulatorPlatform]
-            : ["PC", GenericEmulatorPlatform];
+    public IReadOnlyList<string> GetAvailableShelfPlatforms()
+    {
+        var result = new List<string>(OfficialPlatforms.Count + UniversalExecutionPlatforms.Count);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var platform in OfficialPlatforms)
+        {
+            if (seen.Add(platform))
+            {
+                result.Add(platform);
+            }
+        }
+
+        foreach (var universal in UniversalExecutionPlatforms)
+        {
+            if (seen.Add(universal))
+            {
+                result.Add(universal);
+            }
+        }
+
+        return result;
+    }
 
     private static List<string> NormalizeList(IEnumerable<string> values) =>
         values
@@ -284,7 +396,9 @@ public sealed class Game
         values
             .Where(v => !string.IsNullOrWhiteSpace(v))
             .Select(v => v.Trim())
-            .Where(v => !string.Equals(v, GenericEmulatorPlatform, StringComparison.OrdinalIgnoreCase))
+            .Where(v =>
+                !string.Equals(v, GenericEmulatorPlatform, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(v, GenericPortablePlatform, StringComparison.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -294,6 +408,13 @@ public sealed class Game
     private static string? NormalizeOptionalText(string? value, int maxLength)
     {
         var trimmed = value?.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed)) return null;
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
+    }
+
+    private static string? NormalizeOptionalSlug(string? value, int maxLength)
+    {
+        var trimmed = value?.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(trimmed)) return null;
         return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }

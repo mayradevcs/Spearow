@@ -104,8 +104,8 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     // Não existe mais o botão separado escrito "Zerar"
     expect(screen.queryByRole("button", { name: "Zerar" })).not.toBeInTheDocument();
 
-    // Estritamente proibido exibir notas, estrelas, porcentagens ou cronômetro ao vivo
-    expect(container.textContent).not.toMatch(/%/);
+    // Estritamente proibido exibir notas, estrelas, porcentagens parciais de progresso ou cronômetro ao vivo
+    expect(container.textContent).not.toMatch(/\b[1-9]\d?%\b/);
     expect(container.textContent).not.toMatch(/estrelas|avaliação|cronômetro/i);
   });
 
@@ -579,5 +579,61 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     await waitFor(() => {
       expect(removedCalls).toEqual([["0193748a-1000-7000-8000-000000000004"]]);
     });
+  });
+
+  test("desabilita alteração para Jogando Agora, Pausado e Zerado em jogo não lançado na estante", async () => {
+    const unreleasedEntry: ShelfEntryDto = {
+      ...mockShelfEntries[0]!,
+      id: "0193748a-2000-7000-8000-000000009999",
+      gameId: "0193748a-1000-7000-8000-000000009999",
+      igdbId: 777900,
+      title: "Chrono Odyssey 2027",
+      releaseYear: 2027,
+      firstReleaseDate: "2027-06-15T00:00:00Z",
+      isUnreleased: true,
+      status: "quero-jogar",
+      totalMinutes: 0,
+      sessionCount: 0,
+      lastNote: null,
+      lastCheckpointNote: null,
+    };
+
+    render(
+      <QueryProvider>
+        <AuthProvider disableAutoRefresh>
+          <MemoryRouter initialEntries={["/estante/quero-jogar"]}>
+            <Routes>
+              <Route
+                path="/estante/:statusSlug"
+                element={
+                  <ShelfPage
+                    shelf={[unreleasedEntry]}
+                    onMoveStatus={async () => {}}
+                  />
+                }
+              />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryProvider>
+    );
+
+    expect(screen.getByText("Em breve · 2027")).toBeInTheDocument();
+
+    const sessionBtn = screen.getByRole("button", { name: "Registrar sessão" });
+    expect(sessionBtn).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Alterar status" }));
+
+    const listbox = await screen.findByRole("listbox", { name: "Alterar status" });
+    const wantOption = within(listbox).getByRole("option", { name: /Quero Jogar/i });
+    const playingOption = within(listbox).getByRole("option", { name: /Jogando Agora/i });
+    const pausedOption = within(listbox).getByRole("option", { name: /Pausado/i });
+    const completedOption = within(listbox).getByRole("option", { name: /Zerado/i });
+
+    expect(wantOption).not.toBeDisabled();
+    expect(playingOption).toBeDisabled();
+    expect(pausedOption).toBeDisabled();
+    expect(completedOption).toBeDisabled();
   });
 });

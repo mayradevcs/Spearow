@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { filterAndSortShelfEntries } from "../../src/features/shelf/lib/shelfFilterEngine";
 import {
-  DEFAULT_SHELF_FILTERS,
   extractDateFilterGroups,
   extractGameTypeGroups,
   extractGenreOptions,
-  filterAndSortShelfEntries,
-} from "../../src/features/shelf/lib/shelfFilters";
+} from "../../src/features/shelf/lib/shelfFilterOptions";
+import { DEFAULT_SHELF_FILTERS } from "../../src/features/shelf/lib/shelfFilterTypes";
 import type { ShelfEntryDto } from "../../src/shared/api/types";
 
 const sampleEntries: ShelfEntryDto[] = [

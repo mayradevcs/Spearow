@@ -234,5 +234,13 @@ public class SqliteSchemaAndMigrationsTests
 
         var migratedSession = await legacyDb.GameSessions.AsNoTracking().SingleAsync(s => s.Id == sessionId);
         Assert.That(migratedSession.CampaignRunId, Is.EqualTo(run1.Id));
+
+        var futureDate = new DateTimeOffset(2027, 6, 15, 0, 0, 0, TimeSpan.Zero);
+        var futureGame = Game.Create(9991, "Future Title", "future-title", null, 2027, firstReleaseDate: futureDate);
+        legacyDb.Games.Add(futureGame);
+        await legacyDb.SaveChangesAsync();
+
+        var persistedFuture = await legacyDb.Games.AsNoTracking().SingleAsync(g => g.Id == futureGame.Id);
+        Assert.That(persistedFuture.FirstReleaseDate, Is.EqualTo(futureDate));
     }
 }

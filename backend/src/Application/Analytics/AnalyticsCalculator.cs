@@ -180,8 +180,8 @@ public static class AnalyticsCalculator
             .GroupBy(x => x.GameId)
             .ToDictionary(g => g.Key, g => g.Sum(x => x.MinutesPlayed ?? 0));
 
-        var genreDistribution = BuildGenreDistribution(shelf, minutesByGame, totalMinutes);
-        var platformDistribution = BuildPlatformDistribution(shelf, minutesByGame, totalMinutes);
+        var genreDistribution = BuildStatusDistribution(shelf, minutesByGame, e => e.PrimaryGenre);
+        var platformDistribution = BuildStatusDistribution(shelf, minutesByGame, e => e.Platform);
         var dominantGenre = genreDistribution.FirstOrDefault()?.Name;
 
         var sessionRhythm = BuildSessionRhythm(timedLogs, today, yesterday);
@@ -236,55 +236,38 @@ public static class AnalyticsCalculator
         return new DaySummaryDto(date, minutes, titles);
     }
 
-    private static List<DistributionItemDto> BuildGenreDistribution(
+    private static List<DistributionItemDto> BuildStatusDistribution(
         IReadOnlyList<AnalyticsShelfItem> shelf,
         Dictionary<Guid, int> minutesByGame,
-        int totalMinutes)
+        Func<AnalyticsShelfItem, string> keySelector)
     {
-        var buckets = new Dictionary<string, (int Games, int Minutes)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in shelf)
+        var eligible = shelf
+            .Where(e => e.Status is ShelfStatus.JogandoAgora or ShelfStatus.Finalizados)
+            .ToList();
+
+        if (eligible.Count == 0)
         {
-            minutesByGame.TryGetValue(entry.GameId, out var entryMinutes);
-            buckets.TryGetValue(entry.PrimaryGenre, out var acc);
-            buckets[entry.PrimaryGenre] = (acc.Games + 1, acc.Minutes + entryMinutes);
+            return [];
         }
 
-        return FinalizeDistribution(buckets, shelf.Count, totalMinutes);
-    }
-
-    private static List<DistributionItemDto> BuildPlatformDistribution(
-        IReadOnlyList<AnalyticsShelfItem> shelf,
-        Dictionary<Guid, int> minutesByGame,
-        int totalMinutes)
-    {
         var buckets = new Dictionary<string, (int Games, int Minutes)>(StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in shelf)
+        foreach (var entry in eligible)
         {
+            var key = keySelector(entry);
             minutesByGame.TryGetValue(entry.GameId, out var entryMinutes);
-            buckets.TryGetValue(entry.Platform, out var acc);
-            buckets[entry.Platform] = (acc.Games + 1, acc.Minutes + entryMinutes);
+            buckets.TryGetValue(key, out var acc);
+            buckets[key] = (acc.Games + 1, acc.Minutes + entryMinutes);
         }
 
-        return FinalizeDistribution(buckets, shelf.Count, totalMinutes);
-    }
-
-    private static List<DistributionItemDto> FinalizeDistribution(
-        Dictionary<string, (int Games, int Minutes)> buckets,
-        int totalGames,
-        int totalMinutes)
-    {
+        var totalGames = eligible.Count;
         return buckets
             .Select(kvp =>
             {
-                var share = totalMinutes > 0
-                    ? (int)Math.Round((kvp.Value.Minutes * 100.0) / totalMinutes)
-                    : totalGames > 0
-                        ? (int)Math.Round((kvp.Value.Games * 100.0) / totalGames)
-                        : 0;
+                var share = (int)Math.Round((kvp.Value.Games * 100.0) / totalGames);
                 return new DistributionItemDto(kvp.Key, kvp.Value.Games, kvp.Value.Minutes, share);
             })
-            .OrderByDescending(x => x.TotalMinutes)
-            .ThenByDescending(x => x.GameCount)
+            .OrderByDescending(x => x.GameCount)
+            .ThenByDescending(x => x.TotalMinutes)
             .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }

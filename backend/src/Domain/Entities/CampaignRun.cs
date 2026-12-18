@@ -85,7 +85,8 @@ public sealed class CampaignRun
         GameStatus? status,
         CompletionTier? completionTier,
         int? completedYear,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        bool clearCompletedYear = false)
     {
         if (status.HasValue && !Enum.IsDefined(status.Value))
         {
@@ -113,7 +114,11 @@ public sealed class CampaignRun
                 CompletionTier = CompletionTier.MainStory;
             }
 
-            if (completedYear.HasValue)
+            if (clearCompletedYear)
+            {
+                CompletedYear = null;
+            }
+            else if (completedYear.HasValue)
             {
                 CompletedYear = completedYear.Value;
             }
@@ -128,6 +133,11 @@ public sealed class CampaignRun
         }
 
         Status = nextStatus;
+    }
+
+    internal void SetIsReplay(bool isReplay)
+    {
+        IsReplay = isReplay;
     }
 
     public void ClearCompletedYear()

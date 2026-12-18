@@ -317,6 +317,280 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(shelf.Progression.TotalXp, Is.GreaterThan(0));
     }
 
+    [Test]
+    public async Task PatchAndPutRun_RecalculatesXpAndChronologicalMultiplier_AndSupportsClearingYear()
+    {
+        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+
+        var addResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 551,
+                Title: "God of War",
+                Slug: "god-of-war",
+                CoverUrl: null,
+                ReleaseYear: 2005,
+                Genres: ["Ação"],
+                Platform: "PS2",
+                Status: GameStatus.Completed,
+                CompletedYear: 2011,
+                CompletionTier: CompletionTier.MainStory));
+        Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
+        var ps2RunId = created!.Runs![0].Id;
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var game = await db.Games.FirstAsync(g => g.Id == created.GameId);
+            game.ApplySyncedDurations(600, 900, 1200, "test-seed", DateTimeOffset.UtcNow);
+            await db.SaveChangesAsync();
+        }
+
+        var replayResp = await client.PostAsJsonAsync(
+            $"/api/shelf/{created.Id}/replays",
+            new RegisterReplay.Request(
+                Platform: "PC",
+                Status: GameStatus.Completed,
+                CompletionTier: CompletionTier.Platinum,
+                CompletedYear: 2021));
+        Assert.That(replayResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var replay = await replayResp.Content.ReadFromJsonAsync<RegisterReplay.Response>();
+        var pcRunId = replay!.Run.Id;
+
+        // Estado inicial: PS2 (2011, MainStory, 1.0x) = 140 XP + PC (2021, Platinum, 0.5x) = 160 XP => 300 XP
+        var initialShelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        Assert.That(initialShelf!.Progression.TotalXp, Is.EqualTo(300));
+
+        // 1. Mudar ano da run PC de 2021 para 2009 -> PC vira 1.0x (320 XP) e PS2 vira 0.5x (70 XP) => 390 XP
+        var patchPcYearResp = await client.PatchAsJsonAsync(
+            $"/api/runs/{pcRunId}",
+            new UpdateCampaignRun.Request(CompletedYear: 2009));
+        Assert.That(patchPcYearResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var patchedPc = await patchPcYearResp.Content.ReadFromJsonAsync<UpdateCampaignRun.Response>();
+        Assert.That(patchedPc!.Run.CompletedYear, Is.EqualTo(2009));
+        Assert.That(patchedPc.Progression!.TotalXp, Is.EqualTo(390));
+
+        // 2. Mudar tier da run PS2 (agora 0.5x) para Explorer -> 170 * 1.3 * 0.5 = 110.5 -> 111 XP; Total = 320 + 111 = 431 XP
+        var patchPs2TierResp = await client.PatchAsJsonAsync(
+            $"/api/runs/{ps2RunId}",
+            new UpdateCampaignRun.Request(CompletionTier: CompletionTier.Explorer));
+        Assert.That(patchPs2TierResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var patchedPs2 = await patchPs2TierResp.Content.ReadFromJsonAsync<UpdateCampaignRun.Response>();
+        Assert.That(patchedPs2!.Run.CompletionTier, Is.EqualTo(CompletionTier.Explorer));
+        Assert.That(patchedPs2.Progression!.TotalXp, Is.EqualTo(431));
+
+        // 3. Limpar CompletedYear via PATCH (ClearCompletedYear: true) e via PUT (CompletedYear: null)
+        var clearPatchResp = await client.PatchAsJsonAsync(
+            $"/api/runs/{ps2RunId}",
+            new UpdateCampaignRun.Request(ClearCompletedYear: true));
+        Assert.That(clearPatchResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var clearedPatch = await clearPatchResp.Content.ReadFromJsonAsync<UpdateCampaignRun.Response>();
+        Assert.That(clearedPatch!.Run.CompletedYear, Is.Null);
+
+        var putNullYearResp = await client.PutAsJsonAsync(
+            $"/api/runs/{pcRunId}",
+            new UpdateCampaignRun.Request(
+                Platform: "PC",
+                Status: GameStatus.Completed,
+                CompletionTier: CompletionTier.Platinum,
+                CompletedYear: null));
+        Assert.That(putNullYearResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var putCleared = await putNullYearResp.Content.ReadFromJsonAsync<UpdateCampaignRun.Response>();
+        Assert.That(putCleared!.Run.CompletedYear, Is.Null);
+    }
+
+    [Test]
+    public async Task PatchRun_DuplicatePlatform_Returns409Conflict_AndFreeAliasNormalizes()
+    {
+        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+
+        var addResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                551, "God of War", "god-of-war", null, 2005,
+                Platform: "PS2", Status: GameStatus.Completed, CompletedYear: 2011));
+        var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
+
+        var replayResp = await client.PostAsJsonAsync(
+            $"/api/shelf/{created!.Id}/replays",
+            new RegisterReplay.Request("PC", GameStatus.Completed, CompletionTier.Platinum, 2021));
+        var replay = await replayResp.Content.ReadFromJsonAsync<RegisterReplay.Response>();
+        var pcRunId = replay!.Run.Id;
+
+        var conflictLower = await client.PatchAsJsonAsync(
+            $"/api/runs/{pcRunId}",
+            new UpdateCampaignRun.Request(Platform: "ps2"));
+        Assert.That(conflictLower.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+
+        var conflictAlias = await client.PatchAsJsonAsync(
+            $"/api/runs/{pcRunId}",
+            new UpdateCampaignRun.Request(Platform: "PlayStation 2"));
+        Assert.That(conflictAlias.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+
+        var okAlias = await client.PatchAsJsonAsync(
+            $"/api/runs/{pcRunId}",
+            new UpdateCampaignRun.Request(Platform: "PlayStation 5"));
+        Assert.That(okAlias.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var updated = await okAlias.Content.ReadFromJsonAsync<UpdateCampaignRun.Response>();
+        Assert.That(updated!.Run.Platform, Is.EqualTo("PS5"));
+        Assert.That(updated.RegisteredPlatforms, Is.EqualTo(new[] { "PS2", "PS5" }));
+    }
+
+    [Test]
+    public async Task DeleteRun_AmongMultipleRuns_PreservesUserGame_RemovesLinkedSessions_AndRecalculatesRank()
+    {
+        var clientA = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var clientB = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+
+        // Criar 4 jogos (1 run cada) + 1 jogo com 2 runs = 5 runs zeradas em 2 gêneros => Casual (Tier 2)
+        for (var i = 1; i <= 3; i++)
+        {
+            var resp = await clientA.PostAsJsonAsync(
+                "/api/shelf",
+                new AddGameToShelf.Request(
+                    IgdbId: 7000 + i,
+                    Title: $"Indie Game {i}",
+                    Slug: $"indie-game-{i}",
+                    CoverUrl: null,
+                    ReleaseYear: 2020,
+                    Genres: [i % 2 == 0 ? "RPG" : "Ação"],
+                    Platform: "PC",
+                    Status: GameStatus.Completed,
+                    CompletedYear: 2022,
+                    CompletionTier: CompletionTier.MainStory));
+            Assert.That(resp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        }
+
+        var gowResp = await clientA.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 551,
+                Title: "God of War",
+                Slug: "god-of-war",
+                CoverUrl: null,
+                ReleaseYear: 2005,
+                Genres: ["Ação"],
+                Platform: "PS2",
+                Status: GameStatus.Playing));
+        var gow = await gowResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
+        var ps2RunId = gow!.Runs![0].Id;
+
+        await clientA.PostAsJsonAsync(
+            "/api/sessions",
+            new LogSession.Request(
+                ShelfEntryId: gow.GameId,
+                DurationMinutes: 60,
+                CheckpointNote: "Sessão no PS2"));
+
+        await clientA.PatchAsJsonAsync(
+            $"/api/runs/{ps2RunId}",
+            new UpdateCampaignRun.Request(Status: GameStatus.Completed, CompletionTier: CompletionTier.MainStory, CompletedYear: 2011));
+
+        var replayResp = await clientA.PostAsJsonAsync(
+            $"/api/shelf/{gow.Id}/replays",
+            new RegisterReplay.Request("PC", GameStatus.Playing));
+        var replay = await replayResp.Content.ReadFromJsonAsync<RegisterReplay.Response>();
+        var pcRunId = replay!.Run.Id;
+
+        await clientA.PostAsJsonAsync(
+            "/api/sessions",
+            new LogSession.Request(
+                ShelfEntryId: gow.GameId,
+                DurationMinutes: 90,
+                CheckpointNote: "Sessão no PC"));
+
+        await clientA.PatchAsJsonAsync(
+            $"/api/runs/{pcRunId}",
+            new UpdateCampaignRun.Request(Status: GameStatus.Completed, CompletionTier: CompletionTier.Platinum, CompletedYear: 2021));
+
+        var shelfBefore = await clientA.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        Assert.That(shelfBefore!.Progression.TotalCompletedRuns, Is.EqualTo(5));
+        Assert.That(shelfBefore.Progression.RankTier, Is.EqualTo(2));
+        Assert.That(shelfBefore.Progression.RankTitle, Is.EqualTo("Casual"));
+
+        // IDOR bloqueado para outro usuário
+        var idorDelete = await clientB.DeleteAsync($"/api/runs/{pcRunId}");
+        Assert.That(idorDelete.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+
+        // Excluir run PC mantendo UserGame com run PS2
+        var deleteResp = await clientA.DeleteAsync($"/api/runs/{pcRunId}");
+        Assert.That(deleteResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var deleted = await deleteResp.Content.ReadFromJsonAsync<DeleteCampaignRun.Response>();
+        Assert.That(deleted!.UserGameDeleted, Is.False);
+        Assert.That(deleted.DeletedSessionsCount, Is.EqualTo(1));
+        Assert.That(deleted.Runs.Count, Is.EqualTo(1));
+        Assert.That(deleted.Runs[0].Id, Is.EqualTo(ps2RunId));
+        Assert.That(deleted.Progression.TotalCompletedRuns, Is.EqualTo(4));
+        Assert.That(deleted.Progression.RankTier, Is.EqualTo(1));
+        Assert.That(deleted.Progression.RankTitle, Is.EqualTo("Noob"));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.That(await db.UserGames.CountAsync(ug => ug.Id == gow.Id), Is.EqualTo(1));
+            Assert.That(await db.CampaignRuns.CountAsync(r => r.UserGameId == gow.Id), Is.EqualTo(1));
+            Assert.That(await db.GameSessions.CountAsync(s => s.GameId == gow.GameId), Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task DeleteRun_LastRemainingRun_RemovesParentUserGameAndSessionsAndRecalculatesXp()
+    {
+        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+
+        var addResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(
+                IgdbId: 551,
+                Title: "God of War",
+                Slug: "god-of-war",
+                CoverUrl: null,
+                ReleaseYear: 2005,
+                Genres: ["Ação"],
+                Platform: "PS2",
+                Status: GameStatus.Playing));
+        var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
+        var onlyRunId = created!.Runs![0].Id;
+
+        await client.PostAsJsonAsync(
+            "/api/sessions",
+            new LogSession.Request(
+                ShelfEntryId: created.GameId,
+                DurationMinutes: 45,
+                CheckpointNote: "Prólogo"));
+
+        await client.PatchAsJsonAsync(
+            $"/api/runs/{onlyRunId}",
+            new UpdateCampaignRun.Request(Status: GameStatus.Completed, CompletionTier: CompletionTier.MainStory, CompletedYear: 2011));
+
+        var shelfBefore = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        Assert.That(shelfBefore!.Progression.TotalCompletedRuns, Is.EqualTo(1));
+        Assert.That(shelfBefore.Progression.TotalXp, Is.GreaterThan(0));
+
+        var deleteResp = await client.DeleteAsync($"/api/runs/{onlyRunId}");
+        Assert.That(deleteResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var deleted = await deleteResp.Content.ReadFromJsonAsync<DeleteCampaignRun.Response>();
+
+        Assert.That(deleted!.UserGameDeleted, Is.True);
+        Assert.That(deleted.DeletedSessionsCount, Is.EqualTo(1));
+        Assert.That(deleted.Runs, Is.Empty);
+        Assert.That(deleted.Progression.TotalCompletedRuns, Is.EqualTo(0));
+        Assert.That(deleted.Progression.TotalXp, Is.EqualTo(0));
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.That(await db.UserGames.CountAsync(ug => ug.Id == created.Id), Is.EqualTo(0));
+            Assert.That(await db.CampaignRuns.CountAsync(r => r.UserGameId == created.Id), Is.EqualTo(0));
+            Assert.That(await db.GameSessions.CountAsync(s => s.UserId == DatabaseSeeder.DefaultPlayerId && s.GameId == created.GameId), Is.EqualTo(0));
+        }
+
+        var shelfAfter = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        Assert.That(shelfAfter!.Items.Any(i => i.GameId == created.GameId), Is.False);
+        Assert.That(shelfAfter.Progression.TotalXp, Is.EqualTo(0));
+    }
+
     private HttpClient CreateAuthenticatedClient(Guid userId, string username)
     {
         var client = _factory.CreateClient();

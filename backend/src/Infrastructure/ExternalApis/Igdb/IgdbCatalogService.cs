@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Serialization;
 using Application.Contracts;
+using Domain.Entities;
+using Domain.Services;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
@@ -11,15 +13,21 @@ namespace Infrastructure.ExternalApis.Igdb;
 public sealed class IgdbCatalogService(
     HttpClient httpClient,
     IMemoryCache cache,
-    IOptions<IgdbOptions> options) : IGameCatalogProvider
+    IOptions<IgdbOptions> options,
+    TimeProvider? timeProvider = null) : IGameCatalogProvider
 {
     private const string TokenCacheKey = "twitch:igdb_token";
-    private const string SearchCacheKeyPrefix = "igdb:search:v7:";
-    private const string DiscoverCacheKey = "igdb:discover:by_genre:v6";
-    private const string ByIdCacheKeyPrefix = "igdb:by_id:v2:";
+    private const string SearchCacheKeyPrefix = "igdb:search:v16:";
+    private const string DiscoverCacheKey = "igdb:discover:by_genre:v12";
+    private const string ByIdCacheKeyPrefix = "igdb:by_id:v8:";
+    public const string PlatformSyncCooldownPrefix = "igdb:platform_sync:v1:";
+    public static readonly TimeSpan SearchCacheDuration = TimeSpan.FromMinutes(20);
+
+    private const string SearchGameFields =
+        "id, name, slug, summary, first_release_date, aggregated_rating, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type";
 
     private const string GameFields =
-        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer";
+        "id, name, slug, summary, first_release_date, aggregated_rating, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type";
 
     private static readonly SemaphoreSlim TokenLock = new(1, 1);
 
@@ -74,16 +82,17 @@ public sealed class IgdbCatalogService(
     };
 
     private readonly IgdbOptions _options = options.Value;
+    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 
     public async Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct)
     {
-        var trimmed = (query ?? string.Empty).Trim();
-        if (string.IsNullOrWhiteSpace(trimmed))
+        var parsed = IgdbSearchQueryParser.Parse(query);
+        if (string.IsNullOrWhiteSpace(parsed.RawTerm))
         {
             return [];
         }
 
-        var normalizedQuery = trimmed.ToLowerInvariant();
+        var normalizedQuery = parsed.RawTerm.ToLowerInvariant();
         var cacheKey = $"{SearchCacheKeyPrefix}{normalizedQuery}";
         if (cache.TryGetValue(cacheKey, out IReadOnlyList<CatalogGameDto>? cached) && cached is not null)
         {
@@ -91,24 +100,56 @@ public sealed class IgdbCatalogService(
         }
 
         var token = await GetAccessTokenAsync(ct);
-        var sanitizedQuery = SanitizeApicalypseQuery(trimmed);
+        var sanitizedQuery = SanitizeApicalypseQuery(parsed.CleanedTerm);
 
         var body =
             $"search \"{sanitizedQuery}\";\n" +
-            $"fields {GameFields};\n" +
-            "where game_type = 0 & cover != null;\n" +
-            "limit 18;";
+            $"fields {SearchGameFields};\n" +
+            "where version_parent = null & game_type = (0, 8) & cover != null;\n" +
+            "limit 30;";
 
         var items = await PostIgdbAsync<List<IgdbGamePayload>>("games", body, token, ct) ?? [];
         var validItems = items
-            .Where(i => !string.IsNullOrWhiteSpace(i.Name) && !string.IsNullOrWhiteSpace(i.Slug))
+            .Where(IsCatalogEligiblePayload)
             .ToList();
 
-        IReadOnlyList<CatalogGameDto> results = validItems
-            .Select(MapGamePayload)
-            .ToList();
+        var nowUtc = _timeProvider.GetUtcNow();
+        List<CatalogGameDto> mappedResults;
 
-        cache.Set(cacheKey, results, TimeSpan.FromHours(1));
+        if (validItems.Count > 0)
+        {
+            var baseIds = validItems
+                .Select(i => i.Id)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            var childPlatforms = await FetchChildPlatformsByBaseIdsAsync(baseIds, token, ct);
+            mappedResults = DeduplicateSearchResults(
+                validItems.Select(item => MapGamePayload(
+                    item,
+                    nowUtc,
+                    childPlatforms.GetValueOrDefault(item.Id))));
+        }
+        else if (parsed.HasRemasterIntent)
+        {
+            mappedResults = await ResolveBaseGamesFromRemasterQueryAsync(parsed.RawTerm, token, ct);
+        }
+        else
+        {
+            mappedResults = [];
+        }
+
+        if (parsed.HasRemakeIntent && mappedResults.Count > 1)
+        {
+            mappedResults = PrioritizeRemakeResults(mappedResults);
+        }
+
+        IReadOnlyList<CatalogGameDto> results = mappedResults;
+        cache.Set(
+            cacheKey,
+            results,
+            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = SearchCacheDuration });
         return results;
     }
 
@@ -126,7 +167,7 @@ public sealed class IgdbCatalogService(
         {
             sb.AppendLine($"query games \"{genre.Slug}\" {{");
             sb.AppendLine($"  fields {GameFields};");
-            sb.AppendLine($"  where game_type = 0 & cover != null & genres = ({genre.GenreId}) & game_modes = (1) & total_rating_count >= 120 & version_parent = null;");
+            sb.AppendLine($"  where version_parent = null & game_type = (0, 8) & cover != null & genres = ({genre.GenreId}) & game_modes = (1) & total_rating_count >= 120;");
             sb.AppendLine("  sort total_rating_count desc;");
             sb.AppendLine("  limit 10;");
             sb.AppendLine("};");
@@ -143,10 +184,20 @@ public sealed class IgdbCatalogService(
             .ToDictionary(
                 r => r.Name!,
                 r => (r.Result ?? [])
-                    .Where(g => !string.IsNullOrWhiteSpace(g.Name) && !string.IsNullOrWhiteSpace(g.Slug))
+                    .Where(IsCatalogEligiblePayload)
                     .ToList(),
                 StringComparer.OrdinalIgnoreCase);
 
+        var baseIds = bySlug.Values
+            .SelectMany(list => list)
+            .Select(item => item.Id)
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+
+        var childPlatforms = await FetchChildPlatformsByBaseIdsAsync(baseIds, token, ct);
+
+        var nowUtc = _timeProvider.GetUtcNow();
         var sections = new List<GenreDiscoverySectionDto>();
         foreach (var genre in DiscoveryGenres)
         {
@@ -156,7 +207,7 @@ public sealed class IgdbCatalogService(
             }
 
             var mappedGames = rawGames
-                .Select(MapGamePayload)
+                .Select(item => MapGamePayload(item, nowUtc, childPlatforms.GetValueOrDefault(item.Id)))
                 .ToList();
 
             sections.Add(new GenreDiscoverySectionDto(
@@ -220,9 +271,19 @@ public sealed class IgdbCatalogService(
                     .Where(i => i.Id > 0 && !string.IsNullOrWhiteSpace(i.Name) && !string.IsNullOrWhiteSpace(i.Slug))
                     .ToList();
 
+                var eligibleBaseIds = validItems
+                    .Where(i => i.VersionParent is null &&
+                                (!i.GameType.HasValue || GameEditionFilter.IsAllowedIgdbGameType(i.GameType.Value)))
+                    .Select(i => i.Id)
+                    .Distinct()
+                    .ToList();
+
+                var childPlatforms = await FetchChildPlatformsByBaseIdsAsync(eligibleBaseIds, token, ct);
+
+                var nowUtc = _timeProvider.GetUtcNow();
                 foreach (var item in validItems)
                 {
-                    var mapped = MapGamePayload(item);
+                    var mapped = MapGamePayload(item, nowUtc, childPlatforms.GetValueOrDefault(item.Id));
                     resultsById[item.Id] = mapped;
                     cache.Set($"{ByIdCacheKeyPrefix}{item.Id}", mapped, TimeSpan.FromHours(6));
                 }
@@ -248,7 +309,10 @@ public sealed class IgdbCatalogService(
         return await response.Content.ReadFromJsonAsync<T>(ct);
     }
 
-    private static CatalogGameDto MapGamePayload(IgdbGamePayload item)
+    private static CatalogGameDto MapGamePayload(
+        IgdbGamePayload item,
+        DateTimeOffset nowUtc,
+        IReadOnlyList<string>? extraPlatforms = null)
     {
         var genres = (item.Genres ?? [])
             .Select(g => NormalizeGenreName(g.Name))
@@ -257,8 +321,8 @@ public sealed class IgdbCatalogService(
             .Cast<string>()
             .ToList();
 
-        var platforms = IgdbPlatformNormalizer.NormalizeFromIds(
-            item.Platforms?.Select(p => p.Id));
+        var basePlatforms = ExtractCanonicalPlatforms(item.Platforms);
+        var platforms = IgdbPlatformNormalizer.MergeCanonical(basePlatforms, extraPlatforms);
 
         var developer = item.InvolvedCompanies?
             .FirstOrDefault(ic => ic.Developer == true && !string.IsNullOrWhiteSpace(ic.Company?.Name))
@@ -278,6 +342,42 @@ public sealed class IgdbCatalogService(
             .Cast<string>()
             .ToList();
 
+        var franchise = item.Franchises?
+            .FirstOrDefault(f => !string.IsNullOrWhiteSpace(f.Name))
+            ?? (item.Franchise is not null && !string.IsNullOrWhiteSpace(item.Franchise.Name)
+                ? item.Franchise
+                : null)
+            ?? item.Collections?
+                .FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.Name))
+            ?? (item.Collection is not null && !string.IsNullOrWhiteSpace(item.Collection.Name)
+                ? item.Collection
+                : null);
+
+        var franchiseSlug = string.IsNullOrWhiteSpace(franchise?.Slug)
+            ? null
+            : franchise.Slug.Trim().ToLowerInvariant();
+        var franchiseName = string.IsNullOrWhiteSpace(franchise?.Name)
+            ? null
+            : franchise.Name.Trim();
+
+        var collection = item.Collections?
+            .FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.Name))
+            ?? (item.Collection is not null && !string.IsNullOrWhiteSpace(item.Collection.Name)
+                ? item.Collection
+                : null);
+        var collectionName = string.IsNullOrWhiteSpace(collection?.Name)
+            ? franchiseName
+            : collection.Name.Trim();
+
+        int? criticRating = item.AggregatedRating.HasValue
+            ? (int)Math.Round(item.AggregatedRating.Value, MidpointRounding.AwayFromZero)
+            : null;
+
+        DateTimeOffset? firstReleaseDate = item.FirstReleaseDate.HasValue
+            ? DateTimeOffset.FromUnixTimeSeconds(item.FirstReleaseDate.Value)
+            : null;
+        var isUnreleased = Game.IsReleaseDateInFuture(firstReleaseDate, nowUtc);
+
         return new CatalogGameDto(
             IgdbId: item.Id,
             Title: item.Name,
@@ -285,9 +385,7 @@ public sealed class IgdbCatalogService(
             CoverUrl: string.IsNullOrWhiteSpace(item.Cover?.ImageId)
                 ? null
                 : $"https://images.igdb.com/igdb/image/upload/t_cover_big/{item.Cover.ImageId}.jpg",
-            ReleaseYear: item.FirstReleaseDate.HasValue
-                ? DateTimeOffset.FromUnixTimeSeconds(item.FirstReleaseDate.Value).Year
-                : null,
+            ReleaseYear: firstReleaseDate?.Year,
             Genres: genres,
             Platforms: platforms,
             TimeToBeatHastilyMinutes: null,
@@ -300,7 +398,285 @@ public sealed class IgdbCatalogService(
             MainStoryMinutes: null,
             ExplorerMinutes: null,
             CompletionistMinutes: null,
-            DurationSource: null);
+            DurationSource: null,
+            VersionParentId: item.VersionParent,
+            GameType: item.GameType,
+            FranchiseSlug: franchiseSlug,
+            FranchiseName: franchiseName,
+            FirstReleaseDate: firstReleaseDate,
+            IsUnreleased: isUnreleased,
+            CriticRating: criticRating,
+            CollectionName: collectionName);
+    }
+
+    private static bool IsCatalogEligiblePayload(IgdbGamePayload item)
+    {
+        if (string.IsNullOrWhiteSpace(item.Name) || string.IsNullOrWhiteSpace(item.Slug))
+        {
+            return false;
+        }
+
+        if (item.VersionParent is not null)
+        {
+            return false;
+        }
+
+        if (item.GameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(item.GameType.Value))
+        {
+            return false;
+        }
+
+        return !GameEditionFilter.IsCommercialEditionTitle(item.Name);
+    }
+
+    private static List<CatalogGameDto> DeduplicateSearchResults(IEnumerable<CatalogGameDto> candidates)
+    {
+        var results = new List<CatalogGameDto>();
+        var indexByIgdbId = new Dictionary<int, int>();
+        var indexByTitleKey = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        foreach (var candidate in candidates)
+        {
+            var titleKey = GameEditionFilter.NormalizeTitleKey(candidate.Title);
+            var titleDedupeKey = string.IsNullOrEmpty(titleKey)
+                ? string.Empty
+                : $"{titleKey}|{candidate.ReleaseYear?.ToString() ?? "unknown"}";
+
+            if (candidate.IgdbId > 0 && indexByIgdbId.TryGetValue(candidate.IgdbId, out var existingById))
+            {
+                if (IsPreferredCandidate(candidate, results[existingById]))
+                {
+                    results[existingById] = candidate;
+                }
+                continue;
+            }
+
+            if (!string.IsNullOrEmpty(titleDedupeKey) && indexByTitleKey.TryGetValue(titleDedupeKey, out var existingByTitle))
+            {
+                if (IsPreferredCandidate(candidate, results[existingByTitle]))
+                {
+                    results[existingByTitle] = candidate;
+                    if (candidate.IgdbId > 0)
+                    {
+                        indexByIgdbId[candidate.IgdbId] = existingByTitle;
+                    }
+                }
+                continue;
+            }
+
+            var idx = results.Count;
+            results.Add(candidate);
+            if (candidate.IgdbId > 0)
+            {
+                indexByIgdbId[candidate.IgdbId] = idx;
+            }
+            if (!string.IsNullOrEmpty(titleDedupeKey))
+            {
+                indexByTitleKey[titleDedupeKey] = idx;
+            }
+        }
+
+        return results;
+    }
+
+    private static bool IsPreferredCandidate(CatalogGameDto candidate, CatalogGameDto current)
+    {
+        var candidateTypeRank = GetGameTypePriority(candidate.GameType);
+        var currentTypeRank = GetGameTypePriority(current.GameType);
+        if (candidateTypeRank != currentTypeRank)
+        {
+            return candidateTypeRank < currentTypeRank;
+        }
+
+        var candidateYear = candidate.ReleaseYear ?? int.MaxValue;
+        var currentYear = current.ReleaseYear ?? int.MaxValue;
+        return candidateYear < currentYear;
+    }
+
+    private static int GetGameTypePriority(int? gameType) => gameType switch
+    {
+        0 => 0,
+        null => 1,
+        8 => 2,
+        _ => 3
+    };
+
+    private async Task<Dictionary<int, List<string>>> FetchChildPlatformsByBaseIdsAsync(
+        IReadOnlyCollection<int> baseGameIds,
+        string token,
+        CancellationToken ct)
+    {
+        var result = new Dictionary<int, HashSet<string>>();
+        var distinctIds = baseGameIds
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+
+        if (distinctIds.Count == 0)
+        {
+            return [];
+        }
+
+        var idSet = distinctIds.ToHashSet();
+
+        try
+        {
+            foreach (var chunk in distinctIds.Chunk(50))
+            {
+                string body;
+                if (chunk.Length == 1)
+                {
+                    var id = chunk[0];
+                    body =
+                        "fields platforms.id, platforms.abbreviation, platforms.name, game_type, version_parent, parent_game;\n" +
+                        $"where (version_parent = {id} | parent_game = {id}) & game_type = (9, 10, 11);\n" +
+                        "limit 20;";
+                }
+                else
+                {
+                    var idList = string.Join(',', chunk);
+                    var limit = Math.Min(500, chunk.Length * 20);
+                    body =
+                        "fields platforms.id, platforms.abbreviation, platforms.name, game_type, version_parent, parent_game;\n" +
+                        $"where (version_parent = ({idList}) | parent_game = ({idList})) & game_type = (9, 10, 11);\n" +
+                        $"limit {limit};";
+                }
+
+                var children = await PostIgdbAsync<List<IgdbChildPlatformPayload>>("games", body, token, ct) ?? [];
+                foreach (var child in children)
+                {
+                    if (child.GameType.HasValue && child.GameType.Value is not (9 or 10 or 11))
+                    {
+                        continue;
+                    }
+
+                    var childPlatforms = ExtractCanonicalPlatforms(child.Platforms);
+                    if (childPlatforms.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    if (child.VersionParent is > 0 && idSet.Contains(child.VersionParent.Value))
+                    {
+                        AddPlatforms(result, child.VersionParent.Value, childPlatforms);
+                    }
+
+                    if (child.ParentGame is > 0 && idSet.Contains(child.ParentGame.Value))
+                    {
+                        AddPlatforms(result, child.ParentGame.Value, childPlatforms);
+                    }
+                }
+            }
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // Fallback silencioso: preserva as plataformas do jogo base caso a consulta complementar falhe.
+        }
+
+        return result.ToDictionary(
+            kvp => kvp.Key,
+            kvp => IgdbPlatformNormalizer.MergeCanonical(kvp.Value));
+    }
+
+    private async Task<List<CatalogGameDto>> ResolveBaseGamesFromRemasterQueryAsync(
+        string rawQuery,
+        string token,
+        CancellationToken ct)
+    {
+        try
+        {
+            var sanitized = SanitizeApicalypseQuery(rawQuery);
+            var body =
+                $"search \"{sanitized}\";\n" +
+                "fields id, version_parent, parent_game, game_type;\n" +
+                "where game_type = (9, 10, 11) & (version_parent != null | parent_game != null);\n" +
+                "limit 10;";
+
+            var remasters = await PostIgdbAsync<List<IgdbChildPlatformPayload>>("games", body, token, ct) ?? [];
+            var parentIds = remasters
+                .SelectMany(r => new[] { r.VersionParent, r.ParentGame })
+                .Where(id => id is > 0)
+                .Select(id => id!.Value)
+                .Distinct()
+                .ToList();
+
+            if (parentIds.Count == 0)
+            {
+                return [];
+            }
+
+            var resolved = await GetByIdsAsync(parentIds, ct);
+            var eligible = resolved
+                .Where(item =>
+                    item.VersionParentId is null or <= 0 &&
+                    (!item.GameType.HasValue || GameEditionFilter.IsAllowedIgdbGameType(item.GameType.Value)) &&
+                    !GameEditionFilter.IsCommercialEditionTitle(item.Title))
+                .ToList();
+
+            return DeduplicateSearchResults(eligible);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            return [];
+        }
+    }
+
+    private static List<CatalogGameDto> PrioritizeRemakeResults(IReadOnlyList<CatalogGameDto> results) =>
+        results
+            .OrderBy(item =>
+            {
+                if (item.GameType == 8) return 0;
+                if (item.Title.Contains("remake", StringComparison.OrdinalIgnoreCase)) return 1;
+                return 2;
+            })
+            .ToList();
+
+    private static void AddPlatforms(
+        Dictionary<int, HashSet<string>> target,
+        int baseGameId,
+        IEnumerable<string> platforms)
+    {
+        if (!target.TryGetValue(baseGameId, out var set))
+        {
+            set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            target[baseGameId] = set;
+        }
+
+        foreach (var platform in platforms)
+        {
+            set.Add(platform);
+        }
+    }
+
+    private static List<string> ExtractCanonicalPlatforms(List<IgdbPlatformPayload>? platforms)
+    {
+        if (platforms is null || platforms.Count == 0)
+        {
+            return [];
+        }
+
+        var collected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var platform in platforms)
+        {
+            if (platform.Id > 0)
+            {
+                foreach (var canonical in IgdbPlatformNormalizer.NormalizeFromIds([platform.Id]))
+                {
+                    collected.Add(canonical);
+                }
+            }
+            else
+            {
+                var label = IgdbPlatformNormalizer.NormalizeLabel(platform.Abbreviation)
+                    ?? IgdbPlatformNormalizer.NormalizeLabel(platform.Name);
+                if (label is not null)
+                {
+                    collected.Add(label);
+                }
+            }
+        }
+
+        return IgdbPlatformNormalizer.MergeCanonical(collected);
     }
 
     private static string? NormalizeDisplayName(string? raw, IReadOnlyDictionary<string, string> map)
@@ -346,7 +722,13 @@ public sealed class IgdbCatalogService(
                                ?? throw new InvalidOperationException("Resposta inválida ao obter token OAuth2 da Twitch.");
 
             var ttlSeconds = Math.Max(60, tokenPayload.ExpiresIn - 3600);
-            cache.Set(TokenCacheKey, tokenPayload.AccessToken, TimeSpan.FromSeconds(ttlSeconds));
+            cache.Set(
+                TokenCacheKey,
+                tokenPayload.AccessToken,
+                new MemoryCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(ttlSeconds)
+                });
             return tokenPayload.AccessToken;
         }
         finally
@@ -378,7 +760,18 @@ public sealed class IgdbCatalogService(
         [property: JsonPropertyName("platforms")] List<IgdbPlatformPayload>? Platforms,
         [property: JsonPropertyName("themes")] List<IgdbNamedPayload>? Themes,
         [property: JsonPropertyName("game_modes")] List<IgdbNamedPayload>? GameModes,
-        [property: JsonPropertyName("involved_companies")] List<IgdbInvolvedCompanyPayload>? InvolvedCompanies);
+        [property: JsonPropertyName("involved_companies")] List<IgdbInvolvedCompanyPayload>? InvolvedCompanies,
+        [property: JsonPropertyName("aggregated_rating")] double? AggregatedRating = null,
+        [property: JsonPropertyName("franchises")] List<IgdbFranchisePayload>? Franchises = null,
+        [property: JsonPropertyName("franchise")] IgdbFranchisePayload? Franchise = null,
+        [property: JsonPropertyName("collections")] List<IgdbFranchisePayload>? Collections = null,
+        [property: JsonPropertyName("collection")] IgdbFranchisePayload? Collection = null,
+        [property: JsonPropertyName("version_parent")] int? VersionParent = null,
+        [property: JsonPropertyName("game_type")] int? GameType = null);
+
+    private sealed record IgdbFranchisePayload(
+        [property: JsonPropertyName("slug")] string? Slug,
+        [property: JsonPropertyName("name")] string? Name);
 
     private sealed record IgdbPlatformPayload(
         [property: JsonPropertyName("id")] int Id,
@@ -394,6 +787,13 @@ public sealed class IgdbCatalogService(
     private sealed record IgdbInvolvedCompanyPayload(
         [property: JsonPropertyName("developer")] bool? Developer,
         [property: JsonPropertyName("company")] IgdbNamedPayload? Company);
+
+    private sealed record IgdbChildPlatformPayload(
+        [property: JsonPropertyName("id")] int Id,
+        [property: JsonPropertyName("platforms")] List<IgdbPlatformPayload>? Platforms,
+        [property: JsonPropertyName("game_type")] int? GameType = null,
+        [property: JsonPropertyName("version_parent")] int? VersionParent = null,
+        [property: JsonPropertyName("parent_game")] int? ParentGame = null);
 
     private sealed record IgdbMultiQueryResult(
         [property: JsonPropertyName("name")] string? Name,

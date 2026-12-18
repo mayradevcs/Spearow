@@ -1,4 +1,3 @@
-export { CatalogPage } from "../catalog/CatalogPage";
 export { CommandPalette } from "./components/CommandPalette";
 export {
   searchGamesRequest,

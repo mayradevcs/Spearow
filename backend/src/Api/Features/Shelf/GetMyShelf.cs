@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using Application.Abstractions;
 using Application.Contracts;
+using Domain.Entities;
 using Domain.Enums;
 using Domain.Services;
 using Infrastructure.Data;
+using Infrastructure.ExternalApis;
 using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -47,13 +49,17 @@ public static class GetMyShelf
         CompletionTier CompletionTier = CompletionTier.None,
         int ReplayCount = 0,
         IReadOnlyList<CampaignRunDto>? Runs = null,
-        IReadOnlyList<string>? RegisteredPlatforms = null);
+        IReadOnlyList<string>? RegisteredPlatforms = null,
+        string? FranchiseSlug = null,
+        string? FranchiseName = null,
+        DateTimeOffset? FirstReleaseDate = null,
+        bool IsUnreleased = false);
 
     public sealed record Response(
         IReadOnlyList<ShelfItemResponse> Items,
         PlayerProgressionSummary Progression);
 
-    private const string HydrateCooldownPrefix = "igdb:shelf_hydrate_attempt:v1:";
+    private const string HydrateCooldownPrefix = "igdb:shelf_hydrate_attempt:v2:";
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -122,6 +128,7 @@ public static class GetMyShelf
                     ug.PlayedPlatform,
                     ug.CompletionYear,
                     g.ReleaseYear,
+                    g.FirstReleaseDate,
                     g.Genres,
                     g.OfficialPlatforms,
                     g.TimeToBeatHastilyMinutes,
@@ -129,6 +136,8 @@ public static class GetMyShelf
                     g.TimeToBeatCompletelyMinutes,
                     g.Summary,
                     g.Developer,
+                    g.FranchiseSlug,
+                    g.FranchiseName,
                     g.Themes,
                     g.MainStoryMinutes,
                     g.ExplorerMinutes,
@@ -164,19 +173,27 @@ public static class GetMyShelf
                 .GroupBy(x => x.UserGameId)
                 .ToDictionary(g => g.Key, g => g.Select(x => x.Dto).ToList());
 
+        var nowUtc = timeProvider.GetUtcNow();
         var hydratedByIgdbId = new Dictionary<int, CatalogGameDto>();
+        var shouldSyncAggregatedPlatforms = catalogProvider is not StubGameCatalogProvider;
         var missingIgdbIds = joined
-            .Where(x => x.IgdbId > 0 && NeedsMetadataHydration(
-                x.CoverUrl,
-                x.ReleaseYear,
-                x.Genres,
-                x.OfficialPlatforms,
-                x.Themes,
-                x.Developer,
-                x.Summary))
+            .Where(x => x.IgdbId > 0 && (
+                (NeedsMetadataHydration(
+                    x.CoverUrl,
+                    x.ReleaseYear,
+                    x.FirstReleaseDate,
+                    nowUtc.Year,
+                    x.Genres,
+                    x.OfficialPlatforms,
+                    x.Themes,
+                    x.Developer,
+                    x.Summary,
+                    x.FranchiseSlug) &&
+                 !cache.TryGetValue($"{HydrateCooldownPrefix}{x.IgdbId}", out _)) ||
+                (shouldSyncAggregatedPlatforms &&
+                 !cache.TryGetValue($"{IgdbCatalogService.PlatformSyncCooldownPrefix}{x.IgdbId}", out _))))
             .Select(x => x.IgdbId)
             .Distinct()
-            .Where(id => !cache.TryGetValue($"{HydrateCooldownPrefix}{id}", out _))
             .ToList();
 
         if (missingIgdbIds.Count > 0)
@@ -192,6 +209,11 @@ public static class GetMyShelf
                 foreach (var dto in fetched)
                 {
                     hydratedByIgdbId[dto.IgdbId] = dto;
+                }
+
+                foreach (var id in missingIgdbIds)
+                {
+                    cache.Set($"{IgdbCatalogService.PlatformSyncCooldownPrefix}{id}", true, TimeSpan.FromHours(12));
                 }
 
                 if (hydratedByIgdbId.Count > 0)
@@ -212,33 +234,50 @@ public static class GetMyShelf
                         var canonicalPlatforms = dto.Platforms is { Count: > 0 }
                             ? IgdbPlatformNormalizer.NormalizeLabels(dto.Platforms)
                             : null;
+                        var mergedPlatforms = canonicalPlatforms is { Count: > 0 }
+                            ? IgdbPlatformNormalizer.MergeCanonical(game.OfficialPlatforms, canonicalPlatforms)
+                            : null;
 
                         var needsCover = string.IsNullOrWhiteSpace(game.CoverUrl) && !string.IsNullOrWhiteSpace(dto.CoverUrl);
                         var needsYear = game.ReleaseYear == 0 && dto.ReleaseYear is > 0;
                         var needsGenres = game.Genres.Count == 0 && dto.Genres is { Count: > 0 };
-                        var needsPlatforms = game.OfficialPlatforms.Count == 0 && canonicalPlatforms is { Count: > 0 };
+                        var needsPlatforms = shouldSyncAggregatedPlatforms
+                            ? mergedPlatforms is { Count: > 0 } &&
+                              !game.OfficialPlatforms.SequenceEqual(mergedPlatforms, StringComparer.OrdinalIgnoreCase)
+                            : game.OfficialPlatforms.Count == 0 && canonicalPlatforms is { Count: > 0 };
                         var needsHastily = !game.TimeToBeatHastilyMinutes.HasValue && dto.TimeToBeatHastilyMinutes is > 0;
                         var needsNormally = !game.TimeToBeatNormallyMinutes.HasValue && dto.TimeToBeatNormallyMinutes is > 0;
                         var needsCompletely = !game.TimeToBeatCompletelyMinutes.HasValue && dto.TimeToBeatCompletelyMinutes is > 0;
                         var needsSummary = string.IsNullOrWhiteSpace(game.Summary) && !string.IsNullOrWhiteSpace(dto.Summary);
                         var needsDeveloper = string.IsNullOrWhiteSpace(game.Developer) && !string.IsNullOrWhiteSpace(dto.Developer);
                         var needsThemes = game.Themes.Count == 0 && dto.Themes is { Count: > 0 };
+                        var needsFranchise = string.IsNullOrWhiteSpace(game.FranchiseSlug) &&
+                            !string.IsNullOrWhiteSpace(dto.FranchiseSlug) &&
+                            !string.IsNullOrWhiteSpace(dto.FranchiseName);
+                        var needsFirstReleaseDate = dto.FirstReleaseDate.HasValue && game.FirstReleaseDate != dto.FirstReleaseDate;
+
+                        var updatedPlatforms = shouldSyncAggregatedPlatforms
+                            ? mergedPlatforms
+                            : canonicalPlatforms;
 
                         if (needsCover || needsYear || needsGenres || needsPlatforms || needsHastily ||
-                            needsNormally || needsCompletely || needsSummary || needsDeveloper || needsThemes)
+                            needsNormally || needsCompletely || needsSummary || needsDeveloper || needsThemes || needsFranchise || needsFirstReleaseDate)
                         {
                             game.UpdateMetadata(
                                 needsCover ? dto.CoverUrl : null,
                                 needsYear ? dto.ReleaseYear : null,
                                 needsGenres ? dto.Genres : null,
-                                needsPlatforms ? canonicalPlatforms : null,
+                                needsPlatforms ? updatedPlatforms : null,
                                 needsHastily ? dto.TimeToBeatHastilyMinutes : null,
                                 needsNormally ? dto.TimeToBeatNormallyMinutes : null,
                                 needsCompletely ? dto.TimeToBeatCompletelyMinutes : null,
                                 needsSummary ? dto.Summary : null,
                                 needsDeveloper ? dto.Developer : null,
                                 needsThemes ? dto.Themes : null,
-                                gameModes: null);
+                                gameModes: null,
+                                franchiseSlug: needsFranchise ? dto.FranchiseSlug : null,
+                                franchiseName: needsFranchise ? dto.FranchiseName : null,
+                                firstReleaseDate: needsFirstReleaseDate ? dto.FirstReleaseDate : null);
                             hasChanges = true;
                         }
                     }
@@ -251,6 +290,10 @@ public static class GetMyShelf
             }
             catch
             {
+                foreach (var id in missingIgdbIds)
+                {
+                    cache.Set($"{IgdbCatalogService.PlatformSyncCooldownPrefix}{id}", true, TimeSpan.FromMinutes(10));
+                }
                 // Fallback silencioso: mantém dados locais caso a IGDB esteja indisponível.
             }
         }
@@ -318,10 +361,9 @@ public static class GetMyShelf
                 var coverUrl = x.CoverUrl ?? hydrated?.CoverUrl;
                 var releaseYear = x.ReleaseYear > 0 ? x.ReleaseYear : (hydrated?.ReleaseYear ?? 0);
                 var genres = x.Genres.Count > 0 ? x.Genres : (hydrated?.Genres?.ToList() ?? []);
-                var rawPlatforms = x.OfficialPlatforms.Count > 0
-                    ? x.OfficialPlatforms
-                    : (hydrated?.Platforms?.ToList() ?? []);
-                var normalizedPlatforms = IgdbPlatformNormalizer.NormalizeLabels(rawPlatforms);
+                var normalizedPlatforms = shouldSyncAggregatedPlatforms || x.OfficialPlatforms.Count == 0
+                    ? IgdbPlatformNormalizer.MergeCanonical(x.OfficialPlatforms, hydrated?.Platforms)
+                    : IgdbPlatformNormalizer.NormalizeLabels(x.OfficialPlatforms);
                 var normalizedPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(x.PlayedPlatform);
                 var ttbHastily = x.TimeToBeatHastilyMinutes ?? hydrated?.TimeToBeatHastilyMinutes;
                 var ttbNormally = x.TimeToBeatNormallyMinutes ?? hydrated?.TimeToBeatNormallyMinutes;
@@ -338,6 +380,9 @@ public static class GetMyShelf
                     .Select(r => r.Platform)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
+
+                var firstReleaseDate = x.FirstReleaseDate ?? hydrated?.FirstReleaseDate;
+                var isUnreleased = Game.IsReleaseDateInFuture(firstReleaseDate, nowUtc);
 
                 return new ShelfItemResponse(
                     x.GameId,
@@ -373,7 +418,11 @@ public static class GetMyShelf
                     x.CompletionTier,
                     runs.Count(r => r.IsReplay),
                     runs,
-                    registeredPlatforms);
+                    registeredPlatforms,
+                    !string.IsNullOrWhiteSpace(x.FranchiseSlug) ? x.FranchiseSlug : hydrated?.FranchiseSlug,
+                    !string.IsNullOrWhiteSpace(x.FranchiseName) ? x.FranchiseName : hydrated?.FranchiseName,
+                    firstReleaseDate,
+                    isUnreleased);
             })
             .ToList();
 
@@ -398,16 +447,21 @@ public static class GetMyShelf
     private static bool NeedsMetadataHydration(
         string? coverUrl,
         int releaseYear,
+        DateTimeOffset? firstReleaseDate,
+        int currentYear,
         IReadOnlyCollection<string> genres,
         IReadOnlyCollection<string> officialPlatforms,
         IReadOnlyCollection<string> themes,
         string? developer,
-        string? summary) =>
+        string? summary,
+        string? franchiseSlug) =>
         string.IsNullOrWhiteSpace(coverUrl) ||
         releaseYear == 0 ||
+        (firstReleaseDate is null && (releaseYear == 0 || releaseYear >= currentYear)) ||
         genres.Count == 0 ||
         officialPlatforms.Count == 0 ||
         themes.Count == 0 ||
         string.IsNullOrWhiteSpace(developer) ||
-        string.IsNullOrWhiteSpace(summary);
+        string.IsNullOrWhiteSpace(summary) ||
+        string.IsNullOrWhiteSpace(franchiseSlug);
 }

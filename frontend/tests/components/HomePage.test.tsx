@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { HomePage } from "../../src/features/home/HomePage";
 import {
@@ -10,17 +10,22 @@ import {
 } from "../fixtures/mockData";
 
 describe("HomePage (/)", () => {
-  test("exibe saudação ativa com horas de hoje, sessões, patente, recomendação e seção Jogando Agora", () => {
+  test("exibe saudação limpa sem mocks, KPI Tempo em sessões, patente e Jogando Agora com data formatada", () => {
+    const shelfWithIsoTimestamp = mockShelfEntries.map((item, idx) =>
+      idx === 0
+        ? { ...item, lastSessionDate: "2026-11-28T01:46:22.621+00:00" }
+        : item
+    );
+
     render(
       <MemoryRouter initialEntries={["/"]}>
         <HomePage
           player={mockPlayerProfile}
-          shelf={mockShelfEntries}
+          shelf={shelfWithIsoTimestamp}
           analytics={mockAnalytics}
           friends={mockFriends}
           onRegisterSession={async () => {}}
           onStartGame={async () => {}}
-          onAddRecommendation={async () => {}}
         />
       </MemoryRouter>
     );
@@ -28,14 +33,18 @@ describe("HomePage (/)", () => {
     expect(screen.getByText(/Hoje você já registrou 1,5 h/i)).toBeInTheDocument();
     expect(screen.getByText("Sessão de hoje")).toBeInTheDocument();
     expect(screen.getByText("Sessão de ontem")).toBeInTheDocument();
-    expect(screen.getByText("Recomendado para você")).toBeInTheDocument();
+    expect(screen.getByText("Tempo em sessões")).toBeInTheDocument();
+    expect(screen.queryByText("Histórico total")).not.toBeInTheDocument();
+    expect(screen.queryByText("Recomendado para você")).not.toBeInTheDocument();
+    expect(screen.queryByText("Na Comunidade")).not.toBeInTheDocument();
+    expect(screen.queryByText(/2026-11-28T01:46/)).not.toBeInTheDocument();
     expect(screen.getByTestId("home-rank-card")).toBeInTheDocument();
     expect(
       screen.getAllByText("Clair Obscur: Expedition 33").length
     ).toBeGreaterThan(0);
   });
 
-  test("permite alternar abas da central tática (Ritmo, DNA Gamer, Diário) e inspecionar níveis", () => {
+  test("exibe Pulso da Jornada focado nos últimos 7 dias sem abas duplicadas do Perfil e abre modal de patente", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <HomePage
@@ -45,26 +54,37 @@ describe("HomePage (/)", () => {
           friends={mockFriends}
           onRegisterSession={async () => {}}
           onStartGame={async () => {}}
-          onAddRecommendation={async () => {}}
         />
       </MemoryRouter>
     );
 
     expect(screen.getByTestId("home-rhythm-bars")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("tab", { name: /DNA Gamer/i }));
-    expect(screen.getByText("Gêneros em destaque")).toBeInTheDocument();
-    expect(screen.getByText("Metroidvania")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("tab", { name: /Diário/i }));
+    expect(screen.getByTestId("home-7day-pulse")).toBeInTheDocument();
+    expect(screen.getByTestId("home-friends-ticker")).toBeInTheDocument();
+    expect(screen.getByTestId("home-friends-ticker")).toHaveTextContent("Lucas Andrade");
+    expect(screen.getByTestId("home-friends-ticker")).not.toHaveTextContent("Beatriz Costa");
     expect(screen.getByText("Últimos registros de sessão")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: /DNA Gamer/i })
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("home-rank-card"));
     expect(screen.getByTestId("profile-rank-modal")).toBeInTheDocument();
   });
 
-  test("permite alternar abas da estante interativa, sortear da fila e filtrar comunidade por Hoje", () => {
-    render(
+  test("exibe apenas Quero Jogar e Pausados na fila (sem Zerados), exige mínimo de 3 jogos no sorteio O que eu vou jogar hoje? e permite sortear com 3+", async () => {
+    const shelfWithThreeEligible = [
+      ...mockShelfEntries,
+      {
+        ...mockShelfEntries[1]!,
+        id: "shelf-extra-paused",
+        gameId: "game-extra-paused",
+        title: "Celeste",
+        status: "pausados" as const,
+      },
+    ];
+
+    const { rerender } = render(
       <MemoryRouter initialEntries={["/"]}>
         <HomePage
           player={mockPlayerProfile}
@@ -73,26 +93,58 @@ describe("HomePage (/)", () => {
           friends={mockFriends}
           onRegisterSession={async () => {}}
           onStartGame={async () => {}}
-          onAddRecommendation={async () => {}}
         />
       </MemoryRouter>
     );
 
-    // Roleta do backlog com 1 item em Quero Jogar destaca imediatamente Elden Ring
+    // Com apenas 2 jogos elegíveis no mockShelfEntries, exibe aviso de +1 e botão desabilitado
+    expect(screen.getByText("O que eu vou jogar hoje?")).toBeInTheDocument();
+    expect(screen.getByTestId("backlog-roulette-min-notice")).toHaveTextContent(
+      "Adicione +1 para conseguir sortear nas categorias selecionadas"
+    );
+    expect(screen.getByTestId("backlog-roulette-btn")).toBeDisabled();
+
+    // Com 3 jogos elegíveis, habilita o sorteio entre todas as categorias
+    rerender(
+      <MemoryRouter initialEntries={["/"]}>
+        <HomePage
+          player={mockPlayerProfile}
+          shelf={shelfWithThreeEligible}
+          analytics={mockAnalytics}
+          friends={mockFriends}
+          onRegisterSession={async () => {}}
+          onStartGame={async () => {}}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId("backlog-roulette-btn")).not.toBeDisabled();
     fireEvent.click(screen.getByTestId("backlog-roulette-btn"));
-    expect(screen.getByTestId("backlog-roulette-result")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("backlog-roulette-result", {}, { timeout: 3000 })
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Sorteado para sua próxima sessão/i)
     ).toBeInTheDocument();
 
-    // Trocar aba da vitrine para Zerados
-    fireEvent.click(screen.getByRole("tab", { name: /Zerados/i }));
-    expect(screen.getAllByText("Hollow Knight").length).toBeGreaterThan(0);
+    // Ao filtrar apenas Quero Jogar (1 jogo), exige +2 nessa categoria
+    const rafflePanel = screen.getByTestId("home-raffle-panel");
+    fireEvent.click(
+      within(rafflePanel).getByRole("button", { name: /Jogando Agora/i })
+    );
+    fireEvent.click(
+      within(rafflePanel).getByRole("button", { name: /Pausados/i })
+    );
+    expect(screen.getByTestId("backlog-roulette-min-notice")).toHaveTextContent(
+      "Adicione +2 para conseguir sortear nessa categoria"
+    );
+    expect(screen.getByTestId("backlog-roulette-btn")).toBeDisabled();
 
-    // Filtrar comunidade para amigos que jogaram hoje
-    fireEvent.click(screen.getByRole("button", { name: /Hoje \(1\)/i }));
-    expect(screen.getByText("Lucas Andrade")).toBeInTheDocument();
-    expect(screen.queryByText("Beatriz Costa")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: /Zerados/i })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Quero Jogar/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Pausados/i })).toBeInTheDocument();
   });
 
   test("exibe estado vazio (community_invite_card) interativo quando a estante está vazia", () => {
@@ -105,7 +157,6 @@ describe("HomePage (/)", () => {
           friends={mockFriends}
           onRegisterSession={async () => {}}
           onStartGame={async () => {}}
-          onAddRecommendation={async () => {}}
         />
       </MemoryRouter>
     );

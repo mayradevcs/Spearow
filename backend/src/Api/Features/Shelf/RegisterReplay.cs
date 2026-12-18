@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Application.Contracts;
+using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
@@ -80,12 +81,21 @@ public static class RegisterReplay
 
         try
         {
+            var now = timeProvider.GetUtcNow();
+            var firstReleaseDate = await db.Games
+                .AsNoTracking()
+                .Where(g => g.Id == userGame.GameId)
+                .Select(g => g.FirstReleaseDate)
+                .FirstOrDefaultAsync(ct);
+
+            Game.EnsureStatusAllowed(firstReleaseDate, request.Status, now);
+
             var run = userGame.AddRun(
                 canonicalPlatform,
                 request.Status,
                 request.CompletionTier,
                 request.CompletedYear,
-                timeProvider.GetUtcNow());
+                now);
 
             db.CampaignRuns.Add(run);
             await db.SaveChangesAsync(ct);

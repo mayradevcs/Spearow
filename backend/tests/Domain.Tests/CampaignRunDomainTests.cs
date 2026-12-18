@@ -93,6 +93,21 @@ public class CampaignRunDomainTests
     }
 
     [Test]
+    public void UserGame_AddRun_BlocksReplayWhenInWantToPlay()
+    {
+        var userGame = UserGame.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateTimeOffset.UtcNow,
+            GameStatus.WantToPlay,
+            platform: "Switch");
+
+        var ex = Assert.Throws<DomainException>(() =>
+            userGame.AddRun("Emulador", GameStatus.Playing, null, null, DateTimeOffset.UtcNow));
+        Assert.That(ex!.Message, Does.Contain("Quero Jogar"));
+    }
+
+    [Test]
     public void CampaignRun_ValidatesCompletedYearBounds()
     {
         var ugId = Guid.CreateVersion7();
@@ -140,5 +155,68 @@ public class CampaignRunDomainTests
         Assert.That(run2.CompletionTier, Is.EqualTo(CompletionTier.None));
         Assert.That(userGame.Platform, Is.EqualTo("PC"));
         Assert.That(userGame.Status, Is.EqualTo(GameStatus.Playing));
+    }
+
+    [Test]
+    public void UserGame_UpdateRun_AllowsPlatformChange_ClearsYear_AndBlocksPlatformConflict()
+    {
+        var t1 = new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero);
+        var t2 = new DateTimeOffset(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);
+        var t3 = new DateTimeOffset(2026, 12, 6, 18, 0, 0, TimeSpan.Zero);
+
+        var userGame = UserGame.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            t1,
+            GameStatus.Completed,
+            platform: "PS2",
+            completionYear: 2011,
+            completionTier: CompletionTier.MainStory);
+
+        var run1 = userGame.Runs[0];
+        var run2 = userGame.AddRun("PC", GameStatus.Completed, CompletionTier.Platinum, 2021, t2);
+
+        // Conflito case-insensitive com outra run
+        var conflictEx = Assert.Throws<DomainException>(() =>
+            userGame.UpdateRun(run2.Id, GameStatus.Completed, CompletionTier.Platinum, 2021, t3, platform: "ps2"));
+        Assert.That(conflictEx!.Message, Is.EqualTo("Você já possui uma run cadastrada nesta plataforma para este jogo."));
+
+        // Alterar plataforma livre e limpar CompletedYear
+        userGame.UpdateRun(run2.Id, GameStatus.Completed, CompletionTier.Explorer, null, t3, platform: "PS5", clearCompletedYear: true);
+        Assert.That(run2.Platform, Is.EqualTo("PS5"));
+        Assert.That(run2.CompletionTier, Is.EqualTo(CompletionTier.Explorer));
+        Assert.That(run2.CompletedYear, Is.Null);
+        Assert.That(userGame.Platform, Is.EqualTo("PS5"));
+        Assert.That(userGame.CompletionYear, Is.Null);
+        Assert.That(run1.Platform, Is.EqualTo("PS2"));
+    }
+
+    [Test]
+    public void UserGame_RemoveRun_PromotesRemainingRunToPrimaryAndSyncsState()
+    {
+        var t1 = new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero);
+        var t2 = new DateTimeOffset(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);
+        var t3 = new DateTimeOffset(2026, 12, 6, 18, 0, 0, TimeSpan.Zero);
+
+        var userGame = UserGame.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            t1,
+            GameStatus.Completed,
+            platform: "PS2",
+            completionYear: 2011,
+            completionTier: CompletionTier.MainStory);
+
+        var run1 = userGame.Runs[0];
+        var run2 = userGame.AddRun("PC", GameStatus.Completed, CompletionTier.Platinum, 2021, t2);
+        Assert.That(userGame.ReplayCount, Is.EqualTo(1));
+
+        var removed = userGame.RemoveRun(run1.Id, t3);
+        Assert.That(removed, Is.Not.Null);
+        Assert.That(userGame.Runs.Count, Is.EqualTo(1));
+        Assert.That(userGame.ReplayCount, Is.EqualTo(0));
+        Assert.That(run2.IsReplay, Is.False);
+        Assert.That(userGame.Platform, Is.EqualTo("PC"));
+        Assert.That(userGame.CompletionTier, Is.EqualTo(CompletionTier.Platinum));
     }
 }

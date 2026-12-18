@@ -39,9 +39,9 @@ export function ProfileSessionsTimeline({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#38BDF8]">
-            [ TIMELINE // SESSÕES REGISTRADAS ]
+            Sessões Registradas
           </p>
-          <h2 className="font-pixel mt-0.5 text-xl font-bold text-zinc-100">
+          <h2 className="mt-0.5 text-xl font-bold text-zinc-100">
             Histórico de Jogatinas
           </h2>
         </div>
@@ -87,7 +87,7 @@ export function ProfileSessionsTimeline({
       </div>
 
       {visibleSessions.length === 0 ? (
-        <div className="hud-panel hud-brackets rounded-sm p-8 text-center">
+        <div className="hud-panel rounded-lg p-8 text-center">
           <p className="text-sm font-medium text-zinc-200">
             Nenhuma sessão registrada ainda.
           </p>
@@ -110,10 +110,10 @@ export function ProfileSessionsTimeline({
               <li key={session.id} className="relative">
                 <span
                   aria-hidden="true"
-                  className="absolute -left-[25px] top-6 h-2.5 w-2.5 rounded-[2px] border border-[#38BDF8] bg-[#06070A] hud-glow-cyan"
+                  className="absolute -left-[25px] top-6 h-2.5 w-2.5 rounded-full border border-[#38BDF8] bg-[#0B0F17]"
                 />
 
-                <article className="hud-panel rounded-sm p-4 flex flex-col sm:flex-row sm:items-start gap-4 transition-colors hover:border-[#38BDF8]/40">
+                <article className="hud-panel rounded-lg p-4 flex flex-col sm:flex-row sm:items-start gap-4 transition-colors hover:border-[#38BDF8]/35">
                   {matchedEntry && onOpenCampaignDrawer ? (
                     <button
                       type="button"
@@ -128,7 +128,7 @@ export function ProfileSessionsTimeline({
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <span className="font-pixel flex h-full w-full items-center justify-center text-xs text-zinc-400">
+                        <span className="font-hud-mono flex h-full w-full items-center justify-center text-xs font-semibold text-zinc-400">
                           SP
                         </span>
                       )}
@@ -137,10 +137,10 @@ export function ProfileSessionsTimeline({
                     <img
                       src={cover}
                       alt={session.gameTitle}
-                      className="h-16 w-12 shrink-0 rounded-sm border border-white/10 object-cover bg-[#06070A]"
+                      className="h-16 w-12 shrink-0 rounded-sm border border-white/10 object-cover bg-[#161C2B]"
                     />
                   ) : (
-                    <div className="font-pixel h-16 w-12 shrink-0 rounded-sm border border-white/10 bg-[#06070A] flex items-center justify-center text-xs text-zinc-400">
+                    <div className="font-hud-mono h-16 w-12 shrink-0 rounded-sm border border-white/10 bg-[#161C2B] flex items-center justify-center text-xs font-semibold text-zinc-400">
                       SP
                     </div>
                   )}
@@ -158,7 +158,7 @@ export function ProfileSessionsTimeline({
 
                       <div className="flex items-center gap-2.5">
                         {session.minutesPlayed && session.minutesPlayed > 0 && (
-                          <span className="font-pixel inline-flex items-center gap-1 rounded-sm border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 py-0.5 text-xs font-bold text-[#38BDF8]">
+                          <span className="font-hud-mono inline-flex items-center gap-1 rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/12 px-2.5 py-0.5 text-xs font-semibold text-[#38BDF8]">
                             <Clock className="h-3 w-3" />
                             {formatDurationCompact(session.minutesPlayed)}
                           </span>
@@ -170,7 +170,7 @@ export function ProfileSessionsTimeline({
                     </div>
 
                     {session.note && (
-                      <div className="flex items-start gap-2 rounded-sm border border-white/[0.08] border-l-2 border-l-[#8B5CF6] bg-[#06070A]/85 px-3 py-2">
+                      <div className="flex items-start gap-2 rounded-md border-l-2 border-l-[#8B5CF6] bg-[#161C2B] px-3 py-2">
                         <BookmarkCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8B5CF6]" />
                         <p className="text-xs leading-relaxed text-zinc-300">
                           {session.note}

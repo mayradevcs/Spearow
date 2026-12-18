@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
@@ -62,16 +63,17 @@ public static class BulkManageShelf
                 .Where(ug => ug.UserId == userId && distinctGameIds.Contains(ug.GameId))
                 .ToListAsync(ct);
 
-            var releaseYears = await db.Games
+            var gameMetadata = await db.Games
                 .AsNoTracking()
                 .Where(g => distinctGameIds.Contains(g.Id))
-                .ToDictionaryAsync(g => g.Id, g => (int?)g.ReleaseYear, ct);
+                .ToDictionaryAsync(g => g.Id, g => new { g.ReleaseYear, g.FirstReleaseDate }, ct);
 
             try
             {
                 foreach (var ug in userGames)
                 {
-                    releaseYears.TryGetValue(ug.GameId, out var releaseYear);
+                    gameMetadata.TryGetValue(ug.GameId, out var meta);
+                    Game.EnsureStatusAllowed(meta?.FirstReleaseDate, targetStatus, now);
                     var defaultCompletionYear = targetStatus == GameStatus.Completed
                         ? (ug.CompletionYear ?? now.Year)
                         : ug.CompletionYear;
@@ -80,7 +82,7 @@ public static class BulkManageShelf
                         now,
                         defaultCompletionYear,
                         ug.PlayedPlatform ?? ug.Platform,
-                        releaseYear,
+                        meta?.ReleaseYear,
                         null,
                         ug.PlayedPlatform);
                 }

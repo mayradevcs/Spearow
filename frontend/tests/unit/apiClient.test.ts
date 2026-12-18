@@ -155,4 +155,25 @@ describe("apiClient (sem localStorage + singleton 401 refresh lock)", () => {
     ).rejects.toBeInstanceOf(ApiError);
     expect(refreshCalls).toBe(0);
   });
+
+  test("repassa AbortSignal nas chamadas get", async () => {
+    let capturedSignal: AbortSignal | null | undefined;
+    const mockFetch: FetchLike = async (_input, init) => {
+      capturedSignal = init?.signal;
+      return new Response(JSON.stringify({ items: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+
+    const client = createApiClient({
+      baseUrl: "",
+      getAccessToken: () => null,
+      fetchImpl: mockFetch,
+    });
+
+    const controller = new AbortController();
+    await client.get("/api/games/search?q=zelda", { signal: controller.signal });
+    expect(capturedSignal).toBe(controller.signal);
+  });
 });

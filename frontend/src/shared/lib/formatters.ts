@@ -60,6 +60,7 @@ const PLATFORM_ABBREVIATIONS: Record<string, string> = {
   Mobile: "Mobile",
   Android: "Android",
   iOS: "iOS",
+  "Portátil": "Portátil",
   Emulador: "Emulador",
   "Retrô": "Retrô",
   Retro: "Retrô",
@@ -71,7 +72,7 @@ export function abbreviatePlatform(platform: string): string {
 }
 
 function parseIsoDateParts(isoDate: string): [number, number, number] | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate.trim());
   if (!match) return null;
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }
@@ -85,12 +86,19 @@ function getYesterdayIso(todayIso: string): string | null {
 }
 
 export function formatRelativeDate(dateIso: string, todayIso: string): string {
-  if (dateIso === todayIso) return "Hoje";
-  const yesterday = getYesterdayIso(todayIso);
-  if (yesterday && dateIso === yesterday) return "Ontem";
-
   const parts = parseIsoDateParts(dateIso);
   if (!parts) return dateIso;
+  const datePart = `${parts[0]}-${String(parts[1]).padStart(2, "0")}-${String(parts[2]).padStart(2, "0")}`;
+
+  const todayParts = parseIsoDateParts(todayIso);
+  const todayPart = todayParts
+    ? `${todayParts[0]}-${String(todayParts[1]).padStart(2, "0")}-${String(todayParts[2]).padStart(2, "0")}`
+    : todayIso;
+
+  if (datePart === todayPart) return "Hoje";
+  const yesterday = getYesterdayIso(todayPart);
+  if (yesterday && datePart === yesterday) return "Ontem";
+
   const [y, m, d] = parts;
   return `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
 }
@@ -173,4 +181,30 @@ export function formatAccountDateTimePtBr(iso?: string | null): string {
     minute: "2-digit",
   }).format(parsed);
   return formatted.replace(", ", " às ");
+}
+
+export function formatShortDatePtBr(iso?: string | null): string | null {
+  if (!iso) return null;
+  const part = iso.slice(0, 10);
+  const [y, m, d] = part.split("-");
+  if (!y || !m || !d) return null;
+  return `${d}/${m}/${y}`;
+}
+
+export function normalizeText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+export function slugifyText(value: string, fallback = "game"): string {
+  const slug = value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug || fallback;
 }

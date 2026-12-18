@@ -387,6 +387,7 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     const richShelf: ShelfEntryDto[] = [
       {
         ...mockShelfEntries[0]!,
+        status: "quero-jogar",
         logs: [
           {
             id: "log-1",
@@ -417,14 +418,13 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
           onUpdateProfile={async () => {}}
           onToggleFriend={async () => {}}
           onStartGame={async () => {}}
-          onRegisterSession={async () => {}}
           onCompleteGame={async () => {}}
           onMoveStatus={async () => {}}
         />
       </MemoryRouter>
     );
 
-    // Visão geral: clicar na capa do card Jogando Agora
+    // Visão geral: clicar na capa do card na vitrine da estante
     fireEvent.click(
       screen.getByRole("button", {
         name: "Ver save slots de Clair Obscur: Expedition 33",
@@ -442,5 +442,58 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
         name: "Fechar gaveta de save slots",
       })
     );
+  });
+
+  test("em jogo já zerado sem save slots, não exibe o bloco de nenhum save slot registrado", async () => {
+    const completedEntry: ShelfEntryDto = {
+      ...mockShelfEntries[0]!,
+      id: "completed-no-slots",
+      userGameId: "completed-no-slots",
+      title: "Red Dead Redemption",
+      status: "finalizados",
+      platform: "Xbox 360",
+      completionYear: 2016,
+      completionTier: "MainStory",
+      sessionCount: 0,
+      logs: [],
+      runs: [
+        {
+          id: "run-rdr-1",
+          platform: "Xbox 360",
+          status: "finalizados",
+          completedYear: 2016,
+          completionTier: "MainStory",
+          isReplay: false,
+        },
+      ],
+    };
+
+    render(
+      <MemoryRouter initialEntries={["/perfil"]}>
+        <ProfilePage
+          player={mockPlayerProfile}
+          shelf={[completedEntry]}
+          analytics={mockAnalytics}
+          friends={mockFriends}
+          onUpdateProfile={async () => {}}
+          onToggleFriend={async () => {}}
+          onStartGame={async () => {}}
+          onCompleteGame={async () => {}}
+          onMoveStatus={async () => {}}
+        />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Ver save slots de Red Dead Redemption",
+      })
+    );
+
+    const drawer = await screen.findByTestId("campaign-drawer");
+    expect(within(drawer).getByText("RUN #1")).toBeInTheDocument();
+    expect(
+      within(drawer).queryByText(/Nenhum save slot registrado ainda/i)
+    ).not.toBeInTheDocument();
   });
 });

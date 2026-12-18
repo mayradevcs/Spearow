@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router";
 import { motion } from "motion/react";
+import { ArrowRight, Users } from "lucide-react";
 import type {
   AnalyticsDto,
   FriendActivityDto,
@@ -7,19 +9,16 @@ import type {
   PlayerProgressionSummary,
   ShelfEntryDto,
 } from "../../shared/api/types";
-import { computeProgressionFromShelf } from "../../shared/constants/ranks";
-import { ProfileRankModal } from "../profile/components/ProfileRankModal";
+import { computeProgressionFromShelf } from "../../shared/lib/rankProgression";
+import { RankCatalogModal } from "../../shared/ui/RankCatalogModal";
 import { CampaignDrawer } from "../sessions";
-import { CompleteGameModal } from "../shelf/components/CompleteGameModal";
+import { CompleteGameModal } from "../shelf";
 import { ActiveCampaignStage } from "./components/ActiveCampaignStage";
 import { BacklogShelfDeck } from "./components/BacklogShelfDeck";
-import { HomeDiscoveryCommunity } from "./components/HomeDiscoveryCommunity";
 import { HomeEmptyOnboarding } from "./components/HomeEmptyOnboarding";
 import { HomeHeroStage } from "./components/HomeHeroStage";
-import {
-  buildDailyActivityMap,
-  HomeTelemetryHub,
-} from "./components/HomeTelemetryHub";
+import { buildDailyActivityMap } from "../../shared/lib/activityStats";
+import { HomeTelemetryHub } from "./components/HomeTelemetryHub";
 
 export interface HomePageProps {
   player: PlayerProfileDto;
@@ -36,7 +35,6 @@ export interface HomePageProps {
     }
   ) => Promise<void>;
   onStartGame: (entryId: string) => Promise<void>;
-  onAddRecommendation: (gameId: string) => Promise<void>;
   onCompleteGame?: (
     entryId: string,
     payload: {
@@ -52,12 +50,7 @@ export interface HomePageProps {
 
 const pageVariants = {
   hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.06,
-    },
-  },
+  visible: { opacity: 1, transition: { staggerChildren: 0.06 } },
 };
 
 const sectionVariants = {
@@ -77,7 +70,6 @@ export function HomePage({
   progression,
   onRegisterSession,
   onStartGame,
-  onAddRecommendation,
   onCompleteGame,
   onOpenLogSession,
   onOpenCommandPalette,
@@ -85,9 +77,7 @@ export function HomePage({
   const isNewView = shelf.length === 0;
   const [selectedActiveId, setSelectedActiveId] = useState<string | null>(null);
   const [drawerEntry, setDrawerEntry] = useState<ShelfEntryDto | null>(null);
-  const [completeTarget, setCompleteTarget] = useState<ShelfEntryDto | null>(
-    null
-  );
+  const [completeTarget, setCompleteTarget] = useState<ShelfEntryDto | null>(null);
   const [rankModalOpen, setRankModalOpen] = useState(false);
   const [rouletteTrigger, setRouletteTrigger] = useState(0);
 
@@ -101,10 +91,6 @@ export function HomePage({
   );
   const wantToPlay = useMemo(
     () => shelf.filter((s) => s.status === "quero-jogar"),
-    [shelf]
-  );
-  const completed = useMemo(
-    () => shelf.filter((s) => s.status === "finalizados"),
     [shelf]
   );
 
@@ -121,11 +107,18 @@ export function HomePage({
     [progression, shelf]
   );
 
-  const { streakDays } = useMemo(
+  const { last7, streakDays } = useMemo(
     () => buildDailyActivityMap(analytics, shelf),
     [analytics, shelf]
   );
 
+  const friendEvents = useMemo(
+    () =>
+      friends
+        .filter((f) => f.isFriend && Boolean(f.currentGameTitle))
+        .slice(0, 3),
+    [friends]
+  );
   const activeDrawerEntry = useMemo(() => {
     if (!drawerEntry) return null;
     return shelf.find((item) => item.id === drawerEntry.id) ?? drawerEntry;
@@ -149,7 +142,6 @@ export function HomePage({
             spotlightEntry={spotlightEntry}
             streakDays={streakDays}
             isNewView={isNewView}
-            onOpenCommandPalette={onOpenCommandPalette}
             onOpenRankModal={() => setRankModalOpen(true)}
           />
         </motion.div>
@@ -192,18 +184,19 @@ export function HomePage({
                 <HomeTelemetryHub
                   shelf={shelf}
                   analytics={analytics}
-                  progression={effectiveProgression}
+                  last7={last7}
+                  streakDays={streakDays}
                   onOpenCampaignDrawer={setDrawerEntry}
                 />
               </div>
             </motion.div>
 
-            {/* 3. Interactive Shelf Deck (Quero Jogar / Pausados / Zerados) + Backlog Roulette */}
+            {/* 3. Próximos da Fila (Quero Jogar / Pausados + Roleta) */}
             <motion.div variants={sectionVariants}>
               <BacklogShelfDeck
                 wantToPlay={wantToPlay}
+                playingNow={playingNow}
                 paused={paused}
-                completed={completed}
                 onStartGame={onStartGame}
                 onOpenLogSession={onOpenLogSession}
                 onOpenCampaignDrawer={setDrawerEntry}
@@ -211,20 +204,65 @@ export function HomePage({
               />
             </motion.div>
 
-            {/* 4. Discovery & Community Pulse */}
-            <motion.div variants={sectionVariants}>
-              <HomeDiscoveryCommunity
-                recommendation={analytics.recommendation}
-                friends={friends}
-                onAddRecommendation={onAddRecommendation}
-              />
-            </motion.div>
+            {/* 4. Ticker Curto de Amigos (1 faixa) */}
+            {friendEvents.length > 0 && (
+              <motion.div variants={sectionVariants}>
+                <div
+                  data-testid="home-friends-ticker"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#111622] px-4 py-2.5"
+                >
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+                    <span className="font-hud-mono inline-flex shrink-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#38BDF8]">
+                      <Users className="h-3.5 w-3.5" />
+                      <span>Amigos</span>
+                    </span>
+
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-300">
+                      {friendEvents.map((friend, idx) => (
+                        <span
+                          key={friend.id}
+                          className="inline-flex items-center gap-1.5 truncate"
+                        >
+                          {idx > 0 && (
+                            <span
+                              aria-hidden="true"
+                              className="text-zinc-600 select-none"
+                            >
+                              •
+                            </span>
+                          )}
+                          <span className="font-semibold text-zinc-100">
+                            {friend.displayName}
+                          </span>
+                          <span className="text-zinc-400">
+                            {friend.currentGameTitle}
+                          </span>
+                          {friend.lastActivityText && (
+                            <span className="font-hud-mono text-[10px] text-zinc-500">
+                              · {friend.lastActivityText}
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <Link
+                    to="/perfil#amigos"
+                    className="font-hud-mono inline-flex shrink-0 items-center gap-1 text-[11px] text-zinc-400 transition-colors hover:text-[#38BDF8]"
+                  >
+                    <span>Amigos</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </motion.div>
+            )}
           </>
         )}
       </motion.div>
 
       {/* Modals & Drawers */}
-      <ProfileRankModal
+      <RankCatalogModal
         open={rankModalOpen}
         onOpenChange={setRankModalOpen}
         progression={effectiveProgression}

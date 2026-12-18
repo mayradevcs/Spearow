@@ -47,6 +47,9 @@ public sealed class GameConfiguration : IEntityTypeConfiguration<Game>
 
         builder.Property(g => g.Summary).HasMaxLength(1000);
         builder.Property(g => g.Developer).HasMaxLength(160);
+        builder.Property(g => g.FranchiseSlug).HasMaxLength(160);
+        builder.Property(g => g.FranchiseName).HasMaxLength(160);
+        builder.HasIndex(g => g.FranchiseSlug);
         builder.Property(g => g.DurationSource).HasMaxLength(16);
     }
 }
