@@ -28,9 +28,13 @@ public static class DiscoverGames
         var distinctGames = sections
             .SelectMany(s => s.Games)
             .Where(g => g.IgdbId > 0)
-            .GroupBy(g => g.IgdbId)
-            .Select(grp => grp.First())
+            .DistinctBy(g => g.IgdbId)
             .ToList();
+
+        if (distinctGames.Count == 0)
+        {
+            return TypedResults.Ok(new Response(sections));
+        }
 
         var enrichedGames = await LocalDurationEnricher.EnrichAsync(distinctGames, db, ct);
         var resolvedByIgdbId = enrichedGames.ToDictionary(g => g.IgdbId);

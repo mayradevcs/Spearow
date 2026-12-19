@@ -86,6 +86,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Editar perfil" }));
+    expect(screen.queryByText("Cor do tema")).not.toBeInTheDocument();
 
     const lockedNick = screen.getByLabelText("Nickname único") as HTMLInputElement;
     expect(lockedNick).toBeDisabled();
@@ -106,7 +107,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     fireEvent.change(screen.getByLabelText("URL da foto de perfil"), {
       target: { value: "https://example.com/avatar.png" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Âmbar/i }));
 
     expect(screen.getByTestId("profile-editor-preview")).toHaveTextContent(
       "Mayra HUD"
@@ -125,7 +125,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       displayName: "Mayra HUD",
       bio: "Zerando RPGs clássicos sem pressa.",
       favoritePlatform: "Switch",
-      avatarColor: "amber",
       avatarUrl: "https://example.com/avatar.png",
       isPublicProfile: true,
       gamerTitle: "Exploradora de RPGs",

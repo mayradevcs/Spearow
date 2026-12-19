@@ -34,3 +34,34 @@
 - **Backend / APIs externas:** Nunca fazer chamadas HTTP externas em loop dentro de listagens ou buscas (ex.: HLTB por item). Use consulta em lote no SQLite e `IMemoryCache` para respostas e tokens (ex.: OAuth Twitch/IGDB).
 - **Banco de dados (EF Core / SQLite):** Consultas de leitura usam `AsNoTracking()` e projeção (`Select`) trazendo apenas as colunas necessárias.
 - **Otimização sem teatro:** Não espalhe `useMemo`/`useCallback` em cálculos triviais; otimize onde há custo real (rede, banco, loops grandes ou re-renders pesados).
+
+### Trava de Escopo e Código Legado (Obrigatório)
+
+- **Escopo mínimo (Minimal Diff):** Altere apenas os arquivos explicitamente pedidos ou estritamente necessários para compilar e passar os testes. Proibido refatorar, renomear ou "limpar" arquivos fora da tarefa atual.
+- **Sem compatibilidade fantasma:** Ao substituir ou remover um campo, endpoint, entidade ou componente, apague o código antigo e atualize todos os chamadores no mesmo passo. Não mantenha aliases, wrappers ou fallbacks para código morto (exceto quando pedido explicitamente).
+- **Checagem de órfãos:** Antes de concluir qualquer remoção ou refactor, busque referências no repositório todo para garantir que não sobrou arquivo, export, DTO ou `using` sem uso.
+- **Proibições de legado e padrões antigos neste repositório:**
+  - Não referencie nem recrie entidades/tabelas removidas (ex.: `UserGameEntries`, `ProgressLogs` e logs legados de sessão).
+  - Não use `Environment.GetEnvironmentVariable(...)` direto em endpoints/services; leia sempre via `IConfiguration` (ou `IOptions<T>`).
+  - Não use `DateTime.Now` / `DateTime.UtcNow`; injete e use `TimeProvider`.
+  - Não use `ToDictionary(...)` em listas vindas de API externa ou sem garantia de unicidade sem `.DistinctBy(...)` antes.
+  - Não faça cast `(int)g.IgdbId` sem validar `g.IgdbId > 0 && g.IgdbId <= int.MaxValue` quando o dado puder vir do banco/externo.
+  - Não use `GroupBy(...).Select(g => g.First())`; use `.DistinctBy(...)`.
+  - Não use `Array.Empty<T>()` nem `new List<T>()` vazios quando `[]` couber.
+- **Não edite testes para mascarar bug:** Se um teste falhar após uma mudança, corrija o código de produção ou explique o conflito de contrato em até 3 linhas antes de alterar qualquer teste.
+
+### Remoção Completa de Feature/UI (Frontend)
+
+Ao remover um botão, toggle, modal, seção ou opção visual, **não pare no JSX**. No mesmo passo, rastreie e apague tudo que existia exclusivamente para aquilo:
+
+1. **Busca global obrigatória:** Antes de finalizar, faça `grep`/busca no repositório pelo nome do componente, prop, handler, constante, classe CSS e chave de storage relacionados.
+2. **Checklist de limpeza em cascata (Frontend):**
+   - JSX / componente / ícone (e imports que ficaram órfãos).
+   - Props passadas de componentes pais e callbacks (`onChange...`, `onToggle...`, `onSelect...`).
+   - Estado local (`useState`), `useMemo`, `useEffect`, refs e campos em Context/hooks (ex.: `AppWorkspaceContext`).
+   - Tipos, interfaces, unions e enums usados apenas por essa feature.
+   - Helpers, constantes, paletas/listas de opções e chaves em `localStorage` / `sessionStorage`.
+   - Classes CSS, `@keyframes`, tokens/variáveis em `.css` ou config do Tailwind usados exclusivamente por esse visual.
+   - Chamadas HTTP/services/mocks em testes que só testavam a feature removida.
+3. **Contrato com o Backend:** Se a remoção deixar um campo, DTO, endpoint ou coluna no banco sem nenhum consumidor no frontend, **avise explicitamente** no checkpoint final listando o que sobrou no backend — só apague lá também se for pedido ou se fizer parte da tarefa.
+4. **Validação:** Após limpar, rode `bun run build` (e os testes afetados) e confirme que não há imports, variáveis ou exports não utilizados.

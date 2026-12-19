@@ -100,15 +100,6 @@ public static class DeleteCampaignRun
                 db.GameSessions.RemoveRange(gameSessions);
             }
 
-            var legacyEntries = await db.UserGameEntries
-                .Include(e => e.Logs)
-                .Where(e => e.UserId == userId && e.GameId == userGame.GameId)
-                .ToListAsync(ct);
-            if (legacyEntries.Count > 0)
-            {
-                db.UserGameEntries.RemoveRange(legacyEntries);
-            }
-
             db.CampaignRuns.Remove(targetRun);
             db.UserGames.Remove(userGame);
             await db.SaveChangesAsync(ct);

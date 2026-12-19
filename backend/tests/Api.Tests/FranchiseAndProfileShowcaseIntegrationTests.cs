@@ -217,7 +217,6 @@ public class FranchiseAndProfileShowcaseIntegrationTests
             displayName = "Jogador Showcase",
             bio = "Retro + Moderno",
             favoritePlatform = "PC",
-            avatarColor = "violet",
             ownedPlatforms = new[] { "PC", "PS2", "R36S", "Emulador" }
         });
         Assert.That(updateProfile.StatusCode, Is.EqualTo(HttpStatusCode.OK));

@@ -1,18 +1,9 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { LogIn, LogOut, Search, UserPlus } from "lucide-react";
-import type { AvatarColor, PlayerSummaryDto } from "../../shared/api/types";
+import type { PlayerSummaryDto } from "../../shared/api/types";
 import { getAvatarInitials } from "../../shared/lib/formatters";
 import spearowLogo from "../../assets/spearow-logo.webp";
-
-const AVATAR_GRADIENTS: Record<AvatarColor, string> = {
-  violet: "from-[#8B5CF6] to-purple-700",
-  fuchsia: "from-fuchsia-500 to-pink-700",
-  indigo: "from-[#38BDF8] to-indigo-700",
-  emerald: "from-[#10B981] to-teal-700",
-  amber: "from-amber-500 to-orange-700",
-  rose: "from-rose-500 to-pink-700",
-};
 
 interface ShellProps {
   player: PlayerSummaryDto | null;
@@ -35,7 +26,6 @@ export function Shell({
 }: ShellProps) {
   const isLoggedIn = Boolean(isAuthenticated && player !== null);
   const initials = getAvatarInitials(player?.displayName);
-  const gradient = AVATAR_GRADIENTS[player?.avatarColor ?? "violet"];
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `px-3 py-1.5 rounded-md text-xs font-hud-mono uppercase tracking-wider transition-colors ${
@@ -137,7 +127,7 @@ export function Shell({
                     />
                   ) : (
                     <span
-                      className={`h-6 w-6 rounded-md bg-gradient-to-br ${gradient} flex items-center justify-center font-hud-mono text-[11px] font-bold text-white`}
+                      className="h-6 w-6 rounded-md border border-white/10 bg-[#172033] flex items-center justify-center font-hud-mono text-[11px] font-bold text-[#7DD3FC]"
                     >
                       {initials}
                     </span>

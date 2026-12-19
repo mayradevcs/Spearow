@@ -91,7 +91,6 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
         playerId: "p-real",
         displayName: "Carlos Mendes",
         username: "carlosm",
-        avatarColor: "emerald",
         gameId: "g-real",
         gameTitle: "Chrono Trigger",
         gameCoverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big/co3p7d.jpg",
@@ -183,7 +182,6 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
                 id: "1",
                 displayName: "Teste",
                 username: "teste",
-                avatarColor: "violet",
               })
             }
           >
@@ -196,7 +194,6 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
                 id: "1",
                 displayName: "Teste",
                 username: "teste",
-                avatarColor: "violet",
               })
             }
           >

@@ -91,31 +91,62 @@ public static class DatabaseSeeder
         };
         db.Games.AddRange(games);
 
-        var mayra = CreateSeedUser(DefaultPlayerId, "Mayra Silva", "mayra", "mayra@spearow.app", "PC", AvatarColor.Violet, true);
-        var lucas = CreateSeedUser(SecondaryPlayerId, "Lucas Andrade", "lucas", "lucas@spearow.app", "PS5", AvatarColor.Emerald, true);
-        var bia = CreateSeedUser(Guid.CreateVersion7(), "Beatriz Costa", "bia", "bia@spearow.app", "Switch", AvatarColor.Fuchsia, true);
-        var rafa = CreateSeedUser(Guid.CreateVersion7(), "Rafael Lima", "rafael", "rafael@spearow.app", "PC", AvatarColor.Indigo, true);
-        var carol = CreateSeedUser(Guid.CreateVersion7(), "CarolinaDias", "carol", "carol@spearow.app", "PS4", AvatarColor.Violet, true);
-        var diego = CreateSeedUser(Guid.CreateVersion7(), "Diego Souza", "diego", "diego@spearow.app", "PS5", AvatarColor.Emerald, true);
+        var mayra = CreateSeedUser(DefaultPlayerId, "Mayra Silva", "mayra", "mayra@spearow.app", "PC", true);
+        var lucas = CreateSeedUser(SecondaryPlayerId, "Lucas Andrade", "lucas", "lucas@spearow.app", "PS5", true);
+        var bia = CreateSeedUser(Guid.CreateVersion7(), "Beatriz Costa", "bia", "bia@spearow.app", "Switch", true);
+        var rafa = CreateSeedUser(Guid.CreateVersion7(), "Rafael Lima", "rafael", "rafael@spearow.app", "PC", true);
+        var carol = CreateSeedUser(Guid.CreateVersion7(), "CarolinaDias", "carol", "carol@spearow.app", "PS4", true);
+        var diego = CreateSeedUser(Guid.CreateVersion7(), "Diego Souza", "diego", "diego@spearow.app", "PS5", true);
 
         db.Users.AddRange(mayra, lucas, bia, rafa, carol, diego);
 
-        var e1 = UserGameEntry.Create(mayra.Id, games[0], "PC", ShelfStatus.JogandoAgora);
-        e1.LogProgress(42, 90, "Ato II — combate por turnos incrível.", new DateOnly(2026, 11, 28));
+        var e1 = UserGame.Create(
+            mayra.Id,
+            games[0].Id,
+            new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero),
+            GameStatus.Playing,
+            "PC");
+        var e1Note = "Ato II — combate por turnos incrível.";
+        var e1PlayedAt = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+        e1.OnSessionRecorded(e1Note, e1PlayedAt);
 
-        var e2 = UserGameEntry.Create(mayra.Id, games[1], "PC", ShelfStatus.QueroJogar);
+        var e2 = UserGame.Create(
+            mayra.Id,
+            games[1].Id,
+            new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero),
+            GameStatus.WantToPlay,
+            "PC");
 
-        var e3 = UserGameEntry.Create(mayra.Id, games[2], "Switch", ShelfStatus.JogandoAgora);
-        e3.LogProgress(100, 120, "Derrotei a Radiance!", new DateOnly(2026, 11, 27));
-        e3.Complete(true, true, 2026, games[2].ReleaseYear, TimeProvider.System);
+        var e3Note = "Derrotei a Radiance!";
+        var e3PlayedAt = new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
+        var e3 = UserGame.Create(
+            mayra.Id,
+            games[2].Id,
+            e3PlayedAt,
+            GameStatus.Completed,
+            "Switch",
+            completionYear: 2026,
+            gameReleaseYear: games[2].ReleaseYear,
+            checkpointNote: e3Note,
+            completionTier: CompletionTier.Platinum);
 
-        var l1 = UserGameEntry.Create(lucas.Id, games[1], "PS5", ShelfStatus.JogandoAgora);
-        l1.LogProgress(68, 60, "Explorando Leyndell", new DateOnly(2026, 11, 28));
+        var l1Note = "Explorando Leyndell";
+        var l1PlayedAt = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+        var l1 = UserGame.Create(lucas.Id, games[1].Id, l1PlayedAt, GameStatus.Playing, "PS5");
+        l1.OnSessionRecorded(l1Note, l1PlayedAt);
 
-        var b1 = UserGameEntry.Create(bia.Id, games[2], "Switch", ShelfStatus.JogandoAgora);
-        b1.LogProgress(55, null, null, new DateOnly(2026, 11, 27));
+        var b1 = UserGame.Create(
+            bia.Id,
+            games[2].Id,
+            new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero),
+            GameStatus.Playing,
+            "Switch");
 
-        db.UserGameEntries.AddRange(e1, e2, e3, l1, b1);
+        db.UserGames.AddRange(e1, e2, e3, l1, b1);
+        db.GameSessions.AddRange(
+            GameSession.Create(mayra.Id, games[0].Id, 90, e1PlayedAt, e1Note, e1.GetActiveRun()?.Id),
+            GameSession.Create(mayra.Id, games[2].Id, 120, e3PlayedAt, e3Note, e3.GetActiveRun()?.Id),
+            GameSession.Create(lucas.Id, games[1].Id, 60, l1PlayedAt, l1Note, l1.GetActiveRun()?.Id));
         db.Friendships.Add(Friendship.Create(mayra.Id, lucas.Id));
 
         await db.SaveChangesAsync(ct);
@@ -158,12 +189,11 @@ public static class DatabaseSeeder
         string username,
         string email,
         string favoritePlatform,
-        AvatarColor color,
         bool isPublic)
     {
         var user = User.Create(displayName, username, email);
         typeof(User).GetProperty(nameof(User.Id))!.SetValue(user, id);
-        user.UpdateProfile(displayName, "Diário de campanhas.", favoritePlatform, color, isPublicProfile: isPublic);
+        user.UpdateProfile(displayName, "Diário de campanhas.", favoritePlatform, isPublicProfile: isPublic);
         user.ConfirmEmail();
         return user;
     }

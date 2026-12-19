@@ -111,14 +111,16 @@ public sealed class UserGame
         GameStatus status,
         CompletionTier? completionTier,
         int? completedYear,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        int? gameReleaseYear = null)
     {
         if (Status == GameStatus.WantToPlay || (_runs.Count > 0 && _runs.All(r => r.Status == GameStatus.WantToPlay)))
         {
             throw new DomainException("Não é possível registrar uma nova run enquanto o jogo estiver em Quero Jogar. Altere o estado atual para iniciar a primeira run.");
         }
 
-        return AddRunInternal(platform, status, completionTier, completedYear, now, preservePlayedPlatform: false);
+        var validatedYear = ValidateCompletionYear(status, completedYear, gameReleaseYear, now.Year);
+        return AddRunInternal(platform, status, completionTier, validatedYear, now, preservePlayedPlatform: false);
     }
 
     public CampaignRun? UpdateRun(

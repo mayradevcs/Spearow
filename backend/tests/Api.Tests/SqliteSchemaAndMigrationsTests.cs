@@ -48,6 +48,16 @@ public class SqliteSchemaAndMigrationsTests
     }
 
     [Test]
+    public async Task Migrations_RemoveAvatarColorFromUsersTable()
+    {
+        await using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Users') WHERE name = 'AvatarColor';";
+        var result = Convert.ToInt32(await cmd.ExecuteScalarAsync());
+
+        Assert.That(result, Is.Zero);
+    }
+
+    [Test]
     public async Task GameSessions_OrderByDescendingAndCursorPagination_WorkNativelyInSqlite()
     {
         var user = User.Create("Mayra", "mayra_cursor", "mayra.cursor@spearow.app");

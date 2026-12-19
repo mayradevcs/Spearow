@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../../../shared/api/apiClient";
-import type {
-  AvatarColor,
-  PlayerProfileDto,
-} from "../../../shared/api/types";
+import type { PlayerProfileDto } from "../../../shared/api/types";
 import { normalizeCanonicalPlatform } from "../../../shared/constants/platforms";
-import { resolveProfileTheme } from "../lib/profileThemes";
 import {
   MAX_BIO_LENGTH,
   MAX_GAMER_TITLE_LENGTH,
@@ -36,9 +32,6 @@ export function useProfileEditForm({
   const [bio, setBio] = useState(player.bio ?? "");
   const [favoritePlatform, setFavoritePlatform] =
     useState<string>(initialPlatform);
-  const [avatarColor, setAvatarColor] = useState<AvatarColor>(
-    player.avatarColor
-  );
   const [avatarUrl, setAvatarUrl] = useState<string>(player.avatarUrl ?? "");
   const [gamerTitle, setGamerTitle] = useState<string>(player.gamerTitle ?? "");
   const [isPublicProfile, setIsPublicProfile] = useState<boolean>(
@@ -56,7 +49,6 @@ export function useProfileEditForm({
     setFavoritePlatform(
       normalizeCanonicalPlatform(player.favoritePlatform) ?? "PC"
     );
-    setAvatarColor(player.avatarColor);
     setAvatarUrl(player.avatarUrl ?? "");
     setGamerTitle(player.gamerTitle ?? "");
     setIsPublicProfile(player.isPublicProfile);
@@ -70,7 +62,6 @@ export function useProfileEditForm({
     }
   }, [open, resetFormFromPlayer]);
 
-  const theme = resolveProfileTheme(avatarColor);
   const previewAvatarUrl = avatarUrl.trim();
   const previewName = displayName.trim() || player.displayName;
   const genreBadge = dominantGenre ?? player.favoriteGenre;
@@ -79,7 +70,6 @@ export function useProfileEditForm({
     displayName.trim() !== player.displayName ||
     bio.trim() !== (player.bio ?? "") ||
     favoritePlatform !== initialPlatform ||
-    avatarColor !== player.avatarColor ||
     (avatarUrl.trim() || null) !== (player.avatarUrl ?? null) ||
     (gamerTitle.trim() || null) !== (player.gamerTitle ?? null) ||
     isPublicProfile !== player.isPublicProfile ||
@@ -101,7 +91,6 @@ export function useProfileEditForm({
         displayName: cleanName,
         bio: bio.trim().slice(0, MAX_BIO_LENGTH),
         favoritePlatform,
-        avatarColor,
         avatarUrl: avatarUrl.trim() || null,
         isPublicProfile,
         gamerTitle: gamerTitle.trim().slice(0, MAX_GAMER_TITLE_LENGTH) || null,
@@ -127,8 +116,6 @@ export function useProfileEditForm({
     setBio,
     favoritePlatform,
     setFavoritePlatform,
-    avatarColor,
-    setAvatarColor,
     avatarUrl,
     setAvatarUrl,
     gamerTitle,
@@ -145,7 +132,6 @@ export function useProfileEditForm({
     isSaving,
     errorMessage,
     setErrorMessage,
-    theme,
     previewAvatarUrl,
     previewName,
     genreBadge,

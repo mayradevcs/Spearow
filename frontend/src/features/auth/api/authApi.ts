@@ -16,7 +16,6 @@ export function toPlayerSummary(data: AuthTokenResponseDto): PlayerSummaryDto {
     id: data.playerId,
     displayName: data.displayName,
     username: data.username,
-    avatarColor: data.avatarColor,
     avatarUrl: data.avatarUrl ?? null,
   };
 }

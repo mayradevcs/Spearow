@@ -43,19 +43,10 @@ export interface PlayerProgressionSummary {
   nextRank?: NextRankRequirements | null;
 }
 
-export type AvatarColor =
-  | "violet"
-  | "fuchsia"
-  | "indigo"
-  | "emerald"
-  | "amber"
-  | "rose";
-
 export interface PlayerSummaryDto {
   id: string;
   displayName: string;
   username: string;
-  avatarColor: AvatarColor;
   avatarUrl?: string | null;
 }
 
@@ -387,7 +378,6 @@ export interface AuthTokenResponseDto {
   playerId: string;
   displayName: string;
   username: string;
-  avatarColor: AvatarColor;
   avatarUrl?: string | null;
 }
 
@@ -412,7 +402,6 @@ export interface FeedSessionItemDto {
   playerId: string;
   displayName: string;
   username: string;
-  avatarColor: AvatarColor;
   gameId: string;
   gameTitle: string;
   gameCoverUrl: string;
@@ -426,7 +415,6 @@ export interface FriendActivityDto {
   id: string;
   displayName: string;
   username: string;
-  avatarColor: AvatarColor;
   isFriend: boolean;
   currentGameTitle: string;
   currentGameGenre: string | null;

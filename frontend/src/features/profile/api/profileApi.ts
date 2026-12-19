@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../app/AuthContext";
 import { QUERY_KEYS } from "../../../shared/api/queryKeys";
 import type {
-  AvatarColor,
   FriendActivityDto,
   PlayerProfileDto,
 } from "../../../shared/api/types";
@@ -58,7 +57,6 @@ export function useProfileMutations() {
     displayName: string;
     bio: string;
     favoritePlatform: string;
-    avatarColor: AvatarColor;
     avatarUrl: string | null;
     isPublicProfile?: boolean;
     gamerTitle?: string | null;
@@ -71,7 +69,6 @@ export function useProfileMutations() {
         id: updated.id,
         displayName: updated.displayName,
         username: updated.username,
-        avatarColor: updated.avatarColor,
         avatarUrl: updated.avatarUrl ?? null,
       });
       queryClient.setQueryData(QUERY_KEYS.profile, updated);

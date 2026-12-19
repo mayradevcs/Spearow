@@ -50,7 +50,6 @@ describe("apiClient (sem localStorage + singleton 401 refresh lock)", () => {
             playerId: "0193748a-0000-7000-8000-000000000001",
             displayName: "Mayra Silva",
             username: "mayra",
-            avatarColor: "violet",
           }),
           { status: 200, headers: { "Content-Type": "application/json" } }
         );

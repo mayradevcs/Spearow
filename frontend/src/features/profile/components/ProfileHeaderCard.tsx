@@ -5,7 +5,6 @@ import type {
   PlayerProgressionSummary,
 } from "../../../shared/api/types";
 import { getAvatarInitials } from "../../../shared/lib/formatters";
-import { resolveProfileTheme } from "../lib/profileThemes";
 import {
   ProfileEditModal,
   type UpdateProfilePayload,
@@ -39,7 +38,6 @@ export function ProfileHeaderCard({
     return () => window.clearTimeout(timer);
   }, [successMessage]);
 
-  const theme = resolveProfileTheme(player.avatarColor);
   const avatarSrc = (player.avatarUrl ?? "").trim();
 
   const primaryPlatform = player.favoritePlatform?.trim() || null;
@@ -73,11 +71,11 @@ export function ProfileHeaderCard({
                   src={avatarSrc}
                   alt={player.displayName}
                   data-testid="profile-avatar-image"
-                  className="h-24 w-24 sm:h-28 sm:w-28 rounded-2xl border border-[#8B5CF6]/40 bg-[#0B0F17] object-cover"
+                  className="h-24 w-24 sm:h-28 sm:w-28 rounded-2xl border border-white/10 bg-[#0B0F17] object-cover"
                 />
               ) : (
                 <div
-                  className={`flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-2xl border border-[#8B5CF6]/40 bg-gradient-to-br ${theme.avatarGradient} text-3xl sm:text-4xl font-bold text-white`}
+                  className="flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-2xl border border-white/10 bg-[#172033] text-3xl sm:text-4xl font-bold text-[#7DD3FC]"
                 >
                   {getAvatarInitials(player.displayName)}
                 </div>

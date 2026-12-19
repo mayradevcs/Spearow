@@ -20,7 +20,6 @@ function AuthSessionHydrator() {
       id: mockPlayerProfile.id,
       displayName: mockPlayerProfile.displayName,
       username: mockPlayerProfile.username,
-      avatarColor: mockPlayerProfile.avatarColor,
     });
   }, [setSession]);
   return null;

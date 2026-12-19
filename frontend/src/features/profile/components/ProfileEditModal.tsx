@@ -1,10 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, Loader2, RotateCcw, X } from "lucide-react";
-import type {
-  AvatarColor,
-  PlayerProfileDto,
-} from "../../../shared/api/types";
+import type { PlayerProfileDto } from "../../../shared/api/types";
 import { useProfileEditForm } from "../hooks/useProfileEditForm";
 import { ProfileAccountDangerSection } from "./ProfileAccountDangerSection";
 import { ProfileAppearanceFields } from "./ProfileAppearanceFields";
@@ -15,7 +12,6 @@ export interface UpdateProfilePayload {
   displayName: string;
   bio: string;
   favoritePlatform: string;
-  avatarColor: AvatarColor;
   avatarUrl: string | null;
   isPublicProfile?: boolean;
   gamerTitle?: string | null;
@@ -82,7 +78,7 @@ export function ProfileEditModal({
                       Editar Perfil
                     </Dialog.Title>
                     <Dialog.Description className="sr-only">
-                      Personalize foto, tema, título de jogador, bio e
+                      Personalize foto, título de jogador, bio e
                       plataformas do seu perfil.
                     </Dialog.Description>
                   </div>
@@ -105,7 +101,6 @@ export function ProfileEditModal({
                   <div className="flex-1 space-y-5 overflow-y-auto p-6 text-xs">
                     <ProfileEditPreviewCard
                       player={player}
-                      theme={form.theme}
                       previewAvatarUrl={form.previewAvatarUrl}
                       previewName={form.previewName}
                       gamerTitle={form.gamerTitle}
@@ -129,8 +124,6 @@ export function ProfileEditModal({
                       <ProfileAppearanceFields
                         avatarUrl={form.avatarUrl}
                         onChangeAvatarUrl={form.setAvatarUrl}
-                        avatarColor={form.avatarColor}
-                        onChangeAvatarColor={form.setAvatarColor}
                         isPublicProfile={form.isPublicProfile}
                         onTogglePublicProfile={form.togglePublicProfile}
                         onError={form.setErrorMessage}

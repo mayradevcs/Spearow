@@ -38,12 +38,6 @@ public static class DeleteAccount
         var userGames = await db.UserGames.Where(ug => ug.UserId == userId).ToListAsync(ct);
         db.UserGames.RemoveRange(userGames);
 
-        var entries = await db.UserGameEntries
-            .Include(e => e.Logs)
-            .Where(e => e.UserId == userId)
-            .ToListAsync(ct);
-        db.UserGameEntries.RemoveRange(entries);
-
         var friendships = await db.Friendships
             .Where(f => f.RequesterId == userId || f.AddresseeId == userId)
             .ToListAsync(ct);

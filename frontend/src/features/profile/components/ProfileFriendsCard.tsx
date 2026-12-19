@@ -1,16 +1,7 @@
 import { useMemo, useState } from "react";
 import { Gamepad2, Search, UserPlus, Users } from "lucide-react";
-import type { AvatarColor, FriendActivityDto } from "../../../shared/api/types";
+import type { FriendActivityDto } from "../../../shared/api/types";
 import { getAvatarInitials } from "../../../shared/lib/formatters";
-
-const AVATAR_GRADIENTS: Record<AvatarColor, string> = {
-  violet: "from-[#8B5CF6] to-purple-700 border-[#8B5CF6]/55",
-  fuchsia: "from-fuchsia-500 to-pink-700 border-fuchsia-400/55",
-  indigo: "from-[#38BDF8] to-indigo-700 border-[#38BDF8]/55",
-  emerald: "from-[#10B981] to-teal-700 border-[#10B981]/55",
-  amber: "from-amber-400 to-orange-600 border-amber-400/55",
-  rose: "from-rose-500 to-red-700 border-rose-400/55",
-};
 
 export interface ProfileFriendsCardProps {
   friends: FriendActivityDto[];
@@ -24,13 +15,11 @@ function FriendRow({
   friend: FriendActivityDto;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
 }) {
-  const frameClass = AVATAR_GRADIENTS[friend.avatarColor ?? "violet"];
-
   return (
     <article className="flex items-center justify-between gap-3 border-b border-white/[0.05] py-2.5 last:border-b-0">
       <div className="flex min-w-0 items-center gap-3">
         <div
-          className={`font-hud-mono flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-gradient-to-br ${frameClass} text-xs font-bold text-white`}
+          className="font-hud-mono flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#172033] text-xs font-bold text-[#7DD3FC]"
         >
           {getAvatarInitials(friend.displayName)}
         </div>

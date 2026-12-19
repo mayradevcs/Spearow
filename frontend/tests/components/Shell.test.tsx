@@ -43,7 +43,6 @@ describe("Shell global (HUD)", () => {
             id: "0193748a-0000-7000-8000-000000000001",
             displayName: "Mayra Silva",
             username: "mayra",
-            avatarColor: "violet",
           }}
           isAuthenticated={false}
           onOpenLogin={() => {}}
@@ -70,7 +69,6 @@ describe("Shell global (HUD)", () => {
             id: "0193748a-0000-7000-8000-000000000001",
             displayName: "Mayra Silva",
             username: "mayra",
-            avatarColor: "violet",
           }}
           onLogout={() => {}}
           onOpenCommandPalette={() => {}}

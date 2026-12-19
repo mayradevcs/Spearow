@@ -1,15 +1,11 @@
 import { useState, type ChangeEvent, type DragEvent } from "react";
-import { Camera, Check, Eye, EyeOff, Palette, Trash2, Upload } from "lucide-react";
-import type { AvatarColor } from "../../../shared/api/types";
-import { PROFILE_THEME_LIST } from "../lib/profileThemes";
+import { Camera, Eye, EyeOff, Trash2, Upload } from "lucide-react";
 
 const MAX_UPLOAD_BYTES = 350 * 1024;
 
 export interface ProfileAppearanceFieldsProps {
   avatarUrl: string;
   onChangeAvatarUrl: (next: string) => void;
-  avatarColor: AvatarColor;
-  onChangeAvatarColor: (next: AvatarColor) => void;
   isPublicProfile: boolean;
   onTogglePublicProfile: () => void;
   onError: (message: string | null) => void;
@@ -18,8 +14,6 @@ export interface ProfileAppearanceFieldsProps {
 export function ProfileAppearanceFields({
   avatarUrl,
   onChangeAvatarUrl,
-  avatarColor,
-  onChangeAvatarColor,
   isPublicProfile,
   onTogglePublicProfile,
   onError,
@@ -117,39 +111,6 @@ export function ProfileAppearanceFields({
           }
           className="w-full rounded-lg bg-[#111622] border border-white/[0.08] px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
         />
-      </div>
-
-      <div className="rounded-xl border border-white/[0.08] bg-[#0B0F17]/75 p-4 space-y-2.5">
-        <span className="font-hud-mono flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-zinc-300">
-          <Palette className="h-3.5 w-3.5 text-[#8B5CF6]" />
-          Cor do tema
-        </span>
-        <div className="grid grid-cols-3 gap-2">
-          {PROFILE_THEME_LIST.map((option) => {
-            const selected = avatarColor === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => onChangeAvatarColor(option.value)}
-                className={`flex items-center justify-between rounded-lg border px-2.5 py-2 text-[11px] font-medium transition-all ${
-                  selected
-                    ? "border-white/40 bg-white/[0.08] text-white"
-                    : "border-white/[0.08] bg-[#111622] text-zinc-400 hover:border-white/20 hover:text-zinc-200"
-                }`}
-              >
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${option.swatch}`}
-                  />
-                  <span>{option.label}</span>
-                </span>
-                {selected && <Check className="h-3 w-3 text-[#38BDF8]" />}
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       <button

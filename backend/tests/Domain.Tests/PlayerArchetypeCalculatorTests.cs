@@ -217,37 +217,49 @@ public class PlayerArchetypeCalculatorTests
     }
 
     [Test]
-    public void Profissional_AppliesThreshold15ForNormalGames_AndThreshold20WhenAverageUnder600Minutes()
+    public void Profissional_AppliesThreshold35ForAverageAtLeastTenHours_AndThreshold50WhenAverageUnderTenHours()
     {
-        // 16 jogos curtos (média 300 min < 600 min) no mesmo ano -> exige 20, não qualifica
-        var short16 = BuildCompletedGames(
-            16,
+        // 49 jogos curtos (média 5h < 10h) no mesmo ano -> exige 50, não qualifica
+        var short49 = BuildCompletedGames(
+            49,
             i => $"short-{i}",
             completedYearFactory: _ => 2025,
             mainStoryMinutesFactory: _ => 300);
 
-        var short16Result = PlayerArchetypeCalculator.Calculate(short16, FixedNow);
-        Assert.That(short16Result.Primary?.Code, Is.Not.EqualTo("profissional"));
+        var short49Result = PlayerArchetypeCalculator.Calculate(short49, FixedNow);
+        Assert.That(short49Result.Primary?.Code, Is.Not.EqualTo("profissional"));
 
-        // 20 jogos curtos no mesmo ano -> qualifica
-        var short20 = BuildCompletedGames(
-            20,
-            i => $"short20-{i}",
+        // 50 jogos curtos no mesmo ano -> qualifica
+        var short50 = BuildCompletedGames(
+            50,
+            i => $"short-{i}",
             completedYearFactory: _ => 2025,
             mainStoryMinutesFactory: _ => 300);
 
-        var short20Result = PlayerArchetypeCalculator.Calculate(short20, FixedNow);
-        Assert.That(short20Result.Primary?.Code, Is.EqualTo("profissional"));
+        var short50Result = PlayerArchetypeCalculator.Calculate(short50, FixedNow);
+        Assert.That(short50Result.Primary?.Code, Is.EqualTo("profissional"));
+        Assert.That(short50Result.Primary!.Reason, Does.Contain("5.0h"));
 
-        // 15 jogos longos (média 900 min >= 600 min) no mesmo ano -> qualifica
-        var long15 = BuildCompletedGames(
-            15,
+        // 34 jogos longos (média 15h >= 10h) no mesmo ano -> exige 35, não qualifica
+        var long34 = BuildCompletedGames(
+            34,
             i => $"long-{i}",
             completedYearFactory: _ => 2025,
             mainStoryMinutesFactory: _ => 900);
 
-        var long15Result = PlayerArchetypeCalculator.Calculate(long15, FixedNow);
-        Assert.That(long15Result.Primary?.Code, Is.EqualTo("profissional"));
+        var long34Result = PlayerArchetypeCalculator.Calculate(long34, FixedNow);
+        Assert.That(long34Result.Primary?.Code, Is.Not.EqualTo("profissional"));
+
+        // 35 jogos longos no mesmo ano -> qualifica
+        var long35 = BuildCompletedGames(
+            35,
+            i => $"long-{i}",
+            completedYearFactory: _ => 2025,
+            mainStoryMinutesFactory: _ => 900);
+
+        var long35Result = PlayerArchetypeCalculator.Calculate(long35, FixedNow);
+        Assert.That(long35Result.Primary?.Code, Is.EqualTo("profissional"));
+        Assert.That(long35Result.Primary!.Reason, Does.Contain("15.0h"));
     }
 
     [Test]

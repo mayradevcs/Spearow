@@ -107,14 +107,8 @@ public static class BulkManageShelf
                 .Where(s => s.UserId == userId && distinctGameIds.Contains(s.GameId))
                 .ToListAsync(ct);
 
-            var entries = await db.UserGameEntries
-                .Include(e => e.Logs)
-                .Where(e => e.UserId == userId && distinctGameIds.Contains(e.GameId))
-                .ToListAsync(ct);
-
             db.GameSessions.RemoveRange(sessions);
             db.UserGames.RemoveRange(userGames);
-            db.UserGameEntries.RemoveRange(entries);
 
             await db.SaveChangesAsync(ct);
             return TypedResults.Ok(new Response(userGames.Count));

@@ -126,7 +126,6 @@ public class SpearowApiIntegrationTests
                 DisplayName: "Mayra HUD",
                 Bio: "Zerando RPGs clássicos sem pressa.",
                 FavoritePlatform: "Switch",
-                AvatarColor: "amber",
                 AvatarUrl: sampleDataUrl,
                 IsPublicProfile: true,
                 GamerTitle: "Exploradora de RPGs",
@@ -139,7 +138,6 @@ public class SpearowApiIntegrationTests
         Assert.That(updated.Username, Is.EqualTo("mayra"));
         Assert.That(updated.Bio, Is.EqualTo("Zerando RPGs clássicos sem pressa."));
         Assert.That(updated.FavoritePlatform, Is.EqualTo("Switch"));
-        Assert.That(updated.AvatarColor, Is.EqualTo("amber"));
         Assert.That(updated.AvatarUrl, Is.EqualTo(sampleDataUrl));
         Assert.That(updated.GamerTitle, Is.EqualTo("Exploradora de RPGs"));
         Assert.That(updated.BannerStyle, Is.EqualTo("cyber-grid"));
@@ -158,7 +156,6 @@ public class SpearowApiIntegrationTests
                 DisplayName: "Mayra HUD",
                 Bio: "Teste",
                 FavoritePlatform: "PC",
-                AvatarColor: "violet",
                 AvatarUrl: "javascript:alert(1)"));
         Assert.That(invalidResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }

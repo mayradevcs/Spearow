@@ -7,6 +7,8 @@ namespace Api.Features.Games;
 
 public static class GetCatalogFranchises
 {
+    private const int MaxFranchiseResults = 24;
+
     public sealed record FranchiseItemResponse(
         string Slug,
         string Name,
@@ -43,7 +45,7 @@ public static class GetCatalogFranchises
         AppDbContext db,
         CancellationToken ct)
     {
-        var query = (q ?? string.Empty).Trim();
+        var query = q?.Trim();
 
         var rows = await db.Games
             .AsNoTracking()
@@ -63,7 +65,7 @@ public static class GetCatalogFranchises
             .GroupBy(r => r.Slug, StringComparer.OrdinalIgnoreCase)
             .Select(g => new FranchiseItemResponse(
                 Slug: g.Key.ToLowerInvariant(),
-                Name: g.Select(x => x.Name).First(),
+                Name: g.First().Name,
                 Count: g.Count(),
                 CoverUrl: g.Select(x => x.CoverUrl).FirstOrDefault(c => !string.IsNullOrWhiteSpace(c))));
 
@@ -77,7 +79,7 @@ public static class GetCatalogFranchises
         IReadOnlyList<FranchiseItemResponse> result = grouped
             .OrderByDescending(item => item.Count)
             .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
-            .Take(24)
+            .Take(MaxFranchiseResults)
             .ToList();
 
         return TypedResults.Ok(result);
@@ -89,7 +91,11 @@ public static class GetCatalogFranchises
         CancellationToken ct)
     {
         var missingGames = await db.Games
-            .Where(g => (g.FranchiseSlug == null || g.FranchiseSlug == "") && g.IgdbId > 0)
+            .Where(g =>
+                (g.FranchiseSlug == null || g.FranchiseSlug == "" ||
+                 g.FranchiseName == null || g.FranchiseName == "") &&
+                g.IgdbId > 0 &&
+                g.IgdbId <= int.MaxValue)
             .ToListAsync(ct);
 
         if (missingGames.Count == 0)
@@ -103,7 +109,9 @@ public static class GetCatalogFranchises
             .ToList();
 
         var fetched = await catalogProvider.GetByIdsAsync(igdbIds, ct);
-        var byIgdbId = fetched.ToDictionary(x => x.IgdbId);
+        var byIgdbId = fetched
+            .DistinctBy(x => x.IgdbId)
+            .ToDictionary(x => x.IgdbId);
 
         var updatedCount = 0;
         var remaining = new List<UnresolvedFranchiseGame>();

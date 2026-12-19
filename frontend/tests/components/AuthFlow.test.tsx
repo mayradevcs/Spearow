@@ -135,7 +135,6 @@ describe("Fluxo completo de Autenticação", () => {
             playerId: "0193748a-0000-7000-8000-000000000001",
             displayName: "Mayra Silva",
             username: "mayra",
-            avatarColor: "violet",
           }),
           { status: 200, headers: { "Content-Type": "application/json" } }
         );
@@ -215,7 +214,6 @@ describe("Fluxo completo de Autenticação", () => {
               id: "0193748a-0000-7000-8000-000000000001",
               displayName: "Mayra Silva",
               username: "mayra",
-              avatarColor: "violet",
               avatarUrl: null,
               email: "mayra@exemplo.com",
               emailConfirmed: true,
@@ -256,7 +254,6 @@ describe("Fluxo completo de Autenticação", () => {
           playerId: "0193748a-0000-7000-8000-000000000001",
           displayName: "Mayra Silva",
           username: "mayra",
-          avatarColor: "violet",
         }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       )

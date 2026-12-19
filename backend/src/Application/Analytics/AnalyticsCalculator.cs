@@ -41,39 +41,6 @@ public static class AnalyticsCalculator
         DateOnly SessionDate,
         DateTimeOffset SortTimestamp);
 
-    public static AnalyticsDto Compute(
-        IReadOnlyList<UserGameEntry> shelf,
-        IReadOnlyList<Game> catalog,
-        TimeProvider timeProvider)
-    {
-        var shelfItems = shelf
-            .Select(e => new AnalyticsShelfItem(
-                e.Id,
-                e.GameId,
-                e.Game?.Title ?? string.Empty,
-                e.Platform,
-                e.Game?.Genres.FirstOrDefault() ?? "Outros",
-                e.Status,
-                e.PercentageReached))
-            .ToList();
-
-        var sessionItems = shelf
-            .SelectMany(e => e.Logs.Select(l => new AnalyticsSessionItem(
-                l.Id,
-                e.Id,
-                e.GameId,
-                e.Game?.Title ?? string.Empty,
-                e.Platform,
-                l.PercentageReached,
-                l.MinutesPlayed,
-                l.Note,
-                l.SessionDate,
-                new DateTimeOffset(l.SessionDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero))))
-            .ToList();
-
-        return ComputeCore(shelfItems, sessionItems, catalog, timeProvider);
-    }
-
     public static AnalyticsDto ComputeFromUserGames(
         IReadOnlyList<(UserGame UserGame, Game Game)> userGames,
         IReadOnlyList<GameSession> sessions,

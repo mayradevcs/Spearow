@@ -82,20 +82,21 @@ public static class RegisterReplay
         try
         {
             var now = timeProvider.GetUtcNow();
-            var firstReleaseDate = await db.Games
+            var gameInfo = await db.Games
                 .AsNoTracking()
                 .Where(g => g.Id == userGame.GameId)
-                .Select(g => g.FirstReleaseDate)
+                .Select(g => new { g.ReleaseYear, g.FirstReleaseDate })
                 .FirstOrDefaultAsync(ct);
 
-            Game.EnsureStatusAllowed(firstReleaseDate, request.Status, now);
+            Game.EnsureStatusAllowed(gameInfo?.FirstReleaseDate, request.Status, now);
 
             var run = userGame.AddRun(
                 canonicalPlatform,
                 request.Status,
                 request.CompletionTier,
                 request.CompletedYear,
-                now);
+                now,
+                gameInfo?.ReleaseYear);
 
             db.CampaignRuns.Add(run);
             await db.SaveChangesAsync(ct);

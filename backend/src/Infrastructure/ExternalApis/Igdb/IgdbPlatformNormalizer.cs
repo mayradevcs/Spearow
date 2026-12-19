@@ -1,122 +1,79 @@
+using System.Collections.Frozen;
+
 namespace Infrastructure.ExternalApis.Igdb;
 
 public static class IgdbPlatformNormalizer
 {
-    public static readonly IReadOnlyList<string> CanonicalOrder =
+    private sealed record PlatformDefinition(string Name, int[] IgdbIds, string[] Aliases);
+
+    private static readonly PlatformDefinition[] Platforms =
     [
-        "PC",
-        "PS5",
-        "PS4",
-        "PS3",
-        "PS2",
-        "PS1",
-        "PSP",
-        "PS Vita",
-        "Switch 2",
-        "Switch",
-        "3DS",
-        "DS",
-        "Mobile",
-        "Retrô"
+        new("PC", [6], ["PC (Microsoft Windows)"]),
+        new("PS5", [167], ["PlayStation 5"]),
+        new("PS4", [48], ["PlayStation 4"]),
+        new("PS3", [9], ["PlayStation 3"]),
+        new("PS2", [8], ["PlayStation 2"]),
+        new("PS1", [7], ["PlayStation", "PlayStation 1"]),
+        new("PSP", [38], ["PlayStation Portable"]),
+        new("PS Vita", [46], ["PlayStation Vita"]),
+        new("Switch 2", [508], ["Nintendo Switch 2"]),
+        new("Switch", [130], ["Nintendo Switch"]),
+        new("3DS", [37, 137], ["Nintendo 3DS", "New Nintendo 3DS"]),
+        new("DS", [20], ["Nintendo DS"]),
+        new("Mobile", [34, 39], ["Android", "iOS"]),
+        new("Retrô", [18, 19, 4, 21, 5, 33, 22, 24, 64, 29, 32, 23, 52, 80],
+        [
+            "Retro",
+            "NES",
+            "Nintendo Entertainment System",
+            "SNES",
+            "Super Nintendo",
+            "Super Nintendo Entertainment System",
+            "N64",
+            "Nintendo 64",
+            "GameCube",
+            "Nintendo GameCube",
+            "Wii",
+            "GB",
+            "Game Boy",
+            "GBC",
+            "Game Boy Color",
+            "GBA",
+            "Game Boy Advance",
+            "Master System",
+            "Sega Master System",
+            "Mega Drive",
+            "Sega Mega Drive/Genesis",
+            "Sega Genesis",
+            "Saturn",
+            "Sega Saturn",
+            "Dreamcast",
+            "Arcade",
+            "Neo Geo AES"
+        ])
     ];
 
-    private static readonly IReadOnlyDictionary<int, string> IdAllowlist = new Dictionary<int, string>
-    {
-        [6] = "PC",
-        [7] = "PS1",
-        [8] = "PS2",
-        [9] = "PS3",
-        [48] = "PS4",
-        [167] = "PS5",
-        [38] = "PSP",
-        [46] = "PS Vita",
-        [130] = "Switch",
-        [508] = "Switch 2",
-        [20] = "DS",
-        [37] = "3DS",
-        [137] = "3DS",
-        [34] = "Mobile",
-        [39] = "Mobile",
-        [18] = "Retrô",
-        [19] = "Retrô",
-        [4] = "Retrô",
-        [21] = "Retrô",
-        [5] = "Retrô",
-        [33] = "Retrô",
-        [22] = "Retrô",
-        [24] = "Retrô",
-        [64] = "Retrô",
-        [29] = "Retrô",
-        [32] = "Retrô",
-        [23] = "Retrô",
-        [52] = "Retrô",
-        [80] = "Retrô"
-    };
+    public static readonly IReadOnlyList<string> CanonicalOrder = Array.AsReadOnly(
+        Platforms.Select(platform => platform.Name).ToArray());
 
-    private static readonly Dictionary<string, string> LabelAliases = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["PC"] = "PC",
-        ["PC (Microsoft Windows)"] = "PC",
-        ["PS1"] = "PS1",
-        ["PlayStation"] = "PS1",
-        ["PlayStation 1"] = "PS1",
-        ["PS2"] = "PS2",
-        ["PlayStation 2"] = "PS2",
-        ["PS3"] = "PS3",
-        ["PlayStation 3"] = "PS3",
-        ["PS4"] = "PS4",
-        ["PlayStation 4"] = "PS4",
-        ["PS5"] = "PS5",
-        ["PlayStation 5"] = "PS5",
-        ["PSP"] = "PSP",
-        ["PlayStation Portable"] = "PSP",
-        ["PS Vita"] = "PS Vita",
-        ["PlayStation Vita"] = "PS Vita",
-        ["Switch"] = "Switch",
-        ["Nintendo Switch"] = "Switch",
-        ["Switch 2"] = "Switch 2",
-        ["Nintendo Switch 2"] = "Switch 2",
-        ["DS"] = "DS",
-        ["Nintendo DS"] = "DS",
-        ["3DS"] = "3DS",
-        ["Nintendo 3DS"] = "3DS",
-        ["New Nintendo 3DS"] = "3DS",
-        ["Mobile"] = "Mobile",
-        ["Android"] = "Mobile",
-        ["iOS"] = "Mobile",
-        ["Retrô"] = "Retrô",
-        ["Retro"] = "Retrô",
-        ["NES"] = "Retrô",
-        ["Nintendo Entertainment System"] = "Retrô",
-        ["SNES"] = "Retrô",
-        ["Super Nintendo"] = "Retrô",
-        ["Super Nintendo Entertainment System"] = "Retrô",
-        ["N64"] = "Retrô",
-        ["Nintendo 64"] = "Retrô",
-        ["GameCube"] = "Retrô",
-        ["Nintendo GameCube"] = "Retrô",
-        ["Wii"] = "Retrô",
-        ["GB"] = "Retrô",
-        ["Game Boy"] = "Retrô",
-        ["GBC"] = "Retrô",
-        ["Game Boy Color"] = "Retrô",
-        ["GBA"] = "Retrô",
-        ["Game Boy Advance"] = "Retrô",
-        ["Master System"] = "Retrô",
-        ["Sega Master System"] = "Retrô",
-        ["Mega Drive"] = "Retrô",
-        ["Sega Mega Drive/Genesis"] = "Retrô",
-        ["Sega Genesis"] = "Retrô",
-        ["Saturn"] = "Retrô",
-        ["Sega Saturn"] = "Retrô",
-        ["Dreamcast"] = "Retrô",
-        ["Arcade"] = "Retrô",
-        ["Neo Geo AES"] = "Retrô"
-    };
+    private static readonly FrozenDictionary<int, string> IdAllowlist = Platforms
+        .SelectMany(platform => platform.IgdbIds.Select(id => (Id: id, Name: platform.Name)))
+        .ToFrozenDictionary(entry => entry.Id, entry => entry.Name);
 
-    private static readonly Dictionary<string, int> OrderIndex = CanonicalOrder
-        .Select((name, index) => (name, index))
-        .ToDictionary(x => x.name, x => x.index, StringComparer.OrdinalIgnoreCase);
+    private static readonly FrozenDictionary<string, string> LabelAliases = Platforms
+        .SelectMany(platform => platform.Aliases.Append(platform.Name)
+            .Select(alias => (Alias: alias, Name: platform.Name)))
+        .ToFrozenDictionary(
+            entry => entry.Alias,
+            entry => entry.Name,
+            StringComparer.OrdinalIgnoreCase);
+
+    private static readonly FrozenDictionary<string, int> OrderIndex = Platforms
+        .Select((platform, index) => (Name: platform.Name, Index: index))
+        .ToFrozenDictionary(
+            entry => entry.Name,
+            entry => entry.Index,
+            StringComparer.OrdinalIgnoreCase);
 
     public static List<string> NormalizeFromIds(IEnumerable<int>? igdbPlatformIds)
     {

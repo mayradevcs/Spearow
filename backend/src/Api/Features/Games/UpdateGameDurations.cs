@@ -47,19 +47,20 @@ public static class UpdateGameDurations
                 request.ExplorerMinutes,
                 request.CompletionistMinutes,
                 timeProvider.GetUtcNow());
-            await db.SaveChangesAsync(ct);
-
-            return TypedResults.Ok(new Response(
-                game.Id,
-                game.MainStoryMinutes,
-                game.ExplorerMinutes,
-                game.CompletionistMinutes,
-                game.DurationSource,
-                game.DurationSyncedAtUtc));
         }
         catch (DomainException ex)
         {
             return TypedResults.BadRequest(ex.Message);
         }
+
+        await db.SaveChangesAsync(ct);
+
+        return TypedResults.Ok(new Response(
+            game.Id,
+            game.MainStoryMinutes,
+            game.ExplorerMinutes,
+            game.CompletionistMinutes,
+            game.DurationSource,
+            game.DurationSyncedAtUtc));
     }
 }

@@ -1,4 +1,3 @@
-using Domain.Enums;
 using Domain.Exceptions;
 
 namespace Domain.Entities;
@@ -43,7 +42,6 @@ public sealed class User
     public string PasswordHash { get; private set; } = string.Empty;
     public string? Bio { get; private set; }
     public string? FavoritePlatform { get; private set; }
-    public AvatarColor AvatarColor { get; private set; } = AvatarColor.Violet;
     public string? AvatarUrl { get; private set; }
     public string? GamerTitle { get; private set; }
     public string BannerStyle { get; private set; } = "ambient";
@@ -87,7 +85,6 @@ public sealed class User
             Email = cleanEmail,
             NormalizedEmail = cleanEmail,
             EmailConfirmed = false,
-            AvatarColor = AvatarColor.Violet,
             AvatarUrl = null,
             GamerTitle = null,
             BannerStyle = "ambient",
@@ -105,7 +102,6 @@ public sealed class User
         string displayName,
         string? bio,
         string? favoritePlatform,
-        AvatarColor avatarColor,
         string? avatarUrl = null,
         bool? isPublicProfile = null,
         string? gamerTitle = null,
@@ -154,7 +150,6 @@ public sealed class User
         DisplayName = cleanDisplay;
         Bio = cleanBio;
         FavoritePlatform = cleanPlatform;
-        AvatarColor = avatarColor;
         AvatarUrl = cleanAvatarUrl;
         GamerTitle = cleanGamerTitle;
         BannerStyle = cleanBannerStyle;

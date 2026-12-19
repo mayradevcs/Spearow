@@ -61,7 +61,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task GodOfWar_Ps2AndPcReplay_PreservesSingleUserGameAndBothRunsAcrossEndpoints()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         // 1. Cadastrar God of War (2005) zerado no PS2 em 2011 (CompletionTier None -> assume MainStory)
         var addResp = await client.PostAsJsonAsync(
@@ -114,7 +114,7 @@ public class CampaignRunsAndReplaysIntegrationTests
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var userGamesCount = await db.UserGames.CountAsync(
-                ug => ug.UserId == DatabaseSeeder.DefaultPlayerId && ug.GameId == created.GameId);
+                ug => ug.UserId == DatabaseSeeder.SecondaryPlayerId && ug.GameId == created.GameId);
             var runsCount = await db.CampaignRuns.CountAsync(r => r.UserGameId == created.Id);
             Assert.That(userGamesCount, Is.EqualTo(1));
             Assert.That(runsCount, Is.EqualTo(2));
@@ -282,7 +282,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task GetMyShelf_CompletedRunIn2011_WithActivePlayingReplayOnPc_PreservesProgressionXp()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -320,7 +320,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task PatchAndPutRun_RecalculatesXpAndChronologicalMultiplier_AndSupportsClearingYear()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -440,8 +440,8 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task DeleteRun_AmongMultipleRuns_PreservesUserGame_RemovesLinkedSessions_AndRecalculatesRank()
     {
-        var clientA = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
-        var clientB = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var clientA = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var clientB = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         // Criar 4 jogos (1 run cada) + 1 jogo com 2 runs = 5 runs zeradas em 2 gêneros => Casual (Tier 2)
         for (var i = 1; i <= 3; i++)
@@ -537,7 +537,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task DeleteRun_LastRemainingRun_RemovesParentUserGameAndSessionsAndRecalculatesXp()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -583,7 +583,7 @@ public class CampaignRunsAndReplaysIntegrationTests
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             Assert.That(await db.UserGames.CountAsync(ug => ug.Id == created.Id), Is.EqualTo(0));
             Assert.That(await db.CampaignRuns.CountAsync(r => r.UserGameId == created.Id), Is.EqualTo(0));
-            Assert.That(await db.GameSessions.CountAsync(s => s.UserId == DatabaseSeeder.DefaultPlayerId && s.GameId == created.GameId), Is.EqualTo(0));
+            Assert.That(await db.GameSessions.CountAsync(s => s.UserId == DatabaseSeeder.SecondaryPlayerId && s.GameId == created.GameId), Is.EqualTo(0));
         }
 
         var shelfAfter = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");

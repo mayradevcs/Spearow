@@ -251,39 +251,6 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("Games");
                 });
 
-            modelBuilder.Entity("Domain.Entities.GameProgressLog", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int?>("MinutesPlayed")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Note")
-                        .HasMaxLength(140)
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("PercentageReached")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<DateOnly>("SessionDate")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("UserGameEntryId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserGameEntryId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("GameProgressLogs");
-                });
-
             modelBuilder.Entity("Domain.Entities.GameSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -364,9 +331,6 @@ namespace Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
-
-                    b.Property<int>("AvatarColor")
-                        .HasColumnType("INTEGER");
 
                     b.Property<string>("AvatarUrl")
                         .HasMaxLength(512000)
@@ -512,50 +476,6 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("UserGames");
                 });
 
-            modelBuilder.Entity("Domain.Entities.UserGameEntry", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("Completed100Percent")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<bool>("CompletedMainStory")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int?>("CompletionYear")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<Guid>("GameId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("LastCheckpointNote")
-                        .HasMaxLength(140)
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("PercentageReached")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Platform")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("GameId");
-
-                    b.HasIndex("UserId", "GameId")
-                        .IsUnique();
-
-                    b.ToTable("UserGameEntries");
-                });
-
             modelBuilder.Entity("Domain.Entities.CampaignRun", b =>
                 {
                     b.HasOne("Domain.Entities.UserGame", null)
@@ -585,15 +505,6 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasOne("Domain.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("RequesterId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Domain.Entities.GameProgressLog", b =>
-                {
-                    b.HasOne("Domain.Entities.UserGameEntry", null)
-                        .WithMany("Logs")
-                        .HasForeignKey("UserGameEntryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -642,31 +553,9 @@ namespace Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Domain.Entities.UserGameEntry", b =>
-                {
-                    b.HasOne("Domain.Entities.Game", "Game")
-                        .WithMany()
-                        .HasForeignKey("GameId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Entities.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Game");
-                });
-
             modelBuilder.Entity("Domain.Entities.UserGame", b =>
                 {
                     b.Navigation("Runs");
-                });
-
-            modelBuilder.Entity("Domain.Entities.UserGameEntry", b =>
-                {
-                    b.Navigation("Logs");
                 });
 #pragma warning restore 612, 618
         }

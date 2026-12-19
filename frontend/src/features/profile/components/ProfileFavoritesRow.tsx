@@ -6,7 +6,7 @@ import type {
   ShelfEntryDto,
 } from "../../../shared/api/types";
 import { normalizeCanonicalPlatform } from "../../../shared/constants/platforms";
-import { PROFILE_PLATFORMS } from "../lib/profileThemes";
+import { PROFILE_PLATFORMS } from "../lib/profileOptions";
 import {
   ProfileFavoriteSelectorModal,
   type FavoriteSelectionResult,

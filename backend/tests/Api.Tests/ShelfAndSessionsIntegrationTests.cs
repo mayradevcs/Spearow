@@ -308,7 +308,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(119133, "Elden Ring", "elden-ring", null, 2022, Platform: "PC"));
+            new AddGameToShelf.Request(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC"));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         var completeResp = await client.PatchAsJsonAsync(
@@ -337,7 +337,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(119133, "Elden Ring", "elden-ring", null, 2022, Platform: "PC", Status: GameStatus.Playing));
+            new AddGameToShelf.Request(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC", Status: GameStatus.Playing));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         // Pausar com checkpoint de despedida
@@ -395,7 +395,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(119133, "Elden Ring", "elden-ring", null, 2022, Platform: "PC"));
+            new AddGameToShelf.Request(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC"));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         var day1 = new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero);
@@ -404,11 +404,11 @@ public class ShelfAndSessionsIntegrationTests
 
         // Registra fora de ordem cronológica: Dia 2, Dia 1, Dia 3
         await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
-            119133, "Elden Ring", "elden-ring", null, 2022, 90, day2, "Dia 2: Derrotei Margit"));
+            119134, "Elden Ring", "elden-ring", null, 2022, 90, day2, "Dia 2: Derrotei Margit"));
         await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
-            119133, "Elden Ring", "elden-ring", null, 2022, 60, day1, "Dia 1: Comecei, tutorial bem lento"));
+            119134, "Elden Ring", "elden-ring", null, 2022, 60, day1, "Dia 1: Comecei, tutorial bem lento"));
         await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
-            119133, "Elden Ring", "elden-ring", null, 2022, 120, day3, "Dia 3: Zerei no hard, final absurdo"));
+            119134, "Elden Ring", "elden-ring", null, 2022, 120, day3, "Dia 3: Zerei no hard, final absurdo"));
 
         var timelineResp = await clientA.GetAsync($"/api/shelf/{added!.GameId}/sessions");
         Assert.That(timelineResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -437,16 +437,16 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(14593, "Hollow Knight", "hollow-knight", null, 2017));
+            new AddGameToShelf.Request(14594, "Hollow Knight", "hollow-knight", null, 2017));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         var s1Resp = await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
-            14593, "Hollow Knight", "hollow-knight", null, 2017, 60,
+            14594, "Hollow Knight", "hollow-knight", null, 2017, 60,
             new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero), "Slot 1"));
         var s1 = await s1Resp.Content.ReadFromJsonAsync<LogSession.Response>();
 
         var s2Resp = await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
-            14593, "Hollow Knight", "hollow-knight", null, 2017, 90,
+            14594, "Hollow Knight", "hollow-knight", null, 2017, 90,
             new DateTimeOffset(2026, 12, 2, 18, 0, 0, TimeSpan.Zero), "Slot 2"));
         var s2 = await s2Resp.Content.ReadFromJsonAsync<LogSession.Response>();
 
@@ -499,16 +499,16 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(250616, "Clair Obscur: Expedition 33", "expedition-33", null, 2025));
+            new AddGameToShelf.Request(250617, "Clair Obscur: Expedition 33", "expedition-33", null, 2025));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         var s1Resp = await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
-            250616, "Clair Obscur: Expedition 33", "expedition-33", null, 2025, 60,
+            250617, "Clair Obscur: Expedition 33", "expedition-33", null, 2025, 60,
             new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero), "Ato I"));
         var s1 = await s1Resp.Content.ReadFromJsonAsync<LogSession.Response>();
 
         var s2Resp = await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
-            250616, "Clair Obscur: Expedition 33", "expedition-33", null, 2025, 90,
+            250617, "Clair Obscur: Expedition 33", "expedition-33", null, 2025, 90,
             new DateTimeOffset(2026, 12, 2, 18, 0, 0, TimeSpan.Zero), "Ato II"));
         var s2 = await s2Resp.Content.ReadFromJsonAsync<LogSession.Response>();
 

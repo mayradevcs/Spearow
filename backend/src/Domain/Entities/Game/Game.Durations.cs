@@ -1,0 +1,52 @@
+using Domain.Exceptions;
+
+namespace Domain.Entities;
+
+public sealed partial class Game
+{
+    public bool NeedsDurationSync() =>
+        DurationSyncedAtUtc is null ||
+        (string.Equals(DurationSource, "igdb", StringComparison.OrdinalIgnoreCase) &&
+         MainStoryMinutes is null);
+
+    public void ApplySyncedDurations(
+        int? mainStoryMinutes,
+        int? explorerMinutes,
+        int? completionistMinutes,
+        string? source,
+        DateTimeOffset syncedAtUtc)
+    {
+        if (string.Equals(DurationSource, "manual", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        DurationSyncedAtUtc = syncedAtUtc;
+
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            MainStoryMinutes = mainStoryMinutes is >= 0 ? mainStoryMinutes : null;
+            ExplorerMinutes = explorerMinutes is >= 0 ? explorerMinutes : null;
+            CompletionistMinutes = completionistMinutes is >= 0 ? completionistMinutes : null;
+            DurationSource = NormalizeOptionalText(source.ToLowerInvariant(), 16);
+        }
+    }
+
+    public void SetManualDurations(
+        int? mainStoryMinutes,
+        int? explorerMinutes,
+        int? completionistMinutes,
+        DateTimeOffset updatedAtUtc)
+    {
+        if (mainStoryMinutes < 0 || explorerMinutes < 0 || completionistMinutes < 0)
+        {
+            throw new DomainException("As estimativas de duração devem ser maiores ou iguais a zero.");
+        }
+
+        MainStoryMinutes = mainStoryMinutes;
+        ExplorerMinutes = explorerMinutes;
+        CompletionistMinutes = completionistMinutes;
+        DurationSource = "manual";
+        DurationSyncedAtUtc = updatedAtUtc;
+    }
+}

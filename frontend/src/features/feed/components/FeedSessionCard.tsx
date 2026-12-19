@@ -1,19 +1,10 @@
 import { Bookmark, Clock } from "lucide-react";
-import type { AvatarColor, FeedSessionItemDto } from "../../../shared/api/types";
+import type { FeedSessionItemDto } from "../../../shared/api/types";
 import {
   formatDurationCompact,
   formatRelativeTimePtBr,
   getAvatarInitials,
 } from "../../../shared/lib/formatters";
-
-const AVATAR_GRADIENTS: Record<AvatarColor, string> = {
-  violet: "from-[#8B5CF6] to-purple-700",
-  fuchsia: "from-fuchsia-500 to-pink-700",
-  indigo: "from-[#38BDF8] to-indigo-700",
-  emerald: "from-[#10B981] to-teal-700",
-  amber: "from-amber-400 to-orange-600",
-  rose: "from-rose-500 to-red-700",
-};
 
 interface FeedSessionCardProps {
   item: FeedSessionItemDto;
@@ -22,7 +13,6 @@ interface FeedSessionCardProps {
 
 export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
   const initials = getAvatarInitials(item.displayName);
-  const gradient = AVATAR_GRADIENTS[item.avatarColor ?? "violet"];
   const relativeTime = formatRelativeTimePtBr(item.playedAt, now);
   const formattedDuration = formatDurationCompact(item.durationMinutes);
   const note = item.checkpointNote?.trim();
@@ -33,7 +23,7 @@ export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
         <div className="flex items-center gap-3 min-w-0">
           <span
             aria-hidden="true"
-            className={`h-9 w-9 shrink-0 rounded-lg bg-gradient-to-br ${gradient} flex items-center justify-center font-hud-mono text-xs font-bold text-white shadow-sm`}
+            className="h-9 w-9 shrink-0 rounded-lg border border-white/10 bg-[#172033] flex items-center justify-center font-hud-mono text-xs font-bold text-[#7DD3FC] shadow-sm"
           >
             {initials}
           </span>

@@ -152,7 +152,6 @@ export function ProfilePage({
                     displayName: player.displayName,
                     bio: player.bio ?? "",
                     favoritePlatform: platform,
-                    avatarColor: player.avatarColor,
                     avatarUrl: player.avatarUrl ?? null,
                     isPublicProfile: player.isPublicProfile,
                     gamerTitle: player.gamerTitle ?? null,

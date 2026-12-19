@@ -1,11 +1,9 @@
 import { Sparkles } from "lucide-react";
 import type { PlayerProfileDto } from "../../../shared/api/types";
 import { getAvatarInitials } from "../../../shared/lib/formatters";
-import type { ProfileThemeSpec } from "../lib/profileThemes";
 
 export interface ProfileEditPreviewCardProps {
   player: PlayerProfileDto;
-  theme: ProfileThemeSpec;
   previewAvatarUrl: string;
   previewName: string;
   gamerTitle: string;
@@ -17,7 +15,6 @@ export interface ProfileEditPreviewCardProps {
 
 export function ProfileEditPreviewCard({
   player,
-  theme,
   previewAvatarUrl,
   previewName,
   gamerTitle,
@@ -42,23 +39,17 @@ export function ProfileEditPreviewCard({
         data-testid="profile-editor-preview"
         className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#0B0F17]/90 p-4"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-70"
-          style={{ backgroundImage: theme.radialAura }}
-        />
-
         <div className="relative z-10 flex items-center gap-4">
           <div className="relative shrink-0">
             {previewAvatarUrl ? (
               <img
                 src={previewAvatarUrl}
                 alt={previewName}
-                className={`h-14 w-14 rounded-xl border ${theme.avatarBorder} object-cover bg-[#0B0F17]`}
+                className="h-14 w-14 rounded-xl border border-white/10 bg-[#0B0F17] object-cover"
               />
             ) : (
               <div
-                className={`flex h-14 w-14 items-center justify-center rounded-xl border ${theme.avatarBorder} bg-gradient-to-br ${theme.avatarGradient} text-lg font-bold text-white`}
+                className="flex h-14 w-14 items-center justify-center rounded-xl border border-white/10 bg-[#172033] text-lg font-bold text-[#7DD3FC]"
               >
                 {getAvatarInitials(previewName)}
               </div>
@@ -74,14 +65,14 @@ export function ProfileEditPreviewCard({
               <p className="truncate text-lg font-bold text-zinc-100">
                 {previewName}
               </p>
-              <span className={`font-hud-mono text-xs ${theme.accentText}`}>
+              <span className="font-hud-mono text-xs text-[#38BDF8]">
                 @{player.username}
               </span>
             </div>
 
             {gamerTitle.trim() && (
               <p
-                className={`font-hud-mono inline-block rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${theme.accentBadge}`}
+                className="font-hud-mono inline-block rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#7DD3FC]"
               >
                 {gamerTitle.trim()}
               </p>
@@ -95,7 +86,7 @@ export function ProfileEditPreviewCard({
 
             <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
               <span
-                className={`font-hud-mono rounded-md border px-2 py-0.5 text-[10px] font-medium ${theme.accentBadge}`}
+                className="font-hud-mono rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2 py-0.5 text-[10px] font-medium text-[#7DD3FC]"
               >
                 {favoritePlatform}
               </span>

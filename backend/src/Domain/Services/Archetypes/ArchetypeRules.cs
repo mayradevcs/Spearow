@@ -1,276 +1,20 @@
 using Domain.Enums;
+using static Domain.Services.ArchetypeCatalog;
+using static Domain.Services.ArchetypeMatchers;
 
 namespace Domain.Services;
 
-public sealed record ArchetypeRunInput(
-    string Platform,
-    GameStatus Status,
-    CompletionTier CompletionTier,
-    int? CompletedYear,
-    bool IsReplay,
-    DateTimeOffset? CompletedAtUtc = null);
-
-public sealed record ArchetypeGameInput(
-    Guid GameId,
-    string Slug,
-    GameStatus CurrentStatus,
-    int ReleaseYear,
-    IReadOnlyList<string>? Genres,
-    IReadOnlyList<string>? Themes,
-    int? MainStoryMinutes,
-    IReadOnlyList<ArchetypeRunInput>? Runs,
-    int SessionCount = 0,
-    DateTimeOffset? LastSessionAtUtc = null,
-    IReadOnlyList<string>? Keywords = null,
-    string? Franchise = null,
-    string? Collection = null,
-    string? Title = null,
-    string? CoverUrl = null,
-    string? Platform = null);
-
-public sealed record PlayerArchetypeExampleGame(
-    Guid GameId,
-    string Title,
-    string? CoverUrl,
-    string Status);
-
-public sealed record PlayerArchetypeTag(
-    string Code,
-    string Label,
-    string Rarity,
-    string RarityLabel,
-    double Score,
-    string Reason,
-    IReadOnlyList<PlayerArchetypeExampleGame>? ExampleGames = null);
-
-public sealed record PlayerArchetypeSummary(
-    PlayerArchetypeTag? Primary,
-    IReadOnlyList<PlayerArchetypeTag> Secondary,
-    bool IsCalibrating,
-    int CompletedRunsCount,
-    int MinimumCompletedRunsRequired);
-
-public static class PlayerArchetypeCalculator
+internal static class ArchetypeRules
 {
-    public const int MinimumCompletedRuns = 8;
+    public const int ProfissionalShortAvgThreshold = 50;
+    public const int ProfissionalLongAvgThreshold = 35;
+    private const double TenHoursInMinutes = 600.0;
 
-    private static readonly HashSet<string> SoulslikeSlugs = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "demons-souls",
-        "dark-souls",
-        "dark-souls-remastered",
-        "dark-souls-ii",
-        "dark-souls-ii-scholar-of-the-first-sin",
-        "dark-souls-iii",
-        "bloodborne",
-        "sekiro-shadows-die-twice",
-        "elden-ring",
-        "nioh",
-        "nioh-2",
-        "lies-of-p",
-        "lords-of-the-fallen",
-        "the-lords-of-the-fallen",
-        "mortal-shell",
-        "the-surge",
-        "the-surge-2",
-        "code-vein",
-        "wo-long-fallen-dynasty",
-        "thymesia",
-        "steelrising",
-        "salt-and-sanctuary",
-        "remnant-from-the-ashes",
-        "remnant-ii",
-        "another-crabs-treasure",
-        "black-myth-wukong",
-        "the-first-berserker-khazan"
-    };
-
-    private static readonly HashSet<string> SoulslikeKeywords = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "souls-like",
-        "soulslike",
-        "soulsborne"
-    };
-
-    private static readonly HashSet<string> HorrorThemes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Horror",
-        "Terror",
-        "Survival",
-        "Sobrevivência",
-        "Sobrevivencia",
-        "Survival Horror",
-        "Terror de Sobrevivência"
-    };
-
-    private static readonly HashSet<string> RetroPlatforms = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Retrô",
-        "Retro",
-        "Emulador",
-        "Emulator",
-        "PS1",
-        "PlayStation",
-        "PlayStation 1",
-        "PS2",
-        "PlayStation 2",
-        "PSP",
-        "PlayStation Portable",
-        "PS Vita",
-        "PlayStation Vita",
-        "NES",
-        "SNES",
-        "Super Nintendo",
-        "N64",
-        "Nintendo 64",
-        "GameCube",
-        "Wii",
-        "GB",
-        "Game Boy",
-        "GBC",
-        "Game Boy Color",
-        "GBA",
-        "Game Boy Advance",
-        "DS",
-        "Nintendo DS",
-        "3DS",
-        "Nintendo 3DS",
-        "Master System",
-        "Mega Drive",
-        "Genesis",
-        "Sega Genesis",
-        "Saturn",
-        "Dreamcast",
-        "Arcade",
-        "Neo Geo",
-        "Neo Geo AES",
-        "Atari",
-        "Atari 2600",
-        "R36S",
-        "G2",
-        "Miyoo Mini",
-        "Anbernic",
-        "Retroid",
-        "Trimui",
-        "Xbox",
-        "Xbox Original"
-    };
-
-    private static readonly Dictionary<string, (string Rarity, string Label, int Rank)> RarityByCode =
-        new(StringComparer.Ordinal)
-        {
-            // Épico
-            ["sadico"] = ("epico", "Épico", 0),
-            ["hunter_100"] = ("epico", "Épico", 0),
-            ["profissional"] = ("epico", "Épico", 0),
-
-            // Raro
-            ["horror_fan"] = ("raro", "Raro", 1),
-            ["franchise_fan"] = ("raro", "Raro", 1),
-            ["garimpeiro"] = ("raro", "Raro", 1),
-            ["nostalgico"] = ("raro", "Raro", 1),
-            ["fanboy"] = ("raro", "Raro", 1),
-
-            // Incomum
-            ["retro"] = ("incomum", "Incomum", 2),
-            ["sem_fanboy"] = ("incomum", "Incomum", 2),
-            ["explorador_mundos"] = ("incomum", "Incomum", 2),
-            ["genre_fan"] = ("incomum", "Incomum", 2),
-            ["antenado"] = ("incomum", "Incomum", 2),
-            ["de_lua"] = ("incomum", "Incomum", 2),
-            ["turista"] = ("incomum", "Incomum", 2),
-
-            // Comum
-            ["so_a_historia"] = ("comum", "Comum", 3),
-            ["zerador"] = ("comum", "Comum", 3),
-            ["ninguem_vence"] = ("comum", "Comum", 3),
-            ["enjoado"] = ("comum", "Comum", 3),
-        };
-
-    private static int GetRarityRank(string rarity) => rarity switch
-    {
-        "epico" => 0,
-        "raro" => 1,
-        "incomum" => 2,
-        _ => 3
-    };
-
-    private static PlayerArchetypeTag CreateTag(
-        string code,
-        string label,
-        double score,
-        string reason,
-        IReadOnlyList<PlayerArchetypeExampleGame>? exampleGames = null)
-    {
-        var (rarity, rarityLabel, _) = RarityByCode[code];
-        return new PlayerArchetypeTag(
-            Code: code,
-            Label: label,
-            Rarity: rarity,
-            RarityLabel: rarityLabel,
-            Score: score,
-            Reason: reason,
-            ExampleGames: exampleGames);
-    }
-
-    public static PlayerArchetypeSummary Calculate(
-        IEnumerable<ArchetypeGameInput>? games,
-        DateTimeOffset? nowUtc = null)
-    {
-        var effectiveNow = nowUtc ?? DateTimeOffset.UtcNow;
-        var gameList = games?.Where(g => g is not null).ToList() ?? [];
-
-        var completedRuns = new List<(ArchetypeGameInput Game, ArchetypeRunInput Run)>();
-        foreach (var game in gameList)
-        {
-            if (game.Runs is null)
-            {
-                continue;
-            }
-
-            foreach (var run in game.Runs)
-            {
-                if (run is not null && run.Status == GameStatus.Completed)
-                {
-                    completedRuns.Add((game, run));
-                }
-            }
-        }
-
-        var totalCompletedRuns = completedRuns.Count;
-        var isCalibrating = totalCompletedRuns < MinimumCompletedRuns;
-        var qualified = new List<PlayerArchetypeTag>();
-
-        EvaluateShelfStateArchetypes(gameList, effectiveNow, qualified);
-
-        if (!isCalibrating)
-        {
-            EvaluateCompletedRunArchetypes(gameList, completedRuns, effectiveNow, qualified);
-        }
-
-        var ordered = qualified
-            .OrderBy(t => GetRarityRank(t.Rarity))
-            .ThenByDescending(t => t.Score)
-            .ThenBy(t => t.Code, StringComparer.Ordinal)
-            .ToList();
-
-        var primary = ordered.FirstOrDefault();
-        var secondary = ordered.Skip(1).Take(2).ToList();
-
-        return new PlayerArchetypeSummary(
-            Primary: primary,
-            Secondary: secondary,
-            IsCalibrating: isCalibrating,
-            CompletedRunsCount: totalCompletedRuns,
-            MinimumCompletedRunsRequired: MinimumCompletedRuns);
-    }
-
-    private static void EvaluateShelfStateArchetypes(
+    public static void EvaluateShelfStateArchetypes(
         IReadOnlyList<ArchetypeGameInput> gameList,
         DateTimeOffset effectiveNow,
         List<PlayerArchetypeTag> qualified)
     {
-        // #16 Turista (Tier 3)
         var touristGames = gameList.Where(g =>
             g.CurrentStatus == GameStatus.Playing &&
             g.SessionCount > 0 &&
@@ -289,7 +33,6 @@ public static class PlayerArchetypeCalculator
                 exampleGames: BuildExampleGames(touristGames)));
         }
 
-        // #17 Enjoado (Tier 3)
         var totalShelfGames = gameList.Count;
         if (totalShelfGames >= 6)
         {
@@ -316,7 +59,7 @@ public static class PlayerArchetypeCalculator
         }
     }
 
-    private static void EvaluateCompletedRunArchetypes(
+    public static void EvaluateCompletedRunArchetypes(
         IReadOnlyList<ArchetypeGameInput> gameList,
         IReadOnlyList<(ArchetypeGameInput Game, ArchetypeRunInput Run)> completedRuns,
         DateTimeOffset effectiveNow,
@@ -328,7 +71,6 @@ public static class PlayerArchetypeCalculator
             .ToList();
         var playedTotal = playedGames.Count;
 
-        // #1 Sádico (Tier 1) — Escopo: Jogados
         if (playedTotal > 0)
         {
             var sadicoGames = playedGames.Where(IsSoulslike).ToList();
@@ -348,7 +90,6 @@ public static class PlayerArchetypeCalculator
                     exampleGames: BuildExampleGames(sadicoGames)));
             }
 
-            // #2 What is your favorite horror movie? (Tier 1) — Escopo: Jogados
             var horrorGames = playedGames.Where(IsHorrorGame).ToList();
             var horrorCount = horrorGames.Count;
             var horrorRatio = (double)horrorCount / playedTotal;
@@ -367,7 +108,6 @@ public static class PlayerArchetypeCalculator
             }
         }
 
-        // #3 Caçador de 100% (Tier 1) — Escopo: Zerados
         var platinumPairs = completedRuns.Where(x => x.Run.CompletionTier == CompletionTier.Platinum).ToList();
         var platinumRuns = platinumPairs.Count;
         var platinumRatio = (double)platinumRuns / total;
@@ -381,7 +121,6 @@ public static class PlayerArchetypeCalculator
                 exampleGames: BuildExampleGames(platinumPairs.Select(x => x.Game))));
         }
 
-        // #4 Garimpeiro (Tier 1) — Escopo: Jogados
         if (playedTotal > 0)
         {
             var indieGames = playedGames.Where(IsIndieGame).ToList();
@@ -398,16 +137,13 @@ public static class PlayerArchetypeCalculator
             }
         }
 
-        // #5 Profissional (Tier 1) — Escopo: Zerados
         EvaluateProfissional(completedRuns, qualified);
 
-        // #6 Fã de Franquia (Tier 1) — Escopo: Jogados
         if (playedTotal > 0)
         {
             EvaluateFranchiseFan(playedGames, qualified);
         }
 
-        // #7 Nostálgico (Tier 2) — Escopo: Zerados
         var replayPairs = completedRuns.Where(x => x.Run.IsReplay).ToList();
         var replayRuns = replayPairs.Count;
         var replayRatio = (double)replayRuns / total;
@@ -421,7 +157,6 @@ public static class PlayerArchetypeCalculator
                 exampleGames: BuildExampleGames(replayPairs.Select(x => x.Game))));
         }
 
-        // #8 Retrô (Tier 2) — Escopo: Jogados
         if (playedTotal > 0)
         {
             var retroGames = playedGames.Where(g => GetGamePlatforms(g).Any(IsRetroPlatform)).ToList();
@@ -437,23 +172,17 @@ public static class PlayerArchetypeCalculator
                     exampleGames: BuildExampleGames(retroGames)));
             }
 
-            // #9 Sem Fanboy & #10 Fanboy (Tier 2) — Escopo: Jogados
             EvaluatePlatformDistribution(playedGames, qualified);
 
-            // #11 Explorador de Mundos & #12 Fã de {Gênero} (Tier 2) — Escopo: Jogados
             EvaluateGenreDistribution(playedGames, qualified);
         }
 
-        // #13 Antenado & #14 Ninguém vence (Tier 2)
         EvaluateReleaseGapArchetypes(completedRuns, total, qualified);
 
-        // #15 De Lua (Tier 2)
         EvaluateDeLua(completedRuns, qualified);
 
-        // #18 Zerador (Tier 3)
         EvaluateZerador(gameList, completedRuns, effectiveNow, qualified);
 
-        // #19 Só a História (Tier 3)
         var mainStoryPairs = completedRuns.Where(x => x.Run.CompletionTier == CompletionTier.MainStory).ToList();
         var mainStoryRuns = mainStoryPairs.Count;
         var mainStoryRatio = (double)mainStoryRuns / total;
@@ -488,7 +217,9 @@ public static class PlayerArchetypeCalculator
                 .ToList();
 
             double? avgMinutes = durations.Count > 0 ? durations.Average() : null;
-            var required = avgMinutes.HasValue && avgMinutes.Value < 600.0 ? 20 : 15;
+            var required = avgMinutes.HasValue && avgMinutes.Value < TenHoursInMinutes
+                ? ProfissionalShortAvgThreshold
+                : ProfissionalLongAvgThreshold;
 
             if (count < required)
             {
@@ -507,7 +238,7 @@ public static class PlayerArchetypeCalculator
         if (best.HasValue)
         {
             var avgLabel = best.Value.AvgMinutes.HasValue
-                ? $" (média de {(best.Value.AvgMinutes.Value / 60.0):0.1}h, corte de {best.Value.Required})"
+                ? $" (média de {(best.Value.AvgMinutes.Value / 60.0):0.0}h, corte de {best.Value.Required})"
                 : string.Empty;
 
             var yearGames = completedRuns
@@ -610,7 +341,6 @@ public static class PlayerArchetypeCalculator
 
         var top = platformCounts[0];
 
-        // #9 Sem Fanboy (Tier 2)
         if (platformCounts.Count >= 5 && top.Share <= 0.40)
         {
             var score = RoundScore(((0.40 - top.Share) * 100.0) + ((platformCounts.Count - 5) * 5.0));
@@ -622,7 +352,6 @@ public static class PlayerArchetypeCalculator
                 exampleGames: BuildExampleGames(playedGames)));
         }
 
-        // #10 Fanboy (Tier 2)
         if (playedTotal >= 10 && top.Share >= 0.85)
         {
             qualified.Add(CreateTag(
@@ -676,7 +405,6 @@ public static class PlayerArchetypeCalculator
 
         var maxGenre = orderedGenres[0];
 
-        // #11 Explorador de Mundos (Tier 2)
         if (orderedGenres.Count >= 8 && maxGenre.Share <= 0.30)
         {
             var score = RoundScore(((0.30 - maxGenre.Share) * 100.0) + ((orderedGenres.Count - 8) * 4.0));
@@ -688,7 +416,6 @@ public static class PlayerArchetypeCalculator
                 exampleGames: BuildExampleGames(playedGames)));
         }
 
-        // #12 Fã de {Gênero} (Tier 2) — exclui "Indie" (coberto por Garimpeiro no Tier 1)
         var topGenre = orderedGenres
             .FirstOrDefault(g => !string.Equals(g.Display, "Indie", StringComparison.OrdinalIgnoreCase) && g.Share >= 0.45);
 
@@ -730,7 +457,6 @@ public static class PlayerArchetypeCalculator
             }
         }
 
-        // #13 Antenado (Tier 2)
         var antenadoRatio = (double)antenadoGames.Count / total;
         if (antenadoRatio >= 0.40)
         {
@@ -742,7 +468,6 @@ public static class PlayerArchetypeCalculator
                 exampleGames: BuildExampleGames(antenadoGames)));
         }
 
-        // #14 Ninguém vence (Tier 2)
         var ninguemVenceRatio = (double)ninguemVenceGames.Count / total;
         if (ninguemVenceRatio >= 0.60)
         {
@@ -860,131 +585,4 @@ public static class PlayerArchetypeCalculator
 
         return run.CompletedYear.HasValue && run.CompletedYear.Value >= effectiveNow.Year - 1;
     }
-
-    private static bool IsSoulslike(ArchetypeGameInput game)
-    {
-        if (!string.IsNullOrWhiteSpace(game.Slug) && SoulslikeSlugs.Contains(game.Slug.Trim()))
-        {
-            return true;
-        }
-
-        return NormalizeTokens(game.Keywords).Any(SoulslikeKeywords.Contains) ||
-               NormalizeTokens(game.Genres).Any(SoulslikeKeywords.Contains) ||
-               NormalizeTokens(game.Themes).Any(SoulslikeKeywords.Contains);
-    }
-
-    private static bool IsHorrorGame(ArchetypeGameInput game) =>
-        NormalizeTokens(game.Themes).Any(HorrorThemes.Contains) ||
-        NormalizeTokens(game.Genres).Any(HorrorThemes.Contains);
-
-    private static bool IsIndieGame(ArchetypeGameInput game) =>
-        NormalizeTokens(game.Genres).Any(t => string.Equals(t, "Indie", StringComparison.OrdinalIgnoreCase)) ||
-        NormalizeTokens(game.Themes).Any(t => string.Equals(t, "Indie", StringComparison.OrdinalIgnoreCase)) ||
-        NormalizeTokens(game.Keywords).Any(t => string.Equals(t, "Indie", StringComparison.OrdinalIgnoreCase));
-
-    private static bool IsRetroPlatform(string? platform)
-    {
-        var trimmed = platform?.Trim();
-        if (string.IsNullOrWhiteSpace(trimmed))
-        {
-            return false;
-        }
-
-        if (RetroPlatforms.Contains(trimmed))
-        {
-            return true;
-        }
-
-        return trimmed.Contains("emulador", StringComparison.OrdinalIgnoreCase) ||
-               trimmed.Contains("retro", StringComparison.OrdinalIgnoreCase) ||
-               trimmed.Contains("retrô", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static List<string> NormalizeTokens(IReadOnlyList<string>? values)
-    {
-        if (values is null || values.Count == 0)
-        {
-            return [];
-        }
-
-        var result = new List<string>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var raw in values)
-        {
-            if (string.IsNullOrWhiteSpace(raw))
-            {
-                continue;
-            }
-
-            var tokens = raw.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            foreach (var token in tokens)
-            {
-                var trimmed = token.Trim();
-                if (!string.IsNullOrWhiteSpace(trimmed) && seen.Add(trimmed))
-                {
-                    result.Add(trimmed);
-                }
-            }
-        }
-
-        return result;
-    }
-
-    private static IReadOnlyList<string> GetGamePlatforms(ArchetypeGameInput game)
-    {
-        var fromRuns = (game.Runs ?? [])
-            .Where(r => r is not null && !string.IsNullOrWhiteSpace(r.Platform))
-            .Select(r => r.Platform.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        if (fromRuns.Count > 0)
-        {
-            return fromRuns;
-        }
-
-        return !string.IsNullOrWhiteSpace(game.Platform)
-            ? [game.Platform.Trim()]
-            : [];
-    }
-
-    private static IReadOnlyList<PlayerArchetypeExampleGame> BuildExampleGames(
-        IEnumerable<ArchetypeGameInput> games,
-        int maxCount = 4)
-    {
-        return games
-            .Where(g => !string.IsNullOrWhiteSpace(g.Title))
-            .GroupBy(g => g.GameId)
-            .Select(g => g.First())
-            .OrderBy(g => g.CurrentStatus switch
-            {
-                GameStatus.Playing => 0,
-                GameStatus.Completed => 1,
-                GameStatus.Paused => 2,
-                _ => 3
-            })
-            .ThenByDescending(g => g.ReleaseYear)
-            .ThenBy(g => g.Title, StringComparer.OrdinalIgnoreCase)
-            .Take(maxCount)
-            .Select(g => new PlayerArchetypeExampleGame(
-                GameId: g.GameId,
-                Title: g.Title!,
-                CoverUrl: g.CoverUrl,
-                Status: g.CurrentStatus switch
-                {
-                    GameStatus.Playing => "jogando-agora",
-                    GameStatus.Completed => "finalizados",
-                    GameStatus.Paused => "pausados",
-                    GameStatus.Dropped => "abandonados",
-                    _ => "quero-jogar"
-                }))
-            .ToList();
-    }
-
-    private static double RoundScore(double score) =>
-        Math.Round(Math.Max(0.0, score), 2, MidpointRounding.AwayFromZero);
-
-    private static int FormatPct(double ratio) =>
-        (int)Math.Round(ratio * 100.0, MidpointRounding.AwayFromZero);
 }
