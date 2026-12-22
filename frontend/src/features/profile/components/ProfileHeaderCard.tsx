@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Gamepad2 } from "lucide-react";
+import { CheckCircle2, Gamepad2, SquarePen } from "lucide-react";
 import type {
+  AnalyticsDto,
   PlayerProfileDto,
   PlayerProgressionSummary,
+  ShelfEntryDto,
 } from "../../../shared/api/types";
 import { getAvatarInitials } from "../../../shared/lib/formatters";
 import {
@@ -10,24 +12,37 @@ import {
   type UpdateProfilePayload,
 } from "./ProfileEditModal";
 import {
+  ProfileHeaderFooterMeta,
+  ProfileHeaderPlayingNowCard,
   ProfileHeaderPrimaryArchetype,
   ProfileHeaderRankPanel,
+  resolveRecentPlayingNow,
 } from "./ProfileHeaderHudMeta";
 
 export interface ProfileHeaderCardProps {
   player: PlayerProfileDto;
   dominantGenre: string | null;
   progression?: PlayerProgressionSummary | null;
+  shelf?: ShelfEntryDto[];
+  analytics?: AnalyticsDto | null;
+  isShelfLoading?: boolean;
+  isOwner?: boolean;
   onUpdateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   onDeleteAccount?: () => Promise<void>;
+  onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
 }
 
 export function ProfileHeaderCard({
   player,
   dominantGenre,
   progression,
+  shelf = [],
+  analytics,
+  isShelfLoading = false,
+  isOwner = true,
   onUpdateProfile,
   onDeleteAccount,
+  onOpenCampaignDrawer,
 }: ProfileHeaderCardProps) {
   const [editing, setEditing] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -59,12 +74,16 @@ export function ProfileHeaderCard({
     return list;
   }, [primaryPlatform, player.ownedPlatforms]);
 
+  const recentPlayingNow = useMemo(
+    () => (isShelfLoading ? null : resolveRecentPlayingNow(shelf, analytics)),
+    [analytics, isShelfLoading, shelf]
+  );
+
   return (
     <>
       <section className="relative pt-1 pb-2">
-
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex min-w-0 flex-1 items-center gap-5">
+        <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+          <div className="flex min-w-0 flex-1 items-start gap-5">
             <div className="relative shrink-0">
               {avatarSrc ? (
                 <img
@@ -88,19 +107,21 @@ export function ProfileHeaderCard({
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-baseline gap-2.5">
                 <h1 className="text-2xl font-bold uppercase tracking-wide text-white">
                   {player.displayName}
                 </h1>
+                <span className="font-hud-mono text-xs text-slate-400">
+                  @{player.username}
+                </span>
+              </div>
+
+              <div className="mt-1">
                 <ProfileHeaderPrimaryArchetype archetypes={player.archetypes} />
               </div>
 
-              <p className="font-hud-mono mt-0.5 text-xs text-slate-400">
-                @{player.username}
-              </p>
-
               {player.bio && (
-                <p className="mt-1 max-w-xl text-sm text-slate-300">
+                <p className="mt-1.5 max-w-xl text-sm text-slate-300">
                   {player.bio}
                 </p>
               )}
@@ -133,19 +154,44 @@ export function ProfileHeaderCard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 shrink-0">
+          <div className="flex shrink-0 flex-col items-start gap-3 md:items-end">
             <ProfileHeaderRankPanel progression={progression} />
 
-            <button
-              type="button"
-              onClick={() => {
-                setSuccessMessage(null);
-                setEditing(true);
-              }}
-              className="font-hud-mono shrink-0 rounded-md border border-white/15 bg-white/[0.04] px-3.5 py-2 text-[11px] font-medium uppercase tracking-wider text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white active:scale-[0.98]"
-            >
-              Editar perfil
-            </button>
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSuccessMessage(null);
+                  setEditing(true);
+                }}
+                className="font-hud-mono inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/15 bg-white/[0.04] px-3.5 py-2 text-[11px] font-medium uppercase tracking-wider text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white active:scale-[0.98]"
+              >
+                <SquarePen className="h-3.5 w-3.5 shrink-0" />
+                <span>Editar perfil</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          {recentPlayingNow ? (
+            <ProfileHeaderPlayingNowCard
+              entry={recentPlayingNow}
+              onOpenCampaignDrawer={onOpenCampaignDrawer}
+            />
+          ) : (
+            <div aria-hidden="true" />
+          )}
+
+          <div className="md:ml-auto md:text-right">
+            <ProfileHeaderFooterMeta
+              createdAtUtc={player.createdAtUtc}
+              totalGamesCount={player.totalGamesCount}
+              lastSessionAtUtc={player.lastSessionAtUtc}
+              shelf={shelf}
+              analytics={analytics}
+              isShelfLoading={isShelfLoading}
+            />
           </div>
         </div>
 

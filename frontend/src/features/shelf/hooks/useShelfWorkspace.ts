@@ -53,6 +53,7 @@ export function useShelfQuery() {
 
   return {
     shelfQuery,
+    isShelfLoading: isAuthenticated && shelfQuery.isPending,
     shelf: isAuthenticated ? (shelfQuery.data?.items ?? []) : [],
     shelfProgression: isAuthenticated
       ? (shelfQuery.data?.progression ?? null)
@@ -72,6 +73,7 @@ export function useAnalyticsQuery() {
 
   return {
     analyticsQuery,
+    isAnalyticsLoading: isAuthenticated && analyticsQuery.isPending,
     analytics: isAuthenticated
       ? (analyticsQuery.data ?? EMPTY_ANALYTICS)
       : EMPTY_ANALYTICS,

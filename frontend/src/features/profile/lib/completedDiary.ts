@@ -85,3 +85,45 @@ export function buildPreviewDiaryGroups(
     };
   });
 }
+
+export function countDiaryRunsThatFit(
+  diaryGroups: DiaryYearGroup[],
+  availableHeight: number,
+  rowHeight: number,
+  groupHeaderHeight: number
+): number {
+  if (availableHeight <= 0 || rowHeight <= 0 || groupHeaderHeight <= 0) {
+    return 0;
+  }
+
+  const minPartialRowHeight = 16;
+  let remainingHeight = availableHeight;
+  let visibleCount = 0;
+
+  for (const group of diaryGroups) {
+    if (
+      group.items.length === 0 ||
+      remainingHeight < groupHeaderHeight + minPartialRowHeight
+    ) {
+      break;
+    }
+
+    remainingHeight -= groupHeaderHeight;
+    const fullItems = Math.floor(remainingHeight / rowHeight);
+    const leftover = remainingHeight - fullItems * rowHeight;
+    const extraPartialItem =
+      fullItems < group.items.length && leftover >= minPartialRowHeight ? 1 : 0;
+    const itemsThatFit = Math.min(
+      group.items.length,
+      fullItems + extraPartialItem
+    );
+    visibleCount += itemsThatFit;
+    remainingHeight -= itemsThatFit * rowHeight;
+
+    if (itemsThatFit < group.items.length || remainingHeight < minPartialRowHeight) {
+      break;
+    }
+  }
+
+  return visibleCount;
+}

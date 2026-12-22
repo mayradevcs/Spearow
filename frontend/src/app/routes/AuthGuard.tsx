@@ -1,8 +1,7 @@
 import { Navigate, Outlet } from "react-router";
 import { useAuth } from "../AuthContext";
 import { useProfileQuery } from "../../features/profile/api/profileApi";
-import { HudBootLoader } from "../../shared/ui/HudBootLoader";
-import { buildLoginRedirectPath } from "./paths";
+import { ROUTES, buildLoginRedirectPath } from "./paths";
 
 interface RequireAuthProps {
   returnTo: string;
@@ -17,11 +16,35 @@ export function RequireAuth({
   const { activePlayer } = useProfileQuery();
 
   if (isInitializing) {
-    return <HudBootLoader />;
+    return null;
   }
 
   if (!isAuthenticated || (requirePlayer && !activePlayer)) {
     return <Navigate to={buildLoginRedirectPath(returnTo)} replace />;
+  }
+
+  return <Outlet />;
+}
+
+export function OnboardingGuard() {
+  const { isAuthenticated, isInitializing } = useAuth();
+  const { profileQuery } = useProfileQuery();
+
+  if (isInitializing) {
+    return null;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to={buildLoginRedirectPath(ROUTES.ONBOARDING)} replace />;
+  }
+
+  if (profileQuery.isPending) {
+    return null;
+  }
+
+  const completedAt = profileQuery.data?.onboardingCompletedAtUtc;
+  if (completedAt !== null && completedAt !== undefined) {
+    return <Navigate to={ROUTES.HOME} replace />;
   }
 
   return <Outlet />;

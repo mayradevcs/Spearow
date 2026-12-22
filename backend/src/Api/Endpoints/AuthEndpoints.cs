@@ -44,7 +44,7 @@ public static class AuthEndpoints
 
             try
             {
-                var now = timeProvider.GetUtcNow();
+                var now = timeProvider.GetUtcNow().ToUniversalTime();
                 var user = User.Create(request.DisplayName, request.Username, request.Email, now);
                 user.SetPasswordHash(hasher.HashPassword(user, request.Password));
 
@@ -222,9 +222,10 @@ public static class AuthEndpoints
         bool secureCookies,
         CancellationToken ct)
     {
-        user.RecordLastLogin(now);
+        var utcNow = now.ToUniversalTime();
+        user.RecordLastLogin(utcNow);
 
-        var expiresAt = now.Add(RefreshTokenLifetime);
+        var expiresAt = utcNow.Add(RefreshTokenLifetime);
         var rawRefresh = AuthTokenService.GenerateRandomTokenBase64Url(64);
         var refreshEntity = RefreshToken.Create(
             user.Id,

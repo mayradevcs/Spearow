@@ -6,26 +6,6 @@ import type {
 import { RANK_CATALOG, resolveRankCatalogItem } from "../constants/ranks";
 import { resolveCompletedRuns } from "./campaignRuns";
 
-export const DEFAULT_PROGRESSION: PlayerProgressionSummary = {
-  rankTier: 1,
-  maxRankTier: 11,
-  rankTitle: "Noob",
-  nextRankTitle: "Casual",
-  totalXp: 0,
-  totalCompletedRuns: 0,
-  totalUniqueCompletedGames: 0,
-  totalReplays: 0,
-  distinctGenres: 0,
-  distinctPlatforms: 0,
-  totalPlatinums: 0,
-  nextRank: {
-    requiredRuns: 5,
-    requiredGenres: 2,
-    requiredPlatforms: 1,
-    requiredPlatinums: 0,
-  },
-};
-
 export function formatXp(totalXp: number): string {
   return new Intl.NumberFormat("pt-BR").format(totalXp);
 }

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../app/AuthContext";
 import { QUERY_KEYS } from "../../../shared/api/queryKeys";
 import type {
+  CompleteOnboardingRequestDto,
   FriendActivityDto,
   PlayerProfileDto,
 } from "../../../shared/api/types";
@@ -25,7 +26,7 @@ export function useProfileQuery() {
           emailConfirmed: true,
           bio: null,
           favoritePlatform: null,
-          isPublicProfile: true,
+          isProfilePublic: true,
           favoriteGenre: null,
         })
       : null;
@@ -58,7 +59,7 @@ export function useProfileMutations() {
     bio: string;
     favoritePlatform: string;
     avatarUrl: string | null;
-    isPublicProfile?: boolean;
+    isProfilePublic?: boolean;
     gamerTitle?: string | null;
     ownedPlatforms?: string[];
   }) => {
@@ -112,5 +113,32 @@ export function useProfileMutations() {
     ]);
   };
 
-  return { handleUpdateProfile, handleUpdateShowcase, handleToggleFriend };
+  const handleCompleteOnboarding = async (
+    payload: CompleteOnboardingRequestDto = {}
+  ): Promise<PlayerProfileDto | undefined> => {
+    if (!isAuthenticated) return undefined;
+    const updated = await apiClient.post<PlayerProfileDto>(
+      "/api/me/onboarding/complete",
+      payload
+    );
+    if (updated) {
+      if (accessToken) {
+        setSession(accessToken, {
+          id: updated.id,
+          displayName: updated.displayName,
+          username: updated.username,
+          avatarUrl: updated.avatarUrl ?? null,
+        });
+      }
+      queryClient.setQueryData(QUERY_KEYS.profile, updated);
+    }
+    return updated;
+  };
+
+  return {
+    handleUpdateProfile,
+    handleUpdateShowcase,
+    handleToggleFriend,
+    handleCompleteOnboarding,
+  };
 }

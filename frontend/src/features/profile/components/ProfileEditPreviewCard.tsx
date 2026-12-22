@@ -10,7 +10,7 @@ export interface ProfileEditPreviewCardProps {
   bio: string;
   favoritePlatform: string;
   genreBadge: string | null;
-  isPublicProfile: boolean;
+  isProfilePublic: boolean;
 }
 
 export function ProfileEditPreviewCard({
@@ -21,7 +21,7 @@ export function ProfileEditPreviewCard({
   bio,
   favoritePlatform,
   genreBadge,
-  isPublicProfile,
+  isProfilePublic,
 }: ProfileEditPreviewCardProps) {
   return (
     <div className="space-y-2">
@@ -31,7 +31,7 @@ export function ProfileEditPreviewCard({
           Preview ao vivo
         </span>
         <span className="font-hud-mono text-[10px] text-zinc-500">
-          {isPublicProfile ? "Perfil Público" : "Perfil Privado"}
+          {isProfilePublic ? "Perfil Público" : "Perfil Privado"}
         </span>
       </div>
 

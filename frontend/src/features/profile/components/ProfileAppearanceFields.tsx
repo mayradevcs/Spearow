@@ -6,16 +6,16 @@ const MAX_UPLOAD_BYTES = 350 * 1024;
 export interface ProfileAppearanceFieldsProps {
   avatarUrl: string;
   onChangeAvatarUrl: (next: string) => void;
-  isPublicProfile: boolean;
-  onTogglePublicProfile: () => void;
+  isProfilePublic: boolean;
+  onToggleProfilePublic: () => void;
   onError: (message: string | null) => void;
 }
 
 export function ProfileAppearanceFields({
   avatarUrl,
   onChangeAvatarUrl,
-  isPublicProfile,
-  onTogglePublicProfile,
+  isProfilePublic,
+  onToggleProfilePublic,
   onError,
 }: ProfileAppearanceFieldsProps) {
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -116,22 +116,22 @@ export function ProfileAppearanceFields({
       <button
         type="button"
         role="switch"
-        aria-checked={isPublicProfile}
-        onClick={onTogglePublicProfile}
+        aria-checked={isProfilePublic}
+        onClick={onToggleProfilePublic}
         className="flex w-full items-center justify-between rounded-xl border border-white/[0.08] bg-[#0B0F17]/75 px-4 py-3.5 text-left transition-colors hover:border-white/20"
       >
         <div className="flex items-center gap-2.5">
-          {isPublicProfile ? (
+          {isProfilePublic ? (
             <Eye className="h-4 w-4 text-[#10B981]" />
           ) : (
             <EyeOff className="h-4 w-4 text-zinc-400" />
           )}
           <div>
             <p className="font-hud-mono text-[11px] font-semibold text-zinc-100">
-              {isPublicProfile ? "Perfil Público" : "Perfil Privado"}
+              {isProfilePublic ? "Perfil Público" : "Perfil Privado"}
             </p>
             <p className="text-[10px] text-zinc-400">
-              {isPublicProfile
+              {isProfilePublic
                 ? "Visível para amigos e comunidade"
                 : "Oculto na descoberta da comunidade"}
             </p>
@@ -140,14 +140,14 @@ export function ProfileAppearanceFields({
         <span
           aria-hidden="true"
           className={`inline-flex h-5 w-9 items-center rounded-full border p-0.5 transition-colors ${
-            isPublicProfile
+            isProfilePublic
               ? "border-[#10B981]/60 bg-[#10B981]/25 justify-end"
               : "border-white/15 bg-[#111622] justify-start"
           }`}
         >
           <span
             className={`h-3.5 w-3.5 rounded-full ${
-              isPublicProfile ? "bg-[#10B981]" : "bg-zinc-500"
+              isProfilePublic ? "bg-[#10B981]" : "bg-zinc-500"
             }`}
           />
         </span>

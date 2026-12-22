@@ -50,12 +50,13 @@ public sealed class User
     public string? FavoriteFranchiseName { get; private set; }
     public Guid? GuiltyPleasureGameId { get; private set; }
     public List<string> OwnedPlatforms { get; private set; } = [];
-    public bool IsPublicProfile { get; private set; }
     public bool IsProfilePublic { get; private set; } = true;
-    public DateTimeOffset? CreatedAt { get; private set; }
-    public DateTimeOffset? LastLoginAt { get; private set; }
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+    public DateTimeOffset? UpdatedAtUtc { get; private set; }
+    public DateTimeOffset? LastLoginAtUtc { get; private set; }
+    public DateTimeOffset? OnboardingCompletedAtUtc { get; private set; }
 
-    public static User Create(string displayName, string username, string email, DateTimeOffset? createdAt = null)
+    public static User Create(string displayName, string username, string email, DateTimeOffset? createdAtUtc = null)
     {
         var cleanDisplay = displayName?.Trim() ?? string.Empty;
         var cleanHandle = NormalizeUsername(username);
@@ -76,6 +77,8 @@ public sealed class User
             throw new DomainException("E-mail é obrigatório.");
         }
 
+        var effectiveCreatedAtUtc = (createdAtUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
+
         return new User
         {
             Id = Guid.CreateVersion7(),
@@ -88,10 +91,11 @@ public sealed class User
             AvatarUrl = null,
             GamerTitle = null,
             BannerStyle = "ambient",
-            IsPublicProfile = false,
             IsProfilePublic = true,
-            CreatedAt = createdAt ?? DateTimeOffset.UtcNow,
-            LastLoginAt = null
+            CreatedAtUtc = effectiveCreatedAtUtc,
+            UpdatedAtUtc = null,
+            LastLoginAtUtc = null,
+            OnboardingCompletedAtUtc = null
         };
     }
 
@@ -103,10 +107,11 @@ public sealed class User
         string? bio,
         string? favoritePlatform,
         string? avatarUrl = null,
-        bool? isPublicProfile = null,
+        bool? isProfilePublic = null,
         string? gamerTitle = null,
         string? bannerStyle = null,
-        IEnumerable<string>? ownedPlatforms = null)
+        IEnumerable<string>? ownedPlatforms = null,
+        DateTimeOffset? updatedAtUtc = null)
     {
         var cleanDisplay = displayName?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(cleanDisplay))
@@ -119,17 +124,8 @@ public sealed class User
             throw new DomainException($"Nome de exibição deve ter no máximo {MaxDisplayNameLength} caracteres.");
         }
 
-        var cleanBio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim();
-        if (cleanBio is not null && cleanBio.Length > MaxBioLength)
-        {
-            throw new DomainException($"Descrição deve ter no máximo {MaxBioLength} caracteres.");
-        }
-
-        var cleanPlatform = string.IsNullOrWhiteSpace(favoritePlatform) ? null : favoritePlatform.Trim();
-        if (cleanPlatform is not null && cleanPlatform.Length > MaxPlatformLength)
-        {
-            throw new DomainException($"Plataforma deve ter no máximo {MaxPlatformLength} caracteres.");
-        }
+        var cleanBio = NormalizeBio(bio);
+        var cleanPlatform = NormalizeFavoritePlatform(favoritePlatform);
 
         var cleanGamerTitle = string.IsNullOrWhiteSpace(gamerTitle) ? null : gamerTitle.Trim();
         if (cleanGamerTitle is not null && cleanGamerTitle.Length > MaxGamerTitleLength)
@@ -153,20 +149,19 @@ public sealed class User
         AvatarUrl = cleanAvatarUrl;
         GamerTitle = cleanGamerTitle;
         BannerStyle = cleanBannerStyle;
-        if (isPublicProfile.HasValue)
+        if (isProfilePublic.HasValue)
         {
-            IsPublicProfile = isPublicProfile.Value;
+            IsProfilePublic = isProfilePublic.Value;
         }
 
         if (ownedPlatforms is not null)
         {
-            OwnedPlatforms = ownedPlatforms
-                .Where(p => !string.IsNullOrWhiteSpace(p))
-                .Select(p => p.Trim())
-                .Where(p => p.Length <= MaxPlatformLength)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Take(20)
-                .ToList();
+            OwnedPlatforms = NormalizeOwnedPlatforms(ownedPlatforms);
+        }
+
+        if (updatedAtUtc.HasValue)
+        {
+            UpdatedAtUtc = updatedAtUtc.Value.ToUniversalTime();
         }
     }
 
@@ -174,7 +169,122 @@ public sealed class User
         Guid? favoriteGameId,
         string? favoriteFranchiseSlug,
         string? favoriteFranchiseName,
-        Guid? guiltyPleasureGameId)
+        Guid? guiltyPleasureGameId,
+        DateTimeOffset? updatedAtUtc = null)
+    {
+        var (cleanSlug, cleanName) = NormalizeFranchiseShowcase(favoriteFranchiseSlug, favoriteFranchiseName);
+
+        FavoriteGameId = favoriteGameId;
+        FavoriteFranchiseSlug = cleanSlug;
+        FavoriteFranchiseName = cleanName;
+        GuiltyPleasureGameId = guiltyPleasureGameId;
+
+        if (updatedAtUtc.HasValue)
+        {
+            UpdatedAtUtc = updatedAtUtc.Value.ToUniversalTime();
+        }
+    }
+
+    public void CompleteOnboarding(
+        DateTimeOffset completedAtUtc,
+        string? displayName = null,
+        string? bio = null,
+        string? favoritePlatform = null,
+        IEnumerable<string>? ownedPlatforms = null,
+        Guid? favoriteGameId = null,
+        string? favoriteFranchiseSlug = null,
+        string? favoriteFranchiseName = null,
+        Guid? guiltyPleasureGameId = null)
+    {
+        var utcNow = completedAtUtc.ToUniversalTime();
+
+        if (displayName is not null)
+        {
+            var cleanDisplay = displayName.Trim();
+            if (string.IsNullOrWhiteSpace(cleanDisplay))
+            {
+                throw new DomainException("Nome de exibição é obrigatório.");
+            }
+
+            if (cleanDisplay.Length > MaxDisplayNameLength)
+            {
+                throw new DomainException($"Nome de exibição deve ter no máximo {MaxDisplayNameLength} caracteres.");
+            }
+
+            DisplayName = cleanDisplay;
+        }
+
+        if (bio is not null)
+        {
+            Bio = NormalizeBio(bio);
+        }
+
+        if (favoritePlatform is not null)
+        {
+            FavoritePlatform = NormalizeFavoritePlatform(favoritePlatform);
+        }
+
+        if (ownedPlatforms is not null)
+        {
+            OwnedPlatforms = NormalizeOwnedPlatforms(ownedPlatforms);
+        }
+
+        if (favoriteGameId.HasValue)
+        {
+            FavoriteGameId = favoriteGameId;
+        }
+
+        if (guiltyPleasureGameId.HasValue)
+        {
+            GuiltyPleasureGameId = guiltyPleasureGameId;
+        }
+
+        if (!string.IsNullOrWhiteSpace(favoriteFranchiseSlug) &&
+            !string.IsNullOrWhiteSpace(favoriteFranchiseName))
+        {
+            var (cleanSlug, cleanName) = NormalizeFranchiseShowcase(favoriteFranchiseSlug, favoriteFranchiseName);
+            FavoriteFranchiseSlug = cleanSlug;
+            FavoriteFranchiseName = cleanName;
+        }
+
+        OnboardingCompletedAtUtc ??= utcNow;
+        UpdatedAtUtc = utcNow;
+    }
+
+    private static string? NormalizeBio(string? bio)
+    {
+        var cleanBio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim();
+        if (cleanBio is not null && cleanBio.Length > MaxBioLength)
+        {
+            throw new DomainException($"Descrição deve ter no máximo {MaxBioLength} caracteres.");
+        }
+
+        return cleanBio;
+    }
+
+    private static string? NormalizeFavoritePlatform(string? favoritePlatform)
+    {
+        var cleanPlatform = string.IsNullOrWhiteSpace(favoritePlatform) ? null : favoritePlatform.Trim();
+        if (cleanPlatform is not null && cleanPlatform.Length > MaxPlatformLength)
+        {
+            throw new DomainException($"Plataforma deve ter no máximo {MaxPlatformLength} caracteres.");
+        }
+
+        return cleanPlatform;
+    }
+
+    private static List<string> NormalizeOwnedPlatforms(IEnumerable<string> ownedPlatforms) =>
+        ownedPlatforms
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => p.Trim())
+            .Where(p => p.Length <= MaxPlatformLength)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(20)
+            .ToList();
+
+    private static (string? Slug, string? Name) NormalizeFranchiseShowcase(
+        string? favoriteFranchiseSlug,
+        string? favoriteFranchiseName)
     {
         var cleanSlug = string.IsNullOrWhiteSpace(favoriteFranchiseSlug)
             ? null
@@ -195,14 +305,10 @@ public sealed class User
 
         if (cleanSlug is null || cleanName is null)
         {
-            cleanSlug = null;
-            cleanName = null;
+            return (null, null);
         }
 
-        FavoriteGameId = favoriteGameId;
-        FavoriteFranchiseSlug = cleanSlug;
-        FavoriteFranchiseName = cleanName;
-        GuiltyPleasureGameId = guiltyPleasureGameId;
+        return (cleanSlug, cleanName);
     }
 
     private static string? NormalizeAndValidateAvatarUrl(string? rawAvatarUrl)
@@ -235,7 +341,7 @@ public sealed class User
 
     public void SetPasswordHash(string passwordHash) => PasswordHash = passwordHash;
     public void ConfirmEmail() => EmailConfirmed = true;
-    public void RecordLastLogin(DateTimeOffset accessedAt) => LastLoginAt = accessedAt;
+    public void RecordLastLogin(DateTimeOffset accessedAtUtc) => LastLoginAtUtc = accessedAtUtc.ToUniversalTime();
 
     public string GetInitials()
     {

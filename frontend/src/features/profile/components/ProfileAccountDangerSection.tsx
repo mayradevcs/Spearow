@@ -90,7 +90,7 @@ export function ProfileAccountDangerSection({
                     data-testid="account-created-at"
                     className="font-hud-mono mt-0.5 block text-[11px] font-medium tabular-nums text-zinc-200"
                   >
-                    {formatAccountDateTimePtBr(player.createdAt)}
+                    {formatAccountDateTimePtBr(player.createdAtUtc)}
                   </span>
                 </div>
                 <div className="rounded-lg border border-white/[0.06] bg-[#0B0F17] px-3 py-2">
@@ -101,7 +101,7 @@ export function ProfileAccountDangerSection({
                     data-testid="account-last-login"
                     className="font-hud-mono mt-0.5 block text-[11px] font-medium tabular-nums text-zinc-200"
                   >
-                    {formatAccountDateTimePtBr(player.lastLoginAt)}
+                    {formatAccountDateTimePtBr(player.lastLoginAtUtc)}
                   </span>
                 </div>
               </div>

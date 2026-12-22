@@ -1,7 +1,7 @@
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import {
   compareCanonicalPlatforms,
-  normalizeCanonicalPlatform,
+  normalizeRunPlatform,
 } from "../../../shared/constants/platforms";
 import { normalizeText } from "../../../shared/lib/formatters";
 
@@ -116,9 +116,9 @@ export function getEntryFilterPlatforms(entry: ShelfEntryDto): string[] {
   for (const raw of rawValues) {
     const trimmed = raw?.trim();
     if (!trimmed) continue;
-    const canonical = hasRuns
-      ? (normalizeCanonicalPlatform(trimmed) ?? trimmed)
-      : normalizeCanonicalPlatform(trimmed);
+    const canonical = normalizeRunPlatform(trimmed, {
+      preserveUnknown: hasRuns,
+    });
     if (!canonical) continue;
     const key = canonical.toLowerCase();
     if (!unique.has(key)) {

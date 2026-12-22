@@ -12,7 +12,7 @@ export interface ProfileActionModalsProps {
   pausingEntry: ShelfEntryDto | null;
   drawerEntry: ShelfEntryDto | null;
   rankModalOpen: boolean;
-  progression: PlayerProgressionSummary;
+  progression: PlayerProgressionSummary | null;
   onCloseComplete: () => void;
   onClosePause: () => void;
   onCloseDrawer: () => void;
@@ -103,11 +103,13 @@ export function ProfileActionModals({
         }}
       />
 
-      <RankCatalogModal
-        open={rankModalOpen}
-        onOpenChange={onRankModalOpenChange}
-        progression={progression}
-      />
+      {progression && (
+        <RankCatalogModal
+          open={rankModalOpen}
+          onOpenChange={onRankModalOpenChange}
+          progression={progression}
+        />
+      )}
     </>
   );
 }

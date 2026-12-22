@@ -71,8 +71,9 @@ public static class UpdateShelfStatus
 
             Game.EnsureStatusAllowed(gameInfo?.FirstReleaseDate, request.Status, now);
 
-            var normalizedPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(
-                request.PlayedPlatform ?? request.Platform);
+            var rawPlayedPlatform = request.PlayedPlatform ?? request.Platform;
+            var normalizedPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawPlayedPlatform)
+                ?? (string.IsNullOrWhiteSpace(rawPlayedPlatform) ? null : rawPlayedPlatform.Trim());
 
             userGame.ChangeStatus(
                 request.Status,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { QueryProvider } from "../../src/app/QueryProvider";
 import { AuthProvider, useAuth } from "../../src/app/AuthContext";
@@ -9,7 +9,7 @@ import type { FetchLike } from "../../src/shared/api/apiClient";
 import type { FeedSessionItemDto } from "../../src/shared/api/types";
 
 describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
-  test("exibe HudBootLoader enquanto isInitializing verifica o cookie spearow_refresh", async () => {
+  test("não exibe HudBootLoader nem vaza Landing ou usuário enquanto isInitializing verifica o cookie spearow_refresh", async () => {
     let resolveRefresh!: (res: Response) => void;
     const pendingFetch: FetchLike = (input) => {
       if (String(input).endsWith("/api/auth/refresh")) {
@@ -30,16 +30,17 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
       </QueryProvider>
     );
 
-    expect(screen.getByTestId("hud-boot-loader")).toBeInTheDocument();
+    expect(screen.queryByTestId("hud-boot-loader")).not.toBeInTheDocument();
     expect(screen.queryByText(/SEU DIÁRIO DE CAMPANHAS/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Entrar" })).not.toBeInTheDocument();
     expect(screen.queryByText("@mayra")).not.toBeInTheDocument();
 
     resolveRefresh(new Response("Unauthorized", { status: 401 }));
 
-    await waitFor(() => {
-      expect(screen.queryByTestId("hud-boot-loader")).not.toBeInTheDocument();
-    });
-    expect(screen.getByText(/SEU DIÁRIO DE CAMPANHAS/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/SEU DIÁRIO DE CAMPANHAS/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("hud-boot-loader")).not.toBeInTheDocument();
   });
 
   test("quando POST /api/auth/refresh falha e /api/feed está offline, não vaza conta conectada e exibe Landing + feed vazio limpo", async () => {

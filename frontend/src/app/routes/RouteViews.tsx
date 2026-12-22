@@ -4,6 +4,7 @@ import { CatalogPage } from "../../features/catalog/CatalogPage";
 import { useCatalogQueries } from "../../features/catalog/hooks/useCatalogQueries";
 import { HomePage } from "../../features/home/HomePage";
 import { LandingPage } from "../../features/landing";
+import { OnboardingPage } from "../../features/onboarding/OnboardingPage";
 import {
   useFriendsQuery,
   useProfileMutations,
@@ -18,14 +19,18 @@ import {
 } from "../../features/shelf/hooks/useShelfWorkspace";
 
 export function HomeOrLandingRoute() {
-  const { isAuthenticated, openAuthModal } = useAuth();
+  const { isAuthenticated, isInitializing, openAuthModal } = useAuth();
   const { activePlayer } = useProfileQuery();
-  const { shelf, shelfProgression } = useShelfQuery();
+  const { shelf, shelfProgression, isShelfLoading } = useShelfQuery();
   const { analytics } = useAnalyticsQuery();
   const { friends } = useFriendsQuery();
   const { handleRegisterSession, handleMoveStatus, handleCompleteGame } =
     useShelfMutations();
   const { openQuickLogForEntry, setCommandPaletteOpen } = useWorkspaceUi();
+
+  if (isInitializing) {
+    return null;
+  }
 
   if (isAuthenticated && activePlayer) {
     return (
@@ -35,6 +40,7 @@ export function HomeOrLandingRoute() {
         analytics={analytics}
         friends={friends}
         progression={shelfProgression}
+        isShelfLoading={isShelfLoading}
         onRegisterSession={handleRegisterSession}
         onStartGame={(id) => handleMoveStatus(id, "jogando-agora")}
         onCompleteGame={handleCompleteGame}
@@ -84,9 +90,13 @@ export function CatalogRoute() {
   );
 }
 
+export function OnboardingRoute() {
+  return <OnboardingPage />;
+}
+
 export function ProfileRoute() {
   const { activePlayer } = useProfileQuery();
-  const { shelf, shelfProgression } = useShelfQuery();
+  const { shelf, shelfProgression, isShelfLoading } = useShelfQuery();
   const { analytics } = useAnalyticsQuery();
   const { friends } = useFriendsQuery();
   const { handleUpdateProfile, handleUpdateShowcase, handleToggleFriend } =
@@ -103,6 +113,7 @@ export function ProfileRoute() {
       analytics={analytics}
       friends={friends}
       progression={shelfProgression}
+      isShelfLoading={isShelfLoading}
       onUpdateProfile={handleUpdateProfile}
       onUpdateShowcase={handleUpdateShowcase}
       onToggleFriend={handleToggleFriend}

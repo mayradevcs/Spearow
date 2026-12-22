@@ -1,7 +1,7 @@
 import type { ApiClient } from "../../../shared/api/apiClient";
 import {
-  filterCanonicalPlatforms,
-  normalizeCanonicalPlatform,
+  filterOfficialPlatforms,
+  normalizeRunPlatform,
 } from "../../../shared/constants/platforms";
 import { MAX_CHECKPOINT_LENGTH } from "../../../shared/constants/shelfStatus";
 import {
@@ -47,11 +47,11 @@ export async function addGameToShelfRequest(
   checkpointNote?: string | null,
   completionTier?: CompletionTier
 ): Promise<ShelfEntryDto> {
-  const chosenPlayedPlatform = normalizeCanonicalPlatform(platform);
+  const chosenPlayedPlatform = normalizeRunPlatform(platform);
   const chosenPlatform =
     chosenPlayedPlatform ??
-    normalizeCanonicalPlatform(game.officialPlatforms[0]) ??
-    normalizeCanonicalPlatform(game.availableShelfPlatforms[0]) ??
+    normalizeRunPlatform(game.officialPlatforms[0]) ??
+    normalizeRunPlatform(game.availableShelfPlatforms[0]) ??
     "PC";
 
   const normalizedCompletionYear =
@@ -61,9 +61,9 @@ export async function addGameToShelfRequest(
     checkpointNote?.trim().slice(0, MAX_CHECKPOINT_LENGTH) ?? "";
   const cleanNote = trimmedNote.length > 0 ? trimmedNote : null;
 
-  const sourcePlatforms = filterCanonicalPlatforms(
+  const sourcePlatforms = filterOfficialPlatforms(
     game.platforms.length > 0 ? game.platforms : game.officialPlatforms,
-    { includeEmulator: false }
+    { includeUniversalExecution: false }
   );
 
   const created = await apiClient.post<RawShelfItem>("/api/shelf", {

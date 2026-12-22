@@ -12,10 +12,7 @@ import type {
   ShelfResponseDto,
   ShelfStatusSlug,
 } from "../../../shared/api/types";
-import {
-  CANONICAL_PLATFORMS,
-  buildSelectablePlatforms,
-} from "../../../shared/constants/platforms";
+import { buildRunPlatformOptions } from "../../../shared/constants/platforms";
 import { getMinCompletionYear } from "../../../shared/lib/completionOptions";
 import { formatCampaignHours } from "../../../shared/lib/formatters";
 
@@ -185,12 +182,12 @@ export function mapLogsToSessions(entry: ShelfEntryDto): GameSessionItemDto[] {
 }
 
 export function getAvailableReplayPlatforms(entry: ShelfEntryDto | null): string[] {
-  if (!entry) return [...CANONICAL_PLATFORMS];
+  if (!entry) return buildRunPlatformOptions(null);
   const rawOfficial =
     entry.officialPlatforms && entry.officialPlatforms.length > 0
       ? entry.officialPlatforms
       : (entry.platforms ?? []);
-  return buildSelectablePlatforms(rawOfficial);
+  return buildRunPlatformOptions(rawOfficial);
 }
 
 export function getTierDurationLabels(

@@ -219,7 +219,7 @@ describe("Fluxo completo de Autenticação", () => {
               emailConfirmed: true,
               bio: null,
               favoritePlatform: null,
-              isPublicProfile: true,
+              isProfilePublic: true,
               favoriteGenre: null,
             }),
             { status: 200, headers: { "Content-Type": "application/json" } }
@@ -244,7 +244,8 @@ describe("Fluxo completo de Autenticação", () => {
       </QueryProvider>
     );
 
-    expect(screen.getByTestId("hud-boot-loader")).toBeInTheDocument();
+    expect(screen.queryByTestId("hud-boot-loader")).not.toBeInTheDocument();
+    expect(screen.queryByText("Perfil carregado")).not.toBeInTheDocument();
     expect(screen.queryByText("Tela de login")).not.toBeInTheDocument();
 
     resolveRefresh(

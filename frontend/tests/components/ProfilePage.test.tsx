@@ -3,6 +3,12 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router";
 import { ProfilePage } from "../../src/features/profile/ProfilePage";
 import type { UpdateProfilePayload } from "../../src/features/profile/components/ProfileEditModal";
+import { ProfileShelfHighlights } from "../../src/features/profile/components/ProfileShelfHighlights";
+import { ProfileTelemetryCard } from "../../src/features/profile/components/ProfileTelemetryCard";
+import {
+  buildDiaryYearGroups,
+  countDiaryRunsThatFit,
+} from "../../src/features/profile/lib/completedDiary";
 import type {
   PlayerProfileDto,
   PlayerProgressionSummary,
@@ -20,7 +26,9 @@ function renderProfile(
   onUpdateProfile: (payload: UpdateProfilePayload) => Promise<void> = async () => {},
   extraProps: {
     player?: PlayerProfileDto;
+    shelf?: ShelfEntryDto[];
     progression?: PlayerProgressionSummary | null;
+    isShelfLoading?: boolean;
     onDeleteAccount?: () => Promise<void>;
   } = {}
 ) {
@@ -28,10 +36,11 @@ function renderProfile(
     <MemoryRouter initialEntries={[initialEntry]}>
       <ProfilePage
         player={extraProps.player ?? mockPlayerProfile}
-        shelf={mockShelfEntries}
+        shelf={extraProps.shelf ?? mockShelfEntries}
         analytics={mockAnalytics}
         friends={mockFriends}
         progression={extraProps.progression}
+        isShelfLoading={extraProps.isShelfLoading}
         onUpdateProfile={onUpdateProfile}
         onDeleteAccount={extraProps.onDeleteAccount}
         onToggleFriend={async () => {}}
@@ -77,6 +86,124 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       screen.queryByRole("button", { name: /^Amigos/i })
     ).not.toBeInTheDocument();
     expect(container.textContent).not.toContain("• 0");
+  });
+
+  test("navega pelos jogos do backlog sem remover o link Ver todos", () => {
+    const template = mockShelfEntries.find(
+      (entry) => entry.status === "quero-jogar"
+    )!;
+    const wantToPlayList = Array.from({ length: 5 }, (_, index) => ({
+      ...template,
+      id: `backlog-${index + 1}`,
+      title: `Jogo da fila ${index + 1}`,
+    }));
+
+    render(
+      <MemoryRouter>
+        <ProfileShelfHighlights
+          wantToPlayList={wantToPlayList}
+          friends={[]}
+          onToggleFriend={async () => {}}
+          onStartGame={async () => {}}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText("Jogo da fila 1")).toBeInTheDocument();
+    expect(screen.getByText("Jogo da fila 4")).toBeInTheDocument();
+    expect(screen.queryByText("Jogo da fila 5")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Iniciar" })).toHaveLength(4);
+    expect(
+      screen.getByRole("link", { name: "Ver todos" })
+    ).toHaveAttribute("href", "/estante/quero-jogar");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Próximos jogos do backlog" })
+    );
+
+    expect(screen.queryByText("Jogo da fila 1")).not.toBeInTheDocument();
+    expect(screen.getByText("Jogo da fila 5")).toBeInTheDocument();
+  });
+
+  test("limita as campanhas do diário ao espaço disponível e conta cabeçalhos de ano", () => {
+    const sourceGroup = buildDiaryYearGroups(mockShelfEntries).find(
+      (group) => group.items.length > 0
+    )!;
+    const sourceItem = sourceGroup.items[0]!;
+    const firstGroup = {
+      ...sourceGroup,
+      totalInYear: 4,
+      items: Array.from({ length: 4 }, (_, index) => ({
+        ...sourceItem,
+        runNumber: index + 1,
+      })),
+    };
+    const secondGroup = {
+      ...firstGroup,
+      key: "2025",
+      label: "2025",
+      items: [firstGroup.items[0]!],
+    };
+
+    expect(
+      countDiaryRunsThatFit([firstGroup], 28 + 68 * 2, 68, 28)
+    ).toBe(2);
+    expect(
+      countDiaryRunsThatFit(
+        [firstGroup, secondGroup],
+        28 + 68 * 3 + 28 + 68,
+        68,
+        28
+      )
+    ).toBe(4);
+  });
+
+  test("exibe gênero favorito, jogo mais repetido e plataformas a partir dos dados", () => {
+    const shelf = mockShelfEntries.map((entry) =>
+      entry.title === "Hollow Knight" ? { ...entry, replayCount: 2 } : entry
+    );
+
+    render(
+      <MemoryRouter>
+        <ProfileTelemetryCard
+          shelf={shelf}
+          analytics={{
+            ...mockAnalytics,
+            genreDistribution: [
+              ...mockAnalytics.genreDistribution,
+              { name: "Action", gameCount: 1, totalMinutes: 120, sharePct: 8 },
+              { name: "Roguelike", gameCount: 1, totalMinutes: 90, sharePct: 5 },
+            ],
+            platformDistribution: [
+              ...mockAnalytics.platformDistribution,
+              { name: "X360", gameCount: 1, totalMinutes: 120, sharePct: 8 },
+              { name: "Emulador", gameCount: 1, totalMinutes: 90, sharePct: 5 },
+            ],
+          }}
+          playingCount={1}
+          wantToPlayCount={1}
+          completedCount={1}
+        />
+      </MemoryRouter>
+    );
+
+    const featuredMetrics = screen.getByTestId("telemetry-featured-metrics");
+    expect(within(featuredMetrics).getByText("Metroidvania")).toBeInTheDocument();
+    expect(within(featuredMetrics).getByText("Hollow Knight")).toBeInTheDocument();
+    expect(
+      within(featuredMetrics).getByText("3 campanhas jogadas")
+    ).toBeInTheDocument();
+    expect(within(featuredMetrics).getByText("04")).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("telemetry-genre-platform")).getByText(
+        "Emulador"
+      )
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("telemetry-genre-platform")).getByText(
+        "Roguelike"
+      )
+    ).toBeInTheDocument();
   });
 
   test("permite editar foto, nome, descrição e plataforma mantendo nickname único bloqueado", async () => {
@@ -126,7 +253,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       bio: "Zerando RPGs clássicos sem pressa.",
       favoritePlatform: "Switch",
       avatarUrl: "https://example.com/avatar.png",
-      isPublicProfile: true,
+      isProfilePublic: true,
       gamerTitle: "Exploradora de RPGs",
       ownedPlatforms: [],
     });
@@ -139,8 +266,9 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
   test("aba Sessões (?aba=sessoes) renderiza timeline vertical sem caixas redundantes nem porcentagens", () => {
     const { container } = renderProfile("/perfil?aba=sessoes");
 
-    expect(screen.getByTestId("sessions-timeline")).toBeInTheDocument();
-    expect(screen.getByText("Clair Obscur: Expedition 33")).toBeInTheDocument();
+    const timeline = screen.getByTestId("sessions-timeline");
+    expect(timeline).toBeInTheDocument();
+    expect(within(timeline).getByText("Clair Obscur: Expedition 33")).toBeInTheDocument();
     expect(screen.getByText("1h 30m")).toBeInTheDocument();
     expect(
       screen.getByText("Ato II — combate por turnos incrível.")
@@ -432,6 +560,19 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     });
   });
 
+  test("não exibe Noob nem NÍVEL 1/11 enquanto isShelfLoading for true e progression for null", () => {
+    renderProfile("/perfil", async () => {}, {
+      shelf: [],
+      progression: null,
+      isShelfLoading: true,
+    });
+
+    expect(screen.getByTestId("profile-level-skeleton")).toBeInTheDocument();
+    expect(screen.queryByTestId("profile-level-card")).not.toBeInTheDocument();
+    expect(screen.queryByText("Noob")).not.toBeInTheDocument();
+    expect(screen.queryByText(/NÍVEL 1\/11/i)).not.toBeInTheDocument();
+  });
+
   test("exibe badge de nível, nível atual e linha de XP no Gamer Card e abre caixa com todos os 11 níveis, badges, requisitos e resumos", async () => {
     const progression: PlayerProgressionSummary = {
       rankTier: 5,
@@ -553,12 +694,14 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
               title: "Bloodborne",
               coverUrl: null,
               status: "finalizados",
+              genres: ["Ação", "Terror"],
             },
             {
               gameId: "game-ds3",
               title: "Dark Souls III",
               coverUrl: null,
               status: "jogando-agora",
+              genres: ["RPG"],
             },
           ],
         },
@@ -626,9 +769,10 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       "bento-archetype-examples"
     );
     expect(examplesBlock).toHaveTextContent("Bloodborne");
-    expect(examplesBlock).toHaveTextContent("Zerado");
+    expect(examplesBlock).toHaveTextContent("Ação / Terror");
     expect(examplesBlock).toHaveTextContent("Dark Souls III");
-    expect(examplesBlock).toHaveTextContent("Jogando Agora");
+    expect(examplesBlock).toHaveTextContent("RPG");
+    expect(examplesBlock).not.toHaveTextContent("Zerado");
 
     const secondaryChips = within(archetypesBlock).getAllByTestId("profile-archetype-secondary");
     expect(secondaryChips).toHaveLength(2);
@@ -676,5 +820,105 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(screen.getByTestId("bento-archetypes-empty")).toHaveTextContent(
       "Zere pelo menos 8 campanhas para revelar seu arquétipo principal."
     );
+  });
+
+  test("exibe Jogando Agora apenas para atividade nas últimas 2 semanas, e mostra Membro Desde + Jogos Cadastrados + Última Sessão", () => {
+    const baseEntry = mockShelfEntries[0]!;
+    const recentPlayingEntry: ShelfEntryDto = {
+      ...baseEntry,
+      id: "playing-recent",
+      gameId: "game-playing-recent",
+      title: "Resident Evil 4",
+      status: "jogando-agora",
+      sessionCount: 4,
+      lastSessionDate: "2026-11-26",
+      updatedAt: "2026-11-26T18:00:00Z",
+    };
+    const oldPlayingEntry: ShelfEntryDto = {
+      ...baseEntry,
+      id: "playing-old",
+      gameId: "game-playing-old",
+      title: "Jogo Antigo",
+      status: "jogando-agora",
+      sessionCount: 2,
+      lastSessionDate: "2026-11-01",
+      updatedAt: "2026-11-01T18:00:00Z",
+    };
+    const wantEntry: ShelfEntryDto = {
+      ...baseEntry,
+      id: "want-1",
+      gameId: "game-want-1",
+      title: "Jogo Quero Jogar",
+      status: "quero-jogar",
+      sessionCount: 0,
+      lastSessionDate: null,
+    };
+    const completedEntry: ShelfEntryDto = {
+      ...baseEntry,
+      id: "done-1",
+      gameId: "game-done-1",
+      title: "Jogo Zerado",
+      status: "finalizados",
+      sessionCount: 5,
+      lastSessionDate: "2026-03-15",
+    };
+    const pausedEntry: ShelfEntryDto = {
+      ...baseEntry,
+      id: "paused-1",
+      gameId: "game-paused-1",
+      title: "Jogo Pausado",
+      status: "pausados",
+      sessionCount: 1,
+      lastSessionDate: "2026-03-10",
+    };
+
+    const playerWithCreatedAt: PlayerProfileDto = {
+      ...mockPlayerProfile,
+      createdAtUtc: "2021-10-15T12:00:00Z",
+      totalGamesCount: 5,
+      lastSessionAtUtc: "2026-03-20T18:00:00Z",
+    };
+
+    const { rerender } = renderProfile("/perfil", async () => {}, {
+      player: playerWithCreatedAt,
+      shelf: [
+        recentPlayingEntry,
+        oldPlayingEntry,
+        wantEntry,
+        completedEntry,
+        pausedEntry,
+      ],
+    });
+
+    const playingCard = screen.getByTestId("profile-playing-now-card");
+    expect(playingCard).toHaveTextContent("Jogando Agora");
+    expect(playingCard).toHaveTextContent("Resident Evil 4");
+    expect(playingCard).toHaveTextContent("Sessão #4");
+
+    const footerMeta = screen.getByTestId("profile-footer-meta");
+    expect(footerMeta).toHaveTextContent("MEMBRO DESDE OUT 2021");
+    expect(footerMeta).toHaveTextContent("5 JOGOS CADASTRADOS");
+    expect(footerMeta).toHaveTextContent("ÚLTIMA SESSÃO:");
+
+    // Sem jogos em Jogando Agora nas últimas 2 semanas, o card não aparece
+    rerender(
+      <MemoryRouter initialEntries={["/perfil"]}>
+        <ProfilePage
+          player={playerWithCreatedAt}
+          shelf={[oldPlayingEntry, wantEntry, completedEntry, pausedEntry]}
+          analytics={mockAnalytics}
+          friends={mockFriends}
+          onUpdateProfile={async () => {}}
+          onToggleFriend={async () => {}}
+          onStartGame={async () => {}}
+          onCompleteGame={async () => {}}
+          onMoveStatus={async () => {}}
+        />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.queryByTestId("profile-playing-now-card")
+    ).not.toBeInTheDocument();
   });
 });

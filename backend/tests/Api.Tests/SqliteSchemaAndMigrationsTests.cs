@@ -253,4 +253,106 @@ public class SqliteSchemaAndMigrationsTests
         var persistedFuture = await legacyDb.Games.AsNoTracking().SingleAsync(g => g.Id == futureGame.Id);
         Assert.That(persistedFuture.FirstReleaseDate, Is.EqualTo(futureDate));
     }
+
+    [Test]
+    public async Task Migration_AuditUserMetadataAndOnboarding_BackfillsCreatedAtUtcOnboardingAndPrivacy()
+    {
+        await using var legacyConn = new SqliteConnection("DataSource=:memory:");
+        await legacyConn.OpenAsync();
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite(legacyConn)
+            .Options;
+
+        await using var legacyDb = new AppDbContext(options);
+        var migrator = legacyDb.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261218232038_DropLegacyUserGameEntriesAndLogs");
+
+        var u1Id = Guid.CreateVersion7();
+        var u2Id = Guid.CreateVersion7();
+        var u3Id = Guid.CreateVersion7();
+        var u4Id = Guid.CreateVersion7();
+        var gameId = Guid.CreateVersion7();
+        var ug1Id = Guid.CreateVersion7();
+        var ug2Id = Guid.CreateVersion7();
+        var run2Id = Guid.CreateVersion7();
+        var session1Id = Guid.CreateVersion7();
+
+        var toBinary = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.DateTimeOffsetToBinaryConverter().ConvertToProvider;
+        var tSession = new DateTimeOffset(2026, 10, 5, 14, 30, 0, TimeSpan.Zero);
+        var tRun = new DateTimeOffset(2026, 11, 2, 9, 15, 0, TimeSpan.Zero);
+        var tCreated4 = new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero);
+        var tLogin4 = new DateTimeOffset(2026, 12, 18, 20, 0, 0, TimeSpan.Zero);
+
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO Games (Id, IgdbId, Title, Slug, CoverUrl, ReleaseYear, Genres, OfficialPlatforms, Themes, GameModes, HasSinglePlayerCampaign)
+            VALUES ({gameId}, {7711}, {"Legacy Game"}, {"legacy-game"}, {""}, {2020}, {"[]"}, {"[]"}, {"[]"}, {"[]"}, {1});
+            """);
+
+        // u1: IsPublicProfile=0, IsProfilePublic=1 (divergente), CreatedAt=NULL, tem sessão em tSession
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO Users (Id, DisplayName, Username, NormalizedUsername, Email, NormalizedEmail, PasswordHash, EmailConfirmed, BannerStyle, OwnedPlatforms, IsPublicProfile, IsProfilePublic, CreatedAt, LastLoginAt)
+            VALUES ({u1Id}, {"U1"}, {"u1_leg"}, {"u1_leg"}, {"u1@spearow.app"}, {"u1@spearow.app"}, {"h"}, {1}, {"ambient"}, {"[]"}, {0}, {1}, {null}, {null});
+            """);
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO UserGames (Id, UserId, GameId, Status, Platform, UpdatedAt)
+            VALUES ({ug1Id}, {u1Id}, {gameId}, {1}, {"PC"}, {(long)toBinary(tSession.AddDays(3))!});
+            """);
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO GameSessions (Id, UserId, GameId, DurationMinutes, PlayedAt, CheckpointNote)
+            VALUES ({session1Id}, {u1Id}, {gameId}, {45}, {(long)toBinary(tSession)!}, {"Primeira sessão"});
+            """);
+
+        // u2: IsPublicProfile=1, CreatedAt=NULL, apenas UserGame + CampaignRun em tRun
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO Users (Id, DisplayName, Username, NormalizedUsername, Email, NormalizedEmail, PasswordHash, EmailConfirmed, BannerStyle, OwnedPlatforms, IsPublicProfile, IsProfilePublic, CreatedAt, LastLoginAt)
+            VALUES ({u2Id}, {"U2"}, {"u2_leg"}, {"u2_leg"}, {"u2@spearow.app"}, {"u2@spearow.app"}, {"h"}, {1}, {"ambient"}, {"[]"}, {1}, {1}, {null}, {null});
+            """);
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO UserGames (Id, UserId, GameId, Status, Platform, UpdatedAt)
+            VALUES ({ug2Id}, {u2Id}, {gameId}, {0}, {"PC"}, {(long)toBinary(tRun.AddDays(1))!});
+            """);
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO CampaignRuns (Id, UserGameId, Platform, Status, CompletionTier, IsReplay, CreatedAtUtc)
+            VALUES ({run2Id}, {ug2Id}, {"PC"}, {0}, {0}, {0}, {(long)toBinary(tRun)!});
+            """);
+
+        // u3: sem atividade (CreatedAt=NULL) -> cai no fallback bitwise do SQLite
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO Users (Id, DisplayName, Username, NormalizedUsername, Email, NormalizedEmail, PasswordHash, EmailConfirmed, BannerStyle, OwnedPlatforms, IsPublicProfile, IsProfilePublic, CreatedAt, LastLoginAt)
+            VALUES ({u3Id}, {"U3"}, {"u3_leg"}, {"u3_leg"}, {"u3@spearow.app"}, {"u3@spearow.app"}, {"h"}, {1}, {"ambient"}, {"[]"}, {1}, {1}, {null}, {null});
+            """);
+
+        // u4: CreatedAt e LastLoginAt já preenchidos
+        await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO Users (Id, DisplayName, Username, NormalizedUsername, Email, NormalizedEmail, PasswordHash, EmailConfirmed, BannerStyle, OwnedPlatforms, IsPublicProfile, IsProfilePublic, CreatedAt, LastLoginAt)
+            VALUES ({u4Id}, {"U4"}, {"u4_leg"}, {"u4_leg"}, {"u4@spearow.app"}, {"u4@spearow.app"}, {"h"}, {1}, {"ambient"}, {"[]"}, {1}, {1}, {(long)toBinary(tCreated4)!}, {(long)toBinary(tLogin4)!});
+            """);
+
+        var beforeMigrate = DateTimeOffset.UtcNow;
+        await migrator.MigrateAsync();
+        var afterMigrate = DateTimeOffset.UtcNow;
+
+        var users = await legacyDb.Users.AsNoTracking().ToDictionaryAsync(u => u.Id);
+
+        Assert.That(users[u1Id].IsProfilePublic, Is.False);
+        Assert.That(users[u1Id].CreatedAtUtc, Is.EqualTo(tSession));
+        Assert.That(users[u1Id].CreatedAtUtc.Offset, Is.EqualTo(TimeSpan.Zero));
+        Assert.That(users[u1Id].OnboardingCompletedAtUtc, Is.EqualTo(tSession));
+
+        Assert.That(users[u2Id].IsProfilePublic, Is.True);
+        Assert.That(users[u2Id].CreatedAtUtc, Is.EqualTo(tRun));
+        Assert.That(users[u2Id].OnboardingCompletedAtUtc, Is.EqualTo(tRun));
+
+        // Round-trip da fórmula bitwise do SQLite lida pelo EF Core
+        Assert.That(users[u3Id].CreatedAtUtc, Is.Not.EqualTo(DateTimeOffset.MinValue));
+        Assert.That(users[u3Id].CreatedAtUtc.Offset, Is.EqualTo(TimeSpan.Zero));
+        Assert.That(users[u3Id].CreatedAtUtc, Is.GreaterThanOrEqualTo(beforeMigrate.AddSeconds(-5)));
+        Assert.That(users[u3Id].CreatedAtUtc, Is.LessThanOrEqualTo(afterMigrate.AddSeconds(5)));
+        Assert.That(users[u3Id].OnboardingCompletedAtUtc, Is.EqualTo(users[u3Id].CreatedAtUtc));
+
+        Assert.That(users[u4Id].CreatedAtUtc, Is.EqualTo(tCreated4));
+        Assert.That(users[u4Id].LastLoginAtUtc, Is.EqualTo(tLogin4));
+        Assert.That(users[u4Id].OnboardingCompletedAtUtc, Is.EqualTo(tLogin4));
+    }
 }

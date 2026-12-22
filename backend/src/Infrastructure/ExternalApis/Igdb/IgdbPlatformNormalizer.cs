@@ -6,6 +6,32 @@ public static class IgdbPlatformNormalizer
 {
     private sealed record PlatformDefinition(string Name, int[] IgdbIds, string[] Aliases);
 
+    /// <summary>
+    /// Lista enxuta oficial de plataformas exibida no contexto de Perfil / Onboarding.
+    /// PS1 e Xbox original são cobertos por "Retrô" neste contexto.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ProfilePlatforms = Array.AsReadOnly(new[]
+    {
+        "PC",
+        "PS5",
+        "PS4",
+        "PS3",
+        "PS2",
+        "PSP",
+        "PS Vita",
+        "Xbox Series",
+        "Xbox One",
+        "Xbox 360",
+        "Switch 2",
+        "Switch",
+        "3DS",
+        "DS",
+        "Mobile",
+        "Portátil",
+        "Emulador",
+        "Retrô"
+    });
+
     private static readonly PlatformDefinition[] Platforms =
     [
         new("PC", [6], ["PC (Microsoft Windows)"]),
@@ -16,41 +42,37 @@ public static class IgdbPlatformNormalizer
         new("PS1", [7], ["PlayStation", "PlayStation 1"]),
         new("PSP", [38], ["PlayStation Portable"]),
         new("PS Vita", [46], ["PlayStation Vita"]),
+        new("Xbox Series", [169], ["Xbox Series X|S", "Xbox Series X", "Xbox Series S", "XSX"]),
+        new("Xbox One", [49], ["XOne"]),
+        new("Xbox 360", [12], ["X360"]),
+        new("Xbox", [11], ["Xbox Original"]),
         new("Switch 2", [508], ["Nintendo Switch 2"]),
         new("Switch", [130], ["Nintendo Switch"]),
         new("3DS", [37, 137], ["Nintendo 3DS", "New Nintendo 3DS"]),
         new("DS", [20], ["Nintendo DS"]),
+        new("Wii U", [41], ["Nintendo Wii U"]),
+        new("Wii", [5], ["Nintendo Wii"]),
+        new("GameCube", [21], ["Nintendo GameCube"]),
+        new("N64", [4], ["Nintendo 64"]),
+        new("SNES", [19, 58], ["Super Nintendo", "Super Nintendo Entertainment System", "Super Famicom"]),
+        new("NES", [18, 99], ["Nintendo Entertainment System", "Famicom"]),
+        new("GBA", [24], ["Game Boy Advance"]),
+        new("GBC", [22], ["Game Boy Color"]),
+        new("GB", [33], ["Game Boy"]),
+        new("Dreamcast", [23], ["Sega Dreamcast"]),
+        new("Saturn", [32], ["Sega Saturn"]),
+        new("Mega Drive", [29], ["Sega Mega Drive/Genesis", "Sega Genesis", "Genesis"]),
+        new("Master System", [64], ["Sega Master System"]),
+        new("Game Gear", [35], ["Sega Game Gear"]),
+        new("Atari 2600", [59], ["Atari"]),
+        new("Atari 5200", [66], []),
+        new("Atari 7800", [60], []),
+        new("Atari Lynx", [61], []),
+        new("Atari Jaguar", [62], []),
+        new("Neo Geo", [80, 136], ["Neo Geo AES", "Neo Geo CD"]),
+        new("Arcade", [52], []),
         new("Mobile", [34, 39], ["Android", "iOS"]),
-        new("Retrô", [18, 19, 4, 21, 5, 33, 22, 24, 64, 29, 32, 23, 52, 80],
-        [
-            "Retro",
-            "NES",
-            "Nintendo Entertainment System",
-            "SNES",
-            "Super Nintendo",
-            "Super Nintendo Entertainment System",
-            "N64",
-            "Nintendo 64",
-            "GameCube",
-            "Nintendo GameCube",
-            "Wii",
-            "GB",
-            "Game Boy",
-            "GBC",
-            "Game Boy Color",
-            "GBA",
-            "Game Boy Advance",
-            "Master System",
-            "Sega Master System",
-            "Mega Drive",
-            "Sega Mega Drive/Genesis",
-            "Sega Genesis",
-            "Saturn",
-            "Sega Saturn",
-            "Dreamcast",
-            "Arcade",
-            "Neo Geo AES"
-        ])
+        new("Retrô", [], ["Retro"])
     ];
 
     public static readonly IReadOnlyList<string> CanonicalOrder = Array.AsReadOnly(

@@ -37,6 +37,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
                     : (JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>()))
             .Metadata.SetValueComparer(listComparer);
         builder.Property(u => u.IsProfilePublic).HasDefaultValue(true);
+        builder.Property(u => u.CreatedAtUtc).IsRequired();
 
         builder.HasIndex(u => u.NormalizedUsername).IsUnique();
         builder.HasIndex(u => u.NormalizedEmail).IsUnique();

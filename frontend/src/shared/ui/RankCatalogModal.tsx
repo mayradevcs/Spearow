@@ -93,7 +93,7 @@ export function RankCatalogModal({
                               SEU NÍVEL ATUAL · [{progression.rankTier}/
                               {progression.maxRankTier}]
                             </span>
-                            <h3 className="text-2xl font-bold leading-tight text-white">
+                            <h3 className="font-pixel text-2xl font-bold leading-tight text-white">
                               {currentRank.title}
                             </h3>
                           </div>

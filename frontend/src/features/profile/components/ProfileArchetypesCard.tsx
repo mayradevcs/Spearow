@@ -37,31 +37,6 @@ export function resolveArchetypeRarityTone(rarity?: ArchetypeRarity | string) {
   return ARCHETYPE_RARITY_STYLES.comum;
 }
 
-function resolveExampleStatusBadge(status: string) {
-  if (status === "jogando-agora") {
-    return {
-      label: "Jogando Agora",
-      className: "border-[#10B981]/35 bg-[#10B981]/10 text-[#10B981]",
-    };
-  }
-  if (status === "finalizados") {
-    return {
-      label: "Zerado",
-      className: "border-[#8B5CF6]/35 bg-[#8B5CF6]/10 text-[#C4B5FD]",
-    };
-  }
-  if (status === "pausados") {
-    return {
-      label: "Pausado",
-      className: "border-amber-400/35 bg-amber-500/10 text-amber-200",
-    };
-  }
-  return {
-    label: "Na estante",
-    className: "border-white/[0.1] bg-white/[0.04] text-zinc-400",
-  };
-}
-
 export interface ProfileArchetypesCardProps {
   archetypes?: PlayerArchetypeSummary | null;
   shelf?: ShelfEntryDto[];
@@ -166,12 +141,23 @@ export function ProfileArchetypesCard({
                 {exampleGames.length > 0 && (
                   <div
                     data-testid="bento-archetype-examples"
-                    className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                    className="grid grid-cols-1 sm:grid-cols-2"
                   >
-                    {exampleGames.map((game) => {
-                      const statusBadge = resolveExampleStatusBadge(
-                        game.status
-                      );
+                    {exampleGames.map((game, index) => {
+                      const genres = game.genres?.filter(Boolean).join(" / ");
+                      const dividerClasses = [
+                        index > 0
+                          ? "border-t border-white/[0.08] pt-4 sm:border-t-0 sm:pt-0"
+                          : "",
+                        index >= 2
+                          ? "sm:border-t sm:border-white/[0.08] sm:pt-4"
+                          : "",
+                        index % 2 === 1
+                          ? "sm:border-l sm:border-white/[0.08] sm:pl-5"
+                          : "sm:pr-5",
+                      ]
+                        .filter(Boolean)
+                        .join(" ");
                       const matchedEntry = shelf?.find(
                         (item) => item.gameId === game.gameId
                       );
@@ -185,22 +171,20 @@ export function ProfileArchetypesCard({
                             <img
                               src={game.coverUrl}
                               alt={game.title}
-                              className="h-11 w-8 shrink-0 rounded-md object-cover bg-[#0B0F17]"
+                              className="h-20 w-14 shrink-0 rounded-md object-cover bg-[#0B0F17]"
                             />
                           ) : (
-                            <div className="flex h-11 w-8 shrink-0 items-center justify-center rounded-md bg-white/[0.04] text-zinc-500">
-                              <Gamepad2 className="h-3.5 w-3.5" />
+                            <div className="flex h-20 w-14 shrink-0 items-center justify-center rounded-md bg-white/[0.04] text-zinc-500">
+                              <Gamepad2 className="h-5 w-5" />
                             </div>
                           )}
-                          <div className="min-w-0 flex-1 space-y-1 text-left">
-                            <p className="truncate text-xs font-semibold text-zinc-100">
+                          <div className="min-w-0 flex-1 space-y-1.5 text-left">
+                            <p className="text-sm font-semibold text-zinc-100">
                               {game.title}
                             </p>
-                            <span
-                              className={`font-hud-mono inline-block rounded border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${statusBadge.className}`}
-                            >
-                              {statusBadge.label}
-                            </span>
+                            <p className="font-hud-mono text-xs leading-relaxed text-[#A78BFA]">
+                              {genres || "Gênero não informado"}
+                            </p>
                           </div>
                         </>
                       );
@@ -213,7 +197,7 @@ export function ProfileArchetypesCard({
                             onClick={() =>
                               onOpenCampaignDrawer?.(matchedEntry)
                             }
-                            className="flex items-center gap-3 rounded-lg border border-white/[0.07] bg-[#111622]/75 p-2.5"
+                            className={`flex w-full items-center gap-4 text-left ${dividerClasses}`}
                           >
                             {content}
                           </button>
@@ -223,7 +207,7 @@ export function ProfileArchetypesCard({
                       return (
                         <div
                           key={game.gameId}
-                          className="flex items-center gap-3 rounded-lg border border-white/[0.07] bg-[#111622]/75 p-2.5"
+                          className={`flex items-center gap-4 ${dividerClasses}`}
                         >
                           {content}
                         </div>

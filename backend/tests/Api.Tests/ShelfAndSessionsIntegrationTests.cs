@@ -588,12 +588,12 @@ public class ShelfAndSessionsIntegrationTests
         var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
         Assert.That(created, Is.Not.Null);
         Assert.That(created!.PlayedPlatform, Is.EqualTo("Emulador"));
-        Assert.That(created.Platforms, Is.EqualTo(new[] { "PC", "Retrô" }));
+        Assert.That(created.Platforms, Is.EqualTo(new[] { "PC", "SNES", "GBA" }));
 
         var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         var item = shelf!.Items.Single(s => s.IgdbId == 11169);
         Assert.That(item.PlayedPlatform, Is.EqualTo("Emulador"));
-        Assert.That(item.Platforms, Is.EqualTo(new[] { "PC", "Retrô" }));
+        Assert.That(item.Platforms, Is.EqualTo(new[] { "PC", "SNES", "GBA" }));
 
         var patchResp = await client.PatchAsJsonAsync(
             $"/api/shelf/{created.GameId}/status",
@@ -604,11 +604,11 @@ public class ShelfAndSessionsIntegrationTests
     }
 
     [Test]
-    public async Task GetShelf_HydratesMissingGameMetadata_AndReturnsRealLastSessionDate()
+    public async Task GetShelf_ReturnsLocalGameMetadata_AndRealLastSessionDate()
     {
         var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
-        // Adiciona jogo com metadados mínimos (sem gêneros, temas, estúdio, plataformas, resumo ou tempo médio)
+        // Adiciona jogo com metadados mínimos; AddGameToShelf resolve metadados locais/catálogo na gravação
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
             new AddGameToShelf.Request(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
@@ -636,19 +636,17 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(item.Genres, Is.EquivalentTo(new[] { "Aventura", "Shooter" }));
         Assert.That(item.Themes, Is.EquivalentTo(new[] { "Terror", "Suspense", "Mistério" }));
         Assert.That(item.Platforms, Is.EquivalentTo(new[] { "PC", "PS5" }));
-        Assert.That(item.TimeToBeatNormallyMinutes, Is.EqualTo(1500));
         Assert.That(item.Summary, Is.Not.Null.And.Not.Empty);
         Assert.That(item.GameModes ?? [], Is.Empty);
         Assert.That(item.SessionCount, Is.EqualTo(1));
         Assert.That(item.TotalMinutes, Is.EqualTo(90));
         Assert.That(item.LastSessionDate, Is.EqualTo(playedAt));
 
-        // Confirma que a hidratação foi persistida no banco local
+        // Confirma que os dados estão persistidos no banco local sem depender de hidratação no GET /api/shelf
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var persisted = await db.Games.AsNoTracking().SingleAsync(g => g.IgdbId == 185258);
         Assert.That(persisted.Developer, Is.EqualTo("Remedy Entertainment"));
-        Assert.That(persisted.TimeToBeatNormallyMinutes, Is.EqualTo(1500));
         Assert.That(persisted.Genres, Is.EquivalentTo(new[] { "Aventura", "Shooter" }));
     }
 
@@ -1185,14 +1183,19 @@ public class ShelfAndSessionsIntegrationTests
             await db.SaveChangesAsync();
         }
 
-        var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
-        Assert.That(shelf, Is.Not.Null);
-        var shelfItem = shelf!.Items.Single(i => i.IgdbId == 9926192);
-        Assert.That(shelfItem.OfficialPlatforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
+        var initialShelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        Assert.That(initialShelf, Is.Not.Null);
+        var initialItem = initialShelf!.Items.Single(i => i.IgdbId == 9926192);
+        Assert.That(initialItem.OfficialPlatforms, Is.EqualTo(new[] { "PS4" }));
 
-        var details = await client.GetFromJsonAsync<GetGameDetails.Response>($"/api/games/{shelfItem.GameId}");
+        var details = await client.GetFromJsonAsync<GetGameDetails.Response>($"/api/games/{initialItem.GameId}");
         Assert.That(details, Is.Not.Null);
         Assert.That(details!.OfficialPlatforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
+
+        var shelfAfterSync = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        Assert.That(shelfAfterSync, Is.Not.Null);
+        var syncedItem = shelfAfterSync!.Items.Single(i => i.IgdbId == 9926192);
+        Assert.That(syncedItem.OfficialPlatforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
     }
 
     private sealed class SpySearchCatalogProvider(IReadOnlyList<CatalogGameDto> games) : IGameCatalogProvider

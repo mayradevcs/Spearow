@@ -1,7 +1,7 @@
 import {
-  CANONICAL_PLATFORMS,
-  filterCanonicalPlatforms,
-  normalizeCanonicalPlatform,
+  buildRunPlatformOptions,
+  filterOfficialPlatforms,
+  normalizeRunPlatform,
 } from "../../../shared/constants/platforms";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { getEntryCompletionYear } from "../../../shared/lib/campaignRuns";
@@ -13,7 +13,7 @@ import {
 } from "../../../shared/lib/formatters";
 import { getEntryTimeToBeatMinutes } from "../lib/shelfClassifiers";
 
-export { CANONICAL_PLATFORMS };
+export { buildRunPlatformOptions };
 export const abbreviatePlatformFallback = abbreviatePlatform;
 
 export function getEntryMetaLine(entry: ShelfEntryDto): string | null {
@@ -62,13 +62,13 @@ export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewMode
       ? activeRun.completedYear
       : getEntryCompletionYear(entry);
   const playedPlatform =
-    normalizeCanonicalPlatform(entry.playedPlatform) ??
+    normalizeRunPlatform(entry.playedPlatform) ??
     (entry.playedPlatform?.trim() || null);
-  const fallbackPlatforms = filterCanonicalPlatforms(
+  const fallbackPlatforms = filterOfficialPlatforms(
     entry.platforms?.length
       ? entry.platforms
       : (entry.officialPlatforms ?? []),
-    { includeEmulator: false }
+    { includeUniversalExecution: false }
   );
   const displayFallbackPlatforms =
     fallbackPlatforms.length > 0
@@ -76,7 +76,7 @@ export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewMode
       : [abbreviatePlatform(entry.platform)];
   const currentPlatformValue =
     playedPlatform ??
-    normalizeCanonicalPlatform(entry.platform) ??
+    normalizeRunPlatform(entry.platform) ??
     displayFallbackPlatforms[0] ??
     "PC";
 

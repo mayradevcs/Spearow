@@ -1,5 +1,6 @@
 import { Check, Gamepad2, Lock } from "lucide-react";
-import { GAMER_TITLE_PRESETS, PROFILE_PLATFORMS } from "../lib/profileOptions";
+import { PROFILE_PLATFORMS } from "../../../shared/constants/platforms";
+import { GAMER_TITLE_PRESETS } from "../lib/profileOptions";
 
 export const MAX_BIO_LENGTH = 280;
 export const MAX_GAMER_TITLE_LENGTH = 36;

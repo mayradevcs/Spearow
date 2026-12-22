@@ -45,7 +45,7 @@ public static class CommunityEndpoints
 
         var otherUsers = await db.Users
             .AsNoTracking()
-            .Where(u => u.Id != userId && (u.IsPublicProfile || friendIds.Contains(u.Id)))
+            .Where(u => u.Id != userId && (u.IsProfilePublic || friendIds.Contains(u.Id)))
             .OrderBy(u => u.DisplayName)
             .ThenBy(u => u.Id)
             .Take(MaxCommunityUsers)

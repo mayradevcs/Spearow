@@ -41,7 +41,7 @@ export function LandingPage({ onOpenRegister, onOpenLogin }: LandingPageProps) {
             <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#8B5CF6]">
               [ FEED PÚBLICO // ATIVIDADE DA COMUNIDADE ]
             </p>
-            <h2 className="mt-1 text-2xl font-bold text-zinc-100">
+            <h2 className="font-pixel mt-1 text-2xl font-bold text-zinc-100">
               Últimas sessões registradas
             </h2>
           </div>

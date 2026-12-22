@@ -20,6 +20,7 @@ export interface ProfileOverviewBentoProps {
   wantToPlayCount: number;
   completedCount: number;
   progression?: PlayerProgressionSummary | null;
+  isShelfLoading?: boolean;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
   onOpenRankModal?: () => void;
   onStartGame?: (entryId: string) => Promise<void>;
@@ -36,6 +37,7 @@ export function ProfileOverviewBento({
   wantToPlayCount,
   completedCount,
   progression,
+  isShelfLoading = false,
   onToggleFriend,
   onOpenRankModal,
   onStartGame,
@@ -49,19 +51,22 @@ export function ProfileOverviewBento({
   );
 
   const effectiveProgression = useMemo(
-    () => progression ?? computeProgressionFromShelf(shelf),
-    [progression, shelf]
+    () =>
+      progression ??
+      (isShelfLoading ? null : computeProgressionFromShelf(shelf)),
+    [isShelfLoading, progression, shelf]
   );
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-8 gap-x-10">
-      <div className="lg:col-span-12 grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-8 items-start">
+      <div className="lg:col-span-12 grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-8 items-stretch">
         <ProfileTelemetryCard
           shelf={shelf}
           analytics={analytics}
           playingCount={playingCount}
           wantToPlayCount={wantToPlayCount}
           completedCount={completedCount}
+          isShelfLoading={isShelfLoading}
         />
 
         <ProfileCompletedDiaryCard

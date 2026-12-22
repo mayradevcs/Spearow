@@ -4,10 +4,7 @@ import type {
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../../shared/api/types";
-import {
-  CANONICAL_PLATFORMS,
-  buildSelectablePlatforms,
-} from "../../../shared/constants/platforms";
+import { buildRunPlatformOptions } from "../../../shared/constants/platforms";
 import { formatCampaignHours } from "../../../shared/lib/formatters";
 
 export interface GameDossierAddPayload {
@@ -61,15 +58,13 @@ export function collectRegisteredPlatforms(
 export function buildQuickPlatformOptions(
   game: CatalogGameDto | null
 ): string[] {
-  if (!game) return [...CANONICAL_PLATFORMS];
+  if (!game) return buildRunPlatformOptions(null);
 
-  const base = buildSelectablePlatforms(
+  return buildRunPlatformOptions(
     game.officialPlatforms.length > 0
       ? game.officialPlatforms
       : game.platforms
   );
-
-  return dedupePlatforms(base);
 }
 
 export function resolveDossierDurationLabels(game: CatalogGameDto | null) {

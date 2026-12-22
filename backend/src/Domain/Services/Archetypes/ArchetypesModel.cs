@@ -32,7 +32,8 @@ public sealed record PlayerArchetypeExampleGame(
     Guid GameId,
     string Title,
     string? CoverUrl,
-    string Status);
+    string Status,
+    IReadOnlyList<string>? Genres = null);
 
 public sealed record PlayerArchetypeTag(
     string Code,

@@ -78,7 +78,7 @@ export function RankTierRow({ rank, progression }: RankTierRowProps) {
             )}
           </div>
 
-          <h5 className="mt-0.5 text-base font-bold text-zinc-100">
+          <h5 className="font-pixel mt-0.5 text-base font-bold text-zinc-100">
             {rank.title}
           </h5>
         </div>

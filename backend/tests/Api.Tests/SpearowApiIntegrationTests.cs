@@ -127,7 +127,7 @@ public class SpearowApiIntegrationTests
                 Bio: "Zerando RPGs clássicos sem pressa.",
                 FavoritePlatform: "Switch",
                 AvatarUrl: sampleDataUrl,
-                IsPublicProfile: true,
+                IsProfilePublic: true,
                 GamerTitle: "Exploradora de RPGs",
                 BannerStyle: "cyber-grid"));
 

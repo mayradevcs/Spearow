@@ -25,6 +25,7 @@ export interface ProfilePageProps {
   analytics: AnalyticsDto;
   friends: FriendActivityDto[];
   progression?: PlayerProgressionSummary | null;
+  isShelfLoading?: boolean;
   isOwner?: boolean;
   onUpdateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   onUpdateShowcase?: (payload: {
@@ -61,6 +62,7 @@ export function ProfilePage({
   analytics,
   friends,
   progression,
+  isShelfLoading = false,
   isOwner = true,
   onUpdateProfile,
   onUpdateShowcase,
@@ -101,8 +103,10 @@ export function ProfilePage({
   const completedCount = shelf.filter((s) => s.status === "finalizados").length;
   const wantToPlayCount = shelf.filter((s) => s.status === "quero-jogar").length;
   const effectiveProgression = useMemo(
-    () => progression ?? computeProgressionFromShelf(shelf),
-    [progression, shelf]
+    () =>
+      progression ??
+      (isShelfLoading ? null : computeProgressionFromShelf(shelf)),
+    [isShelfLoading, progression, shelf]
   );
 
   return (
@@ -122,8 +126,13 @@ export function ProfilePage({
         player={player}
         dominantGenre={analytics.dominantGenre}
         progression={effectiveProgression}
+        shelf={shelf}
+        analytics={analytics}
+        isShelfLoading={isShelfLoading}
+        isOwner={isOwner}
         onUpdateProfile={onUpdateProfile}
         onDeleteAccount={onDeleteAccount}
+        onOpenCampaignDrawer={handleOpenDrawer}
       />
 
       <ProfileTabsNav
@@ -153,7 +162,7 @@ export function ProfilePage({
                     bio: player.bio ?? "",
                     favoritePlatform: platform,
                     avatarUrl: player.avatarUrl ?? null,
-                    isPublicProfile: player.isPublicProfile,
+                    isProfilePublic: player.isProfilePublic,
                     gamerTitle: player.gamerTitle ?? null,
                     ownedPlatforms: player.ownedPlatforms ?? undefined,
                   });
@@ -175,6 +184,7 @@ export function ProfilePage({
               wantToPlayCount={wantToPlayCount}
               completedCount={completedCount}
               progression={effectiveProgression}
+              isShelfLoading={isShelfLoading}
               onToggleFriend={onToggleFriend}
               onOpenRankModal={() => setRankModalOpen(true)}
               onStartGame={onStartGame}

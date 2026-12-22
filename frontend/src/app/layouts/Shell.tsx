@@ -8,6 +8,7 @@ import spearowLogo from "../../assets/spearow-logo.webp";
 interface ShellProps {
   player: PlayerSummaryDto | null;
   isAuthenticated?: boolean;
+  isInitializing?: boolean;
   onOpenLogin?: () => void;
   onOpenRegister?: () => void;
   onLogout?: () => void | Promise<void>;
@@ -18,6 +19,7 @@ interface ShellProps {
 export function Shell({
   player,
   isAuthenticated = false,
+  isInitializing = false,
   onOpenLogin,
   onOpenRegister,
   onLogout,
@@ -47,7 +49,9 @@ export function Shell({
             <span className="sr-only">Spearow</span>
           </Link>
 
-          {isLoggedIn && player ? (
+          {isInitializing ? (
+            <div aria-hidden="true" className="flex-1" />
+          ) : isLoggedIn && player ? (
             <nav
               aria-label="Navegação principal"
               className="flex items-center gap-1 sm:gap-2"
@@ -98,7 +102,7 @@ export function Shell({
           )}
 
           <div className="flex items-center gap-2">
-            {isLoggedIn && player ? (
+            {isInitializing ? null : isLoggedIn && player ? (
               <>
                 {onOpenCommandPalette && (
                   <button

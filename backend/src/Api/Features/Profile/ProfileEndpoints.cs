@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Application.DTOs;
+using Domain.Entities;
 using Domain.Exceptions;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -9,6 +10,12 @@ namespace Api.Features.Profile;
 
 public static partial class ProfileEndpoints
 {
+    public static void MapPublicEndpoints(IEndpointRouteBuilder publicGroup)
+    {
+        publicGroup.MapGet("/profiles/{username}", GetPublicByUsernameAsync)
+            .RequireRateLimiting("api-read");
+    }
+
     public static void MapEndpoints(IEndpointRouteBuilder group)
     {
         group.MapGet("/profile", GetAsync)
@@ -19,6 +26,30 @@ public static partial class ProfileEndpoints
 
         group.MapPut("/profile/showcase", UpdateShowcaseAsync)
             .RequireRateLimiting("api-write");
+    }
+
+    public static async Task<Results<Ok<PublicProfileDto>, NotFound>> GetPublicByUsernameAsync(
+        string username,
+        AppDbContext db,
+        TimeProvider timeProvider,
+        CancellationToken ct)
+    {
+        var normalized = User.NormalizeUsername(username);
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var player = await db.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.NormalizedUsername == normalized, ct);
+
+        if (player is null || !player.IsProfilePublic)
+        {
+            return TypedResults.NotFound();
+        }
+
+        return TypedResults.Ok(await BuildPublicProfileDtoAsync(db, player, timeProvider, ct));
     }
 
     public static async Task<Results<Ok<PlayerProfileDto>, NotFound>> GetAsync(
@@ -61,10 +92,11 @@ public static partial class ProfileEndpoints
                 request.Bio,
                 request.FavoritePlatform,
                 request.AvatarUrl,
-                request.IsPublicProfile,
+                request.IsProfilePublic,
                 request.GamerTitle,
                 request.BannerStyle,
-                request.OwnedPlatforms);
+                request.OwnedPlatforms,
+                timeProvider.GetUtcNow());
             await db.SaveChangesAsync(ct);
         }
         catch (DomainException ex)
@@ -115,7 +147,8 @@ public static partial class ProfileEndpoints
             request.FavoriteGameId,
             request.FavoriteFranchiseSlug,
             request.FavoriteFranchiseName,
-            request.GuiltyPleasureGameId);
+            request.GuiltyPleasureGameId,
+            timeProvider.GetUtcNow());
         await db.SaveChangesAsync(ct);
 
         return TypedResults.Ok(await BuildProfileDtoAsync(db, player, timeProvider, ct));

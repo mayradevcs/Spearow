@@ -41,22 +41,86 @@ public static class AnalyticsCalculator
         DateOnly SessionDate,
         DateTimeOffset SortTimestamp);
 
+    public sealed record AnalyticsUserGameProjection(
+        Guid UserGameId,
+        Guid GameId,
+        string Title,
+        string Platform,
+        string? PlayedPlatform,
+        IReadOnlyList<string> Genres,
+        GameStatus Status);
+
+    public sealed record AnalyticsSessionProjection(
+        Guid Id,
+        Guid GameId,
+        int DurationMinutes,
+        string? CheckpointNote,
+        DateTimeOffset PlayedAt);
+
+    public sealed record AnalyticsCatalogGameProjection(
+        Guid Id,
+        string Title,
+        string? CoverUrl,
+        int ReleaseYear,
+        IReadOnlyList<string> Genres,
+        IReadOnlyList<string> OfficialPlatforms);
+
     public static AnalyticsDto ComputeFromUserGames(
         IReadOnlyList<(UserGame UserGame, Game Game)> userGames,
         IReadOnlyList<GameSession> sessions,
         IReadOnlyList<Game> catalog,
         TimeProvider timeProvider)
     {
-        var byGameId = userGames.ToDictionary(x => x.Game.Id, x => x);
-
-        var shelfItems = userGames
-            .Select(x => new AnalyticsShelfItem(
+        var projectedUserGames = userGames
+            .Select(x => new AnalyticsUserGameProjection(
                 x.UserGame.Id,
                 x.Game.Id,
                 x.Game.Title,
-                x.UserGame.PlayedPlatform ?? x.UserGame.Platform,
-                x.Game.Genres.FirstOrDefault() ?? "Outros",
-                MapStatus(x.UserGame.Status),
+                x.UserGame.Platform,
+                x.UserGame.PlayedPlatform,
+                x.Game.Genres,
+                x.UserGame.Status))
+            .ToList();
+
+        var projectedSessions = sessions
+            .Select(s => new AnalyticsSessionProjection(
+                s.Id,
+                s.GameId,
+                s.DurationMinutes,
+                s.CheckpointNote,
+                s.PlayedAt))
+            .ToList();
+
+        var projectedCatalog = catalog
+            .Select(g => new AnalyticsCatalogGameProjection(
+                g.Id,
+                g.Title,
+                g.CoverUrl,
+                g.ReleaseYear,
+                g.Genres,
+                g.OfficialPlatforms))
+            .ToList();
+
+        return ComputeFromProjections(projectedUserGames, projectedSessions, projectedCatalog, timeProvider);
+    }
+
+    public static AnalyticsDto ComputeFromProjections(
+        IReadOnlyList<AnalyticsUserGameProjection> userGames,
+        IReadOnlyList<AnalyticsSessionProjection> sessions,
+        IReadOnlyList<AnalyticsCatalogGameProjection> catalog,
+        TimeProvider timeProvider)
+    {
+        var byGameId = userGames.ToDictionary(x => x.GameId, x => x);
+        var catalogById = catalog.ToDictionary(g => g.Id, g => g);
+
+        var shelfItems = userGames
+            .Select(x => new AnalyticsShelfItem(
+                x.UserGameId,
+                x.GameId,
+                x.Title,
+                x.PlayedPlatform ?? x.Platform,
+                x.Genres.FirstOrDefault() ?? "Outros",
+                MapStatus(x.Status),
                 0))
             .ToList();
 
@@ -64,17 +128,18 @@ public static class AnalyticsCalculator
             .Select(s =>
             {
                 byGameId.TryGetValue(s.GameId, out var matched);
-                var game = matched.Game ?? catalog.FirstOrDefault(g => g.Id == s.GameId);
-                var platform = matched.UserGame?.PlayedPlatform
-                    ?? matched.UserGame?.Platform
-                    ?? game?.OfficialPlatforms.FirstOrDefault()
+                catalogById.TryGetValue(s.GameId, out var catalogGame);
+                var gameTitle = matched?.Title ?? catalogGame?.Title ?? string.Empty;
+                var platform = matched?.PlayedPlatform
+                    ?? matched?.Platform
+                    ?? catalogGame?.OfficialPlatforms.FirstOrDefault()
                     ?? "PC";
 
                 return new AnalyticsSessionItem(
                     s.Id,
-                    matched.UserGame?.Id ?? s.GameId,
+                    matched?.UserGameId ?? s.GameId,
                     s.GameId,
-                    game?.Title ?? string.Empty,
+                    gameTitle,
                     platform,
                     0,
                     s.DurationMinutes,
@@ -100,7 +165,7 @@ public static class AnalyticsCalculator
     private static AnalyticsDto ComputeCore(
         IReadOnlyList<AnalyticsShelfItem> shelf,
         IReadOnlyList<AnalyticsSessionItem> allLogs,
-        IReadOnlyList<Game> catalog,
+        IReadOnlyList<AnalyticsCatalogGameProjection> catalog,
         TimeProvider timeProvider)
     {
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
@@ -262,7 +327,7 @@ public static class AnalyticsCalculator
 
     private static RecommendationDto? BuildRecommendation(
         IReadOnlyList<AnalyticsShelfItem> shelf,
-        IReadOnlyList<Game> catalog,
+        IReadOnlyList<AnalyticsCatalogGameProjection> catalog,
         IReadOnlyList<DistributionItemDto> genreDistribution)
     {
         if (shelf.Count == 0 || genreDistribution.Count == 0)

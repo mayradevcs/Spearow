@@ -55,6 +55,7 @@ export interface PlayerArchetypeExampleGame {
   title: string;
   coverUrl?: string | null;
   status: string;
+  genres?: string[] | null;
 }
 
 export type ArchetypeRarity = "epico" | "raro" | "incomum" | "comum";
@@ -121,15 +122,62 @@ export interface PlayerProfileDto extends PlayerSummaryDto {
   emailConfirmed: boolean;
   bio: string | null;
   favoritePlatform: string | null;
-  isPublicProfile: boolean;
+  isProfilePublic: boolean;
   favoriteGenre: string | null;
   gamerTitle?: string | null;
-  createdAt?: string | null;
-  lastLoginAt?: string | null;
+  bannerStyle?: string;
+  createdAtUtc?: string | null;
+  updatedAtUtc?: string | null;
+  lastLoginAtUtc?: string | null;
+  onboardingCompletedAtUtc?: string | null;
+  totalGamesCount?: number;
+  lastSessionAtUtc?: string | null;
   archetypes?: PlayerArchetypeSummary | null;
   favorites?: ProfileFavoritesDto | null;
   ownedPlatforms?: string[] | null;
   timelineByYear?: TimelineYearSummaryDto[] | null;
+}
+
+export interface PublicProfileDto extends PlayerSummaryDto {
+  bio: string | null;
+  favoritePlatform: string | null;
+  favoriteGenre: string | null;
+  gamerTitle?: string | null;
+  bannerStyle?: string;
+  createdAtUtc: string;
+  totalGamesCount: number;
+  lastSessionAtUtc?: string | null;
+  archetypes?: PlayerArchetypeSummary | null;
+  favorites?: ProfileFavoritesDto | null;
+  ownedPlatforms?: string[] | null;
+  timelineByYear?: TimelineYearSummaryDto[] | null;
+}
+
+export interface OnboardingGameSeedDto {
+  igdbId: number;
+  title: string;
+  slug?: string | null;
+  coverUrl?: string | null;
+  releaseYear?: number | null;
+  firstReleaseDate?: string | null;
+  genres?: string[] | null;
+  officialPlatforms?: string[] | null;
+  platforms?: string[] | null;
+  franchiseSlug?: string | null;
+  franchiseName?: string | null;
+}
+
+export interface CompleteOnboardingRequestDto {
+  displayName?: string | null;
+  bio?: string | null;
+  favoritePlatform?: string | null;
+  ownedPlatforms?: string[] | null;
+  favoriteGameId?: string | null;
+  favoriteFranchiseSlug?: string | null;
+  favoriteFranchiseName?: string | null;
+  guiltyPleasureGameId?: string | null;
+  favoriteGame?: OnboardingGameSeedDto | null;
+  guiltyPleasureGame?: OnboardingGameSeedDto | null;
 }
 
 export interface CatalogGameDto {
@@ -207,6 +255,7 @@ export interface ShelfEntryDto {
   totalMinutes: number;
   sessionCount: number;
   lastSessionDate: string | null;
+  updatedAt?: string | null;
   lastNote: string | null;
   lastCheckpointNote?: string | null;
   timeToBeatHastilyMinutes?: number | null;

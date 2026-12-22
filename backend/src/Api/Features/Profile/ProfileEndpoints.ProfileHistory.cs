@@ -86,26 +86,36 @@ public static partial class ProfileEndpoints
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var userGameEntries = await db.UserGames
+        var userGames = await db.UserGames
             .AsNoTracking()
             .Where(ug => ug.UserId == userId)
             .Join(
                 db.Games.AsNoTracking(),
                 ug => ug.GameId,
                 g => g.Id,
-                (ug, g) => new { UserGame = ug, Game = g })
+                (ug, g) => new AnalyticsCalculator.AnalyticsUserGameProjection(
+                    ug.Id,
+                    g.Id,
+                    g.Title,
+                    ug.Platform,
+                    ug.PlayedPlatform,
+                    g.Genres,
+                    ug.Status))
             .ToListAsync(ct);
-        var userGames = userGameEntries
-            .Select(entry => (entry.UserGame, entry.Game))
-            .ToList();
 
         if (userGames.Count > 0)
         {
             var sessions = await db.GameSessions
                 .AsNoTracking()
                 .Where(s => s.UserId == userId)
+                .Select(s => new AnalyticsCalculator.AnalyticsSessionProjection(
+                    s.Id,
+                    s.GameId,
+                    s.DurationMinutes,
+                    s.CheckpointNote,
+                    s.PlayedAt))
                 .ToListAsync(ct);
-            var analytics = AnalyticsCalculator.ComputeFromUserGames(userGames, sessions, [], timeProvider);
+            var analytics = AnalyticsCalculator.ComputeFromProjections(userGames, sessions, [], timeProvider);
             if (!string.IsNullOrWhiteSpace(analytics.DominantGenre))
             {
                 return analytics.DominantGenre;
@@ -113,7 +123,7 @@ public static partial class ProfileEndpoints
         }
 
         return userGames
-            .SelectMany(entry => entry.Game.Genres)
+            .SelectMany(entry => entry.Genres)
             .Where(genre => !string.IsNullOrWhiteSpace(genre))
             .GroupBy(genre => genre, StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(group => group.Count())

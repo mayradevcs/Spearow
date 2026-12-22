@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { formatUnreleasedTag } from "../../../shared/constants/shelfStatus";
 import {
-  CANONICAL_PLATFORMS,
   abbreviatePlatformFallback,
+  buildRunPlatformOptions,
 } from "./shelfCardHelpers";
 
 export function ShelfCardReleaseYear({
@@ -92,6 +92,10 @@ export function ShelfCardPlatformBadge({
   };
 
   if (editingPlatform && onUpdatePlatform) {
+    const platformOptions = buildRunPlatformOptions(
+      entry.officialPlatforms?.length ? entry.officialPlatforms : entry.platforms,
+      currentPlatformValue
+    );
     return (
       <select
         aria-label={`Onde vai jogar ${entry.title}?`}
@@ -101,7 +105,7 @@ export function ShelfCardPlatformBadge({
         autoFocus
         className="font-hud-mono rounded border border-[#38BDF8]/60 bg-[#0B0F17] px-1.5 py-0.5 text-[11px] text-zinc-100 focus:outline-none"
       >
-        {CANONICAL_PLATFORMS.map((opt) => (
+        {platformOptions.map((opt) => (
           <option key={opt} value={opt}>
             {opt}
           </option>

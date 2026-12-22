@@ -128,7 +128,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             required
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Mayra Silva"
+            placeholder="Seu nome"
             className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
           />
         </div>
@@ -146,7 +146,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             required
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="mayra"
+            placeholder="seu_usuario"
             className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
           />
         </div>

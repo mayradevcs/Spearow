@@ -174,4 +174,26 @@ describe("HomePage (/)", () => {
     fireEvent.click(screen.getByRole("button", { name: /03 \/\/ SAVE SLOT/i }));
     expect(screen.getByText("EXEMPLO DE SAVE SLOT")).toBeInTheDocument();
   });
+
+  test("não exibe Noob nem estado de estante vazia enquanto isShelfLoading for true", () => {
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <HomePage
+          player={mockPlayerProfile}
+          shelf={[]}
+          analytics={mockAnalytics}
+          friends={mockFriends}
+          progression={null}
+          isShelfLoading
+          onRegisterSession={async () => {}}
+          onStartGame={async () => {}}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId("home-rank-card-skeleton")).toBeInTheDocument();
+    expect(screen.queryByTestId("home-rank-card")).not.toBeInTheDocument();
+    expect(screen.queryByText("Noob")).not.toBeInTheDocument();
+    expect(screen.queryByText(/sua estante está vazia/i)).not.toBeInTheDocument();
+  });
 });

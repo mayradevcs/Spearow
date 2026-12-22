@@ -115,6 +115,7 @@ internal static class ArchetypeMatchers
                 GameId: g.GameId,
                 Title: g.Title!,
                 CoverUrl: g.CoverUrl,
+                Genres: g.Genres,
                 Status: g.CurrentStatus switch
                 {
                     GameStatus.Playing => "jogando-agora",

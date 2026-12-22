@@ -2,11 +2,12 @@ import { Navigate, Route, Routes } from "react-router";
 import { AuthPage, ConfirmEmailPage } from "../features/auth";
 import { FeedPage } from "../features/feed";
 import { AppLayout } from "./layouts/AppLayout";
-import { RequireAuth } from "./routes/AuthGuard";
+import { OnboardingGuard, RequireAuth } from "./routes/AuthGuard";
 import { ROUTES } from "./routes/paths";
 import {
   CatalogRoute,
   HomeOrLandingRoute,
+  OnboardingRoute,
   ProfileRoute,
   ShelfRoute,
 } from "./routes/RouteViews";
@@ -16,6 +17,10 @@ export function AppRouter() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route path={ROUTES.HOME} element={<HomeOrLandingRoute />} />
+
+        <Route element={<OnboardingGuard />}>
+          <Route path={ROUTES.ONBOARDING} element={<OnboardingRoute />} />
+        </Route>
 
         <Route element={<RequireAuth returnTo={ROUTES.SHELF_DEFAULT} />}>
           <Route path={ROUTES.SHELF} element={<ShelfRoute />} />

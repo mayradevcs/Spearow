@@ -21,10 +21,11 @@ export interface HomeHeroStageProps {
   player: PlayerProfileDto;
   shelf: ShelfEntryDto[];
   analytics: AnalyticsDto;
-  progression: PlayerProgressionSummary;
+  progression: PlayerProgressionSummary | null;
   spotlightEntry: ShelfEntryDto | null;
   streakDays: number;
   isNewView: boolean;
+  isLoading?: boolean;
   onOpenRankModal: () => void;
 }
 
@@ -36,6 +37,7 @@ export function HomeHeroStage({
   spotlightEntry,
   streakDays,
   isNewView,
+  isLoading = false,
   onOpenRankModal,
 }: HomeHeroStageProps) {
   const firstName = getFirstName(player.displayName);
@@ -51,9 +53,13 @@ export function HomeHeroStage({
       ? `Hoje você já registrou ${formatHoursDecimal(todayMinutes)} de campanha.`
       : "Você ainda não registrou nenhuma sessão hoje — escolha uma campanha abaixo para continuar.";
 
-  const currentRank = resolveRankCatalogItem(progression.rankTier);
-  const progressPct = Math.round(computeRankProgressRatio(progression) * 100);
-  const formattedXp = formatXp(progression.totalXp);
+  const currentRank = progression
+    ? resolveRankCatalogItem(progression.rankTier)
+    : null;
+  const progressPct = progression
+    ? Math.round(computeRankProgressRatio(progression) * 100)
+    : 0;
+  const formattedXp = progression ? formatXp(progression.totalXp) : "";
 
   return (
     <section
@@ -137,82 +143,127 @@ export function HomeHeroStage({
                   {firstName}
                 </span>
               </h1>
-              <p className="text-sm sm:text-[15px] text-zinc-300 max-w-2xl leading-relaxed">
-                {greetingText}
-              </p>
+              {isLoading && shelf.length === 0 ? (
+                <div
+                  aria-hidden="true"
+                  className="mt-1 h-5 w-72 max-w-full rounded bg-white/[0.06] animate-pulse"
+                />
+              ) : (
+                <p className="text-sm sm:text-[15px] text-zinc-300 max-w-2xl leading-relaxed">
+                  {greetingText}
+                </p>
+              )}
             </div>
           </div>
 
-          <motion.button
-            type="button"
-            onClick={onOpenRankModal}
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.99 }}
-            data-testid="home-rank-card"
-            className="xl:col-span-5 group w-full rounded-lg bg-[#161C2B] p-4 text-left transition-colors hover:bg-[#1b2234] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-          >
-            <div className="flex items-center gap-3.5">
-              <motion.div
-                whileHover={{ rotate: [-2, 3, 0], scale: 1.06 }}
-                transition={{ duration: 0.35 }}
-                className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-[#111622] p-1.5"
-              >
-                <img
-                  src={currentRank.badgeSrc}
-                  alt={`Badge ${currentRank.title}`}
-                  className="h-full w-full object-contain drop-shadow-[0_0_14px_rgba(56,189,248,0.35)]"
-                />
-              </motion.div>
+          {progression && currentRank ? (
+            <motion.button
+              type="button"
+              onClick={onOpenRankModal}
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.99 }}
+              data-testid="home-rank-card"
+              className="xl:col-span-5 group w-full rounded-lg bg-[#161C2B] p-4 text-left transition-colors hover:bg-[#1b2234] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            >
+              <div className="flex items-center gap-3.5">
+                <motion.div
+                  whileHover={{ rotate: [-2, 3, 0], scale: 1.06 }}
+                  transition={{ duration: 0.35 }}
+                  className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-[#111622] p-1.5"
+                >
+                  <img
+                    src={currentRank.badgeSrc}
+                    alt={`Badge ${currentRank.title}`}
+                    className="h-full w-full object-contain drop-shadow-[0_0_14px_rgba(56,189,248,0.35)]"
+                  />
+                </motion.div>
 
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-hud-mono inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-[#38BDF8]">
-                    <Award className="h-3 w-3" />
-                    Patente {progression.rankTier}/{progression.maxRankTier}
-                  </span>
-                  <span className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-[#8B5CF6]/40 bg-[#8B5CF6]/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#E9D5FF]">
-                    <Zap className="h-3 w-3 text-[#C084FC]" />
-                    {formattedXp} XP
-                  </span>
-                </div>
-
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="font-sans truncate text-xl font-bold text-white leading-none">
-                    {currentRank.title}
-                  </p>
-                  <span className="font-hud-mono inline-flex items-center gap-0.5 text-[10px] text-zinc-400 transition-colors group-hover:text-[#38BDF8]">
-                    <span>Ver níveis</span>
-                    <ArrowUpRight className="h-3 w-3" />
-                  </span>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between font-hud-mono text-[10px] text-zinc-400">
-                    <span className="truncate">
-                      {progression.nextRankTitle
-                        ? `Próxima: ${progression.nextRankTitle}`
-                        : "Evolução máxima atingida"}
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-hud-mono inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-[#38BDF8]">
+                      <Award className="h-3 w-3" />
+                      Patente {progression.rankTier}/{progression.maxRankTier}
                     </span>
-                    <span className="tabular-nums text-[#7DD3FC]">
-                      {progressPct}%
+                    <span className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-[#8B5CF6]/40 bg-[#8B5CF6]/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#E9D5FF]">
+                      <Zap className="h-3 w-3 text-[#C084FC]" />
+                      {formattedXp} XP
                     </span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${Math.max(4, progressPct)}%` }}
-                      transition={{ duration: 0.75, ease: "easeOut" }}
-                      className="hud-shimmer h-full rounded-full bg-gradient-to-r from-[#38BDF8] via-[#8B5CF6] to-[#10B981]"
-                    />
+
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="font-pixel truncate text-xl font-bold text-white leading-none">
+                      {currentRank.title}
+                    </p>
+                    <span className="font-hud-mono inline-flex items-center gap-0.5 text-[10px] text-zinc-400 transition-colors group-hover:text-[#38BDF8]">
+                      <span>Ver níveis</span>
+                      <ArrowUpRight className="h-3 w-3" />
+                    </span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between font-hud-mono text-[10px] text-zinc-400">
+                      <span className="truncate">
+                        {progression.nextRankTitle
+                          ? `Próxima: ${progression.nextRankTitle}`
+                          : "Evolução máxima atingida"}
+                      </span>
+                      <span className="tabular-nums text-[#7DD3FC]">
+                        {progressPct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${Math.max(4, progressPct)}%` }}
+                        transition={{ duration: 0.75, ease: "easeOut" }}
+                        className="hud-shimmer h-full rounded-full bg-gradient-to-r from-[#38BDF8] via-[#8B5CF6] to-[#10B981]"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
+            </motion.button>
+          ) : (
+            <div
+              data-testid="home-rank-card-skeleton"
+              aria-hidden="true"
+              className="xl:col-span-5 w-full rounded-lg bg-[#161C2B] p-4"
+            >
+              <div className="flex items-center gap-3.5 animate-pulse">
+                <div className="h-16 w-16 shrink-0 rounded-md bg-white/[0.06]" />
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="h-3 w-24 rounded bg-white/[0.06]" />
+                    <div className="h-4 w-16 rounded bg-white/[0.06]" />
+                  </div>
+                  <div className="h-5 w-32 rounded bg-white/[0.08]" />
+                  <div className="h-1.5 w-full rounded-full bg-white/[0.06]" />
+                </div>
+              </div>
             </div>
-          </motion.button>
+          )}
         </div>
 
-        {!isNewView && (
-          <HomeHeroTelemetryStrip shelf={shelf} analytics={analytics} />
+        {isLoading && shelf.length === 0 ? (
+          <div
+            aria-hidden="true"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/[0.08] pt-4"
+          >
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={index}
+                className="h-[88px] rounded-lg border-l-2 border-l-white/15 bg-[#161C2B] px-3.5 py-3 animate-pulse"
+              >
+                <div className="h-2.5 w-20 rounded bg-white/[0.06]" />
+                <div className="mt-2.5 h-6 w-14 rounded bg-white/[0.08]" />
+                <div className="mt-2 h-2.5 w-28 rounded bg-white/[0.05]" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          !isNewView && (
+            <HomeHeroTelemetryStrip shelf={shelf} analytics={analytics} />
+          )
         )}
       </div>
     </section>

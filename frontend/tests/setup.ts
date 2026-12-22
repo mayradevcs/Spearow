@@ -58,6 +58,14 @@ if (!globalThis.cancelAnimationFrame) {
   globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
 }
 
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
 require("@testing-library/jest-dom");
 
 MotionGlobalConfig.skipAnimations = true;

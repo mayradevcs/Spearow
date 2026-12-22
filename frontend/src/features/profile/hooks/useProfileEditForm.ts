@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../../../shared/api/apiClient";
 import type { PlayerProfileDto } from "../../../shared/api/types";
-import { normalizeCanonicalPlatform } from "../../../shared/constants/platforms";
+import { normalizeProfilePlatform } from "../../../shared/constants/platforms";
 import {
   MAX_BIO_LENGTH,
   MAX_GAMER_TITLE_LENGTH,
@@ -26,7 +26,7 @@ export function useProfileEditForm({
   onSaved,
 }: UseProfileEditFormParams) {
   const initialPlatform =
-    normalizeCanonicalPlatform(player.favoritePlatform) ?? "PC";
+    normalizeProfilePlatform(player.favoritePlatform) ?? "PC";
 
   const [displayName, setDisplayName] = useState(player.displayName);
   const [bio, setBio] = useState(player.bio ?? "");
@@ -34,8 +34,8 @@ export function useProfileEditForm({
     useState<string>(initialPlatform);
   const [avatarUrl, setAvatarUrl] = useState<string>(player.avatarUrl ?? "");
   const [gamerTitle, setGamerTitle] = useState<string>(player.gamerTitle ?? "");
-  const [isPublicProfile, setIsPublicProfile] = useState<boolean>(
-    player.isPublicProfile
+  const [isProfilePublic, setIsProfilePublic] = useState<boolean>(
+    player.isProfilePublic
   );
   const [ownedPlatforms, setOwnedPlatforms] = useState<string[]>(
     player.ownedPlatforms ?? []
@@ -47,11 +47,11 @@ export function useProfileEditForm({
     setDisplayName(player.displayName);
     setBio(player.bio ?? "");
     setFavoritePlatform(
-      normalizeCanonicalPlatform(player.favoritePlatform) ?? "PC"
+      normalizeProfilePlatform(player.favoritePlatform) ?? "PC"
     );
     setAvatarUrl(player.avatarUrl ?? "");
     setGamerTitle(player.gamerTitle ?? "");
-    setIsPublicProfile(player.isPublicProfile);
+    setIsProfilePublic(player.isProfilePublic);
     setOwnedPlatforms(player.ownedPlatforms ?? []);
     setErrorMessage(null);
   }, [player]);
@@ -72,7 +72,7 @@ export function useProfileEditForm({
     favoritePlatform !== initialPlatform ||
     (avatarUrl.trim() || null) !== (player.avatarUrl ?? null) ||
     (gamerTitle.trim() || null) !== (player.gamerTitle ?? null) ||
-    isPublicProfile !== player.isPublicProfile ||
+    isProfilePublic !== player.isProfilePublic ||
     JSON.stringify(ownedPlatforms) !== JSON.stringify(player.ownedPlatforms ?? []);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -92,7 +92,7 @@ export function useProfileEditForm({
         bio: bio.trim().slice(0, MAX_BIO_LENGTH),
         favoritePlatform,
         avatarUrl: avatarUrl.trim() || null,
-        isPublicProfile,
+        isProfilePublic,
         gamerTitle: gamerTitle.trim().slice(0, MAX_GAMER_TITLE_LENGTH) || null,
         ownedPlatforms,
       });
@@ -120,8 +120,8 @@ export function useProfileEditForm({
     setAvatarUrl,
     gamerTitle,
     setGamerTitle,
-    isPublicProfile,
-    togglePublicProfile: () => setIsPublicProfile((v) => !v),
+    isProfilePublic,
+    toggleProfilePublic: () => setIsProfilePublic((v) => !v),
     ownedPlatforms,
     toggleOwnedPlatform: (platform: string) =>
       setOwnedPlatforms((prev) =>

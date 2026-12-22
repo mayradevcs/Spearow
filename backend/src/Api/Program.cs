@@ -38,6 +38,7 @@ app.MapAuthEndpoints();
 SearchGames.MapEndpoint(app.MapGroup("/api"));
 DiscoverGames.MapEndpoint(app.MapGroup("/api"));
 GetCommunityStats.MapEndpoint(app.MapGroup("/api"));
+ProfileEndpoints.MapPublicEndpoints(app.MapGroup("/api"));
 
 var api = app.MapGroup("/api")
     .RequireAuthorization("ApiScope");
@@ -62,6 +63,7 @@ DeleteSession.MapEndpoint(api);
 
 api.MapAnalyticsEndpoint();
 ProfileEndpoints.MapEndpoints(api);
+CompleteOnboarding.MapEndpoint(api);
 api.MapCommunityEndpoints();
 
 app.Run();

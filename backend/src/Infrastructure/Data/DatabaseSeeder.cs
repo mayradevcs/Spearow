@@ -169,8 +169,10 @@ public static class DatabaseSeeder
         if (user is null && normalizedEmail is not null)
         {
             var usernameBase = normalizedEmail.Split('@')[0];
-            user = User.Create(usernameBase, usernameBase, normalizedEmail);
+            var now = DateTimeOffset.UtcNow;
+            user = User.Create(usernameBase, usernameBase, normalizedEmail, now);
             user.ConfirmEmail();
+            user.CompleteOnboarding(now);
             db.Users.Add(user);
         }
 
@@ -191,10 +193,17 @@ public static class DatabaseSeeder
         string favoritePlatform,
         bool isPublic)
     {
-        var user = User.Create(displayName, username, email);
+        var seedCreatedAt = new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+        var user = User.Create(displayName, username, email, seedCreatedAt);
         typeof(User).GetProperty(nameof(User.Id))!.SetValue(user, id);
-        user.UpdateProfile(displayName, "Diário de campanhas.", favoritePlatform, isPublicProfile: isPublic);
+        user.UpdateProfile(
+            displayName,
+            "Diário de campanhas.",
+            favoritePlatform,
+            isProfilePublic: isPublic,
+            updatedAtUtc: seedCreatedAt);
         user.ConfirmEmail();
+        user.CompleteOnboarding(seedCreatedAt);
         return user;
     }
 }

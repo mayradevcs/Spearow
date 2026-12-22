@@ -344,16 +344,25 @@ public class IgdbCatalogServiceTests
     }
 
     [Test]
-    public void IgdbPlatformNormalizer_MapsClassicConsolesToRetroWithoutDuplicates()
+    public void IgdbPlatformNormalizer_PreservesClassicConsolesForRuns_MapsXboxModern_AndExposesLeanProfilePlatforms()
     {
-        var retroOnly = IgdbPlatformNormalizer.NormalizeFromIds([19, 24, 29]);
-        Assert.That(retroOnly, Is.EqualTo(new[] { "Retrô" }));
+        var retroOnly = IgdbPlatformNormalizer.NormalizeFromIds([19, 24, 29, 59]);
+        Assert.That(retroOnly, Is.EqualTo(new[] { "SNES", "GBA", "Mega Drive", "Atari 2600" }));
 
-        var allRetroIds = IgdbPlatformNormalizer.NormalizeFromIds([18, 19, 4, 21, 5, 33, 22, 24, 64, 29, 32, 23, 52, 80]);
-        Assert.That(allRetroIds, Is.EqualTo(new[] { "Retrô" }));
+        var mixed = IgdbPlatformNormalizer.NormalizeFromIds([19, 6, 24, 167, 29, 169, 49, 12]);
+        Assert.That(mixed, Is.EqualTo(new[] { "PC", "PS5", "Xbox Series", "Xbox One", "Xbox 360", "SNES", "GBA", "Mega Drive" }));
 
-        var mixed = IgdbPlatformNormalizer.NormalizeFromIds([19, 6, 24, 167, 29]);
-        Assert.That(mixed, Is.EqualTo(new[] { "PC", "PS5", "Retrô" }));
+        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("Retrô"), Is.EqualTo("Retrô"));
+        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("Retro"), Is.EqualTo("Retrô"));
+        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("PS1"), Is.EqualTo("PS1"));
+
+        Assert.That(IgdbPlatformNormalizer.ProfilePlatforms, Is.EqualTo(new[]
+        {
+            "PC", "PS5", "PS4", "PS3", "PS2", "PSP", "PS Vita",
+            "Xbox Series", "Xbox One", "Xbox 360",
+            "Switch 2", "Switch", "3DS", "DS", "Mobile",
+            "Portátil", "Emulador", "Retrô"
+        }));
     }
 
     [Test]

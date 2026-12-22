@@ -82,14 +82,14 @@ public class AccountAndBulkShelfIntegrationTests
     }
 
     [Test]
-    public async Task Profile_ReturnsCreatedAtAndLastLoginAt_AfterLogin()
+    public async Task Profile_ReturnsCreatedAtUtcAndLastLoginAtUtc_AfterLogin()
     {
         var (client, _) = await RegisterConfirmAndLoginAsync();
 
         var profile = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
         Assert.That(profile, Is.Not.Null);
-        Assert.That(profile!.CreatedAt, Is.Not.Null);
-        Assert.That(profile.LastLoginAt, Is.Not.Null);
+        Assert.That(profile!.CreatedAtUtc, Is.Not.EqualTo(default(DateTimeOffset)));
+        Assert.That(profile.LastLoginAtUtc, Is.Not.Null);
     }
 
     [Test]

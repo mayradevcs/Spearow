@@ -1,6 +1,6 @@
 import {
-  filterCanonicalPlatforms,
-  normalizeCanonicalPlatform,
+  filterOfficialPlatforms,
+  normalizeRunPlatform,
 } from "../../../shared/constants/platforms";
 import {
   fromBackendCompletionTier,
@@ -82,15 +82,15 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
     raw.completionYear ?? raw.completion?.completionYear ?? null;
   const normalizedPlayedPlatform =
     raw.playedPlatform !== undefined
-      ? normalizeCanonicalPlatform(raw.playedPlatform)
-      : normalizeCanonicalPlatform(raw.platform) === "Emulador"
+      ? normalizeRunPlatform(raw.playedPlatform)
+      : normalizeRunPlatform(raw.platform) === "Emulador"
         ? "Emulador"
         : null;
   const activePlatform =
-    normalizedPlayedPlatform ?? normalizeCanonicalPlatform(raw.platform) ?? "PC";
-  const officialPlatforms = filterCanonicalPlatforms(
+    normalizedPlayedPlatform ?? normalizeRunPlatform(raw.platform) ?? "PC";
+  const officialPlatforms = filterOfficialPlatforms(
     raw.platforms ?? raw.officialPlatforms ?? [],
-    { includeEmulator: false }
+    { includeUniversalExecution: false }
   );
   const platforms =
     officialPlatforms.length > 0
@@ -131,6 +131,7 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
       (raw.sessionCount && raw.sessionCount > 0 && raw.updatedAt
         ? raw.updatedAt.slice(0, 10)
         : null),
+    updatedAt: raw.updatedAt ?? null,
     lastNote,
     lastCheckpointNote: raw.lastCheckpointNote ?? lastNote,
     timeToBeatHastilyMinutes: raw.timeToBeatHastilyMinutes ?? null,

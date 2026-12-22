@@ -1,5 +1,5 @@
 import type { ShelfEntryDto } from "../../../shared/api/types";
-import { normalizeCanonicalPlatform } from "../../../shared/constants/platforms";
+import { normalizeRunPlatform } from "../../../shared/constants/platforms";
 import { getEntryCompletionYear } from "../../../shared/lib/campaignRuns";
 import { normalizeText } from "../../../shared/lib/formatters";
 import {
@@ -14,13 +14,13 @@ import type { ShelfFilterState } from "./shelfFilterTypes";
 function matchesEntryPlatform(entry: ShelfEntryDto, target: string): boolean {
   const selectedLower = target.trim().toLowerCase();
   const targetCanonical =
-    normalizeCanonicalPlatform(target)?.toLowerCase() ?? selectedLower;
+    normalizeRunPlatform(target)?.toLowerCase() ?? selectedLower;
 
   if (entry.runs && entry.runs.length > 0) {
     return entry.runs.some((r) => {
       const runLower = r.platform.trim().toLowerCase();
       const runCanonical =
-        normalizeCanonicalPlatform(r.platform)?.toLowerCase() ?? runLower;
+        normalizeRunPlatform(r.platform)?.toLowerCase() ?? runLower;
       return runLower === selectedLower || runCanonical === targetCanonical;
     });
   }

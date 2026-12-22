@@ -13,7 +13,7 @@ export interface UpdateProfilePayload {
   bio: string;
   favoritePlatform: string;
   avatarUrl: string | null;
-  isPublicProfile?: boolean;
+  isProfilePublic?: boolean;
   gamerTitle?: string | null;
   ownedPlatforms?: string[];
 }
@@ -107,7 +107,7 @@ export function ProfileEditModal({
                       bio={form.bio}
                       favoritePlatform={form.favoritePlatform}
                       genreBadge={form.genreBadge}
-                      isPublicProfile={form.isPublicProfile}
+                      isProfilePublic={form.isProfilePublic}
                     />
 
                     {form.errorMessage && (
@@ -124,8 +124,8 @@ export function ProfileEditModal({
                       <ProfileAppearanceFields
                         avatarUrl={form.avatarUrl}
                         onChangeAvatarUrl={form.setAvatarUrl}
-                        isPublicProfile={form.isPublicProfile}
-                        onTogglePublicProfile={form.togglePublicProfile}
+                        isProfilePublic={form.isProfilePublic}
+                        onToggleProfilePublic={form.toggleProfilePublic}
                         onError={form.setErrorMessage}
                       />
 

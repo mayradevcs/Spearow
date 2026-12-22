@@ -1,5 +1,6 @@
-import { Outlet } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "../AuthContext";
+import { ROUTES } from "../routes/paths";
 import {
   WorkspaceUiProvider,
   useWorkspaceUi,
@@ -13,12 +14,12 @@ import {
   useShelfMutations,
   useShelfQuery,
 } from "../../features/shelf/hooks/useShelfWorkspace";
-import { HudBootLoader } from "../../shared/ui/HudBootLoader";
 import { Shell } from "./Shell";
 
 function AppLayoutShell() {
-  const { isAuthenticated, logout, openAuthModal } = useAuth();
-  const { activePlayer } = useProfileQuery();
+  const location = useLocation();
+  const { isAuthenticated, isInitializing, logout, openAuthModal } = useAuth();
+  const { activePlayer, profileQuery } = useProfileQuery();
   const { shelf } = useShelfQuery();
   const { handleAddToShelf } = useShelfMutations();
   const {
@@ -30,11 +31,22 @@ function AppLayoutShell() {
     clearQuickLog,
   } = useWorkspaceUi();
 
+  const needsOnboardingRedirect =
+    isAuthenticated &&
+    !isInitializing &&
+    profileQuery.data?.onboardingCompletedAtUtc === null &&
+    location.pathname !== ROUTES.ONBOARDING;
+
+  if (needsOnboardingRedirect) {
+    return <Navigate to={ROUTES.ONBOARDING} replace />;
+  }
+
   return (
     <>
       <Shell
         player={isAuthenticated ? activePlayer : null}
         isAuthenticated={isAuthenticated}
+        isInitializing={isInitializing}
         onOpenLogin={() => openAuthModal("login")}
         onOpenRegister={() => openAuthModal("register")}
         onLogout={logout}
@@ -92,12 +104,6 @@ function AppLayoutShell() {
 }
 
 export function AppLayout() {
-  const { isInitializing } = useAuth();
-
-  if (isInitializing) {
-    return <HudBootLoader />;
-  }
-
   return (
     <WorkspaceUiProvider>
       <AppLayoutShell />

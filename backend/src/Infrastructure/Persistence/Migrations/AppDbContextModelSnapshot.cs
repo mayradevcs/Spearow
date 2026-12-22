@@ -346,7 +346,7 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<string>("Bio")
                         .HasColumnType("TEXT");
 
-                    b.Property<long?>("CreatedAt")
+                    b.Property<long>("CreatedAtUtc")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("DisplayName")
@@ -386,10 +386,7 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(true);
 
-                    b.Property<bool>("IsPublicProfile")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<long?>("LastLoginAt")
+                    b.Property<long?>("LastLoginAtUtc")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("NormalizedEmail")
@@ -400,6 +397,9 @@ namespace Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("OnboardingCompletedAtUtc")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("OwnedPlatforms")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -407,6 +407,9 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<long?>("UpdatedAtUtc")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Username")
                         .IsRequired()

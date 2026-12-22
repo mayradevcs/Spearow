@@ -26,6 +26,7 @@ export interface HomePageProps {
   analytics: AnalyticsDto;
   friends: FriendActivityDto[];
   progression?: PlayerProgressionSummary | null;
+  isShelfLoading?: boolean;
   onRegisterSession: (
     entryId: string,
     payload: {
@@ -68,13 +69,14 @@ export function HomePage({
   analytics,
   friends,
   progression,
+  isShelfLoading = false,
   onRegisterSession,
   onStartGame,
   onCompleteGame,
   onOpenLogSession,
   onOpenCommandPalette,
 }: HomePageProps) {
-  const isNewView = shelf.length === 0;
+  const isNewView = !isShelfLoading && shelf.length === 0;
   const [selectedActiveId, setSelectedActiveId] = useState<string | null>(null);
   const [drawerEntry, setDrawerEntry] = useState<ShelfEntryDto | null>(null);
   const [completeTarget, setCompleteTarget] = useState<ShelfEntryDto | null>(null);
@@ -103,8 +105,10 @@ export function HomePage({
   );
 
   const effectiveProgression = useMemo(
-    () => progression ?? computeProgressionFromShelf(shelf),
-    [progression, shelf]
+    () =>
+      progression ??
+      (isShelfLoading ? null : computeProgressionFromShelf(shelf)),
+    [isShelfLoading, progression, shelf]
   );
 
   const { last7, streakDays } = useMemo(
@@ -142,11 +146,14 @@ export function HomePage({
             spotlightEntry={spotlightEntry}
             streakDays={streakDays}
             isNewView={isNewView}
-            onOpenRankModal={() => setRankModalOpen(true)}
+            isLoading={isShelfLoading}
+            onOpenRankModal={() => {
+              if (effectiveProgression) setRankModalOpen(true);
+            }}
           />
         </motion.div>
 
-        {isNewView ? (
+        {isShelfLoading && shelf.length === 0 ? null : isNewView ? (
           <motion.div variants={sectionVariants}>
             <HomeEmptyOnboarding
               friends={friends}
@@ -262,11 +269,13 @@ export function HomePage({
       </motion.div>
 
       {/* Modals & Drawers */}
-      <RankCatalogModal
-        open={rankModalOpen}
-        onOpenChange={setRankModalOpen}
-        progression={effectiveProgression}
-      />
+      {effectiveProgression && (
+        <RankCatalogModal
+          open={rankModalOpen}
+          onOpenChange={setRankModalOpen}
+          progression={effectiveProgression}
+        />
+      )}
 
       {activeDrawerEntry && (
         <CampaignDrawer

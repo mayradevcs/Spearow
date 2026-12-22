@@ -1,5 +1,6 @@
 export const ROUTES = {
   HOME: "/",
+  ONBOARDING: "/onboarding",
   SHELF: "/estante",
   SHELF_STATUS: "/estante/:statusSlug",
   SHELF_DEFAULT: "/estante/jogando-agora",

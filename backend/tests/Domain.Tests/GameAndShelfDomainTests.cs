@@ -59,16 +59,32 @@ public class GameAndShelfDomainTests
     }
 
     [Test]
-    public void User_DefaultsToPrivateProfile_AndGeneratesInitialsAndFirstName()
+    public void User_DefaultsToPublicProfile_AndInitializesUtcAuditFields()
     {
-        var user = User.Create("Mayra Silva", "@mayra silva", "mayra@spearow.app");
+        var createdAt = new DateTimeOffset(2026, 12, 20, 15, 0, 0, TimeSpan.FromHours(-3));
+        var user = User.Create("Mayra Silva", "@mayra silva", "mayra@spearow.app", createdAt);
 
         Assert.That(user.Id.Version, Is.EqualTo(7));
         Assert.That(user.Username, Is.EqualTo("mayrasilva"));
-        Assert.That(user.IsPublicProfile, Is.False);
+        Assert.That(user.IsProfilePublic, Is.True);
         Assert.That(user.EmailConfirmed, Is.False);
+        Assert.That(user.CreatedAtUtc, Is.EqualTo(createdAt.ToUniversalTime()));
+        Assert.That(user.CreatedAtUtc.Offset, Is.EqualTo(TimeSpan.Zero));
+        Assert.That(user.OnboardingCompletedAtUtc, Is.Null);
         Assert.That(user.GetInitials(), Is.EqualTo("MS"));
         Assert.That(user.GetFirstName(), Is.EqualTo("Mayra"));
+
+        var completedAt = new DateTimeOffset(2026, 12, 20, 18, 30, 0, TimeSpan.Zero);
+        user.CompleteOnboarding(completedAt, bio: "  Foco em RPGs  ", favoritePlatform: "PC", ownedPlatforms: ["PC", "Switch", "pc"]);
+        Assert.That(user.OnboardingCompletedAtUtc, Is.EqualTo(completedAt));
+        Assert.That(user.UpdatedAtUtc, Is.EqualTo(completedAt));
+        Assert.That(user.Bio, Is.EqualTo("Foco em RPGs"));
+        Assert.That(user.FavoritePlatform, Is.EqualTo("PC"));
+        Assert.That(user.OwnedPlatforms, Is.EqualTo(new[] { "PC", "Switch" }));
+
+        var later = completedAt.AddMinutes(10);
+        user.CompleteOnboarding(later);
+        Assert.That(user.OnboardingCompletedAtUtc, Is.EqualTo(completedAt));
     }
 
     [Test]

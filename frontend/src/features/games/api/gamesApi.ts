@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../../../app/AuthContext";
 import { isAbortError, type ApiClient } from "../../../shared/api/apiClient";
 import {
-  buildSelectablePlatforms,
-  filterCanonicalPlatforms,
+  buildRunPlatformOptions,
+  filterOfficialPlatforms,
 } from "../../../shared/constants/platforms";
 import type {
   CatalogGameDto,
@@ -65,11 +65,11 @@ type DiscoverGamesApiResponse =
 
 function normalizeGameItem(item: RawSearchGameItem): CatalogGameDto {
   const rawPlatforms = item.officialPlatforms ?? item.platforms ?? [];
-  const officialPlatforms = filterCanonicalPlatforms(rawPlatforms, {
-    includeEmulator: false,
+  const officialPlatforms = filterOfficialPlatforms(rawPlatforms, {
+    includeUniversalExecution: false,
   });
 
-  const availableShelfPlatforms = buildSelectablePlatforms(officialPlatforms);
+  const availableShelfPlatforms = buildRunPlatformOptions(officialPlatforms);
 
   const normalizeTags = (values?: string[] | null) =>
     (values ?? [])

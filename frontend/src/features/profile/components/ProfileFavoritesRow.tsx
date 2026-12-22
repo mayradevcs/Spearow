@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Check, Gamepad2, Plus, X } from "lucide-react";
+import { Check, Gamepad2, Plus, Star, Trash2, X, Zap } from "lucide-react";
 import type {
   ProfileFavoritesDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
-import { normalizeCanonicalPlatform } from "../../../shared/constants/platforms";
-import { PROFILE_PLATFORMS } from "../lib/profileOptions";
+import {
+  normalizeRunPlatform,
+  PROFILE_PLATFORMS,
+} from "../../../shared/constants/platforms";
 import {
   ProfileFavoriteSelectorModal,
   type FavoriteSelectionResult,
@@ -32,7 +34,7 @@ function countCompletedOnPlatform(
   platform: string | null | undefined
 ): number {
   const normalizedTarget = (
-    normalizeCanonicalPlatform(platform) ?? platform ?? ""
+    normalizeRunPlatform(platform) ?? platform ?? ""
   )
     .trim()
     .toLowerCase();
@@ -43,14 +45,14 @@ function countCompletedOnPlatform(
     if (entry.runs && entry.runs.length > 0) {
       for (const run of entry.runs) {
         if (run.status !== "finalizados") continue;
-        const runPlat = (normalizeCanonicalPlatform(run.platform) ?? run.platform)
+        const runPlat = (normalizeRunPlatform(run.platform) ?? run.platform)
           .trim()
           .toLowerCase();
         if (runPlat === normalizedTarget) count += 1;
       }
     } else if (entry.status === "finalizados") {
       const rawPlat = entry.playedPlatform ?? entry.platform;
-      const entryPlat = (normalizeCanonicalPlatform(rawPlat) ?? rawPlat)
+      const entryPlat = (normalizeRunPlatform(rawPlat) ?? rawPlat)
         .trim()
         .toLowerCase();
       if (entryPlat === normalizedTarget) count += 1;
@@ -59,13 +61,90 @@ function countCompletedOnPlatform(
   return count;
 }
 
+function FourPointSparkleIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M8 0.5C8.35 4.45 11.55 7.65 15.5 8C11.55 8.35 8.35 11.55 8 15.5C7.65 11.55 4.45 8.35 0.5 8C4.45 7.65 7.65 4.45 8 0.5Z" />
+    </svg>
+  );
+}
+
+function getGameSubtitle(
+  shelf: ShelfEntryDto[],
+  gameId: string | null | undefined,
+  preferYear: boolean
+): string | null {
+  if (!gameId) return null;
+  const entry = shelf.find((item) => item.gameId === gameId);
+  if (!entry) return null;
+
+  if (preferYear) {
+    if (entry.releaseYear > 0) return `${entry.releaseYear}`;
+    const runsCount = entry.runs?.length ?? 0;
+    if (runsCount > 0) {
+      return `${runsCount} ${runsCount === 1 ? "campanha jogada" : "campanhas jogadas"}`;
+    }
+    return null;
+  }
+
+  const campaignsCount =
+    entry.runs && entry.runs.length > 0
+      ? entry.runs.length
+      : entry.status !== "quero-jogar"
+        ? 1
+        : 0;
+  if (campaignsCount > 0) {
+    return `${campaignsCount} ${
+      campaignsCount === 1 ? "campanha jogada" : "campanhas jogadas"
+    }`;
+  }
+  return entry.releaseYear > 0 ? `${entry.releaseYear}` : null;
+}
+
+function getFranchiseSubtitle(
+  shelf: ShelfEntryDto[],
+  slug: string | null | undefined,
+  name: string | null | undefined
+): string | null {
+  if (!slug && !name) return null;
+  const normalizedSlug = slug?.trim().toLowerCase() ?? "";
+  const normalizedName = name?.trim().toLowerCase() ?? "";
+
+  let playedCount = 0;
+  for (const entry of shelf) {
+    const entrySlug = entry.franchiseSlug?.trim().toLowerCase() ?? "";
+    const entryName = entry.franchiseName?.trim().toLowerCase() ?? "";
+    const matches =
+      (normalizedSlug && entrySlug === normalizedSlug) ||
+      (normalizedName && entryName === normalizedName);
+    if (!matches) continue;
+
+    if (entry.status !== "quero-jogar" || (entry.runs?.length ?? 0) > 0) {
+      playedCount += 1;
+    }
+  }
+
+  if (playedCount > 0) {
+    return `Franquia · ${playedCount} ${
+      playedCount === 1 ? "jogo jogado" : "jogos jogados"
+    }`;
+  }
+  return "Franquia";
+}
+
 interface SlotCardConfig {
   key: FavoriteSlotKind;
   hudTag: string;
+  emptyPrompt: string;
   accentHex: string;
-  borderClass: string;
   tagTextClass: string;
   title: string | null;
+  subtitle: string | null;
   coverUrl: string | null;
 }
 
@@ -81,35 +160,45 @@ export function ProfileFavoritesRow({
   const [editingPlatform, setEditingPlatform] = useState(false);
   const [savingPlatform, setSavingPlatform] = useState(false);
 
-  const slots: SlotCardConfig[] = [
-    {
-      key: "favoriteGame",
-      hudTag: "JOGO FAVORITO",
-      accentHex: "#8B5CF6",
-      borderClass: "border-[#8B5CF6]/70",
-      tagTextClass: "text-[#8B5CF6]",
-      title: favorites?.favoriteGame?.title ?? null,
-      coverUrl: favorites?.favoriteGame?.coverUrl ?? null,
-    },
-    {
-      key: "favoriteFranchise",
-      hudTag: "FRANQUIA FAVORITA",
-      accentHex: "#38BDF8",
-      borderClass: "border-[#38BDF8]/70",
-      tagTextClass: "text-[#38BDF8]",
-      title: favorites?.favoriteFranchise?.name ?? null,
-      coverUrl: favorites?.favoriteFranchise?.coverUrl ?? null,
-    },
-    {
-      key: "guiltyPleasure",
-      hudTag: "GUILTY PLEASURE",
-      accentHex: "#F43F5E",
-      borderClass: "border-[#F43F5E]/70",
-      tagTextClass: "text-[#F43F5E]",
-      title: favorites?.guiltyPleasure?.title ?? null,
-      coverUrl: favorites?.guiltyPleasure?.coverUrl ?? null,
-    },
-  ];
+  const slots: SlotCardConfig[] = useMemo(
+    () => [
+      {
+        key: "favoriteGame",
+        hudTag: "JOGO FAVORITO",
+        emptyPrompt: "Selecionar jogo",
+        accentHex: "#A78BFA",
+        tagTextClass: "text-[#A78BFA]",
+        title: favorites?.favoriteGame?.title ?? null,
+        subtitle: getGameSubtitle(shelf, favorites?.favoriteGame?.id, false),
+        coverUrl: favorites?.favoriteGame?.coverUrl ?? null,
+      },
+      {
+        key: "favoriteFranchise",
+        hudTag: "FRANQUIA FAVORITA",
+        emptyPrompt: "Selecionar franquia",
+        accentHex: "#38BDF8",
+        tagTextClass: "text-[#38BDF8]",
+        title: favorites?.favoriteFranchise?.name ?? null,
+        subtitle: getFranchiseSubtitle(
+          shelf,
+          favorites?.favoriteFranchise?.slug,
+          favorites?.favoriteFranchise?.name
+        ),
+        coverUrl: favorites?.favoriteFranchise?.coverUrl ?? null,
+      },
+      {
+        key: "guiltyPleasure",
+        hudTag: "GUILTY PLEASURE",
+        emptyPrompt: "Selecionar jogo",
+        accentHex: "#F43F5E",
+        tagTextClass: "text-[#F43F5E]",
+        title: favorites?.guiltyPleasure?.title ?? null,
+        subtitle: getGameSubtitle(shelf, favorites?.guiltyPleasure?.id, true),
+        coverUrl: favorites?.guiltyPleasure?.coverUrl ?? null,
+      },
+    ],
+    [favorites, shelf]
+  );
 
   const handleSelect = async (
     slot: FavoriteSlotKind,
@@ -140,6 +229,16 @@ export function ProfileFavoritesRow({
       favoriteFranchiseName: nextFranchiseName,
       guiltyPleasureGameId: nextGuiltyPleasureId,
     });
+  };
+
+  const renderSlotIcon = (slot: FavoriteSlotKind, className: string) => {
+    if (slot === "favoriteGame") {
+      return <Star className={className} fill="currentColor" />;
+    }
+    if (slot === "favoriteFranchise") {
+      return <FourPointSparkleIcon className={className} />;
+    }
+    return <Zap className={className} fill="currentColor" />;
   };
 
   const visibleSlots = isOwner
@@ -180,64 +279,81 @@ export function ProfileFavoritesRow({
         <div>
           <div className="space-y-0.5">
             <h2 className="font-hud-mono text-xs font-semibold uppercase tracking-wider text-slate-300">
-              FAVORITOS
+              # FAVORITOS
             </h2>
             <p className="text-xs text-slate-400">Destaques do Catálogo</p>
           </div>
 
-          <div className="mt-3.5 grid grid-cols-3 gap-3.5">
+          <div className="mt-4 grid grid-cols-3 gap-3.5">
             {visibleSlots.map((slot) => {
               const isFilled = Boolean(slot.title);
+              const isEditable = Boolean(isOwner && onUpdateShowcase);
 
               if (!isFilled) {
                 return (
-                  <div key={slot.key} className="flex flex-col">
+                  <div key={slot.key} className="flex min-w-0 flex-col">
+                    <div
+                      className={`mb-2 flex items-center gap-1.5 font-hud-mono text-[11px] font-semibold uppercase tracking-wider ${slot.tagTextClass}`}
+                    >
+                      {renderSlotIcon(slot.key, "h-3.5 w-3.5 shrink-0")}
+                      <span className="truncate">{slot.hudTag}</span>
+                    </div>
+
                     <button
                       type="button"
                       onClick={() => setEditingSlot(slot.key)}
-                      className={`group relative flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-[#111622]/40 p-3 text-center transition-colors hover:bg-[#111622]/80 ${slot.borderClass}`}
+                      className="group flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.14] bg-[#0B0F17]/50 p-3 text-center transition-colors hover:border-white/25 hover:bg-[#111622]/75"
                     >
-                      <span
-                        className={`font-hud-mono absolute top-2.5 left-2.5 right-2.5 truncate rounded-full bg-[#0B0F17]/85 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${slot.tagTextClass}`}
-                      >
-                        {slot.hudTag}
-                      </span>
-                      <div className="flex h-8 w-8 items-center justify-center rounded-md bg-white/[0.05] text-slate-400 transition-transform group-hover:scale-105 group-hover:text-white">
-                        <Plus className="h-4 w-4" />
-                      </div>
-                      <span className="font-hud-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300">
-                        Definir
+                      <Plus className="h-5 w-5 text-slate-400 transition-transform group-hover:scale-105 group-hover:text-slate-200" />
+                      <span className="text-xs font-medium text-slate-400 group-hover:text-slate-200">
+                        {slot.emptyPrompt}
                       </span>
                     </button>
+
+                    <p className="mt-2 truncate text-xs font-medium text-slate-500">
+                      Não definido
+                    </p>
                   </div>
                 );
               }
 
-              const isEditable = Boolean(isOwner && onUpdateShowcase);
-              const CardTag = isEditable ? "button" : "div";
-
               return (
-                <CardTag
-                  key={slot.key}
-                  {...(CardTag === "button"
-                    ? {
-                        type: "button" as const,
-                        onClick: () => setEditingSlot(slot.key),
-                        title: `Alterar ${slot.hudTag.toLowerCase()}`,
-                      }
-                    : {})}
-                  className={`group flex min-w-0 flex-col text-left ${
-                    isEditable ? "cursor-pointer" : ""
-                  }`}
-                >
+                <div key={slot.key} className="group flex min-w-0 flex-col">
                   <div
-                    className={`relative aspect-[3/4] w-full overflow-hidden rounded-xl border bg-[#0B0F17] ${slot.borderClass}`}
+                    className={`mb-2 flex items-center gap-1.5 font-hud-mono text-[11px] font-semibold uppercase tracking-wider ${slot.tagTextClass}`}
                   >
-                    {slot.coverUrl ? (
+                    {renderSlotIcon(slot.key, "h-3.5 w-3.5 shrink-0")}
+                    <span className="truncate">{slot.hudTag}</span>
+                  </div>
+
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#0B0F17]">
+                    {isEditable ? (
+                      <button
+                        type="button"
+                        onClick={() => setEditingSlot(slot.key)}
+                        title={`Alterar ${slot.hudTag.toLowerCase()}`}
+                        className="block h-full w-full cursor-pointer text-left focus:outline-none"
+                      >
+                        {slot.coverUrl ? (
+                          <img
+                            src={slot.coverUrl}
+                            alt={slot.title ?? slot.hudTag}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div
+                            className="h-full w-full"
+                            style={{
+                              background: `radial-gradient(circle at 50% 30%, ${slot.accentHex}24, #0B0F17 78%)`,
+                            }}
+                          />
+                        )}
+                      </button>
+                    ) : slot.coverUrl ? (
                       <img
                         src={slot.coverUrl}
                         alt={slot.title ?? slot.hudTag}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        className="h-full w-full object-cover"
                       />
                     ) : (
                       <div
@@ -247,17 +363,27 @@ export function ProfileFavoritesRow({
                         }}
                       />
                     )}
-                    <span
-                      className={`font-hud-mono absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-[#0B0F17]/85 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider backdrop-blur-sm ${slot.tagTextClass}`}
-                    >
-                      {slot.hudTag}
-                    </span>
                   </div>
 
-                  <p className="mt-2 truncate text-xs font-medium text-slate-200 group-hover:text-white">
-                    {slot.title}
-                  </p>
-                </CardTag>
+                  {isEditable ? (
+                    <button
+                      type="button"
+                      onClick={() => setEditingSlot(slot.key)}
+                      className="mt-2 truncate text-left text-xs font-semibold text-slate-100 transition-colors hover:text-white"
+                    >
+                      {slot.title}
+                    </button>
+                  ) : (
+                    <p className="mt-2 truncate text-xs font-semibold text-slate-100">
+                      {slot.title}
+                    </p>
+                  )}
+                  {slot.subtitle && (
+                    <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                      {slot.subtitle}
+                    </p>
+                  )}
+                </div>
               );
             })}
           </div>
@@ -287,8 +413,12 @@ export function ProfileFavoritesRow({
                     <span className="font-hud-mono text-xs font-medium uppercase tracking-wider text-slate-400">
                       PLATAFORMA FAVORITA:
                     </span>
-                    <span className="truncate text-sm font-bold text-white">
-                      {resolvedPlatform ?? "Definir"}
+                    <span
+                      className={`truncate text-sm font-bold ${
+                        resolvedPlatform ? "text-white" : "text-slate-500"
+                      }`}
+                    >
+                      {resolvedPlatform ?? "Não definido"}
                     </span>
                   </div>
 
@@ -348,36 +478,52 @@ export function ProfileFavoritesRow({
               </Dialog.Close>
             </div>
 
-            <div className="max-h-80 space-y-1.5 overflow-y-auto p-4">
-              {PROFILE_PLATFORMS.map((plat) => {
-                const isSelected =
-                  resolvedPlatform?.toLowerCase() === plat.toLowerCase();
-                const count = countCompletedOnPlatform(shelf, plat);
-                return (
+            <div className="p-4">
+              <div className="max-h-80 space-y-1.5 overflow-y-auto">
+                {PROFILE_PLATFORMS.map((plat) => {
+                  const isSelected =
+                    resolvedPlatform?.toLowerCase() === plat.toLowerCase();
+                  const count = countCompletedOnPlatform(shelf, plat);
+                  return (
+                    <button
+                      key={plat}
+                      type="button"
+                      disabled={savingPlatform}
+                      onClick={() => void handleChoosePlatform(plat)}
+                      className={`flex w-full items-center justify-between gap-3 rounded-sm border px-3 py-2.5 text-left transition-colors ${
+                        isSelected
+                          ? "border-[#10B981]/60 bg-[#10B981]/15 text-white"
+                          : "border-white/[0.06] bg-[#06070A]/75 text-zinc-200 hover:border-[#10B981]/40 hover:bg-[#10B981]/10"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Gamepad2 className="h-4 w-4 text-[#10B981]" />
+                        <span className="text-xs font-semibold">{plat}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-hud-mono text-[10px] tabular-nums text-zinc-400">
+                          {count} {count === 1 ? "zerado" : "zerados"}
+                        </span>
+                        {isSelected && <Check className="h-3.5 w-3.5 text-[#10B981]" />}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {resolvedPlatform && (
+                <div className="mt-3 border-t border-white/[0.06] pt-2.5">
                   <button
-                    key={plat}
                     type="button"
                     disabled={savingPlatform}
-                    onClick={() => void handleChoosePlatform(plat)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-sm border px-3 py-2.5 text-left transition-colors ${
-                      isSelected
-                        ? "border-[#10B981]/60 bg-[#10B981]/15 text-white"
-                        : "border-white/[0.06] bg-[#06070A]/75 text-zinc-200 hover:border-[#10B981]/40 hover:bg-[#10B981]/10"
-                    }`}
+                    onClick={() => void handleChoosePlatform("")}
+                    className="font-hud-mono inline-flex items-center gap-1.5 rounded-sm border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300 hover:bg-rose-500/20"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <Gamepad2 className="h-4 w-4 text-[#10B981]" />
-                      <span className="text-xs font-semibold">{plat}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-hud-mono text-[10px] tabular-nums text-zinc-400">
-                        {count} {count === 1 ? "zerado" : "zerados"}
-                      </span>
-                      {isSelected && <Check className="h-3.5 w-3.5 text-[#10B981]" />}
-                    </div>
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Limpar seleção</span>
                   </button>
-                );
-              })}
+                </div>
+              )}
             </div>
           </Dialog.Content>
         </Dialog.Portal>

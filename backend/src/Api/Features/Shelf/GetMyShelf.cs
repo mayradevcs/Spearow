@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Application.Abstractions;
 using Application.Contracts;
 using Domain.Entities;
 using Domain.Enums;
@@ -8,11 +7,10 @@ using Infrastructure.Data;
 using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace Api.Features.Shelf;
 
-public static partial class GetMyShelf
+public static class GetMyShelf
 {
     public sealed record ShelfItemResponse(
         Guid GameId,
@@ -68,11 +66,7 @@ public static partial class GetMyShelf
     public static async Task<Ok<Response>> HandleAsync(
         ClaimsPrincipal user,
         AppDbContext db,
-        IGameCatalogProvider catalogProvider,
-        IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
-        IMemoryCache cache,
-        ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
         var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -114,7 +108,7 @@ public static partial class GetMyShelf
                 {
                     UserGameId = ug.Id,
                     ug.GameId,
-                    IgdbId = (int)g.IgdbId,
+                    g.IgdbId,
                     g.Title,
                     g.Slug,
                     CoverUrl = string.IsNullOrWhiteSpace(g.CoverUrl) ? null : g.CoverUrl,
@@ -140,8 +134,7 @@ public static partial class GetMyShelf
                     g.MainStoryMinutes,
                     g.ExplorerMinutes,
                     g.CompletionistMinutes,
-                    g.DurationSource,
-                    g.DurationSyncedAtUtc
+                    g.DurationSource
                 })
             .ToListAsync(ct);
 
@@ -172,111 +165,69 @@ public static partial class GetMyShelf
                 .ToDictionary(g => g.Key, g => g.Select(x => x.Dto).ToList());
 
         var nowUtc = timeProvider.GetUtcNow();
-        var shouldSyncAggregatedPlatforms = catalogProvider.SupportsAggregatedPlatforms;
-        var syncCandidates = joined
-            .Select(x => new GameSyncCandidate(
-                x.GameId,
-                x.IgdbId,
-                x.CoverUrl,
-                x.ReleaseYear,
-                x.FirstReleaseDate,
-                x.Genres,
-                x.OfficialPlatforms,
-                x.Themes,
-                x.Developer,
-                x.Summary,
-                x.FranchiseSlug,
-                x.DurationSyncedAtUtc,
-                x.DurationSource,
-                x.MainStoryMinutes))
-            .ToList();
-        var hydratedByIgdbId = await HydrateMetadataAsync(
-            syncCandidates,
-            nowUtc,
-            shouldSyncAggregatedPlatforms,
-            db,
-            catalogProvider,
-            cache,
-            loggerFactory,
-            ct);
-        var syncedDurationsByGameId = await SyncDurationsAsync(
-            syncCandidates,
-            db,
-            durationProvider,
-            timeProvider,
-            ct);
 
         var items = joined
             .OrderByDescending(x => x.UpdatedAt)
             .Select(x =>
             {
                 sessionAggregates.TryGetValue(x.GameId, out var agg);
-                hydratedByIgdbId.TryGetValue(x.IgdbId, out var hydrated);
-                var hasSyncedDuration = syncedDurationsByGameId.TryGetValue(x.GameId, out var syncedDuration);
 
-                var coverUrl = x.CoverUrl ?? hydrated?.CoverUrl;
-                var releaseYear = x.ReleaseYear > 0 ? x.ReleaseYear : (hydrated?.ReleaseYear ?? 0);
-                var genres = x.Genres.Count > 0 ? x.Genres : (hydrated?.Genres?.ToList() ?? []);
-                var normalizedPlatforms = shouldSyncAggregatedPlatforms || x.OfficialPlatforms.Count == 0
-                    ? IgdbPlatformNormalizer.MergeCanonical(x.OfficialPlatforms, hydrated?.Platforms)
-                    : IgdbPlatformNormalizer.NormalizeLabels(x.OfficialPlatforms);
-                var normalizedPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(x.PlayedPlatform);
-                var ttbHastily = x.TimeToBeatHastilyMinutes ?? hydrated?.TimeToBeatHastilyMinutes;
-                var ttbNormally = x.TimeToBeatNormallyMinutes ?? hydrated?.TimeToBeatNormallyMinutes;
-                var ttbCompletely = x.TimeToBeatCompletelyMinutes ?? hydrated?.TimeToBeatCompletelyMinutes;
-                var summary = !string.IsNullOrWhiteSpace(x.Summary) ? x.Summary : hydrated?.Summary;
-                var developer = !string.IsNullOrWhiteSpace(x.Developer) ? x.Developer : hydrated?.Developer;
-                var themes = x.Themes.Count > 0 ? x.Themes : (hydrated?.Themes?.ToList() ?? []);
+                var igdbId = x.IgdbId > 0 && x.IgdbId <= int.MaxValue ? (int)x.IgdbId : 0;
+                var normalizedPlatforms = IgdbPlatformNormalizer.NormalizeLabels(x.OfficialPlatforms);
+                var normalizedPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(x.PlayedPlatform)
+                    ?? (string.IsNullOrWhiteSpace(x.PlayedPlatform) ? null : x.PlayedPlatform.Trim());
+                var rawActivePlatform = x.PlayedPlatform ?? x.Platform;
+                var activePlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawActivePlatform)
+                    ?? (string.IsNullOrWhiteSpace(rawActivePlatform) ? "PC" : rawActivePlatform.Trim());
 
                 var runs = runsByUserGameId.TryGetValue(x.UserGameId, out var userGameRuns)
                     ? userGameRuns
-                    : new List<CampaignRunDto>();
+                    : [];
                 var registeredPlatforms = runs
                     .Select(r => r.Platform)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
-                var firstReleaseDate = x.FirstReleaseDate ?? hydrated?.FirstReleaseDate;
-                var isUnreleased = Game.IsReleaseDateInFuture(firstReleaseDate, nowUtc);
+                var isUnreleased = Game.IsReleaseDateInFuture(x.FirstReleaseDate, nowUtc);
 
                 return new ShelfItemResponse(
                     x.GameId,
-                    x.IgdbId,
+                    igdbId,
                     x.Title,
                     x.Slug,
-                    coverUrl,
+                    x.CoverUrl,
                     x.Status,
                     x.LastCheckpointNote,
                     x.UpdatedAt,
-                    releaseYear,
-                    genres,
+                    x.ReleaseYear,
+                    x.Genres,
                     agg?.TotalMinutes ?? 0,
                     agg?.SessionCount ?? 0,
-                    IgdbPlatformNormalizer.NormalizeUserPlatform(x.PlayedPlatform ?? x.Platform),
+                    activePlatform,
                     normalizedPlatforms,
-                    ttbHastily,
-                    ttbNormally,
-                    ttbCompletely,
-                    summary,
-                    developer,
+                    x.TimeToBeatHastilyMinutes,
+                    x.TimeToBeatNormallyMinutes,
+                    x.TimeToBeatCompletelyMinutes,
+                    x.Summary,
+                    x.Developer,
                     x.CompletionYear,
-                    themes,
+                    x.Themes,
                     [],
                     normalizedPlayedPlatform,
                     normalizedPlatforms,
                     agg?.LastSessionDate,
-                    hasSyncedDuration ? syncedDuration.MainStoryMinutes : x.MainStoryMinutes,
-                    hasSyncedDuration ? syncedDuration.ExplorerMinutes : x.ExplorerMinutes,
-                    hasSyncedDuration ? syncedDuration.CompletionistMinutes : x.CompletionistMinutes,
-                    hasSyncedDuration ? syncedDuration.DurationSource : x.DurationSource,
+                    x.MainStoryMinutes,
+                    x.ExplorerMinutes,
+                    x.CompletionistMinutes,
+                    x.DurationSource,
                     x.UserGameId,
                     x.CompletionTier,
                     runs.Count(r => r.IsReplay),
                     runs,
                     registeredPlatforms,
-                    !string.IsNullOrWhiteSpace(x.FranchiseSlug) ? x.FranchiseSlug : hydrated?.FranchiseSlug,
-                    !string.IsNullOrWhiteSpace(x.FranchiseName) ? x.FranchiseName : hydrated?.FranchiseName,
-                    firstReleaseDate,
+                    x.FranchiseSlug,
+                    x.FranchiseName,
+                    x.FirstReleaseDate,
                     isUnreleased);
             })
             .ToList();

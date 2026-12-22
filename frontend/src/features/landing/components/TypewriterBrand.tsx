@@ -42,7 +42,7 @@ export function TypewriterBrand() {
   return (
     <span
       aria-label="Spearow"
-      className="inline-flex items-center text-4xl sm:text-5xl lg:text-6xl font-bold tracking-wider text-white select-none"
+      className="font-pixel inline-flex items-center text-4xl sm:text-5xl lg:text-6xl font-bold tracking-wider text-white select-none"
     >
       <span className="bg-gradient-to-r from-white via-[#E0F2FE] to-[#C4B5FD] bg-clip-text text-transparent">
         {visibleText}
