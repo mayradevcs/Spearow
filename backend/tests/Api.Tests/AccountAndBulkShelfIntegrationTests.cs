@@ -176,7 +176,9 @@ public class AccountAndBulkShelfIntegrationTests
             var now = DateTimeOffset.UtcNow;
             db.UserGames.Add(UserGame.CreateInWantToPlay(auth.PlayerId, game.Id, now, "PC"));
             db.GameSessions.Add(GameSession.Create(auth.PlayerId, game.Id, 90, now, "Cidade das Lágrimas"));
-            db.Friendships.Add(Friendship.Create(auth.PlayerId, otherUser.Id));
+            var friendship = Friendship.CreatePending(auth.PlayerId, otherUser.Id, now);
+            db.Friendships.Add(friendship);
+            db.Notifications.Add(Notification.Create(otherUser.Id, auth.PlayerId, NotificationType.FriendRequestReceived, friendship.Id, now));
             await db.SaveChangesAsync();
         }
 
@@ -190,6 +192,7 @@ public class AccountAndBulkShelfIntegrationTests
             Assert.That(await db.UserGames.AnyAsync(ug => ug.UserId == auth.PlayerId), Is.False);
             Assert.That(await db.GameSessions.AnyAsync(s => s.UserId == auth.PlayerId), Is.False);
             Assert.That(await db.Friendships.AnyAsync(f => f.RequesterId == auth.PlayerId || f.AddresseeId == auth.PlayerId), Is.False);
+            Assert.That(await db.Notifications.AnyAsync(n => n.RecipientUserId == auth.PlayerId || n.ActorUserId == auth.PlayerId), Is.False);
             Assert.That(await db.RefreshTokens.AnyAsync(rt => rt.UserId == auth.PlayerId), Is.False);
         }
 

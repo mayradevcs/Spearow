@@ -1,7 +1,9 @@
 using Api.Endpoints;
 using Api.Extensions;
 using Api.Features.Community;
+using Api.Features.Friends;
 using Api.Features.Games;
+using Api.Features.Notifications;
 using Api.Features.Profile;
 using Api.Features.Sessions;
 using Api.Features.Shelf;
@@ -48,6 +50,7 @@ api.MapCatalogEndpoint();
 GetMyShelf.MapEndpoint(api);
 AddGameToShelf.MapEndpoint(api);
 UpdateShelfStatus.MapEndpoint(api);
+CompleteShelfGame.MapEndpoint(api);
 RegisterReplay.MapEndpoint(api);
 UpdateCampaignRun.MapEndpoint(api);
 DeleteCampaignRun.MapEndpoint(api);
@@ -65,6 +68,8 @@ api.MapAnalyticsEndpoint();
 ProfileEndpoints.MapEndpoints(api);
 CompleteOnboarding.MapEndpoint(api);
 api.MapCommunityEndpoints();
+FriendRequestEndpoints.MapEndpoints(api);
+NotificationEndpoints.MapEndpoints(api);
 
 app.Run();
 

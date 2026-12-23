@@ -1,0 +1,35 @@
+using Domain.Enums;
+
+namespace Domain.Entities;
+
+public sealed class Notification
+{
+    private Notification() { }
+
+    public Guid Id { get; private set; }
+    public Guid RecipientUserId { get; private set; }
+    public Guid ActorUserId { get; private set; }
+    public NotificationType Type { get; private set; }
+    public Guid ReferenceId { get; private set; }
+    public bool IsRead { get; private set; }
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+
+    public static Notification Create(
+        Guid recipientUserId,
+        Guid actorUserId,
+        NotificationType type,
+        Guid referenceId,
+        DateTimeOffset createdAtUtc) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(),
+            RecipientUserId = recipientUserId,
+            ActorUserId = actorUserId,
+            Type = type,
+            ReferenceId = referenceId,
+            IsRead = false,
+            CreatedAtUtc = createdAtUtc.ToUniversalTime()
+        };
+
+    public void MarkAsRead() => IsRead = true;
+}

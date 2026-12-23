@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, Gamepad2, SquarePen } from "lucide-react";
 import type {
   AnalyticsDto,
   PlayerProfileDto,
   PlayerProgressionSummary,
+  PublicPlayingNowDto,
+  PublicProfileDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
 import { getAvatarInitials } from "../../../shared/lib/formatters";
@@ -19,15 +21,20 @@ import {
   resolveRecentPlayingNow,
 } from "./ProfileHeaderHudMeta";
 
+export type ProfileHeaderPlayer = PlayerProfileDto | PublicProfileDto;
+
 export interface ProfileHeaderCardProps {
-  player: PlayerProfileDto;
+  player: ProfileHeaderPlayer;
   dominantGenre: string | null;
   progression?: PlayerProgressionSummary | null;
   shelf?: ShelfEntryDto[];
   analytics?: AnalyticsDto | null;
+  playingNow?: PublicPlayingNowDto | null;
+  friendsCount?: number;
   isShelfLoading?: boolean;
   isOwner?: boolean;
-  onUpdateProfile: (payload: UpdateProfilePayload) => Promise<void>;
+  headerActionSlot?: ReactNode;
+  onUpdateProfile?: (payload: UpdateProfilePayload) => Promise<void>;
   onDeleteAccount?: () => Promise<void>;
   onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
 }
@@ -38,8 +45,11 @@ export function ProfileHeaderCard({
   progression,
   shelf = [],
   analytics,
+  playingNow = null,
+  friendsCount,
   isShelfLoading = false,
   isOwner = true,
+  headerActionSlot,
   onUpdateProfile,
   onDeleteAccount,
   onOpenCampaignDrawer,
@@ -157,7 +167,7 @@ export function ProfileHeaderCard({
           <div className="flex shrink-0 flex-col items-start gap-3 md:items-end">
             <ProfileHeaderRankPanel progression={progression} />
 
-            {isOwner && (
+            {isOwner && onUpdateProfile ? (
               <button
                 type="button"
                 onClick={() => {
@@ -169,6 +179,8 @@ export function ProfileHeaderCard({
                 <SquarePen className="h-3.5 w-3.5 shrink-0" />
                 <span>Editar perfil</span>
               </button>
+            ) : (
+              headerActionSlot ?? null
             )}
           </div>
         </div>
@@ -179,6 +191,8 @@ export function ProfileHeaderCard({
               entry={recentPlayingNow}
               onOpenCampaignDrawer={onOpenCampaignDrawer}
             />
+          ) : playingNow ? (
+            <ProfileHeaderPlayingNowCard publicPlayingNow={playingNow} />
           ) : (
             <div aria-hidden="true" />
           )}
@@ -187,6 +201,7 @@ export function ProfileHeaderCard({
             <ProfileHeaderFooterMeta
               createdAtUtc={player.createdAtUtc}
               totalGamesCount={player.totalGamesCount}
+              friendsCount={friendsCount}
               lastSessionAtUtc={player.lastSessionAtUtc}
               shelf={shelf}
               analytics={analytics}
@@ -206,15 +221,17 @@ export function ProfileHeaderCard({
         )}
       </section>
 
-      <ProfileEditModal
-        open={editing}
-        onOpenChange={setEditing}
-        player={player}
-        dominantGenre={dominantGenre}
-        onSave={onUpdateProfile}
-        onDeleteAccount={onDeleteAccount}
-        onSaved={() => setSuccessMessage("Perfil atualizado com sucesso!")}
-      />
+      {isOwner && onUpdateProfile && "email" in player && (
+        <ProfileEditModal
+          open={editing}
+          onOpenChange={setEditing}
+          player={player}
+          dominantGenre={dominantGenre}
+          onSave={onUpdateProfile}
+          onDeleteAccount={onDeleteAccount}
+          onSaved={() => setSuccessMessage("Perfil atualizado com sucesso!")}
+        />
+      )}
     </>
   );
 }

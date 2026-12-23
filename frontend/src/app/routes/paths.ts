@@ -6,11 +6,16 @@ export const ROUTES = {
   SHELF_DEFAULT: "/estante/jogando-agora",
   CATALOG: "/catalogo",
   PROFILE: "/perfil",
+  PUBLIC_PROFILE: "/perfil/:username",
   FEED: "/feed",
   LOGIN: "/login",
   REGISTER: "/register",
   CONFIRM_EMAIL: "/confirm-email",
 } as const;
+
+export function buildProfilePath(username: string): string {
+  return `/perfil/${encodeURIComponent(username)}`;
+}
 
 export function buildLoginRedirectPath(returnTo: string): string {
   return `${ROUTES.LOGIN}?returnTo=${returnTo}`;

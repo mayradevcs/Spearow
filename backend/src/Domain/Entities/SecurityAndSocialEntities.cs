@@ -1,3 +1,4 @@
+using Domain.Enums;
 using Domain.Exceptions;
 
 namespace Domain.Entities;
@@ -9,8 +10,11 @@ public sealed class Friendship
     public Guid Id { get; private set; }
     public Guid RequesterId { get; private set; }
     public Guid AddresseeId { get; private set; }
+    public FriendshipStatus Status { get; private set; }
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+    public DateTimeOffset? RespondedAtUtc { get; private set; }
 
-    public static Friendship Create(Guid requesterId, Guid addresseeId)
+    public static Friendship CreatePending(Guid requesterId, Guid addresseeId, DateTimeOffset createdAtUtc)
     {
         if (requesterId == addresseeId)
         {
@@ -21,8 +25,27 @@ public sealed class Friendship
         {
             Id = Guid.CreateVersion7(),
             RequesterId = requesterId,
-            AddresseeId = addresseeId
+            AddresseeId = addresseeId,
+            Status = FriendshipStatus.Pending,
+            CreatedAtUtc = createdAtUtc.ToUniversalTime(),
+            RespondedAtUtc = null
         };
+    }
+
+    public void Accept(Guid actingUserId, DateTimeOffset respondedAtUtc)
+    {
+        if (actingUserId != AddresseeId)
+        {
+            throw new DomainException("Apenas o destinatário pode aceitar o pedido de amizade.");
+        }
+
+        if (Status == FriendshipStatus.Accepted)
+        {
+            throw new DomainException("Pedido de amizade já foi aceito.");
+        }
+
+        Status = FriendshipStatus.Accepted;
+        RespondedAtUtc = respondedAtUtc.ToUniversalTime();
     }
 }
 

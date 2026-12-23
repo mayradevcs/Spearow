@@ -75,6 +75,16 @@ public static class GetMyShelf
             throw new UnauthorizedAccessException();
         }
 
+        return TypedResults.Ok(await BuildResponseAsync(db, userId, timeProvider, ct));
+    }
+
+    internal static async Task<Response> BuildResponseAsync(
+        AppDbContext db,
+        Guid userId,
+        TimeProvider timeProvider,
+        CancellationToken ct)
+    {
+
         var rawSessions = await db.GameSessions
             .AsNoTracking()
             .Where(s => s.UserId == userId)
@@ -247,6 +257,6 @@ public static class GetMyShelf
                     run.CreatedAtUtc,
                     run.CompletedAtUtc)).ToList())));
 
-        return TypedResults.Ok(new Response(items, progression));
+        return new Response(items, progression);
     }
 }

@@ -1,7 +1,10 @@
+using Api.Features.Shelf;
 using Application.DTOs;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Services;
 using Infrastructure.Data;
+using Infrastructure.ExternalApis.Igdb;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Profile;
@@ -22,7 +25,8 @@ public static partial class ProfileEndpoints
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var agg = await ComputeProfileAggregatesAsync(db, player, timeProvider, ct);
+        var agg = await ComputeProfileAggregatesAsync(db, player, includeTimeline: true, timeProvider, ct);
+        var friendsCount = await CountAcceptedFriendsAsync(db, player.Id, ct);
 
         return new PlayerProfileDto(
             player.Id,
@@ -46,16 +50,27 @@ public static partial class ProfileEndpoints
             agg.Archetypes,
             agg.Favorites,
             player.OwnedPlatforms,
-            agg.TimelineByYear);
+            agg.TimelineByYear,
+            friendsCount);
     }
 
     private static async Task<PublicProfileDto> BuildPublicProfileDtoAsync(
         AppDbContext db,
         User player,
+        ViewerFriendshipRelation relation,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var agg = await ComputeProfileAggregatesAsync(db, player, timeProvider, ct);
+        var agg = await ComputeProfileAggregatesAsync(
+            db,
+            player,
+            includeTimeline: relation.CanViewFullProfile,
+            timeProvider,
+            ct);
+        var progression = await PlayerProgressionQuery.ComputeForUserAsync(db, player.Id, ct);
+        var playingNow = await ResolvePlayingNowAsync(db, player.Id, timeProvider, ct);
+        var friendsCount = await CountAcceptedFriendsAsync(db, player.Id, ct);
+        var telemetrySummary = await ProfileTelemetryQuery.ComputeForUserAsync(db, player.Id, timeProvider, ct);
 
         return new PublicProfileDto(
             player.Id,
@@ -73,12 +88,131 @@ public static partial class ProfileEndpoints
             agg.Archetypes,
             agg.Favorites,
             player.OwnedPlatforms,
-            agg.TimelineByYear);
+            relation.CanViewFullProfile ? agg.TimelineByYear : null,
+            progression,
+            playingNow,
+            relation.FriendshipStatus,
+            relation.FriendshipId,
+            relation.CanViewFullProfile,
+            friendsCount,
+            telemetrySummary);
+    }
+
+    private static Task<int> CountAcceptedFriendsAsync(
+        AppDbContext db,
+        Guid userId,
+        CancellationToken ct) =>
+        db.Friendships
+            .AsNoTracking()
+            .CountAsync(
+                f => f.Status == FriendshipStatus.Accepted &&
+                     (f.RequesterId == userId || f.AddresseeId == userId),
+                ct);
+
+    private static async Task<PublicProfileFriendsResponseDto> BuildPublicFriendsResponseAsync(
+        AppDbContext db,
+        Guid targetUserId,
+        Guid? viewerId,
+        CancellationToken ct)
+    {
+        var friendIds = await db.Friendships
+            .AsNoTracking()
+            .Where(f =>
+                f.Status == FriendshipStatus.Accepted &&
+                (f.RequesterId == targetUserId || f.AddresseeId == targetUserId))
+            .Select(f => f.RequesterId == targetUserId ? f.AddresseeId : f.RequesterId)
+            .Distinct()
+            .ToListAsync(ct);
+
+        if (friendIds.Count == 0)
+        {
+            return new PublicProfileFriendsResponseDto(0, []);
+        }
+
+        var friendUsers = await db.Users
+            .AsNoTracking()
+            .Where(u => friendIds.Contains(u.Id))
+            .OrderBy(u => u.DisplayName)
+            .ThenBy(u => u.Id)
+            .Select(u => new
+            {
+                u.Id,
+                u.DisplayName,
+                u.Username,
+                u.AvatarUrl,
+                u.FavoritePlatform
+            })
+            .ToListAsync(ct);
+
+        var playingByUserId = (await db.UserGames
+            .AsNoTracking()
+            .Where(ug => friendIds.Contains(ug.UserId) && ug.Status == GameStatus.Playing)
+            .Join(
+                db.Games.AsNoTracking(),
+                ug => ug.GameId,
+                g => g.Id,
+                (ug, g) => new { ug.UserId, g.Title, ug.UpdatedAt })
+            .OrderByDescending(x => x.UpdatedAt)
+            .ToListAsync(ct))
+            .DistinctBy(x => x.UserId)
+            .ToDictionary(x => x.UserId, x => x.Title);
+
+        var viewerRelations = viewerId.HasValue
+            ? (await db.Friendships
+                .AsNoTracking()
+                .Where(f =>
+                    (f.RequesterId == viewerId.Value && friendIds.Contains(f.AddresseeId)) ||
+                    (f.AddresseeId == viewerId.Value && friendIds.Contains(f.RequesterId)))
+                .Select(f => new { f.Id, f.RequesterId, f.AddresseeId, f.Status })
+                .ToListAsync(ct))
+                .DistinctBy(f => f.RequesterId == viewerId.Value ? f.AddresseeId : f.RequesterId)
+                .ToDictionary(
+                    f => f.RequesterId == viewerId.Value ? f.AddresseeId : f.RequesterId,
+                    f =>
+                    {
+                        if (f.Status == FriendshipStatus.Accepted)
+                        {
+                            return (Status: FriendshipRelationStatus.Accepted, Id: (Guid?)f.Id);
+                        }
+
+                        return f.RequesterId == viewerId.Value
+                            ? (Status: FriendshipRelationStatus.OutgoingPending, Id: (Guid?)f.Id)
+                            : (Status: FriendshipRelationStatus.IncomingPending, Id: (Guid?)f.Id);
+                    })
+            : new Dictionary<Guid, (string Status, Guid? Id)>();
+
+        var friends = friendUsers.Select(u =>
+        {
+            var status = FriendshipRelationStatus.None;
+            Guid? friendshipId = null;
+
+            if (viewerId.HasValue && u.Id != viewerId.Value &&
+                viewerRelations.TryGetValue(u.Id, out var rel))
+            {
+                status = rel.Status;
+                friendshipId = rel.Id;
+            }
+
+            playingByUserId.TryGetValue(u.Id, out var playingNowTitle);
+
+            return new PublicProfileFriendDto(
+                u.Id,
+                u.DisplayName,
+                u.Username,
+                u.AvatarUrl,
+                u.FavoritePlatform,
+                playingNowTitle,
+                status,
+                friendshipId);
+        }).ToList();
+
+        return new PublicProfileFriendsResponseDto(friends.Count, friends);
     }
 
     private static async Task<ProfileAggregates> ComputeProfileAggregatesAsync(
         AppDbContext db,
         User player,
+        bool includeTimeline,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
@@ -95,7 +229,9 @@ public static partial class ProfileEndpoints
         var dominantGenre = await ResolveDominantGenreAsync(db, player.Id, timeProvider, ct);
         var archetypes = await PlayerArchetypeQuery.ComputeForUserAsync(db, player.Id, timeProvider, ct);
         var favorites = await ResolveFavoritesAsync(db, player, ct);
-        var timelineByYear = await ResolveTimelineByYearAsync(db, player.Id, ct);
+        var timelineByYear = includeTimeline
+            ? await ResolveTimelineByYearAsync(db, player.Id, ct)
+            : [];
 
         return new ProfileAggregates(
             dominantGenre,
@@ -106,6 +242,153 @@ public static partial class ProfileEndpoints
             lastSessionAtUtc);
     }
 
+    private static async Task<PublicPlayingNowDto?> ResolvePlayingNowAsync(
+        AppDbContext db,
+        Guid userId,
+        TimeProvider timeProvider,
+        CancellationToken ct)
+    {
+        var playingEntries = await db.UserGames
+            .AsNoTracking()
+            .Where(ug => ug.UserId == userId && ug.Status == GameStatus.Playing)
+            .Join(
+                db.Games.AsNoTracking(),
+                ug => ug.GameId,
+                g => g.Id,
+                (ug, g) => new
+                {
+                    ug.GameId,
+                    g.Title,
+                    CoverUrl = string.IsNullOrWhiteSpace(g.CoverUrl) ? null : g.CoverUrl,
+                    ug.Platform,
+                    ug.PlayedPlatform,
+                    ug.UpdatedAt
+                })
+            .ToListAsync(ct);
+
+        if (playingEntries.Count == 0)
+        {
+            return null;
+        }
+
+        var playingGameIds = playingEntries.Select(e => e.GameId).Distinct().ToList();
+        var sessionStats = await db.GameSessions
+            .AsNoTracking()
+            .Where(s => s.UserId == userId && playingGameIds.Contains(s.GameId))
+            .GroupBy(s => s.GameId)
+            .Select(g => new
+            {
+                GameId = g.Key,
+                Count = g.Count(),
+                LastPlayedAt = (DateTimeOffset?)g.Max(s => s.PlayedAt)
+            })
+            .ToDictionaryAsync(x => x.GameId, ct);
+
+        var cutoff = timeProvider.GetUtcNow().AddDays(-14);
+
+        var latest = playingEntries
+            .Select(entry =>
+            {
+                sessionStats.TryGetValue(entry.GameId, out var stat);
+                var lastActivity = stat?.LastPlayedAt is not null && stat.LastPlayedAt > entry.UpdatedAt
+                    ? stat.LastPlayedAt.Value
+                    : entry.UpdatedAt;
+                return new { entry, stat, lastActivity };
+            })
+            .Where(x => x.lastActivity >= cutoff)
+            .OrderByDescending(x => x.lastActivity)
+            .FirstOrDefault();
+
+        if (latest is null)
+        {
+            return null;
+        }
+
+        var rawPlat = latest.entry.PlayedPlatform ?? latest.entry.Platform;
+        var normalizedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawPlat)
+            ?? (string.IsNullOrWhiteSpace(rawPlat) ? "PC" : rawPlat.Trim());
+
+        return new PublicPlayingNowDto(
+            latest.entry.GameId,
+            latest.entry.Title,
+            latest.entry.CoverUrl,
+            normalizedPlatform,
+            latest.stat?.Count ?? 0,
+            latest.lastActivity.ToUniversalTime());
+    }
+
+    private static async Task<ProfileSessionsResponseDto> BuildProfileSessionsResponseAsync(
+        AppDbContext db,
+        Guid userId,
+        TimeProvider timeProvider,
+        CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+
+        var userGamesByGameId = (await db.UserGames
+            .AsNoTracking()
+            .Where(ug => ug.UserId == userId)
+            .Select(ug => new
+            {
+                ug.Id,
+                ug.GameId,
+                ug.Platform,
+                ug.PlayedPlatform
+            })
+            .ToListAsync(ct))
+            .DistinctBy(x => x.GameId)
+            .ToDictionary(x => x.GameId);
+
+        var rawSessions = await db.GameSessions
+            .AsNoTracking()
+            .Where(s => s.UserId == userId)
+            .Join(
+                db.Games.AsNoTracking(),
+                s => s.GameId,
+                g => g.Id,
+                (s, g) => new
+                {
+                    s.Id,
+                    s.GameId,
+                    g.Title,
+                    CoverUrl = string.IsNullOrWhiteSpace(g.CoverUrl) ? null : g.CoverUrl,
+                    s.DurationMinutes,
+                    s.CheckpointNote,
+                    s.PlayedAt
+                })
+            .ToListAsync(ct);
+
+        var items = rawSessions
+            .OrderByDescending(s => s.PlayedAt)
+            .ThenByDescending(s => s.Id)
+            .Select(s =>
+            {
+                userGamesByGameId.TryGetValue(s.GameId, out var ug);
+                var rawPlat = ug?.PlayedPlatform ?? ug?.Platform;
+                var platform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawPlat)
+                    ?? (string.IsNullOrWhiteSpace(rawPlat) ? "PC" : rawPlat.Trim());
+
+                return new ProfileSessionTimelineItemDto(
+                    s.Id,
+                    ug?.Id ?? s.GameId,
+                    s.GameId,
+                    s.Title,
+                    s.CoverUrl,
+                    platform,
+                    s.DurationMinutes,
+                    s.CheckpointNote,
+                    DateOnly.FromDateTime(s.PlayedAt.UtcDateTime),
+                    s.PlayedAt.ToUniversalTime());
+            })
+            .ToList();
+
+        return new ProfileSessionsResponseDto(
+            today,
+            items.Count,
+            items.Sum(i => i.MinutesPlayed ?? 0),
+            items);
+    }
+
     private static async Task<ProfileFavoritesDto> ResolveFavoritesAsync(
         AppDbContext db,
         User player,
@@ -114,6 +397,7 @@ public static partial class ProfileEndpoints
         var gameIds = new List<Guid>(2);
         if (player.FavoriteGameId.HasValue) gameIds.Add(player.FavoriteGameId.Value);
         if (player.GuiltyPleasureGameId.HasValue) gameIds.Add(player.GuiltyPleasureGameId.Value);
+        gameIds = gameIds.Distinct().ToList();
 
         var gamesById = gameIds.Count == 0
             ? new Dictionary<Guid, FavoriteGameSummaryDto>()

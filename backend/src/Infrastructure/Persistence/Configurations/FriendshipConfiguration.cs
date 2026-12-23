@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -15,7 +16,18 @@ public sealed class FriendshipConfiguration : IEntityTypeConfiguration<Friendshi
         builder.HasKey(f => f.Id);
         builder.Property(f => f.Id).ValueGeneratedNever();
 
+        builder.Property(f => f.Status)
+            .IsRequired()
+            .HasDefaultValue(FriendshipStatus.Pending);
+
+        builder.Property(f => f.CreatedAtUtc)
+            .IsRequired()
+            .HasDefaultValue(default(DateTimeOffset));
+
+        builder.Property(f => f.RespondedAtUtc);
+
         builder.HasIndex(f => new { f.RequesterId, f.AddresseeId }).IsUnique();
+        builder.HasIndex(f => new { f.AddresseeId, f.Status });
 
         builder.HasOne<User>()
             .WithMany()

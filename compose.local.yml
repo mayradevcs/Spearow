@@ -1,6 +1,7 @@
 services:
   api:
     build: ./backend
+    user: "${UID:-1000}:${GID:-1000}"
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
@@ -14,7 +15,7 @@ services:
       SPEAROW_DEV_SEED_EMAIL: ${SPEAROW_DEV_SEED_EMAIL:-}
       SPEAROW_DEV_SEED_PASSWORD: ${SPEAROW_DEV_SEED_PASSWORD:-}
     volumes:
-      - spearow_sqlite_data:/app/data
+      - ./backend/src/Api:/app/data
     expose:
       - "8080"
 
@@ -24,6 +25,3 @@ services:
       - "5173:80"
     depends_on:
       - api
-
-volumes:
-  spearow_sqlite_data:

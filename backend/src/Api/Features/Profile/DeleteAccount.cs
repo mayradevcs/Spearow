@@ -43,6 +43,11 @@ public static class DeleteAccount
             .ToListAsync(ct);
         db.Friendships.RemoveRange(friendships);
 
+        var notifications = await db.Notifications
+            .Where(n => n.RecipientUserId == userId || n.ActorUserId == userId)
+            .ToListAsync(ct);
+        db.Notifications.RemoveRange(notifications);
+
         var refreshTokens = await db.RefreshTokens.Where(rt => rt.UserId == userId).ToListAsync(ct);
         db.RefreshTokens.RemoveRange(refreshTokens);
 

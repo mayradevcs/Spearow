@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import type {
   AnalyticsDto,
   DistributionItemDto,
+  PublicTelemetrySummaryDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
 import {
@@ -70,28 +71,41 @@ function buildFallbackDistribution(
 }
 
 export interface ProfileTelemetryCardProps {
-  shelf: ShelfEntryDto[];
-  analytics: AnalyticsDto;
-  playingCount: number;
-  wantToPlayCount: number;
-  completedCount: number;
+  shelf?: ShelfEntryDto[];
+  analytics?: AnalyticsDto | null;
+  playingCount?: number;
+  wantToPlayCount?: number;
+  completedCount?: number;
+  telemetrySummary?: PublicTelemetrySummaryDto | null;
+  isOwner?: boolean;
+  showActivityHeatmap?: boolean;
   isShelfLoading?: boolean;
 }
 
 export function ProfileTelemetryCard({
-  shelf,
-  analytics,
-  playingCount,
-  wantToPlayCount,
-  completedCount,
+  shelf = [],
+  analytics = null,
+  playingCount = 0,
+  wantToPlayCount = 0,
+  completedCount = 0,
+  telemetrySummary = null,
+  isOwner = true,
+  showActivityHeatmap = isOwner,
   isShelfLoading = false,
 }: ProfileTelemetryCardProps) {
   const [inspectedDate, setInspectedDate] = useState<string | null>(null);
 
   const { days28: activityCells, last7, activeDays28: activeDaysCount } =
-    useMemo(() => buildDailyActivityMap(analytics, shelf), [analytics, shelf]);
+    useMemo(
+      () =>
+        showActivityHeatmap && analytics
+          ? buildDailyActivityMap(analytics, shelf)
+          : { days28: [], last7: [], activeDays28: 0 },
+      [analytics, shelf, showActivityHeatmap]
+    );
 
   const playedThisWeekCount = useMemo(() => {
+    if (telemetrySummary) return telemetrySummary.playedThisWeekCount;
     const last7DateSet = new Set(last7.map((day) => day.date));
     const playedTitles = new Set<string>();
     for (const day of last7) {
@@ -108,26 +122,30 @@ export function ProfileTelemetryCard({
       }
     }
     return playedTitles.size;
-  }, [last7, shelf]);
+  }, [last7, shelf, telemetrySummary]);
 
   const pausedOrDroppedCount = useMemo(
     () =>
-      shelf.filter(
-        (entry) =>
-          entry.status === "pausados" || entry.status === "abandonados"
-      ).length,
-    [shelf]
+      telemetrySummary
+        ? telemetrySummary.abandonedOrPausedCount
+        : shelf.filter(
+            (entry) =>
+              entry.status === "pausados" || entry.status === "abandonados"
+          ).length,
+    [shelf, telemetrySummary]
   );
 
   const replayedCompletedCount = useMemo(
     () =>
-      shelf.filter((entry) => {
-        const completedRuns =
-          entry.runs?.filter((run) => run.status === "finalizados").length ?? 0;
-        if (completedRuns > 1) return true;
-        return entry.status === "finalizados" && entry.replayCount > 0;
-      }).length,
-    [shelf]
+      telemetrySummary
+        ? telemetrySummary.replayedCount
+        : shelf.filter((entry) => {
+            const completedRuns =
+              entry.runs?.filter((run) => run.status === "finalizados").length ?? 0;
+            if (completedRuns > 1) return true;
+            return entry.status === "finalizados" && entry.replayCount > 0;
+          }).length,
+    [shelf, telemetrySummary]
   );
 
   const inspectedCell = useMemo(
@@ -136,23 +154,37 @@ export function ProfileTelemetryCard({
   );
 
   const topGenres = useMemo(() => {
+    if (telemetrySummary) {
+      return telemetrySummary.genres.slice(0, 4).map((g) => ({
+        name: g.name,
+        sharePct: g.sharePct,
+        gameCount: g.count,
+        totalMinutes: 0,
+      }));
+    }
     const source =
-      analytics.genreDistribution.length > 0
+      analytics && analytics.genreDistribution.length > 0
         ? analytics.genreDistribution
         : buildFallbackDistribution(shelf, (entry) => entry.genres ?? []);
     return source.slice(0, 4);
-  }, [analytics.genreDistribution, shelf]);
+  }, [analytics, shelf, telemetrySummary]);
 
-  const platformDistribution = useMemo(
-    () =>
-      analytics.platformDistribution.length > 0
-        ? analytics.platformDistribution
-        : buildFallbackDistribution(shelf, (entry) => {
-            const platform = entry.playedPlatform ?? entry.platform;
-            return platform ? [platform] : [];
-          }),
-    [analytics.platformDistribution, shelf]
-  );
+  const platformDistribution = useMemo(() => {
+    if (telemetrySummary) {
+      return telemetrySummary.platforms.map((p) => ({
+        name: p.name,
+        sharePct: p.sharePct,
+        gameCount: p.count,
+        totalMinutes: 0,
+      }));
+    }
+    return analytics && analytics.platformDistribution.length > 0
+      ? analytics.platformDistribution
+      : buildFallbackDistribution(shelf, (entry) => {
+          const platform = entry.playedPlatform ?? entry.platform;
+          return platform ? [platform] : [];
+        });
+  }, [analytics, shelf, telemetrySummary]);
   const topPlatforms = platformDistribution.slice(0, 4);
   const mostReplayedEntry = useMemo(
     () =>
@@ -163,7 +195,57 @@ export function ProfileTelemetryCard({
       ),
     [shelf]
   );
-  const favoriteGenre = topGenres[0] ?? null;
+
+  const totalSessions = telemetrySummary
+    ? telemetrySummary.totalSessions
+    : (analytics?.totalSessions ?? 0);
+  const effectivePlayingCount = telemetrySummary
+    ? telemetrySummary.playingCount
+    : playingCount;
+  const effectiveWantToPlayCount = telemetrySummary
+    ? telemetrySummary.wantToPlayCount
+    : wantToPlayCount;
+  const effectiveCompletedCount = telemetrySummary
+    ? telemetrySummary.completedCount
+    : completedCount;
+
+  const favoriteGenre = telemetrySummary
+    ? telemetrySummary.favoriteGenre
+      ? {
+          name: telemetrySummary.favoriteGenre.name,
+          sharePct: telemetrySummary.favoriteGenre.sharePct,
+          gameCount: telemetrySummary.favoriteGenre.count,
+        }
+      : null
+    : topGenres[0] ?? null;
+
+  const mostReplayedDisplay = telemetrySummary
+    ? telemetrySummary.mostReplayedFranchise
+    : mostReplayedEntry
+      ? {
+          name: mostReplayedEntry.title,
+          campaignsCount: mostReplayedEntry.replayCount + 1,
+        }
+      : null;
+
+  const platformsCount = telemetrySummary
+    ? telemetrySummary.platformsCount
+    : platformDistribution.length;
+
+  const wrapKpiCard = (to: string, borderClass: string, children: ReactNode) => {
+    const baseClass = `border-l-2 ${borderClass} py-0.5 pl-3 text-left`;
+    if (isOwner) {
+      return (
+        <Link
+          to={to}
+          className={`${baseClass} transition-opacity hover:opacity-85`}
+        >
+          {children}
+        </Link>
+      );
+    }
+    return <div className={baseClass}>{children}</div>;
+  };
 
   return (
     <section
@@ -176,8 +258,8 @@ export function ProfileTelemetryCard({
             # TELEMETRIA
           </h2>
           <p className="text-xs text-slate-400">
-            {analytics.totalSessions}{" "}
-            {analytics.totalSessions === 1
+            {totalSessions}{" "}
+            {totalSessions === 1
               ? "sessão registrada"
               : "sessões registradas"}{" "}
             <span className="font-hud-mono text-slate-500">
@@ -187,74 +269,77 @@ export function ProfileTelemetryCard({
         </div>
 
         <div className="grid grid-cols-3 gap-4">
-          <Link
-            to="/estante/jogando-agora"
-            className="border-l-2 border-[#10B981] py-0.5 pl-3 text-left transition-opacity hover:opacity-85"
-          >
-            <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
-              Jogando
-            </p>
-            <p className="font-hud-mono text-3xl font-bold leading-tight text-[#10B981] tabular-nums">
-              {isShelfLoading ? (
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-8 w-10 rounded bg-white/[0.06] animate-pulse align-middle"
-                />
-              ) : (
-                formatMetricCount(playingCount)
-              )}
-            </p>
-            <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
-              {playedThisWeekCount}{" "}
-              {playedThisWeekCount === 1 ? "jogado" : "jogados"} essa semana
-            </p>
-          </Link>
+          {wrapKpiCard(
+            "/estante/jogando-agora",
+            "border-[#10B981]",
+            <>
+              <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
+                Jogando
+              </p>
+              <p className="font-hud-mono text-3xl font-bold leading-tight text-[#10B981] tabular-nums">
+                {isShelfLoading ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-8 w-10 rounded bg-white/[0.06] animate-pulse align-middle"
+                  />
+                ) : (
+                  formatMetricCount(effectivePlayingCount)
+                )}
+              </p>
+              <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
+                {playedThisWeekCount}{" "}
+                {playedThisWeekCount === 1 ? "jogado" : "jogados"} essa semana
+              </p>
+            </>
+          )}
 
-          <Link
-            to="/estante/quero-jogar"
-            className="border-l-2 border-[#38BDF8] py-0.5 pl-3 text-left transition-opacity hover:opacity-85"
-          >
-            <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
-              Quero Jogar
-            </p>
-            <p className="font-hud-mono text-3xl font-bold leading-tight text-[#38BDF8] tabular-nums">
-              {isShelfLoading ? (
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-8 w-10 rounded bg-white/[0.06] animate-pulse align-middle"
-                />
-              ) : (
-                formatMetricCount(wantToPlayCount)
-              )}
-            </p>
-            <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
-              {pausedOrDroppedCount} em abandonados e pausados
-            </p>
-          </Link>
+          {wrapKpiCard(
+            "/estante/quero-jogar",
+            "border-[#38BDF8]",
+            <>
+              <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
+                Quero Jogar
+              </p>
+              <p className="font-hud-mono text-3xl font-bold leading-tight text-[#38BDF8] tabular-nums">
+                {isShelfLoading ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-8 w-10 rounded bg-white/[0.06] animate-pulse align-middle"
+                  />
+                ) : (
+                  formatMetricCount(effectiveWantToPlayCount)
+                )}
+              </p>
+              <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
+                {pausedOrDroppedCount} em abandonados e pausados
+              </p>
+            </>
+          )}
 
-          <Link
-            to="/estante?status=zerado"
-            className="border-l-2 border-[#8B5CF6] py-0.5 pl-3 text-left transition-opacity hover:opacity-85"
-          >
-            <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
-              Zerados
-            </p>
-            <p className="font-hud-mono text-3xl font-bold leading-tight text-[#8B5CF6] tabular-nums">
-              {isShelfLoading ? (
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-8 w-10 rounded bg-white/[0.06] animate-pulse align-middle"
-                />
-              ) : (
-                formatMetricCount(completedCount)
-              )}
-            </p>
-            <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
-              {replayedCompletedCount}{" "}
-              {replayedCompletedCount === 1 ? "zerado" : "zerados"} mais de uma
-              vez
-            </p>
-          </Link>
+          {wrapKpiCard(
+            "/estante?status=zerado",
+            "border-[#8B5CF6]",
+            <>
+              <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
+                Zerados
+              </p>
+              <p className="font-hud-mono text-3xl font-bold leading-tight text-[#8B5CF6] tabular-nums">
+                {isShelfLoading ? (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-8 w-10 rounded bg-white/[0.06] animate-pulse align-middle"
+                  />
+                ) : (
+                  formatMetricCount(effectiveCompletedCount)
+                )}
+              </p>
+              <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
+                {replayedCompletedCount}{" "}
+                {replayedCompletedCount === 1 ? "zerado" : "zerados"} mais de uma
+                vez
+              </p>
+            </>
+          )}
         </div>
 
         <div
@@ -282,14 +367,14 @@ export function ProfileTelemetryCard({
               Mais replays
             </p>
             <p
-              title={mostReplayedEntry?.title}
+              title={mostReplayedDisplay?.name}
               className="font-hud-mono truncate text-xl font-bold uppercase leading-tight text-[#FBBF24]"
             >
-              {mostReplayedEntry?.title ?? "—"}
+              {mostReplayedDisplay?.name ?? "—"}
             </p>
             <p className="font-hud-mono mt-0.5 truncate text-[11px] text-slate-400">
-              {mostReplayedEntry
-                ? `${mostReplayedEntry.replayCount + 1} campanhas jogadas`
+              {mostReplayedDisplay
+                ? `${mostReplayedDisplay.campaignsCount} campanhas jogadas`
                 : "Nenhum replay registrado"}
             </p>
           </div>
@@ -299,7 +384,7 @@ export function ProfileTelemetryCard({
               Plataformas jogadas
             </p>
             <p className="font-hud-mono text-3xl font-bold leading-tight text-[#38BDF8] tabular-nums">
-              {formatMetricCount(platformDistribution.length)}
+              {formatMetricCount(platformsCount)}
             </p>
             <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
               Sistemas diferentes
@@ -308,6 +393,7 @@ export function ProfileTelemetryCard({
         </div>
       </div>
 
+      {showActivityHeatmap && (
       <div className="space-y-3 border-t border-white/[0.06] pt-4">
         <div className="flex items-center justify-between font-hud-mono text-xs uppercase tracking-wider text-zinc-300">
           <span>Atividade // 28 dias</span>
@@ -393,6 +479,7 @@ export function ProfileTelemetryCard({
           )}
         </div>
       </div>
+      )}
 
       <div
         data-testid="telemetry-genre-platform"
@@ -424,9 +511,9 @@ export function ProfileTelemetryCard({
                       {item.gameCount === 1 ? "jogo" : "jogos"})
                     </span>
                   </div>
-                  <div className="ml-6 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+                  <div className="ml-6 h-1.5 overflow-hidden rounded-[2px] bg-white/[0.07]">
                     <div
-                      className="h-full rounded-full bg-[#8B5CF6]"
+                      className="h-full rounded-[2px] bg-[#8B5CF6]"
                       style={{ width: `${Math.max(6, Math.min(100, item.sharePct))}%` }}
                     />
                   </div>
@@ -462,9 +549,9 @@ export function ProfileTelemetryCard({
                       {item.gameCount === 1 ? "jogo" : "jogos"})
                     </span>
                   </div>
-                  <div className="ml-6 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+                  <div className="ml-6 h-1.5 overflow-hidden rounded-[2px] bg-white/[0.07]">
                     <div
-                      className="h-full rounded-full bg-[#38BDF8]"
+                      className="h-full rounded-[2px] bg-[#38BDF8]"
                       style={{ width: `${Math.max(6, Math.min(100, item.sharePct))}%` }}
                     />
                   </div>

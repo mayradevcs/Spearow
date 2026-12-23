@@ -22,6 +22,14 @@ export interface ProfileOverviewBentoProps {
   progression?: PlayerProgressionSummary | null;
   isShelfLoading?: boolean;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
+  onAcceptFriendRequest?: (
+    requestId: string,
+    targetUsername?: string
+  ) => Promise<void>;
+  onCancelOrDeclineFriendRequest?: (
+    requestId: string,
+    targetUsername?: string
+  ) => Promise<void>;
   onOpenRankModal?: () => void;
   onStartGame?: (entryId: string) => Promise<void>;
   onGoToSessions?: () => void;
@@ -39,6 +47,8 @@ export function ProfileOverviewBento({
   progression,
   isShelfLoading = false,
   onToggleFriend,
+  onAcceptFriendRequest,
+  onCancelOrDeclineFriendRequest,
   onOpenRankModal,
   onStartGame,
   onGoToSessions,
@@ -80,6 +90,8 @@ export function ProfileOverviewBento({
         wantToPlayList={wantToPlayList}
         friends={friends}
         onToggleFriend={onToggleFriend}
+        onAcceptFriendRequest={onAcceptFriendRequest}
+        onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
         onStartGame={onStartGame}
         onOpenCampaignDrawer={onOpenCampaignDrawer}
       />

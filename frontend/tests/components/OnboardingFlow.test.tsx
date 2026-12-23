@@ -5,7 +5,6 @@ import { AuthProvider } from "../../src/app/AuthContext";
 import { QueryProvider } from "../../src/app/QueryProvider";
 import { AppRouter } from "../../src/app/router";
 import type { FetchLike } from "../../src/shared/api/apiClient";
-import { STATUS_TO_BACKEND } from "../../src/shared/lib/campaignRuns";
 import type {
   AuthTokenResponseDto,
   CatalogFranchiseDto,
@@ -266,13 +265,13 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
     });
   });
 
-  test("Concluir envia dados opcionais para /api/me/onboarding/complete e adiciona jogo em Jogando Agora na estante", async () => {
+  test("Concluir envia dados opcionais, favoritos, Jogando Agora e Quero Jogar em chamada única para /api/me/onboarding/complete", async () => {
     const captured: {
       onboarding: Record<string, unknown> | null;
-      shelf: Record<string, unknown> | null;
+      shelfPostCount: number;
     } = {
       onboarding: null,
-      shelf: null,
+      shelfPostCount: 0,
     };
     let completed = false;
 
@@ -302,23 +301,8 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
         return jsonResponse(SAMPLE_FRANCHISES);
       }
       if (url.endsWith("/api/shelf") && method === "POST") {
-        captured.shelf = JSON.parse(String(init?.body ?? "{}")) as Record<
-          string,
-          unknown
-        >;
-        return jsonResponse({
-          id: "01950000-0000-7000-8000-000000000999",
-          gameId: SAMPLE_DISCOVER_GAMES[1].id,
-          igdbId: SAMPLE_DISCOVER_GAMES[1].igdbId,
-          title: SAMPLE_DISCOVER_GAMES[1].title,
-          coverUrl: "",
-          releaseYear: 1995,
-          genres: ["RPG"],
-          platforms: ["PC"],
-          platform: "PC",
-          status: "Playing",
-          runs: [],
-        });
+        captured.shelfPostCount += 1;
+        return jsonResponse({});
       }
       if (url.endsWith("/api/me/onboarding/complete") && method === "POST") {
         captured.onboarding = JSON.parse(String(init?.body ?? "{}")) as Record<
@@ -412,14 +396,11 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Concluir" }));
 
     await waitFor(() => {
-      expect(captured.shelf).not.toBeNull();
       expect(captured.onboarding).not.toBeNull();
     });
 
-    expect(captured.shelf?.igdbId).toBe(1219);
-    expect(captured.shelf?.status).toBe(STATUS_TO_BACKEND["jogando-agora"]);
-
-    expect(captured.onboarding).toEqual({
+    expect(captured.shelfPostCount).toBe(0);
+    expect(captured.onboarding).toMatchObject({
       bio: "Fã de RPGs e metroidvanias",
       favoritePlatform: "PC",
       ownedPlatforms: ["PC", "Switch"],
@@ -427,6 +408,12 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
       favoriteFranchiseSlug: "chrono",
       favoriteFranchiseName: "Chrono",
       guiltyPleasureGameId: SAMPLE_DISCOVER_GAMES[1].id,
+      playingNowGame: {
+        igdbId: 1219,
+        title: "Chrono Trigger",
+        gameId: SAMPLE_DISCOVER_GAMES[1].id,
+        platform: "PC",
+      },
     });
 
     await waitFor(() => {
@@ -559,7 +546,7 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
   });
 
   test("permite editar nome com preview ao vivo no Passo 1 e selecionar até 2 jogos em Quero Jogar no Passo 2", async () => {
-    const shelfPayloads: Array<Record<string, unknown>> = [];
+    let shelfPostCount = 0;
     let capturedOnboarding: Record<string, unknown> | null = null;
 
     const mockFetch: FetchLike = async (input, init) => {
@@ -584,24 +571,8 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
         return jsonResponse(SAMPLE_FRANCHISES);
       }
       if (url.endsWith("/api/shelf") && method === "POST") {
-        const body = JSON.parse(String(init?.body ?? "{}")) as Record<
-          string,
-          unknown
-        >;
-        shelfPayloads.push(body);
-        return jsonResponse({
-          id: `01950000-0000-7000-8000-00000000090${shelfPayloads.length}`,
-          gameId: `01950000-0000-7000-8000-00000000010${shelfPayloads.length}`,
-          igdbId: body.igdbId,
-          title: body.title,
-          coverUrl: "",
-          releaseYear: 2017,
-          genres: ["RPG"],
-          platforms: ["PC"],
-          platform: "PC",
-          status: body.status,
-          runs: [],
-        });
+        shelfPostCount += 1;
+        return jsonResponse({});
       }
       if (url.endsWith("/api/me/onboarding/complete") && method === "POST") {
         capturedOnboarding = JSON.parse(String(init?.body ?? "{}"));
@@ -643,18 +614,16 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
 
     await waitFor(() => {
       expect(capturedOnboarding).not.toBeNull();
-      expect(shelfPayloads).toHaveLength(2);
     });
 
+    expect(shelfPostCount).toBe(0);
     expect(capturedOnboarding).toMatchObject({
       displayName: "Mayra HUD",
+      wantToPlayGames: [
+        { igdbId: 14593, title: "Hollow Knight" },
+        { igdbId: 1219, title: "Chrono Trigger" },
+      ],
     });
-    expect(shelfPayloads.map((p) => p.igdbId)).toEqual([14593, 1219]);
-    expect(
-      shelfPayloads.every(
-        (p) => p.status === STATUS_TO_BACKEND["quero-jogar"]
-      )
-    ).toBe(true);
   });
 
   test("permite limpar qualquer slot preenchido com botão × e mantém Vaga 1 / Vaga 2 sem quebra de linha", async () => {

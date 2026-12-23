@@ -52,7 +52,76 @@ public sealed record PlayerProfileDto(
     PlayerArchetypeSummary? Archetypes = null,
     ProfileFavoritesDto? Favorites = null,
     IReadOnlyList<string>? OwnedPlatforms = null,
-    IReadOnlyList<TimelineYearSummaryDto>? TimelineByYear = null);
+    IReadOnlyList<TimelineYearSummaryDto>? TimelineByYear = null,
+    int FriendsCount = 0);
+
+public sealed record TelemetryRankingItemDto(
+    string Name,
+    int SharePct,
+    int Count);
+
+public sealed record TelemetryFavoriteGenreDto(
+    string Name,
+    int SharePct,
+    int Count);
+
+public sealed record TelemetryMostReplayedDto(
+    string Name,
+    int CampaignsCount);
+
+public sealed record PublicTelemetrySummaryDto(
+    int TotalSessions,
+    int PlayingCount,
+    int PlayedThisWeekCount,
+    int WantToPlayCount,
+    int CompletedCount,
+    int ReplayedCount,
+    int AbandonedOrPausedCount,
+    TelemetryFavoriteGenreDto? FavoriteGenre,
+    TelemetryMostReplayedDto? MostReplayedFranchise,
+    int PlatformsCount,
+    IReadOnlyList<TelemetryRankingItemDto> Genres,
+    IReadOnlyList<TelemetryRankingItemDto> Platforms);
+
+public sealed record PublicProfileFriendDto(
+    Guid Id,
+    string DisplayName,
+    string Username,
+    string? AvatarUrl,
+    string? FavoritePlatform,
+    string? PlayingNowTitle,
+    string FriendshipStatus,
+    Guid? FriendshipId);
+
+public sealed record PublicProfileFriendsResponseDto(
+    int TotalFriends,
+    IReadOnlyList<PublicProfileFriendDto> Friends);
+
+public sealed record PublicPlayingNowDto(
+    Guid GameId,
+    string Title,
+    string? CoverUrl,
+    string Platform,
+    int SessionCount,
+    DateTimeOffset? LastActivityAtUtc);
+
+public sealed record ProfileSessionTimelineItemDto(
+    Guid Id,
+    Guid ShelfEntryId,
+    Guid GameId,
+    string GameTitle,
+    string? GameCoverUrl,
+    string Platform,
+    int? MinutesPlayed,
+    string? Note,
+    DateOnly SessionDate,
+    DateTimeOffset PlayedAtUtc);
+
+public sealed record ProfileSessionsResponseDto(
+    DateOnly TodayDate,
+    int TotalSessions,
+    int TotalMinutes,
+    IReadOnlyList<ProfileSessionTimelineItemDto> Sessions);
 
 public sealed record PublicProfileDto(
     Guid Id,
@@ -70,7 +139,14 @@ public sealed record PublicProfileDto(
     PlayerArchetypeSummary? Archetypes = null,
     ProfileFavoritesDto? Favorites = null,
     IReadOnlyList<string>? OwnedPlatforms = null,
-    IReadOnlyList<TimelineYearSummaryDto>? TimelineByYear = null);
+    IReadOnlyList<TimelineYearSummaryDto>? TimelineByYear = null,
+    PlayerProgressionSummary? Progression = null,
+    PublicPlayingNowDto? PlayingNow = null,
+    string FriendshipStatus = FriendshipRelationStatus.None,
+    Guid? FriendshipId = null,
+    bool CanViewFullProfile = false,
+    int FriendsCount = 0,
+    PublicTelemetrySummaryDto? TelemetrySummary = null);
 
 public sealed record UpdateProfileRequest(
     [Required, MaxLength(60)] string DisplayName,

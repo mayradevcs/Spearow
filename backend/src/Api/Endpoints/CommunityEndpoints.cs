@@ -20,9 +20,6 @@ public static class CommunityEndpoints
         api.MapGet("/friends", GetFriendsAsync)
             .RequireRateLimiting("api-read");
 
-        api.MapPost("/friends/{friendId:guid}", AddFriendAsync)
-            .RequireRateLimiting("api-write");
-
         api.MapDelete("/friends/{friendId:guid}", RemoveFriendAsync)
             .RequireRateLimiting("api-write");
     }
@@ -36,16 +33,40 @@ public static class CommunityEndpoints
         var userId = EndpointHelpers.GetUserId(user);
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
 
-        var friendIds = (await db.Friendships
+        var friendships = await db.Friendships
             .AsNoTracking()
-            .Where(f => f.RequesterId == userId)
-            .Select(f => f.AddresseeId)
-            .ToListAsync(ct))
+            .Where(f => f.RequesterId == userId || f.AddresseeId == userId)
+            .Select(f => new
+            {
+                f.Id,
+                f.RequesterId,
+                f.AddresseeId,
+                f.Status
+            })
+            .ToListAsync(ct);
+
+        var relationByUserId = friendships.ToDictionary(
+            f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId,
+            f =>
+            {
+                if (f.Status == FriendshipStatus.Accepted)
+                {
+                    return (Status: FriendshipRelationStatus.Accepted, Id: (Guid?)f.Id);
+                }
+
+                return f.RequesterId == userId
+                    ? (Status: FriendshipRelationStatus.OutgoingPending, Id: (Guid?)f.Id)
+                    : (Status: FriendshipRelationStatus.IncomingPending, Id: (Guid?)f.Id);
+            });
+
+        var acceptedFriendIds = relationByUserId
+            .Where(kv => kv.Value.Status == FriendshipRelationStatus.Accepted)
+            .Select(kv => kv.Key)
             .ToHashSet();
 
         var otherUsers = await db.Users
             .AsNoTracking()
-            .Where(u => u.Id != userId && (u.IsProfilePublic || friendIds.Contains(u.Id)))
+            .Where(u => u.Id != userId && (u.IsProfilePublic || acceptedFriendIds.Contains(u.Id)))
             .OrderBy(u => u.DisplayName)
             .ThenBy(u => u.Id)
             .Take(MaxCommunityUsers)
@@ -83,36 +104,43 @@ public static class CommunityEndpoints
                 })
             .ToListAsync(ct);
 
-        var otherSessions = await db.GameSessions
-            .AsNoTracking()
-            .Where(s => otherUserIds.Contains(s.UserId))
-            .Join(
-                db.Games.AsNoTracking(),
-                s => s.GameId,
-                g => g.Id,
-                (s, g) => new
-                {
-                    s.UserId,
-                    s.DurationMinutes,
-                    s.CheckpointNote,
-                    s.PlayedAt,
-                    GameTitle = g.Title,
-                    GameGenres = g.Genres
-                })
-            .ToListAsync(ct);
+        var acceptedFriendIdList = acceptedFriendIds.ToList();
+        var friendSessions = acceptedFriendIdList.Count == 0
+            ? []
+            : await db.GameSessions
+                .AsNoTracking()
+                .Where(s => acceptedFriendIdList.Contains(s.UserId))
+                .Join(
+                    db.Games.AsNoTracking(),
+                    s => s.GameId,
+                    g => g.Id,
+                    (s, g) => new
+                    {
+                        s.UserId,
+                        s.DurationMinutes,
+                        s.CheckpointNote,
+                        s.PlayedAt,
+                        GameTitle = g.Title,
+                        GameGenres = g.Genres
+                    })
+                .ToListAsync(ct);
 
         var gamesByUser = otherUserGames.ToLookup(x => x.UserId);
-        var sessionsByUser = otherSessions.ToLookup(x => x.UserId);
+        var sessionsByUser = friendSessions.ToLookup(x => x.UserId);
 
         var result = otherUsers.Select(u =>
         {
-            var isFriend = friendIds.Contains(u.Id);
+            var hasRelation = relationByUserId.TryGetValue(u.Id, out var relation);
+            var friendshipStatus = hasRelation ? relation.Status : FriendshipRelationStatus.None;
+            var friendshipId = hasRelation ? relation.Id : null;
+            var isFriend = friendshipStatus == FriendshipRelationStatus.Accepted;
+
             var userSessions = sessionsByUser[u.Id]
                 .OrderByDescending(s => s.PlayedAt)
                 .ToList();
             var userGames = gamesByUser[u.Id];
 
-            var latestSession = userSessions.FirstOrDefault();
+            var latestSession = isFriend ? userSessions.FirstOrDefault() : null;
             var activeOrPlayedUserGame = userGames
                 .Where(ug => ug.Status is GameStatus.Playing or GameStatus.Completed or GameStatus.Paused)
                 .OrderByDescending(ug => ug.Status == GameStatus.Playing)
@@ -127,13 +155,17 @@ public static class CommunityEndpoints
                 var gameGenre = latestSession?.GameGenres.FirstOrDefault()
                     ?? activeOrPlayedUserGame?.GameGenres.FirstOrDefault();
 
-                var todayMinutes = userSessions
-                    .Where(s => DateOnly.FromDateTime(s.PlayedAt.UtcDateTime) == today)
-                    .Sum(s => s.DurationMinutes);
+                var todayMinutes = isFriend
+                    ? userSessions
+                        .Where(s => DateOnly.FromDateTime(s.PlayedAt.UtcDateTime) == today)
+                        .Sum(s => s.DurationMinutes)
+                    : 0;
 
-                var activityText = !string.IsNullOrWhiteSpace(latestSession?.CheckpointNote)
-                    ? latestSession.CheckpointNote!
-                    : "Último jogado";
+                var activityText = isFriend
+                    ? (!string.IsNullOrWhiteSpace(latestSession?.CheckpointNote)
+                        ? latestSession.CheckpointNote!
+                        : "Último jogado")
+                    : "Jogando recentemente";
 
                 if (todayMinutes > 0)
                 {
@@ -150,7 +182,9 @@ public static class CommunityEndpoints
                     gameGenre,
                     null,
                     todayMinutes,
-                    activityText);
+                    activityText,
+                    friendshipStatus,
+                    friendshipId);
             }
 
             var wantToPlayGame = userGames
@@ -169,7 +203,9 @@ public static class CommunityEndpoints
                     wantToPlayGame.GameGenres.FirstOrDefault(),
                     null,
                     0,
-                    "Quer jogar");
+                    "Quer jogar",
+                    friendshipStatus,
+                    friendshipId);
             }
 
             var platform = !string.IsNullOrWhiteSpace(u.FavoritePlatform)
@@ -185,35 +221,12 @@ public static class CommunityEndpoints
                 null,
                 null,
                 0,
-                !string.IsNullOrWhiteSpace(platform) ? "Plataforma" : string.Empty);
+                !string.IsNullOrWhiteSpace(platform) ? "Plataforma" : string.Empty,
+                friendshipStatus,
+                friendshipId);
         }).ToList();
 
         return TypedResults.Ok(result);
-    }
-
-    private static async Task<Results<NoContent, BadRequest<string>, NotFound>> AddFriendAsync(
-        Guid friendId,
-        ClaimsPrincipal user,
-        AppDbContext db,
-        CancellationToken ct)
-    {
-        var userId = EndpointHelpers.GetUserId(user);
-        var targetExists = await db.Users.AnyAsync(u => u.Id == friendId, ct);
-        if (!targetExists) return TypedResults.NotFound();
-
-        var exists = await db.Friendships.AnyAsync(f => f.RequesterId == userId && f.AddresseeId == friendId, ct);
-        if (exists) return TypedResults.NoContent();
-
-        try
-        {
-            db.Friendships.Add(Friendship.Create(userId, friendId));
-            await db.SaveChangesAsync(ct);
-            return TypedResults.NoContent();
-        }
-        catch (DomainException ex)
-        {
-            return TypedResults.BadRequest(ex.Message);
-        }
     }
 
     private static async Task<NoContent> RemoveFriendAsync(
@@ -224,10 +237,19 @@ public static class CommunityEndpoints
     {
         var userId = EndpointHelpers.GetUserId(user);
         var friendship = await db.Friendships
-            .FirstOrDefaultAsync(f => f.RequesterId == userId && f.AddresseeId == friendId, ct);
+            .FirstOrDefaultAsync(f =>
+                f.Status == FriendshipStatus.Accepted &&
+                ((f.RequesterId == userId && f.AddresseeId == friendId) ||
+                 (f.RequesterId == friendId && f.AddresseeId == userId)),
+                ct);
 
         if (friendship is not null)
         {
+            var relatedNotifications = await db.Notifications
+                .Where(n => n.ReferenceId == friendship.Id)
+                .ToListAsync(ct);
+
+            db.Notifications.RemoveRange(relatedNotifications);
             db.Friendships.Remove(friendship);
             await db.SaveChangesAsync(ct);
         }

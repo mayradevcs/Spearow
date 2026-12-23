@@ -39,7 +39,7 @@ export function HomeHeroTelemetryStrip({
   const deltaMinutes = todayMinutes - yesterdayMinutes;
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/[0.08] pt-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <motion.div
         whileHover={{ y: -2 }}
         className="rounded-lg border-l-2 border-l-[#38BDF8] bg-[#161C2B] px-3.5 py-3 transition-colors hover:bg-[#1b2234]"

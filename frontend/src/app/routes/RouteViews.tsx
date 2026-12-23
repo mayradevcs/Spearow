@@ -1,3 +1,4 @@
+import { useParams } from "react-router";
 import { useAuth } from "../AuthContext";
 import { useWorkspaceUi } from "../providers/WorkspaceUiContext";
 import { CatalogPage } from "../../features/catalog/CatalogPage";
@@ -11,6 +12,7 @@ import {
   useProfileQuery,
 } from "../../features/profile/api/profileApi";
 import { ProfilePage } from "../../features/profile/ProfilePage";
+import { PublicProfilePage } from "../../features/profile/PublicProfilePage";
 import { ShelfPage } from "../../features/shelf";
 import {
   useAnalyticsQuery,
@@ -21,7 +23,7 @@ import {
 export function HomeOrLandingRoute() {
   const { isAuthenticated, isInitializing, openAuthModal } = useAuth();
   const { activePlayer } = useProfileQuery();
-  const { shelf, shelfProgression, isShelfLoading } = useShelfQuery();
+  const { shelf, isShelfLoading } = useShelfQuery();
   const { analytics } = useAnalyticsQuery();
   const { friends } = useFriendsQuery();
   const { handleRegisterSession, handleMoveStatus, handleCompleteGame } =
@@ -39,7 +41,6 @@ export function HomeOrLandingRoute() {
         shelf={shelf}
         analytics={analytics}
         friends={friends}
-        progression={shelfProgression}
         isShelfLoading={isShelfLoading}
         onRegisterSession={handleRegisterSession}
         onStartGame={(id) => handleMoveStatus(id, "jogando-agora")}
@@ -99,8 +100,13 @@ export function ProfileRoute() {
   const { shelf, shelfProgression, isShelfLoading } = useShelfQuery();
   const { analytics } = useAnalyticsQuery();
   const { friends } = useFriendsQuery();
-  const { handleUpdateProfile, handleUpdateShowcase, handleToggleFriend } =
-    useProfileMutations();
+  const {
+    handleUpdateProfile,
+    handleUpdateShowcase,
+    handleToggleFriend,
+    acceptFriendRequest,
+    cancelOrDeclineFriendRequest,
+  } = useProfileMutations();
   const { handleMoveStatus, handleCompleteGame } = useShelfMutations();
   const { openQuickLogForEntry } = useWorkspaceUi();
 
@@ -117,10 +123,28 @@ export function ProfileRoute() {
       onUpdateProfile={handleUpdateProfile}
       onUpdateShowcase={handleUpdateShowcase}
       onToggleFriend={handleToggleFriend}
+      onAcceptFriendRequest={acceptFriendRequest}
+      onCancelOrDeclineFriendRequest={cancelOrDeclineFriendRequest}
       onStartGame={(id) => handleMoveStatus(id, "jogando-agora")}
       onCompleteGame={handleCompleteGame}
       onMoveStatus={handleMoveStatus}
       onOpenLogSession={openQuickLogForEntry}
     />
   );
+}
+
+export function PublicProfileRoute() {
+  const { username = "" } = useParams();
+  const { isAuthenticated, player: sessionPlayer } = useAuth();
+  const normalizedUsername = username.trim().toLowerCase();
+
+  if (
+    isAuthenticated &&
+    sessionPlayer &&
+    sessionPlayer.username.toLowerCase() === normalizedUsername
+  ) {
+    return <ProfileRoute />;
+  }
+
+  return <PublicProfilePage key={normalizedUsername} username={username} />;
 }

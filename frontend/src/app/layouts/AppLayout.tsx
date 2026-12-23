@@ -8,6 +8,7 @@ import {
 import { AuthModal } from "../../features/auth";
 import { GameDossierModal } from "../../features/catalog/components/GameDossierModal";
 import { CommandPalette } from "../../features/games";
+import { NotificationsBell } from "../../features/notifications/components/NotificationsBell";
 import { useProfileQuery } from "../../features/profile/api/profileApi";
 import { LogSessionModal } from "../../features/sessions";
 import {
@@ -50,6 +51,7 @@ function AppLayoutShell() {
         onOpenLogin={() => openAuthModal("login")}
         onOpenRegister={() => openAuthModal("register")}
         onLogout={logout}
+        notificationsSlot={isAuthenticated ? <NotificationsBell /> : undefined}
         onOpenCommandPalette={
           isAuthenticated ? () => setCommandPaletteOpen(true) : undefined
         }

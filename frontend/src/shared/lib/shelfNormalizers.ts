@@ -1,19 +1,19 @@
 import {
   filterOfficialPlatforms,
   normalizeRunPlatform,
-} from "../../../shared/constants/platforms";
+} from "../constants/platforms";
 import {
   fromBackendCompletionTier,
   fromBackendGameStatus,
   normalizeCampaignRun,
   type RawCampaignRun,
-} from "../../../shared/lib/campaignRuns";
+} from "./campaignRuns";
 import type {
   CompletionTier,
   PlayerProgressionSummary,
   ShelfEntryDto,
   ShelfStatusSlug,
-} from "../../../shared/api/types";
+} from "../api/types";
 
 export interface RawShelfItem {
   id?: string;

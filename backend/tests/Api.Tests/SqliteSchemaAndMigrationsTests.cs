@@ -159,10 +159,15 @@ public class SqliteSchemaAndMigrationsTests
         await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
         _db.ChangeTracker.Clear();
 
-        // Duplicate Friendship (RequesterId, AddresseeId)
-        _db.Friendships.Add(Friendship.Create(u1.Id, u2.Id));
+        // Duplicate Friendship (RequesterId, AddresseeId) and bidirectional pair (AddresseeId, RequesterId)
+        var now = DateTimeOffset.UtcNow;
+        _db.Friendships.Add(Friendship.CreatePending(u1.Id, u2.Id, now));
         await _db.SaveChangesAsync();
-        _db.Friendships.Add(Friendship.Create(u1.Id, u2.Id));
+        _db.Friendships.Add(Friendship.CreatePending(u1.Id, u2.Id, now));
+        await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
+        _db.ChangeTracker.Clear();
+
+        _db.Friendships.Add(Friendship.CreatePending(u2.Id, u1.Id, now));
         await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
         _db.ChangeTracker.Clear();
 

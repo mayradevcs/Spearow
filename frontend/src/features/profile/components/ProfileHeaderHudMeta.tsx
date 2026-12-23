@@ -3,6 +3,7 @@ import type {
   AnalyticsDto,
   PlayerArchetypeSummary,
   PlayerProgressionSummary,
+  PublicPlayingNowDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
 import { resolveRankCatalogItem } from "../../../shared/constants/ranks";
@@ -221,22 +222,31 @@ export function resolveRecentPlayingNow(
 
 export function ProfileHeaderPlayingNowCard({
   entry,
+  publicPlayingNow,
   onOpenCampaignDrawer,
 }: {
-  entry: ShelfEntryDto;
+  entry?: ShelfEntryDto | null;
+  publicPlayingNow?: PublicPlayingNowDto | null;
   onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
 }) {
-  const subtitle =
-    entry.sessionCount > 0
+  const title = entry?.title ?? publicPlayingNow?.title ?? "";
+  const coverUrl = entry?.coverUrl ?? publicPlayingNow?.coverUrl ?? null;
+  const subtitle = entry
+    ? entry.sessionCount > 0
       ? `Sessão #${entry.sessionCount}`
-      : entry.playedPlatform ?? entry.platform;
+      : entry.playedPlatform ?? entry.platform
+    : publicPlayingNow
+      ? publicPlayingNow.sessionCount > 0
+        ? `Sessão #${publicPlayingNow.sessionCount}`
+        : publicPlayingNow.platform
+      : "";
 
   const content = (
     <>
-      {entry.coverUrl ? (
+      {coverUrl ? (
         <img
-          src={entry.coverUrl}
-          alt={entry.title}
+          src={coverUrl}
+          alt={title}
           className="h-14 w-10 shrink-0 rounded-md border border-white/10 bg-[#172033] object-cover"
         />
       ) : (
@@ -256,7 +266,7 @@ export function ProfileHeaderPlayingNowCard({
           </span>
         </div>
         <p className="mt-0.5 truncate text-sm font-semibold text-white">
-          {entry.title}
+          {title}
         </p>
         <p className="font-hud-mono truncate text-[11px] text-slate-400">
           {subtitle}
@@ -268,7 +278,7 @@ export function ProfileHeaderPlayingNowCard({
   const cardClass =
     "flex w-full max-w-[300px] items-center gap-3 rounded-xl border border-white/10 bg-[#0B0F17]/80 p-2.5 pr-4 backdrop-blur-sm transition-colors";
 
-  if (onOpenCampaignDrawer) {
+  if (entry && onOpenCampaignDrawer) {
     return (
       <button
         type="button"
@@ -348,6 +358,7 @@ function resolveLastSessionDate(
 export function ProfileHeaderFooterMeta({
   createdAtUtc,
   totalGamesCount,
+  friendsCount,
   lastSessionAtUtc,
   shelf,
   analytics,
@@ -355,6 +366,7 @@ export function ProfileHeaderFooterMeta({
 }: {
   createdAtUtc?: string | null;
   totalGamesCount?: number;
+  friendsCount?: number;
   lastSessionAtUtc?: string | null;
   shelf: ShelfEntryDto[];
   analytics?: AnalyticsDto | null;
@@ -375,6 +387,12 @@ export function ProfileHeaderFooterMeta({
     const registeredCount = shelf.length;
     parts.push(
       `${registeredCount} ${registeredCount === 1 ? "JOGO CADASTRADO" : "JOGOS CADASTRADOS"}`
+    );
+  }
+
+  if (typeof friendsCount === "number") {
+    parts.push(
+      `${friendsCount} ${friendsCount === 1 ? "AMIGO" : "AMIGOS"}`
     );
   }
 

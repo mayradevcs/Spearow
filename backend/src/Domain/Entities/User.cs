@@ -229,23 +229,19 @@ public sealed class User
             OwnedPlatforms = NormalizeOwnedPlatforms(ownedPlatforms);
         }
 
-        if (favoriteGameId.HasValue)
-        {
-            FavoriteGameId = favoriteGameId;
-        }
+        var nextFavoriteGameId = favoriteGameId ?? FavoriteGameId;
+        var nextGuiltyPleasureGameId = guiltyPleasureGameId ?? GuiltyPleasureGameId;
+        var hasFranchise = !string.IsNullOrWhiteSpace(favoriteFranchiseSlug) &&
+                           !string.IsNullOrWhiteSpace(favoriteFranchiseName);
+        var nextFranchiseSlug = hasFranchise ? favoriteFranchiseSlug : FavoriteFranchiseSlug;
+        var nextFranchiseName = hasFranchise ? favoriteFranchiseName : FavoriteFranchiseName;
 
-        if (guiltyPleasureGameId.HasValue)
-        {
-            GuiltyPleasureGameId = guiltyPleasureGameId;
-        }
-
-        if (!string.IsNullOrWhiteSpace(favoriteFranchiseSlug) &&
-            !string.IsNullOrWhiteSpace(favoriteFranchiseName))
-        {
-            var (cleanSlug, cleanName) = NormalizeFranchiseShowcase(favoriteFranchiseSlug, favoriteFranchiseName);
-            FavoriteFranchiseSlug = cleanSlug;
-            FavoriteFranchiseName = cleanName;
-        }
+        UpdateShowcase(
+            nextFavoriteGameId,
+            nextFranchiseSlug,
+            nextFranchiseName,
+            nextGuiltyPleasureGameId,
+            utcNow);
 
         OnboardingCompletedAtUtc ??= utcNow;
         UpdatedAtUtc = utcNow;

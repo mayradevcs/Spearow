@@ -14,7 +14,6 @@ import type {
 import { filterOfficialPlatforms } from "../../../shared/constants/platforms";
 import { slugifyText } from "../../../shared/lib/formatters";
 import { useProfileMutations } from "../../profile/api/profileApi";
-import { addGameToShelfRequest } from "../../shelf/api/shelfApi";
 
 export const MAX_WANT_TO_PLAY_GAMES = 2;
 
@@ -25,7 +24,10 @@ function isUuid(value: string | null | undefined): value is string {
   return Boolean(value && UUID_PATTERN.test(value));
 }
 
-function toOnboardingGameSeed(game: CatalogGameDto): OnboardingGameSeedDto {
+function toOnboardingGameSeed(
+  game: CatalogGameDto,
+  platform?: string | null
+): OnboardingGameSeedDto {
   const sourcePlatforms = filterOfficialPlatforms(
     game.platforms.length > 0 ? game.platforms : game.officialPlatforms,
     { includeUniversalExecution: false }
@@ -43,6 +45,8 @@ function toOnboardingGameSeed(game: CatalogGameDto): OnboardingGameSeedDto {
     platforms: sourcePlatforms.length > 0 ? sourcePlatforms : null,
     franchiseSlug: game.franchiseSlug ?? null,
     franchiseName: game.franchiseName ?? null,
+    ...(isUuid(game.id) ? { gameId: game.id } : {}),
+    ...(platform ? { platform } : {}),
   };
 }
 
@@ -68,7 +72,7 @@ function resolveErrorMessage(err: unknown, fallback: string): string {
 export function useOnboardingFlow(initialStep: 1 | 2 = 1) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { apiClient, player } = useAuth();
+  const { player } = useAuth();
   const { handleCompleteOnboarding } = useProfileMutations();
 
   const [step, setStep] = useState<1 | 2>(initialStep);
@@ -190,48 +194,21 @@ export function useOnboardingFlow(initialStep: 1 | 2 = 1) {
     setSubmittingAction("complete");
 
     try {
-      const createdGameIdsByKey = new Map<string, string>();
-      const gameKey = (game: CatalogGameDto) =>
-        game.igdbId > 0 ? `igdb:${game.igdbId}` : `id:${game.id}`;
-      let shelfMutated = false;
+      const playingNowSeed = playingNowGame
+        ? toOnboardingGameSeed(playingNowGame, favoritePlatform)
+        : null;
 
-      if (playingNowGame) {
-        const createdEntry = await addGameToShelfRequest(
-          apiClient,
-          playingNowGame,
-          "jogando-agora",
-          favoritePlatform ?? undefined
-        );
-        createdGameIdsByKey.set(gameKey(playingNowGame), createdEntry.gameId);
-        shelfMutated = true;
-      }
-
-      for (const wantGame of wantToPlayGames) {
-        if (playingNowGame && isSameOnboardingGame(playingNowGame, wantGame)) {
-          continue;
-        }
-        const createdWantEntry = await addGameToShelfRequest(
-          apiClient,
-          wantGame,
-          "quero-jogar",
-          favoritePlatform ?? undefined
-        );
-        createdGameIdsByKey.set(gameKey(wantGame), createdWantEntry.gameId);
-        shelfMutated = true;
-      }
-
-      if (shelfMutated) {
-        await invalidateShelfQueries(queryClient);
-      }
+      const wantToPlaySeeds = wantToPlayGames
+        .filter(
+          (wantGame) =>
+            !playingNowGame || !isSameOnboardingGame(playingNowGame, wantGame)
+        )
+        .map((wantGame) => toOnboardingGameSeed(wantGame, favoritePlatform));
 
       const resolveSlotGameId = (
         selected: CatalogGameDto | null
       ): string | null => {
         if (!selected) return null;
-        const createdId = createdGameIdsByKey.get(gameKey(selected));
-        if (createdId) {
-          return createdId;
-        }
         return isUuid(selected.id) ? selected.id : null;
       };
 
@@ -273,9 +250,16 @@ export function useOnboardingFlow(initialStep: 1 | 2 = 1) {
         ...(guiltyPleasureGameSeed
           ? { guiltyPleasureGame: guiltyPleasureGameSeed }
           : {}),
+        ...(playingNowSeed ? { playingNowGame: playingNowSeed } : {}),
+        ...(wantToPlaySeeds.length > 0
+          ? { wantToPlayGames: wantToPlaySeeds }
+          : {}),
       };
 
       await handleCompleteOnboarding(payload);
+      if (playingNowSeed || wantToPlaySeeds.length > 0) {
+        await invalidateShelfQueries(queryClient);
+      }
       navigate(ROUTES.HOME, { replace: true });
     } catch (err) {
       setErrorMessage(

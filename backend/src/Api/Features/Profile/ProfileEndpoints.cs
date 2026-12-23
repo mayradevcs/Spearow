@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Api.Features.Shelf;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Exceptions;
@@ -13,6 +14,15 @@ public static partial class ProfileEndpoints
     public static void MapPublicEndpoints(IEndpointRouteBuilder publicGroup)
     {
         publicGroup.MapGet("/profiles/{username}", GetPublicByUsernameAsync)
+            .RequireRateLimiting("api-read");
+
+        publicGroup.MapGet("/profiles/{username}/sessions", GetPublicSessionsByUsernameAsync)
+            .RequireRateLimiting("api-read");
+
+        publicGroup.MapGet("/profiles/{username}/shelf", GetPublicShelfByUsernameAsync)
+            .RequireRateLimiting("api-read");
+
+        publicGroup.MapGet("/profiles/{username}/friends", GetPublicFriendsByUsernameAsync)
             .RequireRateLimiting("api-read");
     }
 
@@ -30,6 +40,7 @@ public static partial class ProfileEndpoints
 
     public static async Task<Results<Ok<PublicProfileDto>, NotFound>> GetPublicByUsernameAsync(
         string username,
+        ClaimsPrincipal user,
         AppDbContext db,
         TimeProvider timeProvider,
         CancellationToken ct)
@@ -44,12 +55,148 @@ public static partial class ProfileEndpoints
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.NormalizedUsername == normalized, ct);
 
-        if (player is null || !player.IsProfilePublic)
+        if (player is null)
         {
             return TypedResults.NotFound();
         }
 
-        return TypedResults.Ok(await BuildPublicProfileDtoAsync(db, player, timeProvider, ct));
+        var viewerId = ProfileVisibility.TryGetUserId(user);
+        var relation = await ProfileVisibility.ResolveViewerRelationAsync(db, viewerId, player.Id, ct);
+
+        if (!player.IsProfilePublic && !relation.CanViewFullProfile)
+        {
+            return TypedResults.NotFound();
+        }
+
+        return TypedResults.Ok(await BuildPublicProfileDtoAsync(db, player, relation, timeProvider, ct));
+    }
+
+    public static async Task<Results<Ok<ProfileSessionsResponseDto>, NotFound, ProblemHttpResult>> GetPublicSessionsByUsernameAsync(
+        string username,
+        ClaimsPrincipal user,
+        AppDbContext db,
+        TimeProvider timeProvider,
+        CancellationToken ct)
+    {
+        var normalized = User.NormalizeUsername(username);
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var player = await db.Users
+            .AsNoTracking()
+            .Where(u => u.NormalizedUsername == normalized)
+            .Select(u => new { u.Id, u.IsProfilePublic })
+            .FirstOrDefaultAsync(ct);
+
+        if (player is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var viewerId = ProfileVisibility.TryGetUserId(user);
+        var canView = await ProfileVisibility.CanViewFullProfileAsync(db, viewerId, player.Id, ct);
+
+        if (!canView)
+        {
+            if (!player.IsProfilePublic)
+            {
+                return TypedResults.NotFound();
+            }
+
+            return TypedResults.Problem(
+                title: "Acesso restrito",
+                detail: "A linha do tempo é visível apenas para amigos.",
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        return TypedResults.Ok(await BuildProfileSessionsResponseAsync(db, player.Id, timeProvider, ct));
+    }
+
+    public static async Task<Results<Ok<GetMyShelf.Response>, NotFound, ProblemHttpResult>> GetPublicShelfByUsernameAsync(
+        string username,
+        ClaimsPrincipal user,
+        AppDbContext db,
+        TimeProvider timeProvider,
+        CancellationToken ct)
+    {
+        var normalized = User.NormalizeUsername(username);
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var player = await db.Users
+            .AsNoTracking()
+            .Where(u => u.NormalizedUsername == normalized)
+            .Select(u => new { u.Id, u.IsProfilePublic })
+            .FirstOrDefaultAsync(ct);
+
+        if (player is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var viewerId = ProfileVisibility.TryGetUserId(user);
+        var canView = await ProfileVisibility.CanViewFullProfileAsync(db, viewerId, player.Id, ct);
+
+        if (!canView)
+        {
+            if (!player.IsProfilePublic)
+            {
+                return TypedResults.NotFound();
+            }
+
+            return TypedResults.Problem(
+                title: "Acesso restrito",
+                detail: "A estante completa é visível apenas para amigos.",
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        return TypedResults.Ok(await GetMyShelf.BuildResponseAsync(db, player.Id, timeProvider, ct));
+    }
+
+    public static async Task<Results<Ok<PublicProfileFriendsResponseDto>, NotFound, ProblemHttpResult>> GetPublicFriendsByUsernameAsync(
+        string username,
+        ClaimsPrincipal user,
+        AppDbContext db,
+        CancellationToken ct)
+    {
+        var normalized = User.NormalizeUsername(username);
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            return TypedResults.NotFound();
+        }
+
+        var player = await db.Users
+            .AsNoTracking()
+            .Where(u => u.NormalizedUsername == normalized)
+            .Select(u => new { u.Id, u.IsProfilePublic })
+            .FirstOrDefaultAsync(ct);
+
+        if (player is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var viewerId = ProfileVisibility.TryGetUserId(user);
+        var canView = await ProfileVisibility.CanViewFullProfileAsync(db, viewerId, player.Id, ct);
+
+        if (!canView)
+        {
+            if (!player.IsProfilePublic)
+            {
+                return TypedResults.NotFound();
+            }
+
+            return TypedResults.Problem(
+                title: "Acesso restrito",
+                detail: "A lista de amigos é visível apenas para amigos.",
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        return TypedResults.Ok(await BuildPublicFriendsResponseAsync(db, player.Id, viewerId, ct));
     }
 
     public static async Task<Results<Ok<PlayerProfileDto>, NotFound>> GetAsync(

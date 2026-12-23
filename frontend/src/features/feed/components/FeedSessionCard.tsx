@@ -1,4 +1,6 @@
+import { Link, useInRouterContext } from "react-router";
 import { Bookmark, Clock } from "lucide-react";
+import { buildProfilePath } from "../../../app/routes/paths";
 import type { FeedSessionItemDto } from "../../../shared/api/types";
 import {
   formatDurationCompact,
@@ -12,30 +14,44 @@ interface FeedSessionCardProps {
 }
 
 export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
+  const inRouter = useInRouterContext();
   const initials = getAvatarInitials(item.displayName);
   const relativeTime = formatRelativeTimePtBr(item.playedAt, now);
   const formattedDuration = formatDurationCompact(item.durationMinutes);
   const note = item.checkpointNote?.trim();
+  const profilePath = buildProfilePath(item.username);
+
+  const playerHeaderContent = (
+    <>
+      <span
+        aria-hidden="true"
+        className="h-9 w-9 shrink-0 rounded-lg border border-white/10 bg-[#172033] flex items-center justify-center font-hud-mono text-xs font-bold text-[#7DD3FC] shadow-sm transition-colors group-hover:border-[#38BDF8]/50"
+      >
+        {initials}
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold text-zinc-100 transition-colors group-hover:text-[#38BDF8]">
+          {item.displayName}
+        </p>
+        <p className="font-hud-mono truncate text-xs text-zinc-400">
+          @{item.username}
+        </p>
+      </div>
+    </>
+  );
 
   return (
     <article className="rounded-xl border border-white/10 bg-[#111622] p-5 transition-colors hover:border-[#38BDF8]/35">
       <header className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <span
-            aria-hidden="true"
-            className="h-9 w-9 shrink-0 rounded-lg border border-white/10 bg-[#172033] flex items-center justify-center font-hud-mono text-xs font-bold text-[#7DD3FC] shadow-sm"
-          >
-            {initials}
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-zinc-100">
-              {item.displayName}
-            </p>
-            <p className="font-hud-mono truncate text-xs text-zinc-400">
-              @{item.username}
-            </p>
-          </div>
-        </div>
+        {inRouter ? (
+          <Link to={profilePath} className="group flex items-center gap-3 min-w-0">
+            {playerHeaderContent}
+          </Link>
+        ) : (
+          <a href={profilePath} className="group flex items-center gap-3 min-w-0">
+            {playerHeaderContent}
+          </a>
+        )}
 
         <time
           dateTime={item.playedAt}

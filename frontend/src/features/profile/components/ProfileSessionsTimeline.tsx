@@ -105,7 +105,7 @@ export function ProfileSessionsTimeline({
               shelf.find(
                 (s) => s.id === session.shelfEntryId || s.title === session.gameTitle
               ) ?? null;
-            const cover = matchedEntry?.coverUrl ?? null;
+            const cover = session.gameCoverUrl ?? matchedEntry?.coverUrl ?? null;
             return (
               <li key={session.id} className="relative">
                 <span

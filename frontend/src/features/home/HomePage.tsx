@@ -2,15 +2,13 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import { ArrowRight, Users } from "lucide-react";
+import { buildProfilePath } from "../../app/routes/paths";
 import type {
   AnalyticsDto,
   FriendActivityDto,
   PlayerProfileDto,
-  PlayerProgressionSummary,
   ShelfEntryDto,
 } from "../../shared/api/types";
-import { computeProgressionFromShelf } from "../../shared/lib/rankProgression";
-import { RankCatalogModal } from "../../shared/ui/RankCatalogModal";
 import { CampaignDrawer } from "../sessions";
 import { CompleteGameModal } from "../shelf";
 import { ActiveCampaignStage } from "./components/ActiveCampaignStage";
@@ -25,7 +23,6 @@ export interface HomePageProps {
   shelf: ShelfEntryDto[];
   analytics: AnalyticsDto;
   friends: FriendActivityDto[];
-  progression?: PlayerProgressionSummary | null;
   isShelfLoading?: boolean;
   onRegisterSession: (
     entryId: string,
@@ -68,7 +65,6 @@ export function HomePage({
   shelf,
   analytics,
   friends,
-  progression,
   isShelfLoading = false,
   onRegisterSession,
   onStartGame,
@@ -80,7 +76,6 @@ export function HomePage({
   const [selectedActiveId, setSelectedActiveId] = useState<string | null>(null);
   const [drawerEntry, setDrawerEntry] = useState<ShelfEntryDto | null>(null);
   const [completeTarget, setCompleteTarget] = useState<ShelfEntryDto | null>(null);
-  const [rankModalOpen, setRankModalOpen] = useState(false);
   const [rouletteTrigger, setRouletteTrigger] = useState(0);
 
   const playingNow = useMemo(
@@ -102,13 +97,6 @@ export function HomePage({
       playingNow[0] ??
       null,
     [playingNow, selectedActiveId]
-  );
-
-  const effectiveProgression = useMemo(
-    () =>
-      progression ??
-      (isShelfLoading ? null : computeProgressionFromShelf(shelf)),
-    [isShelfLoading, progression, shelf]
   );
 
   const { last7, streakDays } = useMemo(
@@ -136,20 +124,16 @@ export function HomePage({
         animate="visible"
         className="space-y-8 pb-8"
       >
-        {/* 1. Command Center Hero + Rank Card + Live Telemetry Strip */}
+        {/* 1. HUD Hero Banner + Live Telemetry Strip */}
         <motion.div variants={sectionVariants}>
           <HomeHeroStage
             player={player}
             shelf={shelf}
             analytics={analytics}
-            progression={effectiveProgression}
-            spotlightEntry={spotlightEntry}
-            streakDays={streakDays}
             isNewView={isNewView}
             isLoading={isShelfLoading}
-            onOpenRankModal={() => {
-              if (effectiveProgression) setRankModalOpen(true);
-            }}
+            onOpenLogSession={onOpenLogSession}
+            onOpenCommandPalette={onOpenCommandPalette}
           />
         </motion.div>
 
@@ -238,9 +222,12 @@ export function HomePage({
                               •
                             </span>
                           )}
-                          <span className="font-semibold text-zinc-100">
+                          <Link
+                            to={buildProfilePath(friend.username)}
+                            className="font-semibold text-zinc-100 hover:text-[#38BDF8] transition-colors"
+                          >
                             {friend.displayName}
-                          </span>
+                          </Link>
                           <span className="text-zinc-400">
                             {friend.currentGameTitle}
                           </span>
@@ -269,14 +256,6 @@ export function HomePage({
       </motion.div>
 
       {/* Modals & Drawers */}
-      {effectiveProgression && (
-        <RankCatalogModal
-          open={rankModalOpen}
-          onOpenChange={setRankModalOpen}
-          progression={effectiveProgression}
-        />
-      )}
-
       {activeDrawerEntry && (
         <CampaignDrawer
           entry={activeDrawerEntry}

@@ -20,7 +20,7 @@ import {
   normalizeShelfEntry,
   type RawShelfItem,
   type RawShelfResponse,
-} from "./shelfNormalizers";
+} from "../../../shared/lib/shelfNormalizers";
 
 export async function fetchMyShelfWithProgression(
   apiClient: ApiClient

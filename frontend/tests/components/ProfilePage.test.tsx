@@ -921,4 +921,20 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       screen.queryByTestId("profile-playing-now-card")
     ).not.toBeInTheDocument();
   });
+
+  test("permite navegar para o perfil dos amigos na aba Amigos e em Descobrir", () => {
+    renderProfile("/perfil");
+
+    const friendsBox = screen.getByTestId("bento-friends");
+    const lucasLink = within(friendsBox).getByRole("link", {
+      name: /Lucas Andrade/i,
+    });
+    expect(lucasLink).toHaveAttribute("href", "/perfil/lucas");
+
+    fireEvent.click(within(friendsBox).getByRole("button", { name: /Descobrir/i }));
+    const biaLink = within(friendsBox).getByRole("link", {
+      name: /Beatriz Costa/i,
+    });
+    expect(biaLink).toHaveAttribute("href", "/perfil/bia");
+  });
 });

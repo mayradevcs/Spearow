@@ -4,8 +4,18 @@ import { QUERY_KEYS } from "../../../shared/api/queryKeys";
 import type {
   CompleteOnboardingRequestDto,
   FriendActivityDto,
+  FriendRequestDto,
   PlayerProfileDto,
+  PlayerProgressionSummary,
+  ProfileSessionsResponseDto,
+  PublicProfileDto,
+  PublicProfileFriendsResponseDto,
+  ShelfEntryDto,
 } from "../../../shared/api/types";
+import {
+  normalizeShelfEntry,
+  type RawShelfResponse,
+} from "../../../shared/lib/shelfNormalizers";
 
 export function useProfileQuery() {
   const { apiClient, isAuthenticated, player: sessionPlayer } = useAuth();
@@ -50,9 +60,114 @@ export function useFriendsQuery() {
   };
 }
 
+export function usePublicProfileQuery(username: string) {
+  const { apiClient, isInitializing } = useAuth();
+  const normalized = username.trim();
+
+  return useQuery({
+    queryKey: QUERY_KEYS.publicProfile(normalized),
+    queryFn: () =>
+      apiClient.get<PublicProfileDto>(
+        `/api/profiles/${encodeURIComponent(normalized)}`
+      ),
+    enabled: !isInitializing && normalized.length > 0,
+    retry: false,
+  });
+}
+
+export function usePublicProfileSessionsQuery(
+  username: string,
+  enabled: boolean
+) {
+  const { apiClient, isInitializing } = useAuth();
+  const normalized = username.trim();
+
+  return useQuery({
+    queryKey: QUERY_KEYS.publicProfileSessions(normalized),
+    queryFn: () =>
+      apiClient.get<ProfileSessionsResponseDto>(
+        `/api/profiles/${encodeURIComponent(normalized)}/sessions`
+      ),
+    enabled: !isInitializing && enabled && normalized.length > 0,
+    retry: false,
+  });
+}
+
+export function usePublicProfileShelfQuery(username: string, enabled: boolean) {
+  const { apiClient, isInitializing } = useAuth();
+  const normalized = username.trim();
+
+  return useQuery({
+    queryKey: QUERY_KEYS.publicProfileShelf(normalized),
+    queryFn: async () => {
+      const raw = await apiClient.get<RawShelfResponse>(
+        `/api/profiles/${encodeURIComponent(normalized)}/shelf`
+      );
+      const rawItems = Array.isArray(raw) ? raw : (raw?.items ?? []);
+      const progression: PlayerProgressionSummary | null = Array.isArray(raw)
+        ? null
+        : (raw?.progression ?? null);
+      const items: ShelfEntryDto[] = rawItems.map(normalizeShelfEntry);
+      return { items, progression };
+    },
+    enabled: !isInitializing && enabled && normalized.length > 0,
+    retry: false,
+  });
+}
+
+export function usePublicProfileFriendsQuery(
+  username: string,
+  enabled: boolean
+) {
+  const { apiClient, isInitializing } = useAuth();
+  const normalized = username.trim();
+
+  return useQuery({
+    queryKey: QUERY_KEYS.publicProfileFriends(normalized),
+    queryFn: () =>
+      apiClient.get<PublicProfileFriendsResponseDto>(
+        `/api/profiles/${encodeURIComponent(normalized)}/friends`
+      ),
+    enabled: !isInitializing && enabled && normalized.length > 0,
+    retry: false,
+  });
+}
+
 export function useProfileMutations() {
   const { accessToken, apiClient, isAuthenticated, setSession } = useAuth();
   const queryClient = useQueryClient();
+
+  const invalidateFriendshipQueries = async (targetUsername?: string) => {
+    const tasks: Array<Promise<void>> = [
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.friends }),
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.friendRequests }),
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notifications }),
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.feed }),
+      queryClient.invalidateQueries({ queryKey: ["public-profile"] }),
+      queryClient.invalidateQueries({ queryKey: ["public-profile-sessions"] }),
+      queryClient.invalidateQueries({ queryKey: ["public-profile-shelf"] }),
+      queryClient.invalidateQueries({ queryKey: ["public-profile-friends"] }),
+    ];
+
+    if (targetUsername) {
+      tasks.push(
+        queryClient.invalidateQueries({
+          queryKey: QUERY_KEYS.publicProfile(targetUsername),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: QUERY_KEYS.publicProfileSessions(targetUsername),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: QUERY_KEYS.publicProfileShelf(targetUsername),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: QUERY_KEYS.publicProfileFriends(targetUsername),
+        })
+      );
+    }
+
+    await Promise.all(tasks);
+  };
 
   const handleUpdateProfile = async (payload: {
     displayName: string;
@@ -97,20 +212,53 @@ export function useProfileMutations() {
     await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile });
   };
 
+  const sendFriendRequest = async (
+    targetUserId: string,
+    targetUsername?: string
+  ) => {
+    if (!isAuthenticated) return;
+    await apiClient.post<FriendRequestDto>(
+      `/api/friends/requests/${targetUserId}`
+    );
+    await invalidateFriendshipQueries(targetUsername);
+  };
+
+  const acceptFriendRequest = async (
+    requestId: string,
+    targetUsername?: string
+  ) => {
+    if (!isAuthenticated) return;
+    await apiClient.post<FriendRequestDto>(
+      `/api/friends/requests/${requestId}/accept`
+    );
+    await invalidateFriendshipQueries(targetUsername);
+  };
+
+  const cancelOrDeclineFriendRequest = async (
+    requestId: string,
+    targetUsername?: string
+  ) => {
+    if (!isAuthenticated) return;
+    await apiClient.delete(`/api/friends/requests/${requestId}`);
+    await invalidateFriendshipQueries(targetUsername);
+  };
+
+  const removeFriend = async (friendId: string, targetUsername?: string) => {
+    if (!isAuthenticated) return;
+    await apiClient.delete(`/api/friends/${friendId}`);
+    await invalidateFriendshipQueries(targetUsername);
+  };
+
   const handleToggleFriend = async (
     friendId: string,
     currentlyFriend: boolean
   ) => {
     if (!isAuthenticated) return;
     if (currentlyFriend) {
-      await apiClient.delete(`/api/friends/${friendId}`);
+      await removeFriend(friendId);
     } else {
-      await apiClient.post(`/api/friends/${friendId}`);
+      await sendFriendRequest(friendId);
     }
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.friends }),
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.feed }),
-    ]);
   };
 
   const handleCompleteOnboarding = async (
@@ -131,6 +279,10 @@ export function useProfileMutations() {
         });
       }
       queryClient.setQueryData(QUERY_KEYS.profile, updated);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["public-profile"] }),
+        queryClient.invalidateQueries({ queryKey: ["public-profile-shelf"] }),
+      ]);
     }
     return updated;
   };
@@ -138,6 +290,10 @@ export function useProfileMutations() {
   return {
     handleUpdateProfile,
     handleUpdateShowcase,
+    sendFriendRequest,
+    acceptFriendRequest,
+    cancelOrDeclineFriendRequest,
+    removeFriend,
     handleToggleFriend,
     handleCompleteOnboarding,
   };

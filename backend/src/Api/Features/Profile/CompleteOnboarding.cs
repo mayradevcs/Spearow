@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using Application.DTOs;
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
 using Infrastructure.ExternalApis.Igdb;
@@ -13,8 +14,8 @@ namespace Api.Features.Profile;
 public static class CompleteOnboarding
 {
     public sealed record OnboardingGameSeed(
-        int IgdbId,
-        string Title,
+        int IgdbId = 0,
+        string Title = "",
         string? Slug = null,
         string? CoverUrl = null,
         int? ReleaseYear = null,
@@ -23,7 +24,9 @@ public static class CompleteOnboarding
         IReadOnlyList<string>? OfficialPlatforms = null,
         IReadOnlyList<string>? Platforms = null,
         string? FranchiseSlug = null,
-        string? FranchiseName = null);
+        string? FranchiseName = null,
+        Guid? GameId = null,
+        string? Platform = null);
 
     public sealed record Request(
         string? DisplayName = null,
@@ -35,7 +38,10 @@ public static class CompleteOnboarding
         string? FavoriteFranchiseName = null,
         Guid? GuiltyPleasureGameId = null,
         OnboardingGameSeed? FavoriteGame = null,
-        OnboardingGameSeed? GuiltyPleasureGame = null);
+        OnboardingGameSeed? GuiltyPleasureGame = null,
+        OnboardingGameSeed? PlayingNowGame = null,
+        IReadOnlyList<OnboardingGameSeed>? WantToPlayGames = null,
+        IReadOnlyList<Guid>? WantToPlayGameIds = null);
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -84,40 +90,147 @@ public static class CompleteOnboarding
             return TypedResults.NotFound();
         }
 
-        var (favoriteGameId, favoriteError) = await ResolveGameIdAsync(
-            request.FavoriteGameId,
-            request.FavoriteGame,
-            "Jogo favorito não encontrado no catálogo.",
-            db,
-            ct);
-        if (favoriteError is not null)
-        {
-            return TypedResults.BadRequest(favoriteError);
-        }
-
-        var (guiltyPleasureGameId, guiltyError) = await ResolveGameIdAsync(
-            request.GuiltyPleasureGameId,
-            request.GuiltyPleasureGame,
-            "Guilty pleasure não encontrado no catálogo.",
-            db,
-            ct);
-        if (guiltyError is not null)
-        {
-            return TypedResults.BadRequest(guiltyError);
-        }
+        var now = timeProvider.GetUtcNow();
 
         try
         {
+            var (favoriteGame, favoriteError) = await ResolveGameAsync(
+                request.FavoriteGameId,
+                request.FavoriteGame,
+                "Jogo favorito não encontrado no catálogo.",
+                db,
+                ct);
+            if (favoriteError is not null)
+            {
+                return TypedResults.BadRequest(favoriteError);
+            }
+
+            var (guiltyPleasureGame, guiltyError) = await ResolveGameAsync(
+                request.GuiltyPleasureGameId,
+                request.GuiltyPleasureGame,
+                "Guilty pleasure não encontrado no catálogo.",
+                db,
+                ct);
+            if (guiltyError is not null)
+            {
+                return TypedResults.BadRequest(guiltyError);
+            }
+
+            var hasShelfInputs =
+                request.PlayingNowGame is not null ||
+                request.WantToPlayGames is { Count: > 0 } ||
+                request.WantToPlayGameIds is { Count: > 0 };
+
+            if (hasShelfInputs)
+            {
+                var existingShelfGameIds = (await db.UserGames
+                    .AsNoTracking()
+                    .Where(ug => ug.UserId == userId)
+                    .Select(ug => ug.GameId)
+                    .ToListAsync(ct))
+                    .ToHashSet();
+
+                if (request.PlayingNowGame is not null)
+                {
+                    var (playingGame, playingError) = await ResolveGameAsync(
+                        request.PlayingNowGame.GameId,
+                        request.PlayingNowGame,
+                        "Jogo de Jogando Agora não encontrado no catálogo.",
+                        db,
+                        ct);
+                    if (playingError is not null)
+                    {
+                        return TypedResults.BadRequest(playingError);
+                    }
+
+                    if (playingGame is not null)
+                    {
+                        AddShelfEntryIfMissing(
+                            userId,
+                            playingGame,
+                            GameStatus.Playing,
+                            request.PlayingNowGame,
+                            request,
+                            player,
+                            now,
+                            existingShelfGameIds,
+                            db);
+                    }
+                }
+
+                if (request.WantToPlayGames is { Count: > 0 })
+                {
+                    foreach (var wantSeed in request.WantToPlayGames)
+                    {
+                        var (wantGame, wantError) = await ResolveGameAsync(
+                            wantSeed.GameId,
+                            wantSeed,
+                            "Jogo de Quero Jogar não encontrado no catálogo.",
+                            db,
+                            ct);
+                        if (wantError is not null)
+                        {
+                            return TypedResults.BadRequest(wantError);
+                        }
+
+                        if (wantGame is not null)
+                        {
+                            AddShelfEntryIfMissing(
+                                userId,
+                                wantGame,
+                                GameStatus.WantToPlay,
+                                wantSeed,
+                                request,
+                                player,
+                                now,
+                                existingShelfGameIds,
+                                db);
+                        }
+                    }
+                }
+
+                if (request.WantToPlayGameIds is { Count: > 0 })
+                {
+                    foreach (var wantGameId in request.WantToPlayGameIds)
+                    {
+                        var (wantGame, wantError) = await ResolveGameAsync(
+                            wantGameId,
+                            null,
+                            "Jogo de Quero Jogar não encontrado no catálogo.",
+                            db,
+                            ct);
+                        if (wantError is not null)
+                        {
+                            return TypedResults.BadRequest(wantError);
+                        }
+
+                        if (wantGame is not null)
+                        {
+                            AddShelfEntryIfMissing(
+                                userId,
+                                wantGame,
+                                GameStatus.WantToPlay,
+                                null,
+                                request,
+                                player,
+                                now,
+                                existingShelfGameIds,
+                                db);
+                        }
+                    }
+                }
+            }
+
             player.CompleteOnboarding(
-                timeProvider.GetUtcNow(),
+                now,
                 request.DisplayName,
                 request.Bio,
                 request.FavoritePlatform,
                 request.OwnedPlatforms,
-                favoriteGameId,
+                favoriteGame?.Id,
                 request.FavoriteFranchiseSlug,
                 request.FavoriteFranchiseName,
-                guiltyPleasureGameId);
+                guiltyPleasureGame?.Id);
             await db.SaveChangesAsync(ct);
         }
         catch (DomainException ex)
@@ -128,7 +241,7 @@ public static class CompleteOnboarding
         return TypedResults.Ok(await ProfileEndpoints.BuildProfileDtoAsync(db, player, timeProvider, ct));
     }
 
-    private static async Task<(Guid? GameId, string? Error)> ResolveGameIdAsync(
+    private static async Task<(Game? Game, string? Error)> ResolveGameAsync(
         Guid? gameId,
         OnboardingGameSeed? seed,
         string notFoundMessage,
@@ -137,15 +250,32 @@ public static class CompleteOnboarding
     {
         if (gameId.HasValue)
         {
-            var exists = await db.Games
-                .AsNoTracking()
-                .AnyAsync(g => g.Id == gameId.Value, ct);
-            return exists ? (gameId.Value, null) : (null, notFoundMessage);
+            var existingById = db.Games.Local.FirstOrDefault(g => g.Id == gameId.Value)
+                ?? await db.Games.FirstOrDefaultAsync(g => g.Id == gameId.Value, ct);
+            if (existingById is not null)
+            {
+                return (existingById, null);
+            }
+
+            if (seed is null)
+            {
+                return (null, notFoundMessage);
+            }
         }
 
         if (seed is null)
         {
             return (null, null);
+        }
+
+        if (seed.GameId.HasValue)
+        {
+            var existingSeedById = db.Games.Local.FirstOrDefault(g => g.Id == seed.GameId.Value)
+                ?? await db.Games.FirstOrDefaultAsync(g => g.Id == seed.GameId.Value, ct);
+            if (existingSeedById is not null)
+            {
+                return (existingSeedById, null);
+            }
         }
 
         if (seed.IgdbId <= 0 || string.IsNullOrWhiteSpace(seed.Title))
@@ -158,7 +288,7 @@ public static class CompleteOnboarding
 
         if (existing is not null)
         {
-            return (existing.Id, null);
+            return (existing, null);
         }
 
         var officialPlatforms = IgdbPlatformNormalizer.NormalizeLabels(seed.OfficialPlatforms ?? seed.Platforms);
@@ -175,6 +305,58 @@ public static class CompleteOnboarding
             franchiseName: seed.FranchiseName,
             firstReleaseDate: seed.FirstReleaseDate);
         db.Games.Add(created);
-        return (created.Id, null);
+        return (created, null);
+    }
+
+    private static void AddShelfEntryIfMissing(
+        Guid userId,
+        Game game,
+        GameStatus status,
+        OnboardingGameSeed? seed,
+        Request request,
+        User player,
+        DateTimeOffset now,
+        HashSet<Guid> existingShelfGameIds,
+        AppDbContext db)
+    {
+        if (!existingShelfGameIds.Add(game.Id))
+        {
+            return;
+        }
+
+        game.EnsureStatusAllowed(status, now);
+
+        var (canonicalPlatform, canonicalPlayedPlatform) = ResolveShelfPlatform(seed, request, player, game);
+        var userGame = UserGame.Create(
+            userId,
+            game.Id,
+            now,
+            status,
+            canonicalPlatform,
+            gameReleaseYear: game.ReleaseYear,
+            playedPlatform: canonicalPlayedPlatform);
+        db.UserGames.Add(userGame);
+    }
+
+    private static (string CanonicalPlatform, string? CanonicalPlayedPlatform) ResolveShelfPlatform(
+        OnboardingGameSeed? seed,
+        Request request,
+        User player,
+        Game game)
+    {
+        var rawCandidate = new[]
+        {
+            seed?.Platform,
+            request.FavoritePlatform,
+            player.FavoritePlatform,
+            request.OwnedPlatforms?.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p)),
+            game.OfficialPlatforms.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p))
+        }.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
+
+        var canonicalPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawCandidate)
+            ?? (string.IsNullOrWhiteSpace(rawCandidate) ? null : rawCandidate.Trim());
+        var canonicalPlatform = canonicalPlayedPlatform ?? "PC";
+
+        return (canonicalPlatform, canonicalPlayedPlatform);
     }
 }

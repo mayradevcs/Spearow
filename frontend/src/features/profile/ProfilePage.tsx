@@ -36,6 +36,14 @@ export interface ProfilePageProps {
   }) => Promise<void>;
   onDeleteAccount?: () => Promise<void>;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
+  onAcceptFriendRequest?: (
+    requestId: string,
+    targetUsername?: string
+  ) => Promise<void>;
+  onCancelOrDeclineFriendRequest?: (
+    requestId: string,
+    targetUsername?: string
+  ) => Promise<void>;
   onStartGame: (entryId: string) => Promise<void>;
   onCompleteGame: (
     entryId: string,
@@ -68,6 +76,8 @@ export function ProfilePage({
   onUpdateShowcase,
   onDeleteAccount,
   onToggleFriend,
+  onAcceptFriendRequest,
+  onCancelOrDeclineFriendRequest,
   onStartGame,
   onCompleteGame,
   onMoveStatus,
@@ -82,7 +92,8 @@ export function ProfilePage({
   const [pausingEntry, setPausingEntry] = useState<ShelfEntryDto | null>(null);
   const [drawerGameId, setDrawerGameId] = useState<string | null>(null);
   const [rankModalOpen, setRankModalOpen] = useState(false);
-  const activeTab = searchParams.get("aba") === "sessoes" ? "sessoes" : "geral";
+  const rawTab = searchParams.get("aba");
+  const activeTab: ProfileTabKey = rawTab === "sessoes" ? "sessoes" : "geral";
 
   const drawerEntry =
     shelf.find((item) => item.gameId === drawerGameId) ?? null;
@@ -109,6 +120,11 @@ export function ProfilePage({
     [isShelfLoading, progression, shelf]
   );
 
+  const effectiveFriendsCount =
+    typeof player.friendsCount === "number"
+      ? player.friendsCount
+      : friends.filter((f) => f.isFriend).length;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -128,6 +144,7 @@ export function ProfilePage({
         progression={effectiveProgression}
         shelf={shelf}
         analytics={analytics}
+        friendsCount={effectiveFriendsCount}
         isShelfLoading={isShelfLoading}
         isOwner={isOwner}
         onUpdateProfile={onUpdateProfile}
@@ -186,6 +203,8 @@ export function ProfilePage({
               progression={effectiveProgression}
               isShelfLoading={isShelfLoading}
               onToggleFriend={onToggleFriend}
+              onAcceptFriendRequest={onAcceptFriendRequest}
+              onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
               onOpenRankModal={() => setRankModalOpen(true)}
               onStartGame={onStartGame}
               onGoToSessions={() => setSearchParams({ aba: "sessoes" })}

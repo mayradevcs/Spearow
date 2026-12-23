@@ -6,6 +6,16 @@ export const QUERY_KEYS = {
   analytics: ["analytics"] as const,
   profile: ["profile"] as const,
   friends: ["friends"] as const,
+  friendRequests: ["friend-requests"] as const,
+  notifications: ["notifications"] as const,
+  publicProfile: (username: string) =>
+    ["public-profile", username.toLowerCase()] as const,
+  publicProfileSessions: (username: string) =>
+    ["public-profile-sessions", username.toLowerCase()] as const,
+  publicProfileShelf: (username: string) =>
+    ["public-profile-shelf", username.toLowerCase()] as const,
+  publicProfileFriends: (username: string) =>
+    ["public-profile-friends", username.toLowerCase()] as const,
   feed: ["feed"] as const,
   communityStats: ["community-stats"] as const,
   gameSessions: (gameId?: string) =>

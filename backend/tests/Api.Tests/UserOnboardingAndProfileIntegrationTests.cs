@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Api.Features.Shelf;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
@@ -324,6 +325,297 @@ public class UserOnboardingAndProfileIntegrationTests
         var missingResp = await anonClient.GetAsync("/api/profiles/usuario_que_nao_existe");
         Assert.That(privateResp.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         Assert.That(missingResp.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task CompleteOnboarding_SavesFavoritesAndWantToPlay_VisibleToAcceptedFriendAndBlockedForNonFriend()
+    {
+        var (targetClient, targetAuth) = await RegisterConfirmAndLoginAsync("lucas_onb@spearow.app", "lucas_onb");
+        var (friendClient, friendAuth) = await RegisterConfirmAndLoginAsync("friend_onb@spearow.app", "friend_onb");
+        var (strangerClient, _) = await RegisterConfirmAndLoginAsync("stranger_onb@spearow.app", "stranger_onb");
+
+        // Amigo possui favoritos próprios diferentes para garantir que nunca haja vazamento do viewer
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var now = DateTimeOffset.UtcNow;
+            var friendGame = Game.Create(99500, "Jogo Do Viewer", "jogo-do-viewer", null, 2020);
+            db.Games.Add(friendGame);
+
+            var friendUser = await db.Users.FirstAsync(u => u.Id == friendAuth.PlayerId);
+            friendUser.UpdateShowcase(friendGame.Id, "viewer-saga", "Viewer Saga", friendGame.Id, now);
+
+            var friendship = Friendship.CreatePending(friendAuth.PlayerId, targetAuth.PlayerId, now);
+            friendship.Accept(targetAuth.PlayerId, now);
+            db.Friendships.Add(friendship);
+            await db.SaveChangesAsync();
+        }
+
+        var completeResp = await targetClient.PostAsJsonAsync("/api/me/onboarding/complete", new
+        {
+            bio = "Focado em campanhas",
+            favoritePlatform = "PC",
+            ownedPlatforms = new[] { "PC", "Switch" },
+            favoriteFranchiseSlug = "resident-evil",
+            favoriteFranchiseName = "Resident Evil",
+            favoriteGame = new
+            {
+                igdbId = 99501,
+                title = "Resident Evil 4",
+                slug = "resident-evil-4",
+                releaseYear = 2005,
+                genres = new[] { "Survival Horror" },
+                officialPlatforms = new[] { "PC", "PS2" }
+            },
+            guiltyPleasureGame = new
+            {
+                igdbId = 99502,
+                title = "Resident Evil 6",
+                slug = "resident-evil-6",
+                releaseYear = 2012,
+                genres = new[] { "Action" },
+                officialPlatforms = new[] { "PC" }
+            },
+            playingNowGame = new
+            {
+                igdbId = 99503,
+                title = "Pokémon FireRed Version",
+                slug = "pokemon-firered-version",
+                releaseYear = 2004,
+                genres = new[] { "RPG" },
+                officialPlatforms = new[] { "PC" },
+                platform = "PC"
+            },
+            wantToPlayGames = new[]
+            {
+                new
+                {
+                    igdbId = 99504,
+                    title = "Hollow Knight",
+                    slug = "hollow-knight",
+                    releaseYear = 2017,
+                    genres = new[] { "Metroidvania" },
+                    officialPlatforms = new[] { "PC", "Switch" },
+                    platform = "PC"
+                },
+                new
+                {
+                    igdbId = 99505,
+                    title = "Chrono Trigger",
+                    slug = "chrono-trigger",
+                    releaseYear = 1995,
+                    genres = new[] { "RPG" },
+                    officialPlatforms = new[] { "PC" },
+                    platform = "PC"
+                }
+            }
+        });
+        Assert.That(completeResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        // 1. GET /api/profiles/{username} retorna os 3 favoritos do alvo para amigo e não-amigo (nunca do viewer)
+        foreach (var viewerClient in new[] { friendClient, strangerClient })
+        {
+            var publicProfile = await viewerClient.GetFromJsonAsync<PublicProfileDto>("/api/profiles/lucas_onb");
+            Assert.That(publicProfile, Is.Not.Null);
+            Assert.That(publicProfile!.Favorites?.FavoriteGame?.Title, Is.EqualTo("Resident Evil 4"));
+            Assert.That(publicProfile.Favorites?.FavoriteFranchise?.Slug, Is.EqualTo("resident-evil"));
+            Assert.That(publicProfile.Favorites?.FavoriteFranchise?.Name, Is.EqualTo("Resident Evil"));
+            Assert.That(publicProfile.Favorites?.GuiltyPleasure?.Title, Is.EqualTo("Resident Evil 6"));
+            Assert.That(publicProfile.TelemetrySummary?.WantToPlayCount, Is.EqualTo(2));
+        }
+
+        // 2. GET /api/profiles/{username}/shelf retorna os 2 jogos em WantToPlay + 1 Playing para amigo Accepted
+        var friendShelfResp = await friendClient.GetAsync("/api/profiles/lucas_onb/shelf");
+        Assert.That(friendShelfResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var friendShelf = await friendShelfResp.Content.ReadFromJsonAsync<GetMyShelf.Response>();
+        Assert.That(friendShelf, Is.Not.Null);
+        Assert.That(friendShelf!.Items.Count, Is.EqualTo(3));
+
+        var wantToPlayTitles = friendShelf.Items
+            .Where(item => item.Status == GameStatus.WantToPlay)
+            .Select(item => item.Title)
+            .ToList();
+        Assert.That(wantToPlayTitles, Is.EquivalentTo(new[] { "Hollow Knight", "Chrono Trigger" }));
+        Assert.That(
+            friendShelf.Items.Count(item => item.Status == GameStatus.Playing && item.Title == "Pokémon FireRed Version"),
+            Is.EqualTo(1));
+
+        // 3. Não-amigo recebe 403 Forbidden na estante/Quero Jogar
+        var strangerShelfResp = await strangerClient.GetAsync("/api/profiles/lucas_onb/shelf");
+        Assert.That(strangerShelfResp.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+    }
+
+    [Test]
+    public async Task CompleteOnboarding_DeduplicatesWantToPlay_WhenGameAlreadyOnShelf_AndReturnsEmptyShelfForAcceptedFriend()
+    {
+        var (targetClient, targetAuth) = await RegisterConfirmAndLoginAsync("dedup_onb@spearow.app", "dedup_onb");
+        var (friendClient, friendAuth) = await RegisterConfirmAndLoginAsync("dedup_friend@spearow.app", "dedup_friend");
+        var (emptyTargetClient, emptyTargetAuth) = await RegisterConfirmAndLoginAsync("empty_onb@spearow.app", "empty_onb");
+
+        Guid existingGameId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var now = DateTimeOffset.UtcNow;
+
+            var existingGame = Game.Create(99601, "Elden Ring", "elden-ring-dedup", null, 2022);
+            db.Games.Add(existingGame);
+            db.UserGames.Add(UserGame.Create(targetAuth.PlayerId, existingGame.Id, now, GameStatus.Playing, "PC"));
+
+            var f1 = Friendship.CreatePending(friendAuth.PlayerId, targetAuth.PlayerId, now);
+            f1.Accept(targetAuth.PlayerId, now);
+            var f2 = Friendship.CreatePending(friendAuth.PlayerId, emptyTargetAuth.PlayerId, now);
+            f2.Accept(emptyTargetAuth.PlayerId, now);
+            db.Friendships.AddRange(f1, f2);
+            await db.SaveChangesAsync();
+            existingGameId = existingGame.Id;
+        }
+
+        // Envia jogo já existente na estante + duplicado no payload + 1 jogo novo em WantToPlay
+        var resp = await targetClient.PostAsJsonAsync("/api/me/onboarding/complete", new
+        {
+            wantToPlayGameIds = new[] { existingGameId, existingGameId },
+            wantToPlayGames = new[]
+            {
+                new
+                {
+                    igdbId = 99601,
+                    title = "Elden Ring",
+                    slug = "elden-ring-dedup",
+                    releaseYear = 2022
+                },
+                new
+                {
+                    igdbId = 99602,
+                    title = "Celeste",
+                    slug = "celeste-dedup",
+                    releaseYear = 2018
+                },
+                new
+                {
+                    igdbId = 99602,
+                    title = "Celeste",
+                    slug = "celeste-dedup",
+                    releaseYear = 2018
+                }
+            }
+        });
+        Assert.That(resp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        var shelfResp = await friendClient.GetFromJsonAsync<GetMyShelf.Response>("/api/profiles/dedup_onb/shelf");
+        Assert.That(shelfResp, Is.Not.Null);
+        Assert.That(shelfResp!.Items.Count, Is.EqualTo(2));
+        Assert.That(shelfResp.Items.Count(i => i.Title == "Elden Ring" && i.Status == GameStatus.Playing), Is.EqualTo(1));
+        Assert.That(shelfResp.Items.Count(i => i.Title == "Celeste" && i.Status == GameStatus.WantToPlay), Is.EqualTo(1));
+
+        // Usuário sem jogos em Quero Jogar concluindo onboarding -> estante vazia retorna 200 OK para amigo Accepted
+        var emptyCompleteResp = await emptyTargetClient.PostAsJsonAsync("/api/me/onboarding/complete", new { });
+        Assert.That(emptyCompleteResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        var emptyShelfResp = await friendClient.GetAsync("/api/profiles/empty_onb/shelf");
+        Assert.That(emptyShelfResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var emptyShelf = await emptyShelfResp.Content.ReadFromJsonAsync<GetMyShelf.Response>();
+        Assert.That(emptyShelf, Is.Not.Null);
+        Assert.That(emptyShelf!.Items, Is.Empty);
+    }
+
+    [Test]
+    public async Task CompleteOnboarding_WantToPlayGame_CanBeCompletedViaPostShelfCompleteEndpoint()
+    {
+        var (targetClient, _) = await RegisterConfirmAndLoginAsync("onb_complete@spearow.app", "onb_complete");
+        var (otherClient, _) = await RegisterConfirmAndLoginAsync("onb_other@spearow.app", "onb_other");
+
+        var onboardingResp = await targetClient.PostAsJsonAsync("/api/me/onboarding/complete", new
+        {
+            favoritePlatform = "PS5",
+            wantToPlayGames = new[]
+            {
+                new
+                {
+                    igdbId = 99701,
+                    title = "Furry Furries",
+                    slug = "furry-furries",
+                    releaseYear = 2023,
+                    officialPlatforms = new[] { "PC", "PS5" },
+                    platform = "PS5"
+                },
+                new
+                {
+                    igdbId = 99702,
+                    title = "Celeste",
+                    slug = "celeste-onb-complete",
+                    releaseYear = 2018,
+                    officialPlatforms = new[] { "PC", "Switch" },
+                    platform = "PS5"
+                }
+            }
+        });
+        Assert.That(onboardingResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        var initialShelf = await targetClient.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        Assert.That(initialShelf, Is.Not.Null);
+
+        var item1 = initialShelf!.Items.Single(i => i.IgdbId == 99701);
+        var item2 = initialShelf.Items.Single(i => i.IgdbId == 99702);
+        Assert.That(item1.Status, Is.EqualTo(GameStatus.WantToPlay));
+        Assert.That(item2.Status, Is.EqualTo(GameStatus.WantToPlay));
+        Assert.That(item1.UserGameId, Is.Not.Null);
+        Assert.That(item2.UserGameId, Is.Not.Null);
+
+        var completeResp1 = await targetClient.PostAsJsonAsync($"/api/shelf/{item1.GameId}/complete", new
+        {
+            completedMainStory = true,
+            completed100Percent = false,
+            completionYear = 2026,
+            platform = "PS5"
+        });
+        Assert.That(completeResp1.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        var completed1 = await completeResp1.Content.ReadFromJsonAsync<UpdateShelfStatus.Response>();
+        Assert.That(completed1, Is.Not.Null);
+        Assert.That(completed1!.Status, Is.EqualTo(GameStatus.Completed));
+        Assert.That(completed1.GameId, Is.EqualTo(item1.GameId));
+        Assert.That(completed1.CompletionYear, Is.EqualTo(2026));
+        Assert.That(completed1.CompletionTier, Is.EqualTo(CompletionTier.MainStory));
+        Assert.That(completed1.Platform, Is.EqualTo("PS5"));
+        Assert.That(completed1.PlayedPlatform, Is.EqualTo("PS5"));
+
+        var updatedShelf = await targetClient.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        Assert.That(updatedShelf, Is.Not.Null);
+        var updatedItem1 = updatedShelf!.Items.Single(i => i.GameId == item1.GameId);
+        Assert.That(updatedItem1.Status, Is.EqualTo(GameStatus.Completed));
+        Assert.That(updatedItem1.CompletionYear, Is.EqualTo(2026));
+        Assert.That(updatedItem1.CompletionTier, Is.EqualTo(CompletionTier.MainStory));
+        Assert.That(updatedItem1.Runs, Is.Not.Null.And.Not.Empty);
+        var completedRun1 = updatedItem1.Runs!.Single();
+        Assert.That(completedRun1.Status, Is.EqualTo(GameStatus.Completed));
+        Assert.That(completedRun1.CompletedYear, Is.EqualTo(2026));
+        Assert.That(completedRun1.CompletedAtUtc, Is.Not.Null);
+        Assert.That(completedRun1.CompletionTier, Is.EqualTo(CompletionTier.MainStory));
+
+        var completeResp2 = await targetClient.PostAsJsonAsync($"/api/shelf/{item2.UserGameId}/complete", new
+        {
+            completedMainStory = true,
+            completed100Percent = true,
+            completionYear = 2026,
+            platform = "PC"
+        });
+        Assert.That(completeResp2.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+
+        var completed2 = await completeResp2.Content.ReadFromJsonAsync<UpdateShelfStatus.Response>();
+        Assert.That(completed2, Is.Not.Null);
+        Assert.That(completed2!.Status, Is.EqualTo(GameStatus.Completed));
+        Assert.That(completed2.CompletionTier, Is.EqualTo(CompletionTier.Platinum));
+        Assert.That(completed2.Platform, Is.EqualTo("PC"));
+
+        var otherUserResp = await otherClient.PostAsJsonAsync($"/api/shelf/{item1.GameId}/complete", new
+        {
+            completedMainStory = true,
+            completed100Percent = false,
+            completionYear = 2026,
+            platform = "PS5"
+        });
+        Assert.That(otherUserResp.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
     private sealed class CapturingEmailSender : IEmailSender

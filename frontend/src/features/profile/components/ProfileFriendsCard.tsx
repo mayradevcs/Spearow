@@ -1,31 +1,58 @@
 import { useMemo, useState } from "react";
-import { Gamepad2, Search, UserPlus, Users } from "lucide-react";
+import { Link } from "react-router";
+import { Check, Gamepad2, Search, UserPlus, Users, X } from "lucide-react";
+import { buildProfilePath } from "../../../app/routes/paths";
 import type { FriendActivityDto } from "../../../shared/api/types";
 import { getAvatarInitials } from "../../../shared/lib/formatters";
 
 export interface ProfileFriendsCardProps {
   friends: FriendActivityDto[];
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
+  onAcceptFriendRequest?: (
+    requestId: string,
+    targetUsername?: string
+  ) => Promise<void>;
+  onCancelOrDeclineFriendRequest?: (
+    requestId: string,
+    targetUsername?: string
+  ) => Promise<void>;
 }
 
 function FriendRow({
   friend,
   onToggleFriend,
+  onAcceptFriendRequest,
+  onCancelOrDeclineFriendRequest,
 }: {
   friend: FriendActivityDto;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
+  onAcceptFriendRequest?: (
+    requestId: string,
+    targetUsername?: string
+  ) => Promise<void>;
+  onCancelOrDeclineFriendRequest?: (
+    requestId: string,
+    targetUsername?: string
+  ) => Promise<void>;
 }) {
+  const status =
+    friend.friendshipStatus ?? (friend.isFriend ? "Accepted" : "None");
+  const profilePath = buildProfilePath(friend.username);
+
   return (
     <article className="flex items-center justify-between gap-3 border-b border-white/[0.05] py-2.5 last:border-b-0">
-      <div className="flex min-w-0 items-center gap-3">
+      <Link
+        to={profilePath}
+        className="group flex min-w-0 flex-1 items-center gap-3 focus:outline-none"
+      >
         <div
-          className="font-hud-mono flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#172033] text-xs font-bold text-[#7DD3FC]"
+          className="font-hud-mono flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#172033] text-xs font-bold text-[#7DD3FC] transition-colors group-hover:border-[#38BDF8]/50"
         >
           {getAvatarInitials(friend.displayName)}
         </div>
         <div className="min-w-0">
           <div className="flex items-baseline gap-1.5">
-            <p className="truncate text-sm font-semibold text-zinc-100">
+            <p className="truncate text-sm font-semibold text-zinc-100 transition-colors group-hover:text-[#38BDF8]">
               {friend.displayName}
             </p>
             <span className="font-hud-mono truncate text-[11px] text-zinc-500">
@@ -37,19 +64,68 @@ function FriendRow({
             <span className="truncate">{friend.currentGameTitle}</span>
           </p>
         </div>
-      </div>
+      </Link>
 
-      <button
-        type="button"
-        onClick={() => void onToggleFriend(friend.id, friend.isFriend)}
-        className={`font-hud-mono shrink-0 rounded-sm border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-          friend.isFriend
-            ? "border-white/[0.1] bg-[#06070A] text-zinc-300 hover:border-rose-500/40 hover:text-rose-200"
-            : "border-[#38BDF8]/50 bg-[#38BDF8]/20 text-white hover:bg-[#38BDF8]/30"
-        }`}
-      >
-        {friend.isFriend ? "Amigo" : "Adicionar"}
-      </button>
+      {status === "IncomingPending" && friend.friendshipId ? (
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() =>
+              void onAcceptFriendRequest?.(friend.friendshipId!, friend.username)
+            }
+            className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-[#10B981]/50 bg-[#10B981]/15 px-2 py-1 text-[11px] font-semibold text-[#6EE7B7] hover:bg-[#10B981]/25"
+          >
+            <Check className="h-3 w-3" />
+            <span>Aceitar</span>
+          </button>
+          <button
+            type="button"
+            aria-label={`Recusar pedido de ${friend.displayName}`}
+            onClick={() =>
+              void onCancelOrDeclineFriendRequest?.(
+                friend.friendshipId!,
+                friend.username
+              )
+            }
+            className="font-hud-mono inline-flex items-center rounded-sm border border-white/[0.1] bg-[#06070A] p-1 text-zinc-400 hover:border-rose-500/45 hover:text-rose-200"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : status === "OutgoingPending" ? (
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="font-hud-mono rounded-sm border border-white/[0.1] bg-[#0D1017] px-2 py-1 text-[11px] text-zinc-300">
+            Pedido enviado
+          </span>
+          {friend.friendshipId && onCancelOrDeclineFriendRequest && (
+            <button
+              type="button"
+              aria-label={`Cancelar pedido para ${friend.displayName}`}
+              onClick={() =>
+                void onCancelOrDeclineFriendRequest(
+                  friend.friendshipId!,
+                  friend.username
+                )
+              }
+              className="font-hud-mono inline-flex items-center rounded-sm border border-white/[0.1] bg-[#06070A] p-1 text-zinc-400 hover:border-rose-500/45 hover:text-rose-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void onToggleFriend(friend.id, friend.isFriend)}
+          className={`font-hud-mono shrink-0 rounded-sm border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+            friend.isFriend
+              ? "border-white/[0.1] bg-[#06070A] text-zinc-300 hover:border-rose-500/40 hover:text-rose-200"
+              : "border-[#38BDF8]/50 bg-[#38BDF8]/20 text-white hover:bg-[#38BDF8]/30"
+          }`}
+        >
+          {friend.isFriend ? "Amigo" : "Adicionar"}
+        </button>
+      )}
     </article>
   );
 }
@@ -57,6 +133,8 @@ function FriendRow({
 export function ProfileFriendsCard({
   friends,
   onToggleFriend,
+  onAcceptFriendRequest,
+  onCancelOrDeclineFriendRequest,
 }: ProfileFriendsCardProps) {
   const [query, setQuery] = useState("");
   const [showDiscover, setShowDiscover] = useState(false);
@@ -140,6 +218,8 @@ export function ProfileFriendsCard({
               key={friend.id}
               friend={friend}
               onToggleFriend={onToggleFriend}
+              onAcceptFriendRequest={onAcceptFriendRequest}
+              onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
             />
           ))}
         </div>
@@ -156,6 +236,8 @@ export function ProfileFriendsCard({
                 key={friend.id}
                 friend={friend}
                 onToggleFriend={onToggleFriend}
+                onAcceptFriendRequest={onAcceptFriendRequest}
+                onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
               />
             ))}
           </div>

@@ -136,6 +136,90 @@ export interface PlayerProfileDto extends PlayerSummaryDto {
   favorites?: ProfileFavoritesDto | null;
   ownedPlatforms?: string[] | null;
   timelineByYear?: TimelineYearSummaryDto[] | null;
+  friendsCount?: number;
+}
+
+export interface TelemetryRankingItemDto {
+  name: string;
+  sharePct: number;
+  count: number;
+}
+
+export interface TelemetryFavoriteGenreDto {
+  name: string;
+  sharePct: number;
+  count: number;
+}
+
+export interface TelemetryMostReplayedDto {
+  name: string;
+  campaignsCount: number;
+}
+
+export interface PublicTelemetrySummaryDto {
+  totalSessions: number;
+  playingCount: number;
+  playedThisWeekCount: number;
+  wantToPlayCount: number;
+  completedCount: number;
+  replayedCount: number;
+  abandonedOrPausedCount: number;
+  favoriteGenre?: TelemetryFavoriteGenreDto | null;
+  mostReplayedFranchise?: TelemetryMostReplayedDto | null;
+  platformsCount: number;
+  genres: TelemetryRankingItemDto[];
+  platforms: TelemetryRankingItemDto[];
+}
+
+export interface PublicProfileFriendDto {
+  id: string;
+  displayName: string;
+  username: string;
+  avatarUrl?: string | null;
+  favoritePlatform?: string | null;
+  playingNowTitle?: string | null;
+  friendshipStatus: FriendshipRelationStatus;
+  friendshipId: string | null;
+}
+
+export interface PublicProfileFriendsResponseDto {
+  totalFriends: number;
+  friends: PublicProfileFriendDto[];
+}
+
+export type FriendshipRelationStatus =
+  | "None"
+  | "OutgoingPending"
+  | "IncomingPending"
+  | "Accepted";
+
+export interface PublicPlayingNowDto {
+  gameId: string;
+  title: string;
+  coverUrl?: string | null;
+  platform: string;
+  sessionCount: number;
+  lastActivityAtUtc?: string | null;
+}
+
+export interface ProfileSessionTimelineItemDto {
+  id: string;
+  shelfEntryId: string;
+  gameId: string;
+  gameTitle: string;
+  gameCoverUrl?: string | null;
+  platform: string;
+  minutesPlayed: number | null;
+  note: string | null;
+  sessionDate: string;
+  playedAtUtc: string;
+}
+
+export interface ProfileSessionsResponseDto {
+  todayDate: string;
+  totalSessions: number;
+  totalMinutes: number;
+  sessions: ProfileSessionTimelineItemDto[];
 }
 
 export interface PublicProfileDto extends PlayerSummaryDto {
@@ -151,6 +235,13 @@ export interface PublicProfileDto extends PlayerSummaryDto {
   favorites?: ProfileFavoritesDto | null;
   ownedPlatforms?: string[] | null;
   timelineByYear?: TimelineYearSummaryDto[] | null;
+  progression?: PlayerProgressionSummary | null;
+  playingNow?: PublicPlayingNowDto | null;
+  friendshipStatus: FriendshipRelationStatus;
+  friendshipId: string | null;
+  canViewFullProfile: boolean;
+  friendsCount?: number;
+  telemetrySummary?: PublicTelemetrySummaryDto | null;
 }
 
 export interface OnboardingGameSeedDto {
@@ -165,6 +256,8 @@ export interface OnboardingGameSeedDto {
   platforms?: string[] | null;
   franchiseSlug?: string | null;
   franchiseName?: string | null;
+  gameId?: string | null;
+  platform?: string | null;
 }
 
 export interface CompleteOnboardingRequestDto {
@@ -178,6 +271,9 @@ export interface CompleteOnboardingRequestDto {
   guiltyPleasureGameId?: string | null;
   favoriteGame?: OnboardingGameSeedDto | null;
   guiltyPleasureGame?: OnboardingGameSeedDto | null;
+  playingNowGame?: OnboardingGameSeedDto | null;
+  wantToPlayGames?: OnboardingGameSeedDto[] | null;
+  wantToPlayGameIds?: string[] | null;
 }
 
 export interface CatalogGameDto {
@@ -385,6 +481,7 @@ export interface RecentSessionDto {
   id: string;
   shelfEntryId: string;
   gameTitle: string;
+  gameCoverUrl?: string | null;
   platform: string;
   percentageReached: number;
   minutesPlayed: number | null;
@@ -470,4 +567,52 @@ export interface FriendActivityDto {
   currentGameProgressPct: number | null;
   todayMinutes: number;
   lastActivityText: string;
+  friendshipStatus?: FriendshipRelationStatus;
+  friendshipId?: string | null;
+}
+
+export interface FriendRequestDto {
+  id: string;
+  requesterId: string;
+  addresseeId: string;
+  status: string;
+  createdAtUtc: string;
+  respondedAtUtc?: string | null;
+}
+
+export interface FriendRequestItemDto {
+  id: string;
+  userId: string;
+  displayName: string;
+  username: string;
+  avatarUrl?: string | null;
+  status: string;
+  createdAtUtc: string;
+}
+
+export interface FriendRequestsResponseDto {
+  incoming: FriendRequestItemDto[];
+  outgoing: FriendRequestItemDto[];
+}
+
+export type NotificationType =
+  | "FriendRequestReceived"
+  | "FriendRequestAccepted";
+
+export interface NotificationItemDto {
+  id: string;
+  type: NotificationType | string;
+  referenceId: string;
+  actorUserId: string;
+  actorDisplayName: string;
+  actorUsername: string;
+  actorAvatarUrl?: string | null;
+  isRead: boolean;
+  createdAtUtc: string;
+  canRespond: boolean;
+}
+
+export interface NotificationsResponseDto {
+  unreadCount: number;
+  items: NotificationItemDto[];
 }

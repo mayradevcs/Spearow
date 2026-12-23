@@ -9,6 +9,7 @@ import {
   HomeOrLandingRoute,
   OnboardingRoute,
   ProfileRoute,
+  PublicProfileRoute,
   ShelfRoute,
 } from "./routes/RouteViews";
 
@@ -32,6 +33,8 @@ export function AppRouter() {
         <Route element={<RequireAuth returnTo={ROUTES.PROFILE} requirePlayer />}>
           <Route path={ROUTES.PROFILE} element={<ProfileRoute />} />
         </Route>
+
+        <Route path={ROUTES.PUBLIC_PROFILE} element={<PublicProfileRoute />} />
 
         <Route path={ROUTES.FEED} element={<FeedPage />} />
         <Route path={ROUTES.LOGIN} element={<AuthPage initialMode="login" />} />

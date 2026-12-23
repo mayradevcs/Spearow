@@ -40,12 +40,14 @@ export function resolveArchetypeRarityTone(rarity?: ArchetypeRarity | string) {
 export interface ProfileArchetypesCardProps {
   archetypes?: PlayerArchetypeSummary | null;
   shelf?: ShelfEntryDto[];
+  isOwner?: boolean;
   onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
 }
 
 export function ProfileArchetypesCard({
   archetypes,
   shelf,
+  isOwner = true,
   onOpenCampaignDrawer,
 }: ProfileArchetypesCardProps) {
   const primary = archetypes?.primary ?? null;
@@ -84,8 +86,9 @@ export function ProfileArchetypesCard({
             </span>
           </div>
           <p className="text-sm leading-relaxed text-zinc-300">
-            Zere pelo menos {minRequired} campanhas para revelar seu arquétipo
-            principal.
+            {isOwner
+              ? `Zere pelo menos ${minRequired} campanhas para revelar seu arquétipo principal.`
+              : `Mínimo de ${minRequired} campanhas zeradas para revelar o arquétipo principal.`}
           </p>
           {archetypes && (
             <div className="w-full max-w-xs space-y-1.5 pt-1">
@@ -95,9 +98,9 @@ export function ProfileArchetypesCard({
                   {completedCount}/{minRequired}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+              <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-white/[0.08]">
                 <div
-                  className="h-full rounded-full bg-[#38BDF8]/70 transition-all"
+                  className="h-full rounded-[2px] bg-[#38BDF8]/70 transition-all"
                   style={{
                     width: `${Math.min(100, Math.round((completedCount / Math.max(1, minRequired)) * 100))}%`,
                   }}
@@ -116,14 +119,14 @@ export function ProfileArchetypesCard({
                 className="space-y-4"
               >
                 <div className="flex items-start gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#8B5CF6]/35 bg-[#8B5CF6]/10 text-[#A78BFA]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-[#8B5CF6]/35 bg-[#8B5CF6]/10 text-[#A78BFA]">
                     <Compass className="h-5 w-5" />
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span
-                        className={`font-hud-mono inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${tone.badge}`}
+                        className={`font-hud-mono inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${tone.badge}`}
                       >
                         <span aria-hidden="true">✦</span>
                         <span>{primary.rarityLabel || tone.label}</span>

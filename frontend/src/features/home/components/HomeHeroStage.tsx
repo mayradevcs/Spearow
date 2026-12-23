@@ -1,271 +1,343 @@
-import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Award, Flame, Sparkles, Zap } from "lucide-react";
+import { Play, Plus, Swords } from "lucide-react";
+import legendsGroupImg from "../../../assets/home-hero-legends.png";
 import type {
   AnalyticsDto,
   PlayerProfileDto,
-  PlayerProgressionSummary,
   ShelfEntryDto,
 } from "../../../shared/api/types";
-import { resolveRankCatalogItem } from "../../../shared/constants/ranks";
 import {
-  formatHoursDecimal,
+  diffDaysFromReference,
+  resolveShelfEntry,
+} from "../../../shared/lib/activityStats";
+import {
+  abbreviatePlatform,
   getFirstName,
 } from "../../../shared/lib/formatters";
-import {
-  computeRankProgressRatio,
-  formatXp,
-} from "../../../shared/lib/rankProgression";
 import { HomeHeroTelemetryStrip } from "./HomeHeroTelemetryStrip";
+
+const RECENT_SESSION_WINDOW_DAYS = 14;
+
+const FULL_PLATFORM_NAMES: Record<string, string> = {
+  PS5: "PlayStation 5",
+  PS4: "PlayStation 4",
+  PS3: "PlayStation 3",
+  PS2: "PlayStation 2",
+  PS1: "PlayStation",
+  Switch: "Nintendo Switch",
+  "Switch 2": "Nintendo Switch 2",
+  "3DS": "Nintendo 3DS",
+  DS: "Nintendo DS",
+  N64: "Nintendo 64",
+  SNES: "Super Nintendo",
+  "Xbox Series": "Xbox Series X|S",
+};
+
+interface ResolvedLastSession {
+  entry: ShelfEntryDto | null;
+  title: string;
+  platform: string;
+  sessionDate: string;
+}
+
+function formatPlatformDisplayName(platform: string): string {
+  const trimmed = platform.trim();
+  if (!trimmed) return "";
+  return FULL_PLATFORM_NAMES[trimmed] ?? trimmed;
+}
+
+function formatShortGameTitle(title: string): string {
+  const trimmed = title.trim();
+  const colonIdx = trimmed.indexOf(":");
+  if (colonIdx > 2 && trimmed.length > 20) {
+    return trimmed.slice(0, colonIdx).trim();
+  }
+  return trimmed;
+}
+
+function resolveLatestSession(
+  analytics: AnalyticsDto,
+  shelf: ShelfEntryDto[]
+): ResolvedLastSession | null {
+  let latest: ResolvedLastSession | null = null;
+
+  const consider = (candidate: ResolvedLastSession) => {
+    if (!candidate.title || !candidate.sessionDate) return;
+    if (!latest || candidate.sessionDate > latest.sessionDate) {
+      latest = candidate;
+    }
+  };
+
+  for (const session of analytics.recentSessions) {
+    const entry = resolveShelfEntry(
+      shelf,
+      session.shelfEntryId,
+      session.gameTitle
+    );
+    consider({
+      entry,
+      title: session.gameTitle,
+      platform: session.platform || entry?.playedPlatform || entry?.platform || "",
+      sessionDate: session.sessionDate,
+    });
+  }
+
+  for (const entry of shelf) {
+    const platform = entry.playedPlatform || entry.platform || "";
+    if (entry.lastSessionDate) {
+      consider({
+        entry,
+        title: entry.title,
+        platform,
+        sessionDate: entry.lastSessionDate,
+      });
+    }
+    for (const log of entry.logs) {
+      if (log.sessionDate) {
+        consider({
+          entry,
+          title: entry.title,
+          platform,
+          sessionDate: log.sessionDate,
+        });
+      }
+    }
+  }
+
+  return latest;
+}
 
 export interface HomeHeroStageProps {
   player: PlayerProfileDto;
   shelf: ShelfEntryDto[];
   analytics: AnalyticsDto;
-  progression: PlayerProgressionSummary | null;
-  spotlightEntry: ShelfEntryDto | null;
-  streakDays: number;
   isNewView: boolean;
   isLoading?: boolean;
-  onOpenRankModal: () => void;
+  onOpenLogSession?: (entry: ShelfEntryDto) => void;
+  onOpenCommandPalette?: () => void;
 }
 
 export function HomeHeroStage({
   player,
   shelf,
   analytics,
-  progression,
-  spotlightEntry,
-  streakDays,
   isNewView,
   isLoading = false,
-  onOpenRankModal,
+  onOpenLogSession,
+  onOpenCommandPalette,
 }: HomeHeroStageProps) {
   const firstName = getFirstName(player.displayName);
-  const heroCoverUrl =
-    spotlightEntry?.coverUrl ??
-    shelf.find((entry) => Boolean(entry.coverUrl))?.coverUrl ??
-    null;
+  const lastSession = isNewView ? null : resolveLatestSession(analytics, shelf);
+  const daysSinceLastSession = lastSession
+    ? diffDaysFromReference(lastSession.sessionDate, analytics.todayDate)
+    : Number.MAX_SAFE_INTEGER;
+  const hasRecentSession =
+    Boolean(lastSession) &&
+    daysSinceLastSession >= -1 &&
+    daysSinceLastSession <= RECENT_SESSION_WINDOW_DAYS;
 
-  const todayMinutes = analytics.todaySummary.totalMinutes;
-  const greetingText = isNewView
-    ? `Bem-vindo, ${firstName}! Sua estante está vazia.`
-    : todayMinutes > 0
-      ? `Hoje você já registrou ${formatHoursDecimal(todayMinutes)} de campanha.`
-      : "Você ainda não registrou nenhuma sessão hoje — escolha uma campanha abaixo para continuar.";
+  const platformDisplay = lastSession
+    ? formatPlatformDisplayName(lastSession.platform)
+    : "";
+  const platformAbbr = lastSession?.platform
+    ? abbreviatePlatform(lastSession.platform)
+    : "";
+  const shortTitle = lastSession ? formatShortGameTitle(lastSession.title) : "";
 
-  const currentRank = progression
-    ? resolveRankCatalogItem(progression.rankTier)
-    : null;
-  const progressPct = progression
-    ? Math.round(computeRankProgressRatio(progression) * 100)
-    : 0;
-  const formattedXp = progression ? formatXp(progression.totalXp) : "";
+  const handleResumeLastGame = () => {
+    if (lastSession?.entry && onOpenLogSession) {
+      onOpenLogSession(lastSession.entry);
+      return;
+    }
+    onOpenCommandPalette?.();
+  };
+
+  const handleLogAnotherSession = () => {
+    onOpenCommandPalette?.();
+  };
+
+  const isInitialLoading = isLoading && shelf.length === 0;
 
   return (
-    <section
-      data-testid="home-hero-stage"
-      className="relative overflow-hidden rounded-lg border border-white/10 bg-[#111622] p-5 sm:p-7"
-    >
-      <AnimatePresence mode="wait">
-        {!isNewView && heroCoverUrl && (
-          <motion.div
-            key={heroCoverUrl}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.45, ease: "easeOut" }}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-          >
-            <img
-              src={heroCoverUrl}
-              alt=""
-              className="h-full w-full scale-125 object-cover blur-3xl opacity-25 saturate-150"
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="space-y-5">
+      <section
+        data-testid="home-hero-stage"
+        className="relative overflow-hidden border-b border-[#161C2B] bg-[#0B0F17] pt-6 -mx-4 sm:-mx-8 lg:-mx-12 -mt-4 sm:-mt-6"
+      >
+        {/* Grid sutil 1px em overlay */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#161B26_1px,transparent_1px),linear-gradient(to_bottom,#161B26_1px,transparent_1px)] bg-[size:32px_32px] opacity-40"
+        />
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#111622]/94 via-[#111622]/85 to-[#111622]/92"
-      />
-      <motion.div
-        aria-hidden="true"
-        animate={{ opacity: [0.28, 0.52, 0.28], scale: [1, 1.06, 1] }}
-        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-        className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[#38BDF8]/15 blur-3xl"
-      />
-      <motion.div
-        aria-hidden="true"
-        animate={{ opacity: [0.2, 0.42, 0.2], scale: [1, 1.08, 1] }}
-        transition={{
-          duration: 8.5,
-          repeat: Infinity,
-          ease: "easeInOut",
-          delay: 1,
-        }}
-        className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-[#8B5CF6]/15 blur-3xl"
-      />
-
-      <div className="relative z-10 flex flex-col gap-6">
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-          <div className="xl:col-span-7 space-y-3">
+        <div className="relative z-10 max-w-7xl mx-auto px-6 flex items-center justify-between min-h-[250px] lg:min-h-[280px]">
+          {/* Lado Esquerdo: Conteúdo Dinâmico */}
+          <div className="relative z-10 flex flex-col justify-center space-y-3 max-w-xl pb-6">
+            {/* Badges Superiores (Tags) */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-hud-mono inline-flex items-center gap-1.5 rounded-sm border border-[#10B981]/35 bg-[#10B981]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#6EE7B7]">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
-                </span>
+              <span className="font-mono inline-flex items-center gap-1.5 rounded-[2px] border border-[#10B981]/30 bg-[#0B1715]/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-widest text-[#10B981]">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-[#10B981]"
+                />
                 @{player.username}
               </span>
 
-              {streakDays > 0 && !isNewView && (
-                <span className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#FCD34D]">
-                  <Flame className="h-3 w-3 text-[#F59E0B]" />
-                  {streakDays}{" "}
-                  {streakDays === 1 ? "dia seguido" : "dias seguidos"}
-                </span>
-              )}
-
               {analytics.dominantGenre && !isNewView && (
-                <span className="font-hud-mono hidden sm:inline-flex items-center gap-1 rounded-sm border border-white/[0.1] bg-[#06070A]/75 px-2 py-0.5 text-[10px] uppercase tracking-wider text-zinc-300">
-                  <Sparkles className="h-3 w-3 text-[#8B5CF6]" />
-                  Foco: {analytics.dominantGenre}
+                <span className="font-mono inline-flex items-center gap-1.5 rounded-[2px] border border-[#38BDF8]/30 bg-[#0C1524]/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-widest text-[#38BDF8]">
+                  <Swords className="h-3 w-3 shrink-0" />
+                  GÊNERO: {analytics.dominantGenre}
                 </span>
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <h1 className="font-sans text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-zinc-100 leading-[1.08]">
-                Olá,{" "}
-                <span className="bg-gradient-to-r from-white via-[#7DD3FC] to-[#C4B5FD] bg-clip-text text-transparent">
-                  {firstName}
-                </span>
-              </h1>
-              {isLoading && shelf.length === 0 ? (
-                <div
-                  aria-hidden="true"
-                  className="mt-1 h-5 w-72 max-w-full rounded bg-white/[0.06] animate-pulse"
-                />
-              ) : (
-                <p className="text-sm sm:text-[15px] text-zinc-300 max-w-2xl leading-relaxed">
-                  {greetingText}
-                </p>
-              )}
-            </div>
+            {/* Saudação */}
+            <h1 className="text-4xl lg:text-[44px] font-black text-white tracking-tight leading-none">
+              Olá, {firstName}!
+            </h1>
+
+            {/* Chamada Condicional */}
+            {isInitialLoading ? (
+              <div aria-hidden="true" className="space-y-3 pt-1">
+                <div className="h-5 w-80 max-w-full rounded bg-white/[0.06] animate-pulse" />
+                <div className="h-4 w-64 max-w-full rounded bg-white/[0.05] animate-pulse" />
+                <div className="h-9 w-56 rounded-[2px] bg-white/[0.06] animate-pulse" />
+              </div>
+            ) : hasRecentSession && lastSession ? (
+              <div>
+                <div className="space-y-1.5">
+                  <p className="text-base lg:text-lg font-semibold text-[#38BDF8] leading-snug max-w-[540px]">
+                    Continue jogando e veja sua história nos games ganhar vida
+                  </p>
+                  <p className="text-sm text-[#8A95A5]">
+                    {lastSession.title}
+                    {platformDisplay ? ` no ${platformDisplay}` : ""}
+                  </p>
+                </div>
+
+                <div className="flex flex-row flex-wrap items-center gap-3 mt-5">
+                  <button
+                    type="button"
+                    data-testid="hero-continue-btn"
+                    onClick={handleResumeLastGame}
+                    className="w-fit whitespace-nowrap px-4 py-2.5 text-xs font-mono uppercase tracking-wide bg-[#38BDF8]/10 text-[#38BDF8] border border-[#38BDF8] hover:bg-[#38BDF8]/20 rounded-[2px] font-bold transition-all inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <Play className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate max-w-[260px] sm:max-w-none">
+                      CONTINUAR: {shortTitle}
+                      {platformAbbr ? ` (${platformAbbr})` : ""}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="hero-log-another-btn"
+                    onClick={handleLogAnotherSession}
+                    className="w-fit whitespace-nowrap px-4 py-2.5 text-xs font-mono uppercase tracking-wide bg-[#111622] text-[#9CA3AF] border border-[#1E2433] hover:text-white hover:border-white/30 rounded-[2px] font-semibold transition-all inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5 shrink-0" />
+                    <span>REGISTRAR OUTRA SESSÃO</span>
+                  </button>
+                </div>
+              </div>
+            ) : lastSession ? (
+              <div>
+                <div className="space-y-1.5">
+                  <p className="text-base lg:text-lg font-semibold text-[#38BDF8] leading-snug max-w-[540px]">
+                    Continue jogando e veja sua história nos games ganhar vida
+                  </p>
+                  <p className="text-sm text-[#8A95A5]">
+                    Continue {lastSession.title}
+                    {platformDisplay ? ` no ${platformDisplay}` : ""}
+                  </p>
+                </div>
+
+                <div className="flex flex-row flex-wrap items-center gap-3 mt-5">
+                  <button
+                    type="button"
+                    data-testid="hero-log-session-btn"
+                    onClick={handleLogAnotherSession}
+                    className="w-fit whitespace-nowrap px-4 py-2.5 text-xs font-mono uppercase tracking-wide bg-[#111622] text-white border border-[#1E2433] hover:border-white/30 hover:bg-[#161C2B] rounded-[2px] font-semibold transition-all inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5 shrink-0" />
+                    <span>REGISTRAR SESSÃO</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="hero-last-game-btn"
+                    onClick={handleResumeLastGame}
+                    className="w-fit whitespace-nowrap px-4 py-2.5 text-xs font-mono uppercase tracking-wide bg-[#111622] text-[#9CA3AF] border border-[#1E2433] hover:text-white hover:border-[#38BDF8]/40 rounded-[2px] transition-all inline-flex items-center gap-2 cursor-pointer max-w-full"
+                  >
+                    <Play className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">
+                      Último jogo:{" "}
+                      <strong className="font-semibold text-zinc-200">
+                        {lastSession.title}
+                      </strong>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <div className="space-y-1.5">
+                  <p className="text-base lg:text-lg font-semibold text-[#38BDF8] leading-snug max-w-[540px]">
+                    Registre suas jogatinas e jogue muito mais
+                  </p>
+                  <p className="text-sm text-[#8A95A5] max-w-[540px]">
+                    {isNewView
+                      ? `Bem-vindo, ${firstName}! Sua estante está vazia — cadastre seu primeiro jogo para registrar sessões.`
+                      : "Você ainda não registrou nenhuma sessão hoje — escolha uma campanha abaixo para continuar."}
+                  </p>
+                </div>
+
+                <div className="flex flex-row flex-wrap items-center gap-3 mt-5">
+                  <button
+                    type="button"
+                    data-testid="hero-log-session-btn"
+                    onClick={handleLogAnotherSession}
+                    className="w-fit whitespace-nowrap px-4 py-2.5 text-xs font-mono uppercase tracking-wide bg-[#111622] text-white border border-[#1E2433] hover:border-white/30 hover:bg-[#161C2B] rounded-[2px] font-semibold transition-all inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5 shrink-0" />
+                    <span>REGISTRAR SESSÃO</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
-          {progression && currentRank ? (
-            <motion.button
-              type="button"
-              onClick={onOpenRankModal}
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.99 }}
-              data-testid="home-rank-card"
-              className="xl:col-span-5 group w-full rounded-lg bg-[#161C2B] p-4 text-left transition-colors hover:bg-[#1b2234] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-            >
-              <div className="flex items-center gap-3.5">
-                <motion.div
-                  whileHover={{ rotate: [-2, 3, 0], scale: 1.06 }}
-                  transition={{ duration: 0.35 }}
-                  className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-[#111622] p-1.5"
-                >
-                  <img
-                    src={currentRank.badgeSrc}
-                    alt={`Badge ${currentRank.title}`}
-                    className="h-full w-full object-contain drop-shadow-[0_0_14px_rgba(56,189,248,0.35)]"
-                  />
-                </motion.div>
-
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-hud-mono inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-[#38BDF8]">
-                      <Award className="h-3 w-3" />
-                      Patente {progression.rankTier}/{progression.maxRankTier}
-                    </span>
-                    <span className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-[#8B5CF6]/40 bg-[#8B5CF6]/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-[#E9D5FF]">
-                      <Zap className="h-3 w-3 text-[#C084FC]" />
-                      {formattedXp} XP
-                    </span>
-                  </div>
-
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="font-pixel truncate text-xl font-bold text-white leading-none">
-                      {currentRank.title}
-                    </p>
-                    <span className="font-hud-mono inline-flex items-center gap-0.5 text-[10px] text-zinc-400 transition-colors group-hover:text-[#38BDF8]">
-                      <span>Ver níveis</span>
-                      <ArrowUpRight className="h-3 w-3" />
-                    </span>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between font-hud-mono text-[10px] text-zinc-400">
-                      <span className="truncate">
-                        {progression.nextRankTitle
-                          ? `Próxima: ${progression.nextRankTitle}`
-                          : "Evolução máxima atingida"}
-                      </span>
-                      <span className="tabular-nums text-[#7DD3FC]">
-                        {progressPct}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${Math.max(4, progressPct)}%` }}
-                        transition={{ duration: 0.75, ease: "easeOut" }}
-                        className="hud-shimmer h-full rounded-full bg-gradient-to-r from-[#38BDF8] via-[#8B5CF6] to-[#10B981]"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.button>
-          ) : (
-            <div
-              data-testid="home-rank-card-skeleton"
-              aria-hidden="true"
-              className="xl:col-span-5 w-full rounded-lg bg-[#161C2B] p-4"
-            >
-              <div className="flex items-center gap-3.5 animate-pulse">
-                <div className="h-16 w-16 shrink-0 rounded-md bg-white/[0.06]" />
-                <div className="min-w-0 flex-1 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="h-3 w-24 rounded bg-white/[0.06]" />
-                    <div className="h-4 w-16 rounded bg-white/[0.06]" />
-                  </div>
-                  <div className="h-5 w-32 rounded bg-white/[0.08]" />
-                  <div className="h-1.5 w-full rounded-full bg-white/[0.06]" />
-                </div>
-              </div>
-            </div>
-          )}
+          {/* Lado Direito: Mural de Personagens (Kratos, Ryu, Gengar, Link) */}
+          <div className="hidden lg:block absolute bottom-0 right-4 xl:right-6 h-full pointer-events-none select-none">
+            <img
+              src={legendsGroupImg}
+              alt="Kratos, Ryu, Gengar e Link"
+              className="h-full w-auto max-w-none object-contain object-bottom block drop-shadow-[0_0_18px_rgba(0,0,0,0.6)]"
+            />
+          </div>
         </div>
+      </section>
 
-        {isLoading && shelf.length === 0 ? (
-          <div
-            aria-hidden="true"
-            className="grid grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/[0.08] pt-4"
-          >
-            {Array.from({ length: 4 }, (_, index) => (
-              <div
-                key={index}
-                className="h-[88px] rounded-lg border-l-2 border-l-white/15 bg-[#161C2B] px-3.5 py-3 animate-pulse"
-              >
-                <div className="h-2.5 w-20 rounded bg-white/[0.06]" />
-                <div className="mt-2.5 h-6 w-14 rounded bg-white/[0.08]" />
-                <div className="mt-2 h-2.5 w-28 rounded bg-white/[0.05]" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          !isNewView && (
-            <HomeHeroTelemetryStrip shelf={shelf} analytics={analytics} />
-          )
-        )}
-      </div>
-    </section>
+      {isInitialLoading ? (
+        <div
+          aria-hidden="true"
+          className="grid grid-cols-2 lg:grid-cols-4 gap-3"
+        >
+          {Array.from({ length: 4 }, (_, index) => (
+            <div
+              key={index}
+              className="h-[88px] rounded-lg border-l-2 border-l-white/15 bg-[#161C2B] px-3.5 py-3 animate-pulse"
+            >
+              <div className="h-2.5 w-20 rounded bg-white/[0.06]" />
+              <div className="mt-2.5 h-6 w-14 rounded bg-white/[0.08]" />
+              <div className="mt-2 h-2.5 w-28 rounded bg-white/[0.05]" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        !isNewView && (
+          <HomeHeroTelemetryStrip shelf={shelf} analytics={analytics} />
+        )
+      )}
+    </div>
   );
 }

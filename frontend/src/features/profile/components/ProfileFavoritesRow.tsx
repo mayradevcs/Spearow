@@ -241,23 +241,16 @@ export function ProfileFavoritesRow({
     return <Zap className={className} fill="currentColor" />;
   };
 
-  const visibleSlots = isOwner
-    ? slots
-    : slots.filter((slot) => Boolean(slot.title));
+  const editingHasValue = Boolean(
+    editingSlot && slots.find((s) => s.key === editingSlot)?.title
+  );
 
   const resolvedPlatform = favoritePlatform?.trim() || null;
   const completedOnFavoritePlatform = useMemo(
     () => countCompletedOnPlatform(shelf, resolvedPlatform),
     [shelf, resolvedPlatform]
   );
-
-  if (visibleSlots.length === 0 && !resolvedPlatform) {
-    return null;
-  }
-
-  const editingHasValue = Boolean(
-    editingSlot && slots.find((s) => s.key === editingSlot)?.title
-  );
+  const showCompletedPlatformCount = isOwner || shelf.length > 0;
 
   const handleChoosePlatform = async (platform: string) => {
     if (!onSelectFavoritePlatform || savingPlatform) return;
@@ -285,7 +278,7 @@ export function ProfileFavoritesRow({
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-3.5">
-            {visibleSlots.map((slot) => {
+            {slots.map((slot) => {
               const isFilled = Boolean(slot.title);
               const isEditable = Boolean(isOwner && onUpdateShowcase);
 
@@ -299,16 +292,25 @@ export function ProfileFavoritesRow({
                       <span className="truncate">{slot.hudTag}</span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setEditingSlot(slot.key)}
-                      className="group flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.14] bg-[#0B0F17]/50 p-3 text-center transition-colors hover:border-white/25 hover:bg-[#111622]/75"
-                    >
-                      <Plus className="h-5 w-5 text-slate-400 transition-transform group-hover:scale-105 group-hover:text-slate-200" />
-                      <span className="text-xs font-medium text-slate-400 group-hover:text-slate-200">
-                        {slot.emptyPrompt}
-                      </span>
-                    </button>
+                    {isEditable ? (
+                      <button
+                        type="button"
+                        onClick={() => setEditingSlot(slot.key)}
+                        className="group flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-white/[0.14] bg-[#0B0F17] p-3 text-center transition-colors hover:border-white/25 hover:bg-[#111622]"
+                      >
+                        <Plus className="h-5 w-5 text-slate-400 transition-transform group-hover:scale-105 group-hover:text-slate-200" />
+                        <span className="text-xs font-medium text-slate-400 group-hover:text-slate-200">
+                          {slot.emptyPrompt}
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-[2px] border border-dashed border-white/[0.12] bg-[#0B0F17] p-3 text-center">
+                        {renderSlotIcon(slot.key, "h-5 w-5 text-slate-600")}
+                        <span className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-500">
+                          Não definido
+                        </span>
+                      </div>
+                    )}
 
                     <p className="mt-2 truncate text-xs font-medium text-slate-500">
                       Não definido
@@ -326,7 +328,7 @@ export function ProfileFavoritesRow({
                     <span className="truncate">{slot.hudTag}</span>
                   </div>
 
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#0B0F17]">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2px] border border-white/[0.08] bg-[#0B0F17]">
                     {isEditable ? (
                       <button
                         type="button"
@@ -341,12 +343,9 @@ export function ProfileFavoritesRow({
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <div
-                            className="h-full w-full"
-                            style={{
-                              background: `radial-gradient(circle at 50% 30%, ${slot.accentHex}24, #0B0F17 78%)`,
-                            }}
-                          />
+                          <div className="flex h-full w-full items-center justify-center bg-[#111622] text-slate-500">
+                            {renderSlotIcon(slot.key, "h-6 w-6")}
+                          </div>
                         )}
                       </button>
                     ) : slot.coverUrl ? (
@@ -356,12 +355,9 @@ export function ProfileFavoritesRow({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div
-                        className="h-full w-full"
-                        style={{
-                          background: `radial-gradient(circle at 50% 30%, ${slot.accentHex}24, #0B0F17 78%)`,
-                        }}
-                      />
+                      <div className="flex h-full w-full items-center justify-center bg-[#111622] text-slate-500">
+                        {renderSlotIcon(slot.key, "h-6 w-6")}
+                      </div>
                     )}
                   </div>
 
@@ -423,12 +419,14 @@ export function ProfileFavoritesRow({
                   </div>
 
                   {resolvedPlatform ? (
-                    <span className="font-hud-mono shrink-0 text-xs tabular-nums text-slate-400">
-                      {completedOnFavoritePlatform}{" "}
-                      {completedOnFavoritePlatform === 1
-                        ? "jogo zerado"
-                        : "jogos zerados"}
-                    </span>
+                    showCompletedPlatformCount ? (
+                      <span className="font-hud-mono shrink-0 text-xs tabular-nums text-slate-400">
+                        {completedOnFavoritePlatform}{" "}
+                        {completedOnFavoritePlatform === 1
+                          ? "jogo zerado"
+                          : "jogos zerados"}
+                      </span>
+                    ) : null
                   ) : (
                     <span className="font-hud-mono shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       Escolher

@@ -13,6 +13,7 @@ interface ShellProps {
   onOpenRegister?: () => void;
   onLogout?: () => void | Promise<void>;
   onOpenCommandPalette?: () => void;
+  notificationsSlot?: ReactNode;
   children: ReactNode;
 }
 
@@ -24,6 +25,7 @@ export function Shell({
   onOpenRegister,
   onLogout,
   onOpenCommandPalette,
+  notificationsSlot,
   children,
 }: ShellProps) {
   const isLoggedIn = Boolean(isAuthenticated && player !== null);
@@ -118,6 +120,8 @@ export function Shell({
                     </kbd>
                   </button>
                 )}
+
+                {notificationsSlot}
 
                 <Link
                   to="/perfil"

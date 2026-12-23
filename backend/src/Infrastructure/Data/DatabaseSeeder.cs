@@ -147,7 +147,10 @@ public static class DatabaseSeeder
             GameSession.Create(mayra.Id, games[0].Id, 90, e1PlayedAt, e1Note, e1.GetActiveRun()?.Id),
             GameSession.Create(mayra.Id, games[2].Id, 120, e3PlayedAt, e3Note, e3.GetActiveRun()?.Id),
             GameSession.Create(lucas.Id, games[1].Id, 60, l1PlayedAt, l1Note, l1.GetActiveRun()?.Id));
-        db.Friendships.Add(Friendship.Create(mayra.Id, lucas.Id));
+        var seedFriendshipAt = new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.Zero);
+        var seedFriendship = Friendship.CreatePending(mayra.Id, lucas.Id, seedFriendshipAt);
+        seedFriendship.Accept(lucas.Id, seedFriendshipAt);
+        db.Friendships.Add(seedFriendship);
 
         await db.SaveChangesAsync(ct);
     }
