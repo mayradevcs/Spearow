@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.Security.Claims;
 using Domain.Entities;
 using Domain.Enums;
@@ -31,11 +32,7 @@ public static class BulkManageShelf
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         if (request.GameIds is null || request.GameIds.Count == 0)
         {
@@ -66,7 +63,7 @@ public static class BulkManageShelf
             var gameMetadata = await db.Games
                 .AsNoTracking()
                 .Where(g => distinctGameIds.Contains(g.Id))
-                .ToDictionaryAsync(g => g.Id, g => new { g.ReleaseYear, g.FirstReleaseDate }, ct);
+                .ToDictionaryAsync(g => g.Id, g => new { g.ReleaseYear, g.FirstReleaseDate, g.MainStoryMinutes, g.ExplorerMinutes, g.CompletionistMinutes }, ct);
 
             try
             {
@@ -85,6 +82,7 @@ public static class BulkManageShelf
                         meta?.ReleaseYear,
                         null,
                         ug.PlayedPlatform);
+                    ug.AwardRunXp(meta?.MainStoryMinutes, meta?.ExplorerMinutes, meta?.CompletionistMinutes);
                 }
 
                 await db.SaveChangesAsync(ct);

@@ -29,10 +29,10 @@ public sealed class ResendEmailSender(
     public async Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default)
     {
         var apiKey = configuration["Resend:ApiKey"]
-                     ?? Environment.GetEnvironmentVariable("RESEND_API_KEY")
+                     ?? configuration["RESEND_API_KEY"]
                      ?? throw new InvalidOperationException("Resend:ApiKey não configurado.");
         var from = configuration["Resend:From"]
-                   ?? Environment.GetEnvironmentVariable("RESEND_FROM")
+                   ?? configuration["RESEND_FROM"]
                    ?? "Spearow <noreply@spearow.app>";
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails");

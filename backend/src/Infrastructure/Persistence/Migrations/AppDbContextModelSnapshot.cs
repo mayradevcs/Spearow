@@ -53,12 +53,14 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<Guid>("UserGameId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("XpAwarded")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("UserGameId", "CreatedAtUtc");
 
-                    b.HasIndex("UserGameId", "Platform")
-                        .IsUnique();
+                    b.HasIndex("UserGameId", "Platform");
 
                     b.ToTable("CampaignRuns", (string)null);
                 });

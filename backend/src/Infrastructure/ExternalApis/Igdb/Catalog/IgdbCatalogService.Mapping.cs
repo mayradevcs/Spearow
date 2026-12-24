@@ -79,16 +79,18 @@ public sealed partial class IgdbCatalogService
             .Cast<string>()
             .ToList();
 
+        var collection = item.Collections?
+            .FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.Name))
+            ?? (item.Collection is not null && !string.IsNullOrWhiteSpace(item.Collection.Name)
+                ? item.Collection
+                : null);
+
         var franchise = item.Franchises?
             .FirstOrDefault(f => !string.IsNullOrWhiteSpace(f.Name))
             ?? (item.Franchise is not null && !string.IsNullOrWhiteSpace(item.Franchise.Name)
                 ? item.Franchise
                 : null)
-            ?? item.Collections?
-                .FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.Name))
-            ?? (item.Collection is not null && !string.IsNullOrWhiteSpace(item.Collection.Name)
-                ? item.Collection
-                : null);
+            ?? collection;
 
         var franchiseSlug = string.IsNullOrWhiteSpace(franchise?.Slug)
             ? null
@@ -97,11 +99,6 @@ public sealed partial class IgdbCatalogService
             ? null
             : franchise.Name.Trim();
 
-        var collection = item.Collections?
-            .FirstOrDefault(c => !string.IsNullOrWhiteSpace(c.Name))
-            ?? (item.Collection is not null && !string.IsNullOrWhiteSpace(item.Collection.Name)
-                ? item.Collection
-                : null);
         var collectionName = string.IsNullOrWhiteSpace(collection?.Name)
             ? franchiseName
             : collection.Name.Trim();

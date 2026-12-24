@@ -1,3 +1,4 @@
+using Api.Features.Games;
 using Application.Abstractions;
 using Application.Contracts;
 using Domain.Entities;
@@ -51,8 +52,8 @@ public static partial class AddGameToShelf
         var game = await db.Games.FirstOrDefaultAsync(g => g.IgdbId == request.IgdbId, ct);
         var effectiveFirstReleaseDate =
             catalogGame?.FirstReleaseDate ??
-            request.FirstReleaseDate ??
-            game?.FirstReleaseDate;
+            game?.FirstReleaseDate ??
+            request.FirstReleaseDate;
 
         Game.EnsureStatusAllowed(effectiveFirstReleaseDate, request.Status, now);
 
@@ -78,27 +79,9 @@ public static partial class AddGameToShelf
                 firstReleaseDate: effectiveFirstReleaseDate);
             db.Games.Add(game);
         }
-        else
+        else if (catalogGame is not null)
         {
-            var updatedOfficialPlatforms = shouldMergeAggregatedPlatforms
-                ? IgdbPlatformNormalizer.MergeCanonical(game.OfficialPlatforms, effectiveOfficialPlatforms)
-                : effectiveOfficialPlatforms;
-
-            game.UpdateMetadata(
-                request.CoverUrl,
-                request.ReleaseYear ?? catalogGame?.ReleaseYear,
-                effectiveGenres,
-                updatedOfficialPlatforms,
-                request.TimeToBeatHastilyMinutes,
-                request.TimeToBeatNormallyMinutes,
-                request.TimeToBeatCompletelyMinutes,
-                effectiveSummary,
-                effectiveDeveloper,
-                effectiveThemes,
-                gameModes: null,
-                franchiseSlug: effectiveFranchiseSlug,
-                franchiseName: effectiveFranchiseName,
-                firstReleaseDate: effectiveFirstReleaseDate);
+            game.ApplyCatalog(catalogGame, shouldMergeAggregatedPlatforms);
         }
 
         if (game.NeedsDurationSync())

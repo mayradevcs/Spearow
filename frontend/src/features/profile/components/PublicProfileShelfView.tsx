@@ -6,7 +6,10 @@ import {
   SHELF_STATUS_LABELS,
 } from "../../../shared/constants/shelfStatus";
 import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
-import { formatDurationCompact } from "../../../shared/lib/formatters";
+import {
+  formatDurationCompact,
+  formatShortDatePtBr,
+} from "../../../shared/lib/formatters";
 
 const STATUS_ORDER: ShelfStatusSlug[] = [
   "jogando-agora",
@@ -22,14 +25,14 @@ export interface PublicProfileShelfViewProps {
   username: string;
 }
 
-type FilterStatus = "todos" | ShelfStatusSlug;
-
 export function PublicProfileShelfView({
   entries,
   isLoading = false,
   username,
 }: PublicProfileShelfViewProps) {
-  const [statusFilter, setStatusFilter] = useState<FilterStatus>("todos");
+  const [selectedStatus, setStatusFilter] = useState<ShelfStatusSlug | null>(
+    null
+  );
   const [query, setQuery] = useState("");
 
   const countsByStatus = useMemo(() => {
@@ -46,10 +49,16 @@ export function PublicProfileShelfView({
     return counts;
   }, [entries]);
 
+  // Sem escolha do usuário, abre no primeiro status que tenha jogos.
+  const statusFilter =
+    selectedStatus ??
+    STATUS_ORDER.find((status) => countsByStatus[status] > 0) ??
+    "jogando-agora";
+
   const filteredEntries = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return entries.filter((entry) => {
-      if (statusFilter !== "todos" && entry.status !== statusFilter) {
+      if (entry.status !== statusFilter) {
         return false;
       }
       if (!normalizedQuery) return true;
@@ -78,19 +87,6 @@ export function PublicProfileShelfView({
           aria-label="Filtrar estante por status"
           className="flex flex-wrap items-center gap-1.5"
         >
-          <button
-            type="button"
-            aria-pressed={statusFilter === "todos"}
-            onClick={() => setStatusFilter("todos")}
-            className={`font-hud-mono rounded-[2px] border px-2.5 py-1 text-[11px] tabular-nums transition-colors ${
-              statusFilter === "todos"
-                ? "border-[#38BDF8]/55 bg-[#38BDF8]/15 text-white"
-                : "border-white/[0.08] bg-[#0B0F17] text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            Todos ({entries.length})
-          </button>
-
           {STATUS_ORDER.map((status) => {
             const active = statusFilter === status;
             return (
@@ -179,9 +175,14 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
             </h3>
             <p className="font-hud-mono mt-0.5 truncate text-[11px] text-zinc-400">
               {activePlatform}
+              {entry.runNumber ? ` · Run #${entry.runNumber}` : ""}
+              {entry.isReplay ? " · Replay" : ""}
               {entry.releaseYear > 0 ? ` · ${entry.releaseYear}` : ""}
               {entry.totalMinutes > 0
                 ? ` · ${formatDurationCompact(entry.totalMinutes)}`
+                : ""}
+              {entry.runNumber && entry.lastSessionDate
+                ? ` · Última sessão ${formatShortDatePtBr(entry.lastSessionDate)}`
                 : ""}
             </p>
           </div>

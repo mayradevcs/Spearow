@@ -25,7 +25,7 @@ public static class CompleteShelfGame
             .RequireRateLimiting("api-write");
     }
 
-    public static Task<Results<Ok<UpdateShelfStatus.Response>, BadRequest<string>, Conflict<string>, NotFound>> HandleAsync(
+    public static Task<Results<Ok<UpdateShelfStatus.Response>, BadRequest<string>, NotFound>> HandleAsync(
         Guid id,
         Request? request,
         ClaimsPrincipal user,

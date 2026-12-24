@@ -6,16 +6,11 @@ public sealed record CompletedRunInput(
     string Platform,
     GameStatus Status,
     CompletionTier CompletionTier,
-    int? CompletedYear,
-    DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? CompletedAtUtc = null);
+    int XpAwarded = 0);
 
 public sealed record GameProgressionInput(
     Guid GameId,
     IReadOnlyList<string>? Genres,
-    int? MainStoryMinutes,
-    int? ExplorerMinutes,
-    int? CompletionistMinutes,
     IReadOnlyList<CompletedRunInput>? Runs);
 
 public sealed record NextRankRequirements(
@@ -40,6 +35,8 @@ public sealed record PlayerProgressionSummary(
 
 public static class PlayerProgressionCalculator
 {
+    public const int SamePlatformReplayXp = 5;
+
     private sealed record RankDefinition(
         int Tier,
         string Title,
@@ -87,27 +84,23 @@ public static class PlayerProgressionCalculator
                     continue;
                 }
 
-                var orderedRuns = game.Runs
+                var completedRuns = game.Runs
                     .Where(r => r is not null && r.Status == GameStatus.Completed)
-                    .OrderBy(r => r.CompletedYear ?? r.CompletedAtUtc?.Year ?? int.MaxValue)
-                    .ThenBy(r => r.CreatedAtUtc)
                     .ToList();
 
-                if (orderedRuns.Count == 0)
+                if (completedRuns.Count == 0)
                 {
                     continue;
                 }
 
                 totalUniqueCompletedGames++;
-                totalCompletedRuns += orderedRuns.Count;
-                totalReplays += orderedRuns.Count - 1;
+                totalCompletedRuns += completedRuns.Count;
+                totalReplays += completedRuns.Count - 1;
 
                 AddNormalizedGenres(game.Genres, distinctGenres);
 
-                for (var i = 0; i < orderedRuns.Count; i++)
+                foreach (var run in completedRuns)
                 {
-                    var run = orderedRuns[i];
-
                     var platform = run.Platform?.Trim();
                     if (!string.IsNullOrWhiteSpace(platform))
                     {
@@ -119,13 +112,7 @@ public static class PlayerProgressionCalculator
                         totalPlatinums++;
                     }
 
-                    var replayMultiplier = i == 0 ? 1.0m : 0.5m;
-                    var (durationMinutes, tierMultiplier) = ResolveTierDurationAndMultiplier(game, run.CompletionTier);
-                    var estimatedHours = RoundMinutesToHours(durationMinutes);
-                    var baseXp = estimatedHours.HasValue ? 80 + (estimatedHours.Value * 6) : 100;
-                    var runXp = (int)Math.Round(baseXp * tierMultiplier * replayMultiplier, MidpointRounding.AwayFromZero);
-
-                    totalXp += runXp;
+                    totalXp += run.XpAwarded;
                 }
             }
         }
@@ -195,20 +182,27 @@ public static class PlayerProgressionCalculator
         }
     }
 
-    private static (int? DurationMinutes, decimal TierMultiplier) ResolveTierDurationAndMultiplier(
-        GameProgressionInput game,
-        CompletionTier tier)
+    public static int CalculateRunXp(
+        CompletionTier tier,
+        int? mainStoryMinutes,
+        int? explorerMinutes,
+        int? completionistMinutes,
+        decimal replayMultiplier = 1.0m)
     {
-        var main = PositiveOrNull(game.MainStoryMinutes);
-        var explorer = PositiveOrNull(game.ExplorerMinutes);
-        var completionist = PositiveOrNull(game.CompletionistMinutes);
+        var main = PositiveOrNull(mainStoryMinutes);
+        var explorer = PositiveOrNull(explorerMinutes);
+        var completionist = PositiveOrNull(completionistMinutes);
 
-        return tier switch
+        var (durationMinutes, tierMultiplier) = tier switch
         {
             CompletionTier.Platinum => (completionist ?? explorer ?? main, 1.6m),
             CompletionTier.Explorer => (explorer ?? main, 1.3m),
             _ => (main, 1.0m)
         };
+
+        var estimatedHours = RoundMinutesToHours(durationMinutes);
+        var baseXp = estimatedHours.HasValue ? 80 + (estimatedHours.Value * 6) : 100;
+        return (int)Math.Round(baseXp * tierMultiplier * replayMultiplier, MidpointRounding.AwayFromZero);
     }
 
     private static int? PositiveOrNull(int? minutes) =>

@@ -54,7 +54,7 @@ export function CampaignStatusPanel({
       {isCompleted && (
         <p className="rounded-lg border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-[#E9D5FF]">
           Alterar o estado muda a run atual. Para rejogar mantendo este zerado no
-          histórico, use <strong>Rejogar em outra plataforma</strong>.
+          histórico, use <strong>Rejogar</strong>.
         </p>
       )}
 

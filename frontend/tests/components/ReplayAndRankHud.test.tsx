@@ -268,7 +268,7 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     ).toBeInTheDocument();
   });
 
-  test("CampaignDrawer exibe HISTÓRICO DE CAMPANHAS // SAVE CYCLES, permite editar run individual e adicionar replay bloqueando plataforma existente", async () => {
+  test("CampaignDrawer exibe HISTÓRICO DE CAMPANHAS // SAVE CYCLES, permite editar run individual e adicionar replay em qualquer plataforma", async () => {
     const updatedRunsCalls: Array<Record<string, unknown>> = [];
     const replayCalls: Array<Record<string, unknown>> = [];
 
@@ -338,14 +338,8 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
 
     // Abrir formulário de replay no drawer
     fireEvent.click(
-      screen.getByRole("button", { name: /Rejogar em outra plataforma/i })
+      screen.getByRole("button", { name: /Rejogar/i })
     );
-    expect(
-      screen.getByRole("button", { name: /PS2.*Já registrado/i })
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("button", { name: /PC.*Já registrado/i })
-    ).toBeDisabled();
     expect(
       screen.queryByRole("button", { name: "Xbox 360" })
     ).not.toBeInTheDocument();
@@ -409,13 +403,13 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
       screen.getByRole("button", { name: "Alterar estado de jogo" })
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /Rejogar em outra plataforma/i })
+      screen.queryByRole("button", { name: /Rejogar/i })
     ).not.toBeInTheDocument();
   });
 
-  test("CampaignDrawer permite editar plataforma, limpar ano, alterar tier com feedback e trata erro 409", async () => {
+  test("CampaignDrawer permite editar plataforma, limpar ano, alterar tier com feedback e trata erro da API", async () => {
     const updatedCalls: Array<Record<string, unknown>> = [];
-    let shouldConflict = false;
+    let shouldFail = false;
 
     render(
       <CampaignDrawer
@@ -423,9 +417,9 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
         open
         onOpenChange={() => {}}
         onUpdateRun={async (userGameId, runId, payload) => {
-          if (shouldConflict) {
+          if (shouldFail) {
             throw new Error(
-              "Você já possui uma run cadastrada nesta plataforma para este jogo."
+              "Não foi possível salvar a run."
             );
           }
           updatedCalls.push({ userGameId, runId, ...payload });
@@ -437,9 +431,9 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
 
     const platformSelect = screen.getByLabelText("Plataforma da run");
     const pcOption = within(platformSelect).getByRole("option", {
-      name: /PC \(Já ocupada\)/i,
+      name: "PC",
     }) as HTMLOptionElement;
-    expect(pcOption.disabled).toBe(true);
+    expect(pcOption.disabled).toBeFalsy();
 
     fireEvent.change(platformSelect, { target: { value: "Switch" } });
     fireEvent.click(screen.getByRole("button", { name: "Limpar ano" }));
@@ -464,12 +458,12 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
       /Run atualizada com sucesso/i
     );
 
-    // Simular erro 409 vindo do backend
-    shouldConflict = true;
+    // Simular erro vindo do backend
+    shouldFail = true;
     fireEvent.click(screen.getByRole("button", { name: "Editar run 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /Você já possui uma run cadastrada nesta plataforma para este jogo/i
+      /Não foi possível salvar a run/i
     );
   });
 

@@ -84,9 +84,13 @@ export function ProfileHeaderCard({
     return list;
   }, [primaryPlatform, player.ownedPlatforms]);
 
+  // Perfil de outro jogador usa o "jogando agora" do servidor: a estante pública é resumida.
   const recentPlayingNow = useMemo(
-    () => (isShelfLoading ? null : resolveRecentPlayingNow(shelf, analytics)),
-    [analytics, isShelfLoading, shelf]
+    () =>
+      isShelfLoading || !isOwner
+        ? null
+        : resolveRecentPlayingNow(shelf, analytics),
+    [analytics, isOwner, isShelfLoading, shelf]
   );
 
   return (

@@ -58,7 +58,19 @@ public static class AuthEndpoints
                 db.EmailVerificationTokens.Add(verification);
                 await db.SaveChangesAsync(ct);
 
-                await emailSender.SendEmailConfirmationAsync(user.Email, rawToken, ct);
+                try
+                {
+                    await emailSender.SendEmailConfirmationAsync(user.Email, rawToken, ct);
+                }
+                catch
+                {
+                    // Sem reenvio disponível: desfaz o cadastro para o e-mail não ficar preso.
+                    db.EmailVerificationTokens.Remove(verification);
+                    db.Users.Remove(user);
+                    await db.SaveChangesAsync(CancellationToken.None);
+                    throw;
+                }
+
                 return TypedResults.Created();
             }
             catch (DomainException ex)

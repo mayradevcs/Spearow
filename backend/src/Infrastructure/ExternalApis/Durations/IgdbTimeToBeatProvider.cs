@@ -65,6 +65,10 @@ public sealed class IgdbTimeToBeatProvider(
             using var response = await httpClient.SendAsync(request, ct);
             if (!response.IsSuccessStatusCode)
             {
+                logger.LogWarning(
+                    "game_time_to_beats retornou HTTP {StatusCode} para IgdbId {IgdbId}.",
+                    (int)response.StatusCode,
+                    igdbId);
                 return null;
             }
 
@@ -94,7 +98,7 @@ public sealed class IgdbTimeToBeatProvider(
             cache?.Set(cacheKey, new CachedEstimate(estimate), TimeSpan.FromHours(6));
             return estimate;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             logger.LogWarning(ex, "Falha ao consultar game_time_to_beats na IGDB para IgdbId {IgdbId}.", igdbId);
             return null;
@@ -104,7 +108,6 @@ public sealed class IgdbTimeToBeatProvider(
     private sealed record CachedEstimate(GameDurationEstimate? Value);
 
     private sealed record IgdbTimeToBeatItem(
-        [property: JsonPropertyName("game_id")] long GameId,
         [property: JsonPropertyName("normally")] int? Normally,
         [property: JsonPropertyName("completely")] int? Completely,
         [property: JsonPropertyName("count")] int? Count);

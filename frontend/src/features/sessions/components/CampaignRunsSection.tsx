@@ -103,12 +103,6 @@ export function CampaignRunsSection({
 
       <div className="space-y-2.5">
         {displayRuns.map(({ run, runNumber, slots }, idx) => {
-          const occupiedByOtherRunsSet = new Set(
-            displayRuns
-              .filter((r) => r.run.id !== run.id)
-              .map((r) => r.run.platform.trim().toLowerCase())
-          );
-
           const mode =
             activeAction?.runId === run.id ? activeAction.mode : "none";
 
@@ -123,7 +117,6 @@ export function CampaignRunsSection({
               targetEntryId={targetEntryId}
               canMutateRuns={canMutateRuns}
               gameReplayPlatforms={gameReplayPlatforms}
-              occupiedByOtherRunsSet={occupiedByOtherRunsSet}
               tierDurationLabels={tierDurationLabels}
               maxYear={maxYear}
               isUnreleased={isUnreleased}

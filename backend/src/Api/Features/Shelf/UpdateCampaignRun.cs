@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.Security.Claims;
 using Application.Contracts;
 using Domain.Entities;
@@ -48,7 +49,7 @@ public static class UpdateCampaignRun
             .RequireRateLimiting("api-write");
     }
 
-    public static Task<Results<Ok<Response>, BadRequest<string>, Conflict<string>, NotFound>> HandleByRunIdPatchAsync(
+    public static Task<Results<Ok<Response>, BadRequest<string>, NotFound>> HandleByRunIdPatchAsync(
         Guid runId,
         Request request,
         ClaimsPrincipal user,
@@ -65,7 +66,7 @@ public static class UpdateCampaignRun
             timeProvider,
             ct);
 
-    public static Task<Results<Ok<Response>, BadRequest<string>, Conflict<string>, NotFound>> HandleByRunIdPutAsync(
+    public static Task<Results<Ok<Response>, BadRequest<string>, NotFound>> HandleByRunIdPutAsync(
         Guid runId,
         Request request,
         ClaimsPrincipal user,
@@ -82,7 +83,7 @@ public static class UpdateCampaignRun
             timeProvider,
             ct);
 
-    public static Task<Results<Ok<Response>, BadRequest<string>, Conflict<string>, NotFound>> HandleForUserGameAsync(
+    public static Task<Results<Ok<Response>, BadRequest<string>, NotFound>> HandleForUserGameAsync(
         Guid userGameId,
         Guid runId,
         Request request,
@@ -100,7 +101,7 @@ public static class UpdateCampaignRun
             timeProvider,
             ct);
 
-    private static async Task<Results<Ok<Response>, BadRequest<string>, Conflict<string>, NotFound>> UpdateRunCoreAsync(
+    private static async Task<Results<Ok<Response>, BadRequest<string>, NotFound>> UpdateRunCoreAsync(
         Guid? userGameId,
         Guid runId,
         Request request,
@@ -110,11 +111,7 @@ public static class UpdateCampaignRun
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         var userGame = userGameId.HasValue
             ? await db.UserGames
@@ -143,25 +140,20 @@ public static class UpdateCampaignRun
 
             canonicalPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(request.Platform)
                 ?? request.Platform.Trim();
-
-            if (userGame.HasOtherRunOnPlatform(runId, canonicalPlatform))
-            {
-                return TypedResults.Conflict("Você já possui uma run cadastrada nesta plataforma para este jogo.");
-            }
         }
 
         try
         {
             var now = timeProvider.GetUtcNow();
+            var gameInfo = await db.Games
+                .AsNoTracking()
+                .Where(g => g.Id == userGame.GameId)
+                .Select(g => new { g.FirstReleaseDate, g.ReleaseYear, g.MainStoryMinutes, g.ExplorerMinutes, g.CompletionistMinutes })
+                .FirstOrDefaultAsync(ct);
+
             if (request.Status.HasValue && request.Status.Value != GameStatus.WantToPlay)
             {
-                var firstReleaseDate = await db.Games
-                    .AsNoTracking()
-                    .Where(g => g.Id == userGame.GameId)
-                    .Select(g => g.FirstReleaseDate)
-                    .FirstOrDefaultAsync(ct);
-
-                Game.EnsureStatusAllowed(firstReleaseDate, request.Status.Value, now);
+                Game.EnsureStatusAllowed(gameInfo?.FirstReleaseDate, request.Status.Value, now);
             }
 
             var updatedRun = userGame.UpdateRun(
@@ -171,13 +163,15 @@ public static class UpdateCampaignRun
                 request.CompletedYear,
                 now,
                 canonicalPlatform,
-                clearCompletedYear);
+                clearCompletedYear,
+                gameInfo?.ReleaseYear);
 
             if (updatedRun is null)
             {
                 return TypedResults.NotFound();
             }
 
+            userGame.AwardRunXp(gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes);
             await db.SaveChangesAsync(ct);
 
             var minutesByRunId = (await db.GameSessions
@@ -226,16 +220,7 @@ public static class UpdateCampaignRun
         }
         catch (DomainException ex)
         {
-            if (ex.Message.Contains("já possui uma run cadastrada nesta plataforma", StringComparison.OrdinalIgnoreCase))
-            {
-                return TypedResults.Conflict(ex.Message);
-            }
-
             return TypedResults.BadRequest(ex.Message);
-        }
-        catch (DbUpdateException)
-        {
-            return TypedResults.Conflict("Você já possui uma run cadastrada nesta plataforma para este jogo.");
         }
     }
 }

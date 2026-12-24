@@ -155,46 +155,39 @@ public class CampaignRunsAndReplaysIntegrationTests
     }
 
     [Test]
-    public async Task DuplicatePlatform_ViaPostShelfOrReplay_Returns409Conflict()
+    public async Task CompletedRuns_AwardFullThenHalfThenFiveXpOnRepeatedPlatform()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
             new AddGameToShelf.Request(
-                IgdbId: 551,
-                Title: "God of War",
-                Slug: "god-of-war",
-                CoverUrl: null,
-                ReleaseYear: 2005,
-                Platform: "PS2",
-                Status: GameStatus.Completed,
-                CompletedYear: 2011));
+                551, "God of War", "god-of-war", null, 2005,
+                Platform: "PS2", Status: GameStatus.Completed, CompletedYear: 2011));
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
+        var firstXp = (await ReadRunXpAsync(created!.Id)).Single()!.Value;
 
-        // Tentar cadastrar novamente via POST /api/shelf no PS2 (ou ps2) -> 409 Conflict
-        var dupShelfResp = await client.PostAsJsonAsync(
-            "/api/shelf",
-            new AddGameToShelf.Request(551, "God of War", "god-of-war", null, 2005, Platform: "ps2"));
-        Assert.That(dupShelfResp.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-
-        // Tentar replay no PS2 -> 409 Conflict
-        var dupReplayResp = await client.PostAsJsonAsync(
-            $"/api/shelf/{created!.Id}/replays",
-            new RegisterReplay.Request("PS2", GameStatus.Playing));
-        Assert.That(dupReplayResp.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-
-        // Cadastrar replay no Emulador via POST /api/shelf funciona; segunda vez no Emulador -> 409 Conflict
-        var emuFirstResp = await client.PostAsJsonAsync(
-            "/api/shelf",
-            new AddGameToShelf.Request(551, "God of War", "god-of-war", null, 2005, Platform: "Emulador", Status: GameStatus.Playing));
-        Assert.That(emuFirstResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-
-        var emuSecondResp = await client.PostAsJsonAsync(
+        var crossResp = await client.PostAsJsonAsync(
             $"/api/shelf/{created.Id}/replays",
-            new RegisterReplay.Request("emulador", GameStatus.Completed, CompletionTier.MainStory, 2024));
-        Assert.That(emuSecondResp.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            new RegisterReplay.Request("PC", GameStatus.Completed, CompletionTier.MainStory, 2021));
+        Assert.That(crossResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+
+        var sameResp = await client.PostAsJsonAsync(
+            $"/api/shelf/{created.Id}/replays",
+            new RegisterReplay.Request("ps2", GameStatus.Completed, CompletionTier.MainStory, 2022));
+        Assert.That(sameResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+
+        var viaShelfResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new AddGameToShelf.Request(551, "God of War", "god-of-war", null, 2005, Platform: "PC", Status: GameStatus.Playing));
+        Assert.That(viaShelfResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+
+        var crossXp = (int)Math.Round(firstXp * 0.5m, MidpointRounding.AwayFromZero);
+        Assert.That(await ReadRunXpAsync(created.Id), Is.EqualTo(new int?[] { firstXp, crossXp, 5, null }));
+
+        var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        Assert.That(shelf!.Progression.TotalXp, Is.EqualTo(firstXp + crossXp + 5));
     }
 
     [Test]
@@ -318,7 +311,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     }
 
     [Test]
-    public async Task PatchAndPutRun_RecalculatesXpAndChronologicalMultiplier_AndSupportsClearingYear()
+    public async Task PatchAndPutRun_KeepsAwardedXp_AndSupportsClearingYear()
     {
         var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
@@ -358,27 +351,27 @@ public class CampaignRunsAndReplaysIntegrationTests
         var replay = await replayResp.Content.ReadFromJsonAsync<RegisterReplay.Response>();
         var pcRunId = replay!.Run.Id;
 
-        // Estado inicial: PS2 (2011, MainStory, 1.0x) = 140 XP + PC (2021, Platinum, 0.5x) = 160 XP => 300 XP
+        // PS2 foi concluída antes de o jogo ter durações (100 XP, mantidos) + PC (replay, Platinum, 50%) = 160 XP
         var initialShelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
-        Assert.That(initialShelf!.Progression.TotalXp, Is.EqualTo(300));
+        Assert.That(initialShelf!.Progression.TotalXp, Is.EqualTo(260));
 
-        // 1. Mudar ano da run PC de 2021 para 2009 -> PC vira 1.0x (320 XP) e PS2 vira 0.5x (70 XP) => 390 XP
+        // 1. Editar o ano não redistribui o XP já concedido
         var patchPcYearResp = await client.PatchAsJsonAsync(
             $"/api/runs/{pcRunId}",
             new UpdateCampaignRun.Request(CompletedYear: 2009));
         Assert.That(patchPcYearResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var patchedPc = await patchPcYearResp.Content.ReadFromJsonAsync<UpdateCampaignRun.Response>();
         Assert.That(patchedPc!.Run.CompletedYear, Is.EqualTo(2009));
-        Assert.That(patchedPc.Progression!.TotalXp, Is.EqualTo(390));
+        Assert.That(patchedPc.Progression!.TotalXp, Is.EqualTo(260));
 
-        // 2. Mudar tier da run PS2 (agora 0.5x) para Explorer -> 170 * 1.3 * 0.5 = 110.5 -> 111 XP; Total = 320 + 111 = 431 XP
+        // 2. Editar o nível também não
         var patchPs2TierResp = await client.PatchAsJsonAsync(
             $"/api/runs/{ps2RunId}",
             new UpdateCampaignRun.Request(CompletionTier: CompletionTier.Explorer));
         Assert.That(patchPs2TierResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var patchedPs2 = await patchPs2TierResp.Content.ReadFromJsonAsync<UpdateCampaignRun.Response>();
         Assert.That(patchedPs2!.Run.CompletionTier, Is.EqualTo(CompletionTier.Explorer));
-        Assert.That(patchedPs2.Progression!.TotalXp, Is.EqualTo(431));
+        Assert.That(patchedPs2.Progression!.TotalXp, Is.EqualTo(260));
 
         // 3. Limpar CompletedYear via PATCH (ClearCompletedYear: true) e via PUT (CompletedYear: null)
         var clearPatchResp = await client.PatchAsJsonAsync(
@@ -401,7 +394,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     }
 
     [Test]
-    public async Task PatchRun_DuplicatePlatform_Returns409Conflict_AndFreeAliasNormalizes()
+    public async Task PatchRun_AllowsRepeatedPlatform_AndNormalizesAlias()
     {
         var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
@@ -418,15 +411,10 @@ public class CampaignRunsAndReplaysIntegrationTests
         var replay = await replayResp.Content.ReadFromJsonAsync<RegisterReplay.Response>();
         var pcRunId = replay!.Run.Id;
 
-        var conflictLower = await client.PatchAsJsonAsync(
-            $"/api/runs/{pcRunId}",
-            new UpdateCampaignRun.Request(Platform: "ps2"));
-        Assert.That(conflictLower.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-
-        var conflictAlias = await client.PatchAsJsonAsync(
+        var repeated = await client.PatchAsJsonAsync(
             $"/api/runs/{pcRunId}",
             new UpdateCampaignRun.Request(Platform: "PlayStation 2"));
-        Assert.That(conflictAlias.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        Assert.That(repeated.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         var okAlias = await client.PatchAsJsonAsync(
             $"/api/runs/{pcRunId}",
@@ -589,6 +577,18 @@ public class CampaignRunsAndReplaysIntegrationTests
         var shelfAfter = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         Assert.That(shelfAfter!.Items.Any(i => i.GameId == created.GameId), Is.False);
         Assert.That(shelfAfter.Progression.TotalXp, Is.EqualTo(0));
+    }
+
+    private async Task<List<int?>> ReadRunXpAsync(Guid userGameId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await db.CampaignRuns
+            .Where(r => r.UserGameId == userGameId)
+            .OrderBy(r => r.CreatedAtUtc)
+            .ThenBy(r => r.Id)
+            .Select(r => r.XpAwarded)
+            .ToListAsync();
     }
 
     private HttpClient CreateAuthenticatedClient(Guid userId, string username)

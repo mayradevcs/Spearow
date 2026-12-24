@@ -45,7 +45,10 @@ public static class CommunityEndpoints
             })
             .ToListAsync(ct);
 
-        var relationByUserId = friendships.ToDictionary(
+        var relationByUserId = friendships
+            .OrderByDescending(f => f.Status == FriendshipStatus.Accepted)
+            .DistinctBy(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
+            .ToDictionary(
             f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId,
             f =>
             {
@@ -67,9 +70,10 @@ public static class CommunityEndpoints
         var otherUsers = await db.Users
             .AsNoTracking()
             .Where(u => u.Id != userId && (u.IsProfilePublic || acceptedFriendIds.Contains(u.Id)))
-            .OrderBy(u => u.DisplayName)
+            .OrderByDescending(u => acceptedFriendIds.Contains(u.Id))
+            .ThenBy(u => u.DisplayName)
             .ThenBy(u => u.Id)
-            .Take(MaxCommunityUsers)
+            .Take(Math.Max(MaxCommunityUsers, acceptedFriendIds.Count))
             .Select(u => new
             {
                 u.Id,
@@ -79,6 +83,11 @@ public static class CommunityEndpoints
                 u.OwnedPlatforms
             })
             .ToListAsync(ct);
+
+        otherUsers = otherUsers
+            .OrderBy(u => u.DisplayName, StringComparer.Ordinal)
+            .ThenBy(u => u.Id)
+            .ToList();
 
         if (otherUsers.Count == 0)
         {

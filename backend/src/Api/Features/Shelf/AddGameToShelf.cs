@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Application.Abstractions;
@@ -95,11 +96,7 @@ public static partial class AddGameToShelf
         ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         var (editionError, catalogGame) = await GameEditionRegistrationGuard.ValidateAndFetchAsync(
             request.IgdbId,
@@ -125,11 +122,6 @@ public static partial class AddGameToShelf
             UserGame userGame;
             if (existingUserGame is not null)
             {
-                if (existingUserGame.HasRunOnPlatform(canonicalUserPlatform))
-                {
-                    return TypedResults.Conflict($"Este jogo já possui um registro na plataforma {canonicalUserPlatform}.");
-                }
-
                 var newRun = existingUserGame.AddRun(
                     canonicalUserPlatform,
                     request.Status,
@@ -162,13 +154,15 @@ public static partial class AddGameToShelf
                 db.UserGames.Add(userGame);
             }
 
+            userGame.AwardRunXp(game.MainStoryMinutes, game.ExplorerMinutes, game.CompletionistMinutes);
+
             try
             {
                 await db.SaveChangesAsync(ct);
             }
             catch (DbUpdateException)
             {
-                return TypedResults.Conflict($"Este jogo já possui um registro na plataforma {canonicalUserPlatform}.");
+                return TypedResults.Conflict("Este jogo foi adicionado à estante por outra requisição. Tente novamente.");
             }
 
             var response = BuildResponse(game, userGame, now);

@@ -57,6 +57,8 @@ export interface RawShelfItem {
   logs?: ShelfEntryDto["logs"];
   completionTier?: CompletionTier | number | string | null;
   replayCount?: number;
+  runNumber?: number;
+  isReplay?: boolean;
   runs?: RawCampaignRun[] | null;
   registeredPlatforms?: string[] | null;
 }
@@ -161,5 +163,7 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
     runs,
     replayCount,
     registeredPlatforms,
+    runNumber: raw.runNumber,
+    isReplay: raw.isReplay,
   };
 }

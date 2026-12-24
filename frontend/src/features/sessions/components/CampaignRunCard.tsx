@@ -25,7 +25,6 @@ export interface CampaignRunCardProps {
   targetEntryId: string;
   canMutateRuns: boolean;
   gameReplayPlatforms: string[];
-  occupiedByOtherRunsSet: Set<string>;
   tierDurationLabels: Record<Exclude<CompletionTier, "None">, string | null>;
   maxYear: number;
   isUnreleased?: boolean;
@@ -67,7 +66,6 @@ export function CampaignRunCard({
   targetEntryId,
   canMutateRuns,
   gameReplayPlatforms,
-  occupiedByOtherRunsSet,
   tierDurationLabels,
   maxYear,
   isUnreleased = false,
@@ -215,7 +213,6 @@ export function CampaignRunCard({
           index={runNumber - 1}
           targetEntryId={targetEntryId}
           gameReplayPlatforms={gameReplayPlatforms}
-          occupiedByOtherRunsSet={occupiedByOtherRunsSet}
           tierDurationLabels={tierDurationLabels}
           releaseYear={entry.releaseYear}
           maxYear={maxYear}

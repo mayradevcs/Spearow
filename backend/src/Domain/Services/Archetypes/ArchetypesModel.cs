@@ -23,7 +23,6 @@ public sealed record ArchetypeGameInput(
     DateTimeOffset? LastSessionAtUtc = null,
     IReadOnlyList<string>? Keywords = null,
     string? Franchise = null,
-    string? Collection = null,
     string? Title = null,
     string? CoverUrl = null,
     string? Platform = null);

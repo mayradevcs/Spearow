@@ -10,7 +10,6 @@ public static class GameEditionFilter
     public const string DisallowedGameTypeRejectionMessage =
         "Apenas jogos principais e remakes são permitidos no catálogo (DLCs, expansões, remasters, ports, bundles e mods não são permitidos).";
 
-    public static IReadOnlyList<int> AllowedIgdbGameTypes { get; } = [0, 8];
 
     private const string CommercialSuffixCore =
         "(?:limited|collector'?s|deluxe|special|ultimate|gold|goty|game\\s+of\\s+the\\s+year|day\\s+one|steelbook)\\s+edition";

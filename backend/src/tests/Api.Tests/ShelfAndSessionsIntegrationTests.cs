@@ -101,7 +101,8 @@ public class ShelfAndSessionsIntegrationTests
         var duplicateResp = await client.PostAsJsonAsync(
             "/api/shelf",
             new AddGameToShelf.Request(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
-        Assert.That(duplicateResp.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        // Jogo em Quero Jogar não aceita nova run até a primeira ser iniciada.
+        Assert.That(duplicateResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
         var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         Assert.That(shelf, Is.Not.Null);
@@ -588,12 +589,13 @@ public class ShelfAndSessionsIntegrationTests
         var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
         Assert.That(created, Is.Not.Null);
         Assert.That(created!.PlayedPlatform, Is.EqualTo("Emulador"));
-        Assert.That(created.Platforms, Is.EqualTo(new[] { "PC", "SNES", "GBA" }));
+        // Jogo já existe no catálogo: as plataformas do request não sobrescrevem as persistidas
+        Assert.That(created.Platforms, Is.EqualTo(new[] { "PC", "DS" }));
 
         var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         var item = shelf!.Items.Single(s => s.IgdbId == 11169);
         Assert.That(item.PlayedPlatform, Is.EqualTo("Emulador"));
-        Assert.That(item.Platforms, Is.EqualTo(new[] { "PC", "SNES", "GBA" }));
+        Assert.That(item.Platforms, Is.EqualTo(new[] { "PC", "DS" }));
 
         var patchResp = await client.PatchAsJsonAsync(
             $"/api/shelf/{created.GameId}/status",

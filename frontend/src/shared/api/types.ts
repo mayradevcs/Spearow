@@ -373,6 +373,9 @@ export interface ShelfEntryDto {
   runs: CampaignRun[];
   replayCount: number;
   registeredPlatforms?: string[];
+  /** Presentes apenas nos itens "jogando agora" / "pausados" da estante de amigos. */
+  runNumber?: number;
+  isReplay?: boolean;
 }
 
 export interface ShelfResponseDto {

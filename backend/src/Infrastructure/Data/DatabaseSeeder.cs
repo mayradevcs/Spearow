@@ -129,6 +129,7 @@ public static class DatabaseSeeder
             gameReleaseYear: games[2].ReleaseYear,
             checkpointNote: e3Note,
             completionTier: CompletionTier.Platinum);
+        e3.AwardRunXp(games[2].MainStoryMinutes, games[2].ExplorerMinutes, games[2].CompletionistMinutes);
 
         var l1Note = "Explorando Leyndell";
         var l1PlayedAt = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
@@ -158,6 +159,7 @@ public static class DatabaseSeeder
     public static async Task EnsureDevSeedPasswordAsync(
         AppDbContext db,
         Func<User, string> hashPassword,
+        TimeProvider timeProvider,
         string? seedEmail = null,
         CancellationToken ct = default)
     {
@@ -172,7 +174,7 @@ public static class DatabaseSeeder
         if (user is null && normalizedEmail is not null)
         {
             var usernameBase = normalizedEmail.Split('@')[0];
-            var now = DateTimeOffset.UtcNow;
+            var now = timeProvider.GetUtcNow();
             user = User.Create(usernameBase, usernameBase, normalizedEmail, now);
             user.ConfirmEmail();
             user.CompleteOnboarding(now);

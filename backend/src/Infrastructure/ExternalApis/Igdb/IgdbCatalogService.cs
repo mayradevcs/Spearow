@@ -1,6 +1,5 @@
 using System.Text;
 using Application.Contracts;
-using Domain.Entities;
 using Domain.Services;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
@@ -137,6 +136,7 @@ public sealed partial class IgdbCatalogService(
 
         var bySlug = multiResults
             .Where(r => !string.IsNullOrWhiteSpace(r.Name))
+            .DistinctBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
                 r => r.Name!,
                 r => (r.Result ?? [])

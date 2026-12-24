@@ -13,14 +13,10 @@ internal static class GameEditionRegistrationGuard
         CancellationToken ct,
         ILogger? logger = null)
     {
-        if (versionParentId is > 0)
+        var requestError = Validate(title, versionParentId, catalogGame: null);
+        if (requestError is not null)
         {
-            return (GameEditionFilter.SpecialEditionRejectionMessage, null);
-        }
-
-        if (GameEditionFilter.IsCommercialEditionTitle(title))
-        {
-            return (GameEditionFilter.SpecialEditionRejectionMessage, null);
+            return (requestError, null);
         }
 
         if (igdbId <= 0)
@@ -45,26 +41,33 @@ internal static class GameEditionRegistrationGuard
         }
 
         var catalogGame = catalogMatches.FirstOrDefault();
+        return (Validate(title, versionParentId, catalogGame), catalogGame);
+    }
+
+    public static string? Validate(string? title, int? versionParentId, CatalogGameDto? catalogGame)
+    {
+        if (versionParentId is > 0 || GameEditionFilter.IsCommercialEditionTitle(title))
+        {
+            return GameEditionFilter.SpecialEditionRejectionMessage;
+        }
+
         if (catalogGame is null)
         {
-            return (null, null);
+            return null;
         }
 
         if (catalogGame.VersionParentId is > 0)
         {
-            return (GameEditionFilter.SpecialEditionRejectionMessage, catalogGame);
+            return GameEditionFilter.SpecialEditionRejectionMessage;
         }
 
         if (catalogGame.GameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(catalogGame.GameType.Value))
         {
-            return (GameEditionFilter.DisallowedGameTypeRejectionMessage, catalogGame);
+            return GameEditionFilter.DisallowedGameTypeRejectionMessage;
         }
 
-        if (GameEditionFilter.IsCommercialEditionTitle(catalogGame.Title))
-        {
-            return (GameEditionFilter.SpecialEditionRejectionMessage, catalogGame);
-        }
-
-        return (null, catalogGame);
+        return GameEditionFilter.IsCommercialEditionTitle(catalogGame.Title)
+            ? GameEditionFilter.SpecialEditionRejectionMessage
+            : null;
     }
 }

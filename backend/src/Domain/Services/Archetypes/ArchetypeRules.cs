@@ -263,9 +263,7 @@ internal static class ArchetypeRules
             .Select(game => new
             {
                 Game = game,
-                Franchise = !string.IsNullOrWhiteSpace(game.Franchise)
-                    ? game.Franchise.Trim()
-                    : game.Collection?.Trim()
+                Franchise = game.Franchise?.Trim()
             })
             .Where(x => !string.IsNullOrWhiteSpace(x.Franchise))
             .ToList();

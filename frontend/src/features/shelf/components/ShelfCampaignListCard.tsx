@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { Trophy } from "lucide-react";
+import { Clock, Trophy } from "lucide-react";
 import type { ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
 import type { ShelfCardViewModel } from "./shelfCardHelpers";
 import { ShelfCardActions } from "./ShelfCardActions";
@@ -70,49 +70,91 @@ export function ShelfCampaignListCard({
                 {entry.title}
               </h3>
             </button>
-            <ShelfCardReleaseYear
-              releaseYear={entry.releaseYear}
-              firstReleaseDate={entry.firstReleaseDate}
-              isUnreleased={entry.isUnreleased}
-            />
-          </div>
-
-          <div className="font-hud-mono flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-zinc-400">
-            {vm.isCompleted ? (
-              <span className="inline-flex items-center gap-1 font-semibold text-[#D8B4FE]">
-                <Trophy className="h-3 w-3 shrink-0 text-[#C084FC]" />
-                <span>
-                  {vm.completionYear
-                    ? `${vm.currentPlatformValue} · ${vm.completionYear}`
-                    : vm.currentPlatformValue}
-                </span>
-              </span>
-            ) : (
-              <ShelfCardPlatformBadge
-                entry={entry}
-                playedPlatform={vm.playedPlatform}
-                displayFallbackPlatforms={vm.displayFallbackPlatforms}
-                currentPlatformValue={vm.currentPlatformValue}
-                onUpdatePlatform={onUpdatePlatform}
+            {!vm.isWantToPlay && (
+              <ShelfCardReleaseYear
+                releaseYear={entry.releaseYear}
+                firstReleaseDate={entry.firstReleaseDate}
+                isUnreleased={entry.isUnreleased}
               />
             )}
-
-            {vm.runCount > 1 && (
-              <>
-                <span className="text-zinc-600" aria-hidden="true">·</span>
-                <span className="text-[#BAE6FD]">Run #{vm.runCount}</span>
-              </>
-            )}
-
-            {vm.lastPlayedLabel && (
-              <>
-                <span className="text-zinc-600" aria-hidden="true">·</span>
-                <span className="tabular-nums text-zinc-400">
-                  {vm.lastPlayedLabel}
-                </span>
-              </>
-            )}
           </div>
+
+          {vm.isWantToPlay ? (
+            <>
+              {(vm.metaLine || vm.releaseLabel) && (
+                <p
+                  className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-400"
+                  title={[vm.metaLine, vm.releaseLabel].filter(Boolean).join(" · ")}
+                >
+                  {vm.metaLine && <span className="truncate">{vm.metaLine}</span>}
+                  {vm.metaLine && vm.releaseLabel && (
+                    <span className="text-slate-600" aria-hidden="true">·</span>
+                  )}
+                  {vm.releaseLabel && (
+                    <span className="shrink-0 tabular-nums">{vm.releaseLabel}</span>
+                  )}
+                </p>
+              )}
+
+              <div className="font-hud-mono flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-zinc-400">
+                <ShelfCardPlatformBadge
+                  entry={entry}
+                  playedPlatform={null}
+                  displayFallbackPlatforms={vm.wantToPlayPlatforms}
+                  currentPlatformValue={vm.currentPlatformValue}
+                  separator=" · "
+                  onUpdatePlatform={onUpdatePlatform}
+                />
+
+                {vm.estimatedTimesLabel && (
+                  <>
+                    <span className="text-zinc-600" aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1 text-zinc-400">
+                      <Clock className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden="true" />
+                      <span className="tabular-nums">{vm.estimatedTimesLabel}</span>
+                    </span>
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="font-hud-mono flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-zinc-400">
+              {vm.isCompleted ? (
+                <span className="inline-flex items-center gap-1 font-semibold text-[#D8B4FE]">
+                  <Trophy className="h-3 w-3 shrink-0 text-[#C084FC]" />
+                  <span>
+                    {vm.completionYear
+                      ? `${vm.currentPlatformValue} · ${vm.completionYear}`
+                      : vm.currentPlatformValue}
+                  </span>
+                </span>
+              ) : (
+                <ShelfCardPlatformBadge
+                  entry={entry}
+                  playedPlatform={vm.playedPlatform}
+                  displayFallbackPlatforms={vm.displayFallbackPlatforms}
+                  currentPlatformValue={vm.currentPlatformValue}
+                  onUpdatePlatform={onUpdatePlatform}
+                />
+              )}
+
+              {vm.runCount > 1 && (
+                <>
+                  <span className="text-zinc-600" aria-hidden="true">·</span>
+                  <span className="text-[#BAE6FD]">Run #{vm.runCount}</span>
+                </>
+              )}
+
+              {vm.lastPlayedLabel && (
+                <>
+                  <span className="text-zinc-600" aria-hidden="true">·</span>
+                  <span className="tabular-nums text-zinc-400">
+                    {vm.lastPlayedLabel}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
 
           <ShelfCardCheckpoint
             checkpoint={vm.checkpoint}

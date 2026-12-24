@@ -90,7 +90,6 @@ internal static class PlayerArchetypeQuery
                 LastSessionAtUtc: hasSessions ? sessionAgg.LastSessionAtUtc : null,
                 Keywords: null,
                 Franchise: ug.FranchiseName,
-                Collection: null,
                 Title: ug.Title,
                 CoverUrl: ug.CoverUrl,
                 Platform: ug.PlayedPlatform ?? ug.Platform);

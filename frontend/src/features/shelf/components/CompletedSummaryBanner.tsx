@@ -36,8 +36,7 @@ export function CompletedSummaryBanner({
               Hall de Zerados
             </p>
             <p className="text-xs text-zinc-400">
-              Abra uma campanha para editar ano, estilo ou registrar replay em
-              outra plataforma.
+              Abra uma campanha para editar ano, estilo ou registrar um replay.
             </p>
           </div>
         </div>

@@ -18,7 +18,6 @@ export interface CampaignRunEditFormProps {
   index: number;
   targetEntryId: string;
   gameReplayPlatforms: string[];
-  occupiedByOtherRunsSet: Set<string>;
   tierDurationLabels: Record<Exclude<CompletionTier, "None">, string | null>;
   releaseYear?: number | null;
   maxYear: number;
@@ -38,7 +37,6 @@ export function CampaignRunEditForm({
   index,
   targetEntryId,
   gameReplayPlatforms,
-  occupiedByOtherRunsSet,
   tierDurationLabels,
   releaseYear,
   maxYear,
@@ -74,12 +72,6 @@ export function CampaignRunEditForm({
     const cleanPlatform = editPlatform.trim();
     if (!cleanPlatform) {
       setEditError("Informe a plataforma desta run.");
-      return;
-    }
-    if (occupiedByOtherRunsSet.has(cleanPlatform.toLowerCase())) {
-      setEditError(
-        "Você já possui uma run cadastrada nesta plataforma para este jogo."
-      );
       return;
     }
     const yearValidation = validateRunYear(
@@ -133,14 +125,11 @@ export function CampaignRunEditForm({
             onChange={(e) => setEditPlatform(e.target.value)}
             className="w-full rounded-lg border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
           >
-            {editRunPlatforms.map((plat) => {
-              const isOccupied = occupiedByOtherRunsSet.has(plat.toLowerCase());
-              return (
-                <option key={plat} value={plat} disabled={isOccupied}>
-                  {isOccupied ? `${plat} (Já ocupada)` : plat}
-                </option>
-              );
-            })}
+            {editRunPlatforms.map((plat) => (
+              <option key={plat} value={plat}>
+                {plat}
+              </option>
+            ))}
           </select>
         </label>
 

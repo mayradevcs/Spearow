@@ -52,6 +52,7 @@ public static class DatabaseExtensions
             await DatabaseSeeder.EnsureDevSeedPasswordAsync(
                 db,
                 user => hasher.HashPassword(user, devSeedPassword),
+                scope.ServiceProvider.GetRequiredService<TimeProvider>(),
                 devSeedEmail);
         }
     }

@@ -3,6 +3,7 @@ import {
   filterOfficialPlatforms,
   normalizeRunPlatform,
 } from "../../../shared/constants/platforms";
+import { formatUnreleasedTag } from "../../../shared/constants/shelfStatus";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { getEntryCompletionYear } from "../../../shared/lib/campaignRuns";
 import {
@@ -27,6 +28,7 @@ export interface ShelfCardViewModel {
   entry: ShelfEntryDto;
   checkpoint: string | null;
   metaLine: string | null;
+  releaseLabel: string | null;
   estimatedTimesLabel: string | null;
   slotLabel: string | null;
   lastSessionDurationLabel: string | null;
@@ -35,6 +37,7 @@ export interface ShelfCardViewModel {
   completionYear: number | null;
   playedPlatform: string | null;
   displayFallbackPlatforms: string[];
+  wantToPlayPlatforms: string[];
   currentPlatformValue: string;
   isPlaying: boolean;
   isPaused: boolean;
@@ -145,10 +148,17 @@ export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewMode
           : `${formatDurationCompact(entry.totalMinutes)} jogadas`
         : null;
 
+  const releaseLabel = entry.isUnreleased
+    ? formatUnreleasedTag(entry.releaseYear, entry.firstReleaseDate)
+    : entry.releaseYear > 0
+      ? `Lançamento ${entry.releaseYear}`
+      : null;
+
   return {
     entry,
     checkpoint,
     metaLine: getEntryMetaLine(entry),
+    releaseLabel,
     estimatedTimesLabel:
       estimatedTimeParts.length > 0 ? estimatedTimeParts.join(" · ") : null,
     slotLabel,
@@ -158,6 +168,7 @@ export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewMode
     completionYear,
     playedPlatform,
     displayFallbackPlatforms,
+    wantToPlayPlatforms: displayFallbackPlatforms.slice(0, 3),
     currentPlatformValue,
     isPlaying: entry.status === "jogando-agora",
     isPaused: entry.status === "pausados",

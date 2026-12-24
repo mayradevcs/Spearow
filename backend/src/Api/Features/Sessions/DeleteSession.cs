@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.Security.Claims;
 using Domain.Enums;
 using Infrastructure.Data;
@@ -29,11 +30,7 @@ public static class DeleteSession
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         var session = await db.GameSessions
             .FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId, ct);

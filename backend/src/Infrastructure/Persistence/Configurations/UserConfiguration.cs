@@ -1,7 +1,6 @@
 using System.Text.Json;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Infrastructure.Persistence.Configurations;
@@ -10,11 +9,6 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
-        var listComparer = new ValueComparer<List<string>>(
-            (c1, c2) => c1 != null && c2 != null && c1.SequenceEqual(c2),
-            c => c.Aggregate(0, (a, v) => HashCode.Combine(a, v.GetHashCode())),
-            c => c.ToList());
-
         builder.HasKey(u => u.Id);
         builder.Property(u => u.Id).ValueGeneratedNever();
 
@@ -35,7 +29,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
                 v => string.IsNullOrWhiteSpace(v)
                     ? new List<string>()
                     : (JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>()))
-            .Metadata.SetValueComparer(listComparer);
+            .Metadata.SetValueComparer(StringListValueComparer.Instance);
         builder.Property(u => u.IsProfilePublic).HasDefaultValue(true);
         builder.Property(u => u.CreatedAtUtc).IsRequired();
 

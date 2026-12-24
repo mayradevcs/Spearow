@@ -109,6 +109,54 @@ public static partial class ProfileEndpoints
                      (f.RequesterId == userId || f.AddresseeId == userId),
                 ct);
 
+    private static async Task<PublicShelfResponseDto> BuildPublicShelfResponseAsync(
+        AppDbContext db,
+        Guid userId,
+        TimeProvider timeProvider,
+        CancellationToken ct)
+    {
+        var shelf = await GetMyShelf.BuildResponseAsync(db, userId, timeProvider, ct);
+        var sessions = (await db.GameSessions
+            .AsNoTracking()
+            .Where(s => s.UserId == userId)
+            .Select(s => new { s.GameId, s.CampaignRunId, s.DurationMinutes, s.PlayedAt })
+            .ToListAsync(ct))
+            .ToLookup(s => s.GameId);
+
+        var items = shelf.Items
+            .Select(object (item) =>
+            {
+                if (item.Status is not (GameStatus.Playing or GameStatus.Paused))
+                {
+                    return item;
+                }
+
+                var runs = item.Runs ?? [];
+                var currentRun = runs.LastOrDefault();
+
+                // Com uma única run, sessões antigas sem vínculo de run também contam.
+                var runSessions = sessions[item.GameId]
+                    .Where(s => runs.Count <= 1 || s.CampaignRunId == currentRun?.Id)
+                    .ToList();
+
+                return new PublicShelfActiveGameDto(
+                    item.GameId,
+                    item.UserGameId,
+                    item.Title,
+                    item.CoverUrl,
+                    item.Status,
+                    item.LastCheckpointNote,
+                    runSessions.Max(s => (DateTimeOffset?)s.PlayedAt),
+                    runSessions.Count > 0 ? runSessions.Sum(s => s.DurationMinutes) : null,
+                    item.Platform,
+                    Math.Max(1, runs.Count),
+                    currentRun?.IsReplay ?? false);
+            })
+            .ToList();
+
+        return new PublicShelfResponseDto(items, shelf.Progression);
+    }
+
     private static async Task<PublicProfileFriendsResponseDto> BuildPublicFriendsResponseAsync(
         AppDbContext db,
         Guid targetUserId,

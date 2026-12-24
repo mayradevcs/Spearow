@@ -37,7 +37,9 @@ public sealed class CampaignRunConfiguration : IEntityTypeConfiguration<Campaign
 
         builder.Property(r => r.CompletedAtUtc);
 
-        builder.HasIndex(r => new { r.UserGameId, r.Platform }).IsUnique();
+        builder.Property(r => r.XpAwarded);
+
+        builder.HasIndex(r => new { r.UserGameId, r.Platform });
         builder.HasIndex(r => new { r.UserGameId, r.CreatedAtUtc });
     }
 }

@@ -75,9 +75,6 @@ public static class IgdbPlatformNormalizer
         new("Retrô", [], ["Retro"])
     ];
 
-    public static readonly IReadOnlyList<string> CanonicalOrder = Array.AsReadOnly(
-        Platforms.Select(platform => platform.Name).ToArray());
-
     private static readonly FrozenDictionary<int, string> IdAllowlist = Platforms
         .SelectMany(platform => platform.IgdbIds.Select(id => (Id: id, Name: platform.Name)))
         .ToFrozenDictionary(entry => entry.Id, entry => entry.Name);
@@ -168,9 +165,6 @@ public static class IgdbPlatformNormalizer
 
         return NormalizeLabel(trimmed);
     }
-
-    public static string NormalizeUserPlatform(string? raw) =>
-        NormalizeOptionalUserPlatform(raw) ?? "PC";
 
     public static List<string> MergeCanonical(params IEnumerable<string>?[] sources)
     {

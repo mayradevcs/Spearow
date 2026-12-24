@@ -29,7 +29,7 @@ public static partial class SearchGames
             .ThenBy(g => g.Id)
             .Select(g => new
             {
-                IgdbId = (int)g.IgdbId,
+                IgdbId = g.IgdbId.ToIgdbInt(),
                 g.Title,
                 g.Slug,
                 g.CoverUrl,

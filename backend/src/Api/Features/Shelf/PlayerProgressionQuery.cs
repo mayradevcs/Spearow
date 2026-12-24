@@ -22,10 +22,7 @@ internal static class PlayerProgressionQuery
                 {
                     UserGameId = ug.Id,
                     ug.GameId,
-                    g.Genres,
-                    g.MainStoryMinutes,
-                    g.ExplorerMinutes,
-                    g.CompletionistMinutes
+                    g.Genres
                 })
             .ToListAsync(ct);
 
@@ -45,9 +42,7 @@ internal static class PlayerProgressionQuery
                     r.Platform,
                     r.Status,
                     r.CompletionTier,
-                    r.CompletedYear,
-                    r.CreatedAtUtc,
-                    r.CompletedAtUtc)
+                    r.XpAwarded ?? 0)
             })
             .ToListAsync(ct))
             .GroupBy(x => x.UserGameId)
@@ -57,9 +52,6 @@ internal static class PlayerProgressionQuery
             userGames.Select(ug => new GameProgressionInput(
                 ug.GameId,
                 ug.Genres,
-                ug.MainStoryMinutes,
-                ug.ExplorerMinutes,
-                ug.CompletionistMinutes,
                 runsByUserGameId.TryGetValue(ug.UserGameId, out var runs) ? runs : [])));
     }
 }

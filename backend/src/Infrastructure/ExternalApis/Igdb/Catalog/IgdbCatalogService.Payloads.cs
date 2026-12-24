@@ -18,7 +18,6 @@ public sealed partial class IgdbCatalogService
         [property: JsonPropertyName("genres")] List<IgdbNamedPayload>? Genres,
         [property: JsonPropertyName("platforms")] List<IgdbPlatformPayload>? Platforms,
         [property: JsonPropertyName("themes")] List<IgdbNamedPayload>? Themes,
-        [property: JsonPropertyName("game_modes")] List<IgdbNamedPayload>? GameModes,
         [property: JsonPropertyName("involved_companies")] List<IgdbInvolvedCompanyPayload>? InvolvedCompanies,
         [property: JsonPropertyName("aggregated_rating")] double? AggregatedRating = null,
         [property: JsonPropertyName("franchises")] List<IgdbFranchisePayload>? Franchises = null,

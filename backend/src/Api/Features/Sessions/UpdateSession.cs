@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Domain.Entities;
@@ -41,11 +42,7 @@ public static class UpdateSession
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         var session = await db.GameSessions
             .FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId, ct);

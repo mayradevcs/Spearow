@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.Security.Claims;
 using Application.Abstractions;
 using Domain.Enums;
@@ -47,11 +48,7 @@ public static class GetGameSessions
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         var campaign = await db.UserGames
             .AsNoTracking()

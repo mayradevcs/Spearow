@@ -1,5 +1,8 @@
+using Api.Endpoints;
 using System.Security.Claims;
 using System.Text.Json;
+using Api.Features.Shelf;
+using Application.Contracts;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
@@ -8,11 +11,14 @@ using Infrastructure.Data;
 using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using CatalogGameDto = Application.Contracts.CatalogGameDto;
 
 namespace Api.Features.Profile;
 
 public static class CompleteOnboarding
 {
+    private const int MaxWantToPlayGames = 50;
+
     public sealed record OnboardingGameSeed(
         int IgdbId = 0,
         string Title = "",
@@ -53,7 +59,9 @@ public static class CompleteOnboarding
         HttpRequest httpRequest,
         ClaimsPrincipal user,
         AppDbContext db,
+        IGameCatalogProvider catalogProvider,
         TimeProvider timeProvider,
+        ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
         Request request;
@@ -78,11 +86,7 @@ public static class CompleteOnboarding
             }
         }
 
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         var player = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (player is null)
@@ -92,6 +96,18 @@ public static class CompleteOnboarding
 
         var now = timeProvider.GetUtcNow();
 
+        if (request.WantToPlayGames?.Count > MaxWantToPlayGames ||
+            request.WantToPlayGameIds?.Count > MaxWantToPlayGames)
+        {
+            return TypedResults.BadRequest($"Envie no máximo {MaxWantToPlayGames} jogos em Quero Jogar.");
+        }
+
+        var catalogById = await FetchCatalogAsync(
+            request,
+            catalogProvider,
+            loggerFactory.CreateLogger("Api.Features.Profile.CompleteOnboarding"),
+            ct);
+
         try
         {
             var (favoriteGame, favoriteError) = await ResolveGameAsync(
@@ -99,6 +115,7 @@ public static class CompleteOnboarding
                 request.FavoriteGame,
                 "Jogo favorito não encontrado no catálogo.",
                 db,
+                catalogById,
                 ct);
             if (favoriteError is not null)
             {
@@ -110,6 +127,7 @@ public static class CompleteOnboarding
                 request.GuiltyPleasureGame,
                 "Guilty pleasure não encontrado no catálogo.",
                 db,
+                catalogById,
                 ct);
             if (guiltyError is not null)
             {
@@ -137,6 +155,7 @@ public static class CompleteOnboarding
                         request.PlayingNowGame,
                         "Jogo de Jogando Agora não encontrado no catálogo.",
                         db,
+                        catalogById,
                         ct);
                     if (playingError is not null)
                     {
@@ -167,6 +186,7 @@ public static class CompleteOnboarding
                             wantSeed,
                             "Jogo de Quero Jogar não encontrado no catálogo.",
                             db,
+                            catalogById,
                             ct);
                         if (wantError is not null)
                         {
@@ -198,6 +218,7 @@ public static class CompleteOnboarding
                             null,
                             "Jogo de Quero Jogar não encontrado no catálogo.",
                             db,
+                            catalogById,
                             ct);
                         if (wantError is not null)
                         {
@@ -241,11 +262,46 @@ public static class CompleteOnboarding
         return TypedResults.Ok(await ProfileEndpoints.BuildProfileDtoAsync(db, player, timeProvider, ct));
     }
 
+    private static async Task<IReadOnlyDictionary<int, CatalogGameDto>> FetchCatalogAsync(
+        Request request,
+        IGameCatalogProvider catalogProvider,
+        ILogger logger,
+        CancellationToken ct)
+    {
+        var igdbIds = new[] { request.FavoriteGame, request.GuiltyPleasureGame, request.PlayingNowGame }
+            .Concat(request.WantToPlayGames ?? [])
+            .Where(seed => seed is { IgdbId: > 0 })
+            .Select(seed => seed!.IgdbId)
+            .Distinct()
+            .ToList();
+        if (igdbIds.Count == 0)
+        {
+            return new Dictionary<int, CatalogGameDto>();
+        }
+
+        try
+        {
+            var matches = await catalogProvider.GetByIdsAsync(igdbIds, ct);
+            return matches.DistinctBy(g => g.IgdbId).ToDictionary(g => g.IgdbId);
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogWarning(ex, "Falha HTTP ao consultar o catálogo no onboarding.");
+        }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Timeout ao consultar o catálogo no onboarding.");
+        }
+
+        return new Dictionary<int, CatalogGameDto>();
+    }
+
     private static async Task<(Game? Game, string? Error)> ResolveGameAsync(
         Guid? gameId,
         OnboardingGameSeed? seed,
         string notFoundMessage,
         AppDbContext db,
+        IReadOnlyDictionary<int, CatalogGameDto> catalogById,
         CancellationToken ct)
     {
         if (gameId.HasValue)
@@ -291,19 +347,31 @@ public static class CompleteOnboarding
             return (existing, null);
         }
 
-        var officialPlatforms = IgdbPlatformNormalizer.NormalizeLabels(seed.OfficialPlatforms ?? seed.Platforms);
-        var effectiveSlug = string.IsNullOrWhiteSpace(seed.Slug) ? seed.Title : seed.Slug.Trim();
+        var catalogGame = catalogById.GetValueOrDefault(seed.IgdbId);
+        var editionError = GameEditionRegistrationGuard.Validate(seed.Title, versionParentId: null, catalogGame);
+        if (editionError is not null)
+        {
+            return (null, editionError);
+        }
+
+        var officialPlatforms = IgdbPlatformNormalizer.NormalizeLabels(
+            catalogGame?.Platforms ?? seed.OfficialPlatforms ?? seed.Platforms);
+        var title = catalogGame?.Title ?? seed.Title;
+        var slug = catalogGame?.Slug ?? seed.Slug;
         var created = Game.Create(
             seed.IgdbId,
-            seed.Title,
-            effectiveSlug,
-            seed.CoverUrl,
-            seed.ReleaseYear,
-            seed.Genres,
+            title,
+            string.IsNullOrWhiteSpace(slug) ? title : slug.Trim(),
+            catalogGame?.CoverUrl ?? seed.CoverUrl,
+            catalogGame?.ReleaseYear ?? seed.ReleaseYear,
+            catalogGame?.Genres ?? seed.Genres,
             officialPlatforms,
-            franchiseSlug: seed.FranchiseSlug,
-            franchiseName: seed.FranchiseName,
-            firstReleaseDate: seed.FirstReleaseDate);
+            summary: catalogGame?.Summary,
+            developer: catalogGame?.Developer,
+            themes: catalogGame?.Themes,
+            franchiseSlug: catalogGame?.FranchiseSlug ?? seed.FranchiseSlug,
+            franchiseName: catalogGame?.FranchiseName ?? seed.FranchiseName,
+            firstReleaseDate: catalogGame?.FirstReleaseDate ?? seed.FirstReleaseDate);
         db.Games.Add(created);
         return (created, null);
     }
@@ -335,6 +403,7 @@ public static class CompleteOnboarding
             canonicalPlatform,
             gameReleaseYear: game.ReleaseYear,
             playedPlatform: canonicalPlayedPlatform);
+        userGame.AwardRunXp(game.MainStoryMinutes, game.ExplorerMinutes, game.CompletionistMinutes);
         db.UserGames.Add(userGame);
     }
 

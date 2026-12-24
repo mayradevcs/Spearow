@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Domain.Entities;
@@ -37,7 +38,7 @@ public static class UpdateShelfStatus
             .RequireRateLimiting("api-write");
     }
 
-    public static async Task<Results<Ok<Response>, BadRequest<string>, Conflict<string>, NotFound>> HandleAsync(
+    public static async Task<Results<Ok<Response>, BadRequest<string>, NotFound>> HandleAsync(
         Guid gameId,
         Request request,
         ClaimsPrincipal user,
@@ -45,11 +46,7 @@ public static class UpdateShelfStatus
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         var userGame = await db.UserGames
             .Include(ug => ug.Runs)
@@ -66,7 +63,7 @@ public static class UpdateShelfStatus
             var gameInfo = await db.Games
                 .AsNoTracking()
                 .Where(g => g.Id == userGame.GameId)
-                .Select(g => new { g.ReleaseYear, g.FirstReleaseDate })
+                .Select(g => new { g.ReleaseYear, g.FirstReleaseDate, g.MainStoryMinutes, g.ExplorerMinutes, g.CompletionistMinutes })
                 .FirstOrDefaultAsync(ct);
 
             Game.EnsureStatusAllowed(gameInfo?.FirstReleaseDate, request.Status, now);
@@ -84,6 +81,7 @@ public static class UpdateShelfStatus
                 request.CheckpointNote,
                 normalizedPlayedPlatform,
                 request.CompletionTier);
+            userGame.AwardRunXp(gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes);
             await db.SaveChangesAsync(ct);
 
             return TypedResults.Ok(new Response(
@@ -98,11 +96,6 @@ public static class UpdateShelfStatus
         }
         catch (DomainException ex)
         {
-            if (ex.Message.Contains("já possui um registro na plataforma", StringComparison.OrdinalIgnoreCase))
-            {
-                return TypedResults.Conflict(ex.Message);
-            }
-
             return TypedResults.BadRequest(ex.Message);
         }
     }

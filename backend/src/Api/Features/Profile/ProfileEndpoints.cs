@@ -1,5 +1,5 @@
+using Api.Endpoints;
 using System.Security.Claims;
-using Api.Features.Shelf;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Exceptions;
@@ -114,7 +114,7 @@ public static partial class ProfileEndpoints
         return TypedResults.Ok(await BuildProfileSessionsResponseAsync(db, player.Id, timeProvider, ct));
     }
 
-    public static async Task<Results<Ok<GetMyShelf.Response>, NotFound, ProblemHttpResult>> GetPublicShelfByUsernameAsync(
+    public static async Task<Results<Ok<PublicShelfResponseDto>, NotFound, ProblemHttpResult>> GetPublicShelfByUsernameAsync(
         string username,
         ClaimsPrincipal user,
         AppDbContext db,
@@ -154,7 +154,7 @@ public static partial class ProfileEndpoints
                 statusCode: StatusCodes.Status403Forbidden);
         }
 
-        return TypedResults.Ok(await GetMyShelf.BuildResponseAsync(db, player.Id, timeProvider, ct));
+        return TypedResults.Ok(await BuildPublicShelfResponseAsync(db, player.Id, timeProvider, ct));
     }
 
     public static async Task<Results<Ok<PublicProfileFriendsResponseDto>, NotFound, ProblemHttpResult>> GetPublicFriendsByUsernameAsync(
@@ -205,7 +205,7 @@ public static partial class ProfileEndpoints
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var userId = GetUserId(user);
+        var userId = EndpointHelpers.GetUserId(user);
         var player = await db.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == userId, ct);
@@ -225,7 +225,7 @@ public static partial class ProfileEndpoints
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var userId = GetUserId(user);
+        var userId = EndpointHelpers.GetUserId(user);
         var player = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (player is null)
         {
@@ -261,7 +261,7 @@ public static partial class ProfileEndpoints
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var userId = GetUserId(user);
+        var userId = EndpointHelpers.GetUserId(user);
         var player = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (player is null)
         {
@@ -299,11 +299,5 @@ public static partial class ProfileEndpoints
         await db.SaveChangesAsync(ct);
 
         return TypedResults.Ok(await BuildProfileDtoAsync(db, player, timeProvider, ct));
-    }
-
-    private static Guid GetUserId(ClaimsPrincipal user)
-    {
-        var raw = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        return Guid.TryParse(raw, out var id) ? id : throw new UnauthorizedAccessException();
     }
 }

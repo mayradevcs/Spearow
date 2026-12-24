@@ -1,5 +1,7 @@
+using Api.Endpoints;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
+using Api.Features.Games;
 using Api.Features.Shelf;
 using Application.Abstractions;
 using Application.Contracts;
@@ -68,11 +70,7 @@ public static class LogSession
         ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         var playedAt = request.PlayedAt ?? timeProvider.GetUtcNow();
 
@@ -95,20 +93,6 @@ public static class LogSession
                 {
                     return TypedResults.BadRequest("Jogo não encontrado para registrar sessão.");
                 }
-
-                game.UpdateMetadata(
-                    request.CoverUrl,
-                    request.ReleaseYear,
-                    request.Genres,
-                    canonicalPlatforms,
-                    request.TimeToBeatHastilyMinutes,
-                    request.TimeToBeatNormallyMinutes,
-                    request.TimeToBeatCompletelyMinutes,
-                    request.Summary,
-                    request.Developer,
-                    request.Themes,
-                    gameModes: null,
-                    firstReleaseDate: request.FirstReleaseDate);
             }
             else
             {
@@ -163,23 +147,9 @@ public static class LogSession
                         firstReleaseDate: effectiveFirstReleaseDate);
                     db.Games.Add(game);
                 }
-                else
+                else if (catalogGame is not null)
                 {
-                    game.UpdateMetadata(
-                        request.CoverUrl,
-                        request.ReleaseYear ?? catalogGame?.ReleaseYear,
-                        effectiveGenres,
-                        effectivePlatforms,
-                        request.TimeToBeatHastilyMinutes,
-                        request.TimeToBeatNormallyMinutes,
-                        request.TimeToBeatCompletelyMinutes,
-                        effectiveSummary,
-                        effectiveDeveloper,
-                        effectiveThemes,
-                        gameModes: null,
-                        franchiseSlug: catalogGame?.FranchiseSlug,
-                        franchiseName: catalogGame?.FranchiseName,
-                        firstReleaseDate: effectiveFirstReleaseDate);
+                    game.ApplyCatalog(catalogGame, catalogProvider.SupportsAggregatedPlatforms);
                 }
             }
 
@@ -231,7 +201,7 @@ public static class LogSession
             var response = new Response(
                 session.Id,
                 game.Id,
-                (int)game.IgdbId,
+                game.IgdbId.ToIgdbInt(),
                 game.Title,
                 session.DurationMinutes,
                 session.PlayedAt,

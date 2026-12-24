@@ -71,8 +71,6 @@ public class GameAndShelfDomainTests
         Assert.That(user.CreatedAtUtc, Is.EqualTo(createdAt.ToUniversalTime()));
         Assert.That(user.CreatedAtUtc.Offset, Is.EqualTo(TimeSpan.Zero));
         Assert.That(user.OnboardingCompletedAtUtc, Is.Null);
-        Assert.That(user.GetInitials(), Is.EqualTo("MS"));
-        Assert.That(user.GetFirstName(), Is.EqualTo("Mayra"));
 
         var completedAt = new DateTimeOffset(2026, 12, 20, 18, 30, 0, TimeSpan.Zero);
         user.CompleteOnboarding(completedAt, bio: "  Foco em RPGs  ", favoritePlatform: "PC", ownedPlatforms: ["PC", "Switch", "pc"]);
@@ -85,15 +83,5 @@ public class GameAndShelfDomainTests
         var later = completedAt.AddMinutes(10);
         user.CompleteOnboarding(later);
         Assert.That(user.OnboardingCompletedAtUtc, Is.EqualTo(completedAt));
-    }
-
-    [Test]
-    public void ShelfStatusExtensions_MapsSlugsIncludingSingularAlias()
-    {
-        Assert.That(ShelfStatus.Pausados.ToSlug(), Is.EqualTo("pausados"));
-        Assert.That(ShelfStatusExtensions.TryFromSlug("pausados", out var s1), Is.True);
-        Assert.That(s1, Is.EqualTo(ShelfStatus.Pausados));
-        Assert.That(ShelfStatusExtensions.TryFromSlug("pausado", out var s2), Is.True);
-        Assert.That(s2, Is.EqualTo(ShelfStatus.Pausados));
     }
 }

@@ -99,8 +99,7 @@ internal static class ArchetypeMatchers
     {
         return games
             .Where(g => !string.IsNullOrWhiteSpace(g.Title))
-            .GroupBy(g => g.GameId)
-            .Select(g => g.First())
+            .DistinctBy(g => g.GameId)
             .OrderBy(g => g.CurrentStatus switch
             {
                 GameStatus.Playing => 0,

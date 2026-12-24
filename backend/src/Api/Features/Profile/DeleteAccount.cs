@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.Security.Claims;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -20,11 +21,7 @@ public static class DeleteAccount
         IHostEnvironment environment,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         var player = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (player is null)

@@ -4,7 +4,8 @@ namespace Domain.Entities;
 
 public sealed class User
 {
-    private const int MaxDisplayNameLength = 60;
+    public const int MaxDisplayNameLength = 60;
+    public const int MaxUsernameLength = 30;
     private const int MaxBioLength = 280;
     private const int MaxPlatformLength = 40;
     private const int MaxGamerTitleLength = 36;
@@ -67,9 +68,19 @@ public sealed class User
             throw new DomainException("Nome de exibição é obrigatório.");
         }
 
+        if (cleanDisplay.Length > MaxDisplayNameLength)
+        {
+            throw new DomainException($"Nome de exibição deve ter no máximo {MaxDisplayNameLength} caracteres.");
+        }
+
         if (string.IsNullOrWhiteSpace(cleanHandle))
         {
             throw new DomainException("Username é obrigatório.");
+        }
+
+        if (cleanHandle.Length > MaxUsernameLength)
+        {
+            throw new DomainException($"Username deve ter no máximo {MaxUsernameLength} caracteres.");
         }
 
         if (string.IsNullOrWhiteSpace(cleanEmail))
@@ -338,19 +349,6 @@ public sealed class User
     public void SetPasswordHash(string passwordHash) => PasswordHash = passwordHash;
     public void ConfirmEmail() => EmailConfirmed = true;
     public void RecordLastLogin(DateTimeOffset accessedAtUtc) => LastLoginAtUtc = accessedAtUtc.ToUniversalTime();
-
-    public string GetInitials()
-    {
-        var words = DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length == 0) return "SP";
-        return string.Concat(words.Take(2).Select(w => char.ToUpperInvariant(w[0])));
-    }
-
-    public string GetFirstName()
-    {
-        var words = DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return words.Length > 0 ? words[0] : "Jogador";
-    }
 
     public static string NormalizeUsername(string raw) =>
         (raw ?? string.Empty).Trim().TrimStart('@').Replace(" ", string.Empty).ToLowerInvariant();

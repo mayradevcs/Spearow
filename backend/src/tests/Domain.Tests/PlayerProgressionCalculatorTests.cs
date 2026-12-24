@@ -7,8 +7,6 @@ namespace Domain.Tests;
 [TestFixture]
 public class PlayerProgressionCalculatorTests
 {
-    private static readonly DateTimeOffset BaseTime = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
-
     [Test]
     public void EmptyOrOnlyNonCompletedRuns_ReturnsNoobWithZeroStats()
     {
@@ -30,15 +28,12 @@ public class PlayerProgressionCalculatorTests
             new GameProgressionInput(
                 Guid.CreateVersion7(),
                 ["RPG", "Aventura"],
-                MainStoryMinutes: 1200,
-                ExplorerMinutes: 1800,
-                CompletionistMinutes: 2400,
                 Runs:
                 [
-                    new CompletedRunInput("PC", GameStatus.Playing, CompletionTier.None, null, BaseTime),
-                    new CompletedRunInput("PS5", GameStatus.WantToPlay, CompletionTier.None, null, BaseTime.AddDays(1)),
-                    new CompletedRunInput("Switch", GameStatus.Paused, CompletionTier.None, null, BaseTime.AddDays(2)),
-                    new CompletedRunInput("Xbox", GameStatus.Dropped, CompletionTier.None, null, BaseTime.AddDays(3))
+                    new CompletedRunInput("PC", GameStatus.Playing, CompletionTier.None),
+                    new CompletedRunInput("PS5", GameStatus.WantToPlay, CompletionTier.None),
+                    new CompletedRunInput("Switch", GameStatus.Paused, CompletionTier.None),
+                    new CompletedRunInput("Xbox", GameStatus.Dropped, CompletionTier.None)
                 ])
         ]);
 
@@ -50,80 +45,25 @@ public class PlayerProgressionCalculatorTests
     }
 
     [Test]
-    public void CompletedRunOnPs2In2011_WithActivePlayingReplayOnPc_PreservesFullXpAndCounts()
+    public void TotalXp_SumsAwardedXpOfCompletedRunsOnly()
     {
-        // 10h MainStory -> BaseXp = 80 + (10 * 6) = 140 -> 1.0x * 1.0x = 140 XP
         var result = PlayerProgressionCalculator.Calculate([
             new GameProgressionInput(
                 Guid.CreateVersion7(),
                 ["Ação", "Aventura"],
-                MainStoryMinutes: 600,
-                ExplorerMinutes: 900,
-                CompletionistMinutes: 1200,
-                Runs:
                 [
-                    new CompletedRunInput("PS2", GameStatus.Completed, CompletionTier.MainStory, 2011, BaseTime),
-                    new CompletedRunInput("PC", GameStatus.Playing, CompletionTier.None, null, BaseTime.AddYears(1))
+                    new CompletedRunInput("PS2", GameStatus.Completed, CompletionTier.MainStory, 140),
+                    new CompletedRunInput("PS2", GameStatus.Completed, CompletionTier.MainStory, 5),
+                    new CompletedRunInput("PC", GameStatus.Playing, CompletionTier.None, 70)
                 ])
         ]);
 
-        Assert.That(result.TotalXp, Is.EqualTo(140));
-        Assert.That(result.TotalCompletedRuns, Is.EqualTo(1));
-        Assert.That(result.TotalUniqueCompletedGames, Is.EqualTo(1));
-        Assert.That(result.TotalReplays, Is.EqualTo(0));
-        Assert.That(result.DistinctPlatforms, Is.EqualTo(1));
-        Assert.That(result.DistinctGenres, Is.EqualTo(2));
-        Assert.That(result.TotalPlatinums, Is.EqualTo(0));
-    }
-
-    [Test]
-    public void OutOfOrderReplays_2021RegisteredBefore2011_Applies1xToOldestAnd05xToReplay()
-    {
-        // MainStory = 600m (10h) -> BaseXp = 140 -> 1.0x (2011) = 140 XP
-        // Platinum = 1200m (20h) -> BaseXp = 80 + (20 * 6) = 200 -> 1.6x * 0.5x (2021) = 160 XP
-        // If order were reversed (2021 = 1.0x, 2011 = 0.5x): 320 + 70 = 390 XP (must be 300 XP)
-        var result = PlayerProgressionCalculator.Calculate([
-            new GameProgressionInput(
-                Guid.CreateVersion7(),
-                ["Ação"],
-                MainStoryMinutes: 600,
-                ExplorerMinutes: 900,
-                CompletionistMinutes: 1200,
-                Runs:
-                [
-                    new CompletedRunInput("PC", GameStatus.Completed, CompletionTier.Platinum, 2021, BaseTime),
-                    new CompletedRunInput("PS2", GameStatus.Completed, CompletionTier.MainStory, 2011, BaseTime.AddDays(5))
-                ])
-        ]);
-
-        Assert.That(result.TotalXp, Is.EqualTo(300));
+        Assert.That(result.TotalXp, Is.EqualTo(145));
         Assert.That(result.TotalCompletedRuns, Is.EqualTo(2));
         Assert.That(result.TotalUniqueCompletedGames, Is.EqualTo(1));
         Assert.That(result.TotalReplays, Is.EqualTo(1));
-        Assert.That(result.TotalPlatinums, Is.EqualTo(1));
-        Assert.That(result.DistinctPlatforms, Is.EqualTo(2));
-    }
-
-    [Test]
-    public void TiesInCompletedYear_FallbackToCompletedAtUtcYearThenCreatedAtUtc()
-    {
-        // Both null CompletedYear: run B has CompletedAtUtc in 2015, run A has null CompletedAtUtc (int.MaxValue)
-        // Run B (2015, Platinum, no HLTB -> 100 * 1.6 * 1.0 = 160)
-        // Run A (null, MainStory, no HLTB -> 100 * 1.0 * 0.5 = 50)
-        var result = PlayerProgressionCalculator.Calculate([
-            new GameProgressionInput(
-                Guid.CreateVersion7(),
-                ["RPG"],
-                null,
-                null,
-                null,
-                [
-                    new CompletedRunInput("PC", GameStatus.Completed, CompletionTier.MainStory, null, BaseTime),
-                    new CompletedRunInput("PS4", GameStatus.Completed, CompletionTier.Platinum, null, BaseTime.AddDays(10), new DateTimeOffset(2015, 6, 1, 0, 0, 0, TimeSpan.Zero))
-                ])
-        ]);
-
-        Assert.That(result.TotalXp, Is.EqualTo(210));
+        Assert.That(result.DistinctPlatforms, Is.EqualTo(1));
+        Assert.That(result.DistinctGenres, Is.EqualTo(2));
     }
 
     [Test]
@@ -136,34 +76,10 @@ public class PlayerProgressionCalculatorTests
         Assert.That(PlayerProgressionCalculator.RoundMinutesToHours(91), Is.EqualTo(2));
         Assert.That(PlayerProgressionCalculator.RoundMinutesToHours(600), Is.EqualTo(10));
 
-        // Game 1: No HLTB -> BaseXp = 100; Tier None -> MainStory (1.0x) -> 100 XP
-        // Game 2: MainStory 91m (2h -> BaseXp 92), Explorer null -> fallback MainStory; Tier Explorer (1.3x) -> 92 * 1.3 = 119.6 -> 120 XP
-        // Game 3: MainStory 90m (1h -> BaseXp 86), Explorer & Completionist null -> fallback MainStory; Tier Platinum (1.6x) -> 86 * 1.6 = 137.6 -> 138 XP
-        var result = PlayerProgressionCalculator.Calculate([
-            new GameProgressionInput(
-                Guid.CreateVersion7(),
-                ["Indie"],
-                null,
-                null,
-                null,
-                [new CompletedRunInput("PC", GameStatus.Completed, CompletionTier.None, 2024, BaseTime)]),
-            new GameProgressionInput(
-                Guid.CreateVersion7(),
-                ["Puzzle"],
-                MainStoryMinutes: 91,
-                ExplorerMinutes: null,
-                CompletionistMinutes: null,
-                [new CompletedRunInput("Switch", GameStatus.Completed, CompletionTier.Explorer, 2024, BaseTime.AddDays(1))]),
-            new GameProgressionInput(
-                Guid.CreateVersion7(),
-                ["Plataforma"],
-                MainStoryMinutes: 90,
-                ExplorerMinutes: null,
-                CompletionistMinutes: null,
-                [new CompletedRunInput("PS5", GameStatus.Completed, CompletionTier.Platinum, 2024, BaseTime.AddDays(2))])
-        ]);
-
-        Assert.That(result.TotalXp, Is.EqualTo(100 + 120 + 138));
+        Assert.That(PlayerProgressionCalculator.CalculateRunXp(CompletionTier.MainStory, null, null, null), Is.EqualTo(100));
+        Assert.That(PlayerProgressionCalculator.CalculateRunXp(CompletionTier.Explorer, 91, null, null), Is.EqualTo(120));
+        Assert.That(PlayerProgressionCalculator.CalculateRunXp(CompletionTier.Platinum, 90, null, null), Is.EqualTo(138));
+        Assert.That(PlayerProgressionCalculator.CalculateRunXp(CompletionTier.Platinum, 600, 900, 1200, 0.5m), Is.EqualTo(160));
     }
 
     [Test]
@@ -206,21 +122,15 @@ public class PlayerProgressionCalculatorTests
             new GameProgressionInput(
                 Guid.CreateVersion7(),
                 [" rpg ", "RPG", "Ação,  Aventura , , ", "", "   "],
-                null,
-                null,
-                null,
                 [
-                    new CompletedRunInput(" ps2 ", GameStatus.Completed, CompletionTier.MainStory, 2010, BaseTime),
-                    new CompletedRunInput("PS2", GameStatus.Completed, CompletionTier.MainStory, 2012, BaseTime.AddDays(1)),
-                    new CompletedRunInput("   ", GameStatus.Completed, CompletionTier.MainStory, 2013, BaseTime.AddDays(2))
+                    new CompletedRunInput(" ps2 ", GameStatus.Completed, CompletionTier.MainStory),
+                    new CompletedRunInput("PS2", GameStatus.Completed, CompletionTier.MainStory),
+                    new CompletedRunInput("   ", GameStatus.Completed, CompletionTier.MainStory)
                 ]),
             new GameProgressionInput(
                 Guid.CreateVersion7(),
                 ["Terror", "Estratégia"],
-                null,
-                null,
-                null,
-                [new CompletedRunInput("PC", GameStatus.Playing, CompletionTier.None, null, BaseTime)])
+                [new CompletedRunInput("PC", GameStatus.Playing, CompletionTier.None)])
         ]);
 
         Assert.That(result.DistinctGenres, Is.EqualTo(3));
@@ -291,18 +201,7 @@ public class PlayerProgressionCalculatorTests
             list.Add(new GameProgressionInput(
                 Guid.CreateVersion7(),
                 string.IsNullOrEmpty(genreName) ? [] : [genreName],
-                MainStoryMinutes: 600,
-                ExplorerMinutes: 900,
-                CompletionistMinutes: 1200,
-                Runs:
-                [
-                    new CompletedRunInput(
-                        platformName,
-                        GameStatus.Completed,
-                        tier,
-                        2020 + (i % 6),
-                        BaseTime.AddMinutes(i))
-                ]));
+                [new CompletedRunInput(platformName, GameStatus.Completed, tier)]));
         }
 
         return list;

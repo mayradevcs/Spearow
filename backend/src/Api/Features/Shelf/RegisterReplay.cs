@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Application.Contracts;
@@ -38,7 +39,7 @@ public static class RegisterReplay
             .RequireRateLimiting("api-write");
     }
 
-    public static async Task<Results<Created<Response>, BadRequest<string>, Conflict<string>, NotFound>> HandleAsync(
+    public static async Task<Results<Created<Response>, BadRequest<string>, NotFound>> HandleAsync(
         Guid userGameId,
         Request request,
         ClaimsPrincipal user,
@@ -46,11 +47,7 @@ public static class RegisterReplay
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         if (request.Status is not (GameStatus.Playing or GameStatus.Completed))
         {
@@ -74,18 +71,13 @@ public static class RegisterReplay
             return TypedResults.NotFound();
         }
 
-        if (userGame.HasRunOnPlatform(canonicalPlatform))
-        {
-            return TypedResults.Conflict($"Este jogo já possui um registro na plataforma {canonicalPlatform}.");
-        }
-
         try
         {
             var now = timeProvider.GetUtcNow();
             var gameInfo = await db.Games
                 .AsNoTracking()
                 .Where(g => g.Id == userGame.GameId)
-                .Select(g => new { g.ReleaseYear, g.FirstReleaseDate })
+                .Select(g => new { g.ReleaseYear, g.FirstReleaseDate, g.MainStoryMinutes, g.ExplorerMinutes, g.CompletionistMinutes })
                 .FirstOrDefaultAsync(ct);
 
             Game.EnsureStatusAllowed(gameInfo?.FirstReleaseDate, request.Status, now);
@@ -99,6 +91,7 @@ public static class RegisterReplay
                 gameInfo?.ReleaseYear);
 
             db.CampaignRuns.Add(run);
+            userGame.AwardRunXp(gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes);
             await db.SaveChangesAsync(ct);
 
             var orderedRuns = userGame.Runs
@@ -138,10 +131,6 @@ public static class RegisterReplay
         catch (DomainException ex)
         {
             return TypedResults.BadRequest(ex.Message);
-        }
-        catch (DbUpdateException)
-        {
-            return TypedResults.Conflict($"Este jogo já possui um registro na plataforma {canonicalPlatform}.");
         }
     }
 }

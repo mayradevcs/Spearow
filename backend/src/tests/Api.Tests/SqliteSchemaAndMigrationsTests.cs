@@ -170,13 +170,6 @@ public class SqliteSchemaAndMigrationsTests
         _db.Friendships.Add(Friendship.CreatePending(u2.Id, u1.Id, now));
         await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
         _db.ChangeTracker.Clear();
-
-        // Duplicate CampaignRun (UserGameId, Platform) case-insensitive
-        var ug = await _db.UserGames.FirstAsync(x => x.UserId == u1.Id && x.GameId == g1.Id);
-        _db.CampaignRuns.Add(CampaignRun.Create(ug.Id, "PS2", GameStatus.Completed, CompletionTier.MainStory, 2011, false, DateTimeOffset.UtcNow));
-        await _db.SaveChangesAsync();
-        _db.CampaignRuns.Add(CampaignRun.Create(ug.Id, "ps2", GameStatus.Playing, CompletionTier.None, null, true, DateTimeOffset.UtcNow));
-        await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
     }
 
     [Test]

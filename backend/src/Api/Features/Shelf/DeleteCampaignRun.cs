@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.Security.Claims;
 using Application.Contracts;
 using Domain.Enums;
@@ -61,11 +62,7 @@ public static class DeleteCampaignRun
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         var userGame = userGameId.HasValue
             ? await db.UserGames

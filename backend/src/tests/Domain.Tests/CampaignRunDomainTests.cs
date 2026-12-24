@@ -1,6 +1,7 @@
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
+using Domain.Services;
 using NUnit.Framework;
 
 namespace Domain.Tests;
@@ -59,28 +60,48 @@ public class CampaignRunDomainTests
     }
 
     [Test]
-    public void UserGame_AddRun_BlocksDuplicatePlatform_CaseInsensitive()
+    public void UserGame_AwardRunXp_FullThenHalfThenFlatForRepeatedPlatform()
     {
         var userGame = UserGame.Create(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DateTimeOffset.UtcNow,
             GameStatus.Completed,
-            platform: "PS2",
-            completionYear: 2011);
+            platform: "PS2");
+        userGame.AwardRunXp(600, 900, 1200);
 
-        var exactEx = Assert.Throws<DomainException>(() =>
-            userGame.AddRun("PS2", GameStatus.Playing, null, null, DateTimeOffset.UtcNow));
-        Assert.That(exactEx!.Message, Is.EqualTo("Este jogo já possui um registro na plataforma PS2."));
+        var crossPlatform = userGame.AddRun("PC", GameStatus.Completed, CompletionTier.MainStory, null, DateTimeOffset.UtcNow);
+        userGame.AwardRunXp(600, 900, 1200);
+        var samePlatform = userGame.AddRun("ps2", GameStatus.Completed, CompletionTier.Platinum, null, DateTimeOffset.UtcNow);
+        userGame.AwardRunXp(600, 900, 1200);
 
-        var caseEx = Assert.Throws<DomainException>(() =>
-            userGame.AddRun("ps2", GameStatus.Completed, CompletionTier.Platinum, 2021, DateTimeOffset.UtcNow));
-        Assert.That(caseEx!.Message, Is.EqualTo("Este jogo já possui um registro na plataforma ps2."));
+        Assert.That(userGame.Runs[0].XpAwarded, Is.EqualTo(140));
+        Assert.That(crossPlatform.XpAwarded, Is.EqualTo(70));
+        Assert.That(samePlatform.XpAwarded, Is.EqualTo(PlayerProgressionCalculator.SamePlatformReplayXp));
+    }
 
-        userGame.AddRun("Emulador", GameStatus.Playing, null, null, DateTimeOffset.UtcNow);
-        var emuEx = Assert.Throws<DomainException>(() =>
-            userGame.AddRun("emulador", GameStatus.Completed, CompletionTier.MainStory, 2024, DateTimeOffset.UtcNow));
-        Assert.That(emuEx!.Message, Is.EqualTo("Este jogo já possui um registro na plataforma emulador."));
+    [Test]
+    public void UserGame_AwardRunXp_KeepsGrantedValueAfterStatusToggleAndRunRemoval()
+    {
+        var userGame = UserGame.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateTimeOffset.UtcNow,
+            GameStatus.Completed,
+            platform: "PS2");
+        userGame.AwardRunXp(600, null, null);
+        var first = userGame.Runs[0];
+        var replay = userGame.AddRun("PC", GameStatus.Completed, CompletionTier.MainStory, null, DateTimeOffset.UtcNow);
+        userGame.AwardRunXp(600, null, null);
+
+        userGame.UpdateRun(first.Id, GameStatus.Playing, null, null, DateTimeOffset.UtcNow);
+        userGame.UpdateRun(first.Id, GameStatus.Completed, CompletionTier.Platinum, null, DateTimeOffset.UtcNow);
+        userGame.AwardRunXp(600, null, null);
+        Assert.That(first.XpAwarded, Is.EqualTo(140));
+
+        userGame.RemoveRun(first.Id, DateTimeOffset.UtcNow);
+        userGame.AwardRunXp(600, null, null);
+        Assert.That(replay.XpAwarded, Is.EqualTo(70));
     }
 
     [Test]
@@ -149,7 +170,7 @@ public class CampaignRunDomainTests
     }
 
     [Test]
-    public void UserGame_UpdateRun_AllowsPlatformChange_ClearsYear_AndBlocksPlatformConflict()
+    public void UserGame_UpdateRun_AllowsPlatformChangeAndClearsYear()
     {
         var t1 = new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero);
         var t2 = new DateTimeOffset(2026, 12, 5, 18, 0, 0, TimeSpan.Zero);
@@ -167,12 +188,7 @@ public class CampaignRunDomainTests
         var run1 = userGame.Runs[0];
         var run2 = userGame.AddRun("PC", GameStatus.Completed, CompletionTier.Platinum, 2021, t2);
 
-        // Conflito case-insensitive com outra run
-        var conflictEx = Assert.Throws<DomainException>(() =>
-            userGame.UpdateRun(run2.Id, GameStatus.Completed, CompletionTier.Platinum, 2021, t3, platform: "ps2"));
-        Assert.That(conflictEx!.Message, Is.EqualTo("Você já possui uma run cadastrada nesta plataforma para este jogo."));
-
-        // Alterar plataforma livre e limpar CompletedYear
+        // Alterar plataforma e limpar CompletedYear
         userGame.UpdateRun(run2.Id, GameStatus.Completed, CompletionTier.Explorer, null, t3, platform: "PS5", clearCompletedYear: true);
         Assert.That(run2.Platform, Is.EqualTo("PS5"));
         Assert.That(run2.CompletionTier, Is.EqualTo(CompletionTier.Explorer));

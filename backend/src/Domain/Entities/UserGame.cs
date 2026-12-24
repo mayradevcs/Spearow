@@ -1,5 +1,6 @@
 using Domain.Enums;
 using Domain.Exceptions;
+using Domain.Services;
 
 namespace Domain.Entities;
 
@@ -24,30 +25,6 @@ public sealed class UserGame
     public DateTimeOffset UpdatedAt { get; private set; }
     public IReadOnlyList<CampaignRun> Runs => _runs;
     public int ReplayCount => _runs.Count(r => r.IsReplay);
-
-    public bool HasRunOnPlatform(string platform)
-    {
-        if (string.IsNullOrWhiteSpace(platform))
-        {
-            return false;
-        }
-
-        var trimmed = platform.Trim();
-        return _runs.Any(r => string.Equals(r.Platform, trimmed, StringComparison.OrdinalIgnoreCase));
-    }
-
-    public bool HasOtherRunOnPlatform(Guid excludedRunId, string platform)
-    {
-        if (string.IsNullOrWhiteSpace(platform))
-        {
-            return false;
-        }
-
-        var trimmed = platform.Trim();
-        return _runs.Any(r =>
-            r.Id != excludedRunId &&
-            string.Equals(r.Platform, trimmed, StringComparison.OrdinalIgnoreCase));
-    }
 
     public CampaignRun? GetActiveRun() =>
         _runs.OrderByDescending(r => r.CreatedAtUtc)
@@ -130,7 +107,8 @@ public sealed class UserGame
         int? completedYear,
         DateTimeOffset now,
         string? platform = null,
-        bool clearCompletedYear = false)
+        bool clearCompletedYear = false,
+        int? gameReleaseYear = null)
     {
         var run = _runs.FirstOrDefault(r => r.Id == runId);
         if (run is null)
@@ -138,15 +116,14 @@ public sealed class UserGame
             return null;
         }
 
+        if (completedYear.HasValue)
+        {
+            ValidateCompletionYear(status ?? run.Status, completedYear, gameReleaseYear, now.Year);
+        }
+
         if (platform is not null)
         {
-            var normalizedPlatform = CampaignRun.NormalizePlatform(platform);
-            if (HasOtherRunOnPlatform(runId, normalizedPlatform))
-            {
-                throw new DomainException("Você já possui uma run cadastrada nesta plataforma para este jogo.");
-            }
-
-            run.UpdatePlatform(normalizedPlatform);
+            run.UpdatePlatform(platform);
         }
 
         run.Update(status, completionTier, completedYear, now, clearCompletedYear);
@@ -180,6 +157,36 @@ public sealed class UserGame
         }
 
         return run;
+    }
+
+    /// <summary>
+    /// Concede XP às runs zeradas que ainda não têm: 100% na primeira conclusão do jogo,
+    /// 50% em replay noutra plataforma e valor fixo em replay numa plataforma já zerada.
+    /// Valores já gravados nunca são recalculados.
+    /// </summary>
+    public void AwardRunXp(int? mainStoryMinutes, int? explorerMinutes, int? completionistMinutes)
+    {
+        var pending = _runs
+            .Where(r => r.Status == GameStatus.Completed && r.XpAwarded is null)
+            .OrderBy(r => r.CreatedAtUtc)
+            .ThenBy(r => r.Id);
+
+        foreach (var run in pending)
+        {
+            var awarded = _runs.Where(r => r.XpAwarded is not null).ToList();
+            if (awarded.Any(r => string.Equals(r.Platform, run.Platform, StringComparison.OrdinalIgnoreCase)))
+            {
+                run.AwardXp(PlayerProgressionCalculator.SamePlatformReplayXp);
+                continue;
+            }
+
+            run.AwardXp(PlayerProgressionCalculator.CalculateRunXp(
+                run.CompletionTier,
+                mainStoryMinutes,
+                explorerMinutes,
+                completionistMinutes,
+                replayMultiplier: awarded.Count == 0 ? 1.0m : 0.5m));
+        }
     }
 
     public void OnSessionRecorded(string? checkpointNote, DateTimeOffset playedAt)
@@ -250,11 +257,6 @@ public sealed class UserGame
         var activeRun = GetActiveRun();
         if (activeRun is not null)
         {
-            if (platformChanged && _runs.Any(r => r.Id != activeRun.Id && string.Equals(r.Platform, nextPlatform, StringComparison.OrdinalIgnoreCase)))
-            {
-                throw new DomainException($"Este jogo já possui um registro na plataforma {nextPlatform}.");
-            }
-
             if (platformChanged)
             {
                 activeRun.UpdatePlatform(nextPlatform);
@@ -289,14 +291,8 @@ public sealed class UserGame
         DateTimeOffset now,
         bool preservePlayedPlatform)
     {
-        var normalizedPlatform = CampaignRun.NormalizePlatform(platform);
-        if (_runs.Any(r => string.Equals(r.Platform, normalizedPlatform, StringComparison.OrdinalIgnoreCase)))
-        {
-            throw new DomainException($"Este jogo já possui um registro na plataforma {normalizedPlatform}.");
-        }
-
         var isReplay = _runs.Count > 0;
-        var run = CampaignRun.Create(Id, normalizedPlatform, status, completionTier, completedYear, isReplay, now);
+        var run = CampaignRun.Create(Id, platform, status, completionTier, completedYear, isReplay, now);
         _runs.Add(run);
 
         Platform = run.Platform;

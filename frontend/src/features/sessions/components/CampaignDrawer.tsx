@@ -147,7 +147,6 @@ function CampaignDrawerView({
                     <CampaignReplayForm
                       entry={entry}
                       gameReplayPlatforms={vm.gameReplayPlatforms}
-                      registeredRunPlatformsSet={vm.registeredRunPlatformsSet}
                       tierDurationLabels={vm.tierDurationLabels}
                       maxYear={vm.maxYear}
                       onSubmit={onRegisterReplay}

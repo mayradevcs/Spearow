@@ -20,6 +20,9 @@ public sealed class CampaignRun
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset? CompletedAtUtc { get; private set; }
 
+    /// <summary>XP gravado na primeira conclusão da run; nulo enquanto ela nunca foi zerada.</summary>
+    public int? XpAwarded { get; private set; }
+
     public static CampaignRun Create(
         Guid userGameId,
         string platform,
@@ -133,6 +136,11 @@ public sealed class CampaignRun
         }
 
         Status = nextStatus;
+    }
+
+    internal void AwardXp(int xp)
+    {
+        XpAwarded = xp;
     }
 
     internal void SetIsReplay(bool isReplay)

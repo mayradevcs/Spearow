@@ -13,18 +13,23 @@ public sealed class AuthTokenService(IConfiguration configuration, TimeProvider 
     public static (string Secret, string Issuer, string Audience) ResolveJwtSettings(IConfiguration configuration)
     {
         var secret = configuration["Jwt:Secret"]
-                     ?? Environment.GetEnvironmentVariable("SPEAROW_JWT_SECRET");
+                     ?? configuration["SPEAROW_JWT_SECRET"];
         if (string.IsNullOrWhiteSpace(secret))
         {
             throw new InvalidOperationException(
                 "Jwt:Secret (ou variável de ambiente SPEAROW_JWT_SECRET) não configurado.");
         }
 
+        if (Encoding.UTF8.GetByteCount(secret) < 32)
+        {
+            throw new InvalidOperationException("O segredo JWT precisa ter pelo menos 32 bytes (HS256).");
+        }
+
         var issuer = configuration["Jwt:Issuer"]
-                     ?? Environment.GetEnvironmentVariable("SPEAROW_JWT_ISSUER")
+                     ?? configuration["SPEAROW_JWT_ISSUER"]
                      ?? "spearow-api";
         var audience = configuration["Jwt:Audience"]
-                       ?? Environment.GetEnvironmentVariable("SPEAROW_JWT_AUDIENCE")
+                       ?? configuration["SPEAROW_JWT_AUDIENCE"]
                        ?? "spearow-client";
 
         return (secret, issuer, audience);

@@ -64,8 +64,7 @@ public static partial class ProfileEndpoints
                     .FirstOrDefault();
 
                 var games = group
-                    .GroupBy(r => r.Id)
-                    .Select(gg => gg.First())
+                    .DistinctBy(r => r.Id)
                     .Select(g => new TimelineYearGameDto(g.Id, g.Title, g.CoverUrl))
                     .Take(18)
                     .ToList();

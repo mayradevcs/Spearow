@@ -636,4 +636,53 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     expect(pausedOption).toBeDisabled();
     expect(completedOption).toBeDisabled();
   });
+
+  test("exibe até 3 plataformas principais e Lançamento <ano> nos cards de Quero Jogar", () => {
+    const multiPlatformEntry: ShelfEntryDto = {
+      ...mockShelfEntries[0]!,
+      id: "0193748a-2000-7000-8000-000000009998",
+      gameId: "0193748a-1000-7000-8000-000000009998",
+      title: "Multi Platform Quest",
+      releaseYear: 2013,
+      developer: "SCE Santa Monica Studio",
+      genres: ["Ação & Combate"],
+      platforms: ["PC", "PS5", "PS4", "PS3", "Xbox Series"],
+      officialPlatforms: ["PC", "PS5", "PS4", "PS3", "Xbox Series"],
+      isUnreleased: false,
+      status: "quero-jogar",
+      totalMinutes: 0,
+      sessionCount: 0,
+    };
+
+    const twoPlatformEntry: ShelfEntryDto = {
+      ...multiPlatformEntry,
+      id: "0193748a-2000-7000-8000-000000009997",
+      gameId: "0193748a-1000-7000-8000-000000009997",
+      title: "Two Platform Quest",
+      releaseYear: 2027,
+      firstReleaseDate: "2027-06-15T00:00:00Z",
+      platforms: ["PS5", "PC"],
+      officialPlatforms: ["PS5", "PC"],
+      isUnreleased: true,
+    };
+
+    renderShelf("/estante/quero-jogar", [multiPlatformEntry, twoPlatformEntry]);
+
+    const multiCard = screen.getByTestId(`shelf-card-${multiPlatformEntry.id}`);
+    expect(multiCard).toHaveTextContent("SCE Santa Monica Studio · Ação & Combate");
+    expect(multiCard).toHaveTextContent("Lançamento 2013");
+    expect(multiCard).toHaveTextContent("PC · PS5 · PS4");
+    expect(multiCard).not.toHaveTextContent("PS3");
+    expect(multiCard).not.toHaveTextContent("Xbox Series");
+    expect(
+      within(multiCard).getByRole("button", { name: "Registrar sessão" })
+    ).not.toBeDisabled();
+
+    const twoCard = screen.getByTestId(`shelf-card-${twoPlatformEntry.id}`);
+    expect(twoCard).toHaveTextContent("Em breve · 2027");
+    expect(twoCard).toHaveTextContent("PC · PS5");
+    expect(
+      within(twoCard).getByRole("button", { name: "Registrar sessão" })
+    ).toBeDisabled();
+  });
 });

@@ -162,7 +162,7 @@ export function CampaignDrawerHeader({
               className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-[#8B5CF6]/50 bg-[#8B5CF6]/15 px-3 py-1.5 text-[11px] font-semibold text-[#D8B4FE] transition-colors hover:bg-[#8B5CF6]/25"
             >
               <RotateCcw className="h-3.5 w-3.5 text-[#C084FC]" />
-              <span>Rejogar em outra plataforma</span>
+              <span>Rejogar</span>
             </button>
           )}
         </div>

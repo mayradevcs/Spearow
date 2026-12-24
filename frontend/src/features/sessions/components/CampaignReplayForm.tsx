@@ -11,7 +11,6 @@ import {
 export interface CampaignReplayFormProps {
   entry: ShelfEntryDto;
   gameReplayPlatforms: string[];
-  registeredRunPlatformsSet: Set<string>;
   tierDurationLabels: Record<Exclude<CompletionTier, "None">, string | null>;
   maxYear: number;
   onSubmit: (userGameId: string, payload: ReplayPayload) => Promise<void>;
@@ -21,16 +20,12 @@ export interface CampaignReplayFormProps {
 export function CampaignReplayForm({
   entry,
   gameReplayPlatforms,
-  registeredRunPlatformsSet,
   tierDurationLabels,
   maxYear,
   onSubmit,
   onClose,
 }: CampaignReplayFormProps) {
-  const initialPlatform =
-    gameReplayPlatforms.find(
-      (p) => !registeredRunPlatformsSet.has(p.toLowerCase())
-    ) ?? "";
+  const initialPlatform = gameReplayPlatforms[0] ?? "";
 
   const yearOptions = useMemo(
     () => buildCompletionYearOptions(entry.releaseYear, maxYear),
@@ -59,10 +54,6 @@ export function CampaignReplayForm({
       )
     ) {
       setError(`Plataforma "${cleanPlatform}" não está disponível para este jogo.`);
-      return;
-    }
-    if (registeredRunPlatformsSet.has(cleanPlatform.toLowerCase())) {
-      setError(`Plataforma "${cleanPlatform}" já registrada neste jogo.`);
       return;
     }
     const yearValidation = validateRunYear(
@@ -101,7 +92,7 @@ export function CampaignReplayForm({
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-hud-mono text-[10px] font-semibold uppercase tracking-wider text-[#C084FC]">
-          NOVO REPLAY // OUTRA PLATAFORMA
+          NOVO REPLAY
         </span>
         <button
           type="button"
@@ -123,27 +114,20 @@ export function CampaignReplayForm({
 
       <div className="flex flex-wrap gap-1.5">
         {gameReplayPlatforms.map((plat) => {
-          const isBlocked = registeredRunPlatformsSet.has(plat.toLowerCase());
           const isSelected =
             platform.trim().toLowerCase() === plat.toLowerCase();
           return (
             <button
               key={plat}
               type="button"
-              disabled={isBlocked}
               onClick={() => setPlatform(plat)}
               className={`font-hud-mono inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] transition-colors ${
-                isBlocked
-                  ? "cursor-not-allowed border-white/[0.06] bg-[#0B0F17] text-zinc-500 opacity-55"
-                  : isSelected
-                    ? "border-[#38BDF8]/70 bg-[#38BDF8]/20 text-white"
-                    : "border-white/10 bg-[#161C2B] text-zinc-300 hover:border-[#38BDF8]/40"
+                isSelected
+                  ? "border-[#38BDF8]/70 bg-[#38BDF8]/20 text-white"
+                  : "border-white/10 bg-[#161C2B] text-zinc-300 hover:border-[#38BDF8]/40"
               }`}
             >
               <span>{plat}</span>
-              {isBlocked && (
-                <span className="text-[9px] text-rose-300">Já registrado</span>
-              )}
             </button>
           );
         })}
@@ -159,14 +143,11 @@ export function CampaignReplayForm({
           <option value="" disabled>
             Selecione uma plataforma disponível
           </option>
-          {gameReplayPlatforms.map((plat) => {
-            const isBlocked = registeredRunPlatformsSet.has(plat.toLowerCase());
-            return (
-              <option key={plat} value={plat} disabled={isBlocked}>
-                {isBlocked ? `${plat} (Já registrado)` : plat}
-              </option>
-            );
-          })}
+          {gameReplayPlatforms.map((plat) => (
+            <option key={plat} value={plat}>
+              {plat}
+            </option>
+          ))}
         </select>
         <select
           aria-label="Status do replay"
@@ -214,11 +195,7 @@ export function CampaignReplayForm({
         </button>
         <button
           type="submit"
-          disabled={
-            isSubmitting ||
-            !platform.trim() ||
-            registeredRunPlatformsSet.has(platform.trim().toLowerCase())
-          }
+          disabled={isSubmitting || !platform.trim()}
           className="hud-cut-sm border border-[#10B981]/60 bg-[#10B981]/20 px-3.5 py-1 text-[11px] font-semibold text-[#10B981] hover:bg-[#10B981]/30 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isSubmitting ? "Salvando..." : "Salvar Replay"}

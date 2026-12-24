@@ -80,16 +80,20 @@ export function ShelfCardActions({
             disabled={Boolean(entry.isUnreleased)}
             onClick={() => onOpenLogSession(entry)}
             className={
-              entry.status === "jogando-agora"
-                ? "hud-cut-sm inline-flex items-center justify-center gap-1 border border-[#10B981]/50 bg-[#10B981]/18 px-3 py-1.5 text-[11px] font-semibold text-[#6EE7B7] transition-colors hover:border-[#10B981]/80 hover:bg-[#10B981]/28 disabled:opacity-45 disabled:cursor-not-allowed"
-                : "hud-cut-sm inline-flex items-center justify-center gap-1 border border-[#38BDF8]/45 bg-[#38BDF8]/16 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-[#38BDF8]/75 hover:bg-[#38BDF8]/26 disabled:opacity-45 disabled:cursor-not-allowed"
+              entry.isUnreleased
+                ? "hud-cut-sm inline-flex items-center justify-center gap-1.5 border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-zinc-500 cursor-not-allowed"
+                : entry.status === "jogando-agora"
+                  ? "hud-cut-sm inline-flex items-center justify-center gap-1 border border-[#10B981]/50 bg-[#10B981]/18 px-3 py-1.5 text-[11px] font-semibold text-[#6EE7B7] transition-colors hover:border-[#10B981]/80 hover:bg-[#10B981]/28 disabled:opacity-45 disabled:cursor-not-allowed"
+                  : "hud-cut-sm inline-flex items-center justify-center gap-1 border border-[#38BDF8]/45 bg-[#38BDF8]/16 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-[#38BDF8]/75 hover:bg-[#38BDF8]/26 disabled:opacity-45 disabled:cursor-not-allowed"
             }
           >
             <Play
               className={`h-3 w-3 shrink-0 fill-current ${
-                entry.status === "jogando-agora"
-                  ? "text-[#10B981]"
-                  : "text-[#38BDF8]"
+                entry.isUnreleased
+                  ? "text-zinc-500"
+                  : entry.status === "jogando-agora"
+                    ? "text-[#10B981]"
+                    : "text-[#38BDF8]"
               }`}
             />
             <span>

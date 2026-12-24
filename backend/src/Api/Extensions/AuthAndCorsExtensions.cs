@@ -3,6 +3,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 
@@ -11,6 +12,7 @@ namespace Api.Extensions;
 public static class AuthAndCorsExtensions
 {
     private const string DefaultDevOrigin = "http://localhost:5173";
+    private static readonly string[] PrivateProxyNetworks = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"];
 
     public static IServiceCollection AddAuthAndCors(
         this IServiceCollection services,
@@ -38,6 +40,16 @@ public static class AuthAndCorsExtensions
 
         services.AddAuthorizationBuilder()
             .AddPolicy("ApiScope", policy => policy.RequireClaim("scope", "spearow.api"));
+
+        // O nginx do compose chega por rede privada; sem isto todos os usuários dividem o IP do proxy no rate limit.
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+            foreach (var network in PrivateProxyNetworks)
+            {
+                options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+            }
+        });
 
         services.AddRateLimiter(options =>
         {
@@ -98,11 +110,11 @@ public static class AuthAndCorsExtensions
     private static string[] ResolveAllowedOrigins(IConfiguration configuration, IWebHostEnvironment environment)
     {
         var rawAllowedOrigins = configuration["Cors:AllowedOrigins"]
-                                ?? Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS");
+                                ?? configuration["CORS_ALLOWED_ORIGINS"];
 
         if (string.IsNullOrWhiteSpace(rawAllowedOrigins))
         {
-            if (environment.IsProduction())
+            if (!environment.IsDevelopment() && !environment.IsEnvironment("Testing"))
             {
                 throw new InvalidOperationException(
                     "Cors:AllowedOrigins (ou CORS_ALLOWED_ORIGINS) é obrigatória em produção.");

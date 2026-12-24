@@ -1,3 +1,4 @@
+using Api.Features.Games;
 using Application.Contracts;
 using Domain.Entities;
 using Infrastructure.ExternalApis.Igdb;
@@ -30,7 +31,7 @@ public static partial class AddGameToShelf
         return new Response(
             userGame.Id,
             game.Id,
-            (int)game.IgdbId,
+            game.IgdbId.ToIgdbInt(),
             game.Title,
             game.Slug,
             string.IsNullOrWhiteSpace(game.CoverUrl) ? null : game.CoverUrl,

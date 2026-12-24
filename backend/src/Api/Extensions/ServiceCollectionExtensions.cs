@@ -26,7 +26,7 @@ public static class ServiceCollectionExtensions
         IConfiguration configuration,
         IWebHostEnvironment environment)
     {
-        var isDevOrTesting = environment.IsDevelopment() || environment.IsEnvironment("Testing");
+        var isDevOrTesting = IsDevOrTesting(environment);
 
         services.AddSingleton(TimeProvider.System);
         services.AddMemoryCache();
@@ -64,7 +64,7 @@ public static class ServiceCollectionExtensions
             return connectionString;
         }
 
-        if (environment.IsProduction())
+        if (!IsDevOrTesting(environment))
         {
             throw new InvalidOperationException(
                 "ConnectionStrings:DefaultConnection (ou SPEAROW_CONNECTION_STRING) é obrigatória em produção.");
@@ -116,7 +116,7 @@ public static class ServiceCollectionExtensions
         {
             services.AddTransient<IGameCatalogProvider>(sp => sp.GetRequiredService<IgdbCatalogService>());
         }
-        else if (environment.IsProduction())
+        else if (!IsDevOrTesting(environment))
         {
             throw new InvalidOperationException(
                 "Credenciais Twitch:ClientId e Twitch:ClientSecret (ou IGDB_CLIENT_ID / IGDB_CLIENT_SECRET) são obrigatórias em produção.");
@@ -163,7 +163,7 @@ public static class ServiceCollectionExtensions
             configuration["Resend:ApiKey"],
             configuration["RESEND_API_KEY"]);
 
-        if (environment.IsProduction() && string.IsNullOrWhiteSpace(resendApiKey))
+        if (string.IsNullOrWhiteSpace(resendApiKey))
         {
             throw new InvalidOperationException(
                 "Resend:ApiKey (ou variável de ambiente RESEND_API_KEY) é obrigatória em produção.");
@@ -212,6 +212,9 @@ public static class ServiceCollectionExtensions
 
         return handler;
     }
+
+    private static bool IsDevOrTesting(IWebHostEnvironment environment) =>
+        environment.IsDevelopment() || environment.IsEnvironment("Testing");
 
     private static string? FirstNonEmpty(params string?[] values) =>
         values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));

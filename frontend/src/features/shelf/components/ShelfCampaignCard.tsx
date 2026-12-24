@@ -116,20 +116,37 @@ export function ShelfCampaignCard({
                 </h3>
               </button>
 
-              <ShelfCardReleaseYear
-                releaseYear={entry.releaseYear}
-                firstReleaseDate={entry.firstReleaseDate}
-                isUnreleased={entry.isUnreleased}
-              />
+              {!vm.isWantToPlay && (
+                <ShelfCardReleaseYear
+                  releaseYear={entry.releaseYear}
+                  firstReleaseDate={entry.firstReleaseDate}
+                  isUnreleased={entry.isUnreleased}
+                />
+              )}
             </div>
 
             {vm.isWantToPlay ? (
               <>
+                {(vm.metaLine || vm.releaseLabel) && (
+                  <p
+                    className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-400"
+                    title={[vm.metaLine, vm.releaseLabel].filter(Boolean).join(" · ")}
+                  >
+                    {vm.metaLine && <span className="truncate">{vm.metaLine}</span>}
+                    {vm.metaLine && vm.releaseLabel && (
+                      <span className="text-slate-600" aria-hidden="true">·</span>
+                    )}
+                    {vm.releaseLabel && (
+                      <span className="shrink-0 tabular-nums">{vm.releaseLabel}</span>
+                    )}
+                  </p>
+                )}
+
                 <div className="font-hud-mono flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-zinc-400">
                   <ShelfCardPlatformBadge
                     entry={entry}
-                    playedPlatform={vm.playedPlatform}
-                    displayFallbackPlatforms={vm.displayFallbackPlatforms}
+                    playedPlatform={null}
+                    displayFallbackPlatforms={vm.wantToPlayPlatforms}
                     currentPlatformValue={vm.currentPlatformValue}
                     separator=" · "
                     onUpdatePlatform={onUpdatePlatform}
@@ -145,12 +162,6 @@ export function ShelfCampaignCard({
                     </>
                   )}
                 </div>
-
-                {vm.metaLine && (
-                  <p className="truncate text-xs text-slate-400" title={vm.metaLine}>
-                    {vm.metaLine}
-                  </p>
-                )}
               </>
             ) : vm.isPaused ? (
               <>

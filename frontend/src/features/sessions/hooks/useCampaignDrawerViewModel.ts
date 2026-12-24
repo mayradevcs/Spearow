@@ -50,20 +50,6 @@ export function useCampaignDrawerViewModel({
     [runs]
   );
 
-  const registeredRunPlatformsSet = useMemo(() => {
-    const source =
-      startedRuns.length > 0
-        ? startedRuns.map((r) => r.platform)
-        : entry
-          ? [entry.playedPlatform ?? entry.platform]
-          : [];
-    return new Set(
-      source
-        .map((p) => p?.trim().toLowerCase())
-        .filter((p): p is string => Boolean(p))
-    );
-  }, [startedRuns, entry]);
-
   const gameReplayPlatforms = useMemo(
     () => getAvailableReplayPlatforms(entry),
     [entry]
@@ -123,7 +109,6 @@ export function useCampaignDrawerViewModel({
       setActivePanel((prev) => (prev === panel ? "none" : panel)),
     maxYear,
     displayRuns,
-    registeredRunPlatformsSet,
     gameReplayPlatforms,
     slotCount: numberedSlots.length,
     displayedSlots,

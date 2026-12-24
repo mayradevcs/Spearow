@@ -1,3 +1,4 @@
+using Api.Endpoints;
 using System.Security.Claims;
 using Application.Contracts;
 using Domain.Entities;
@@ -69,11 +70,7 @@ public static class GetMyShelf
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var rawUserId = user.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(rawUserId, out var userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
+        var userId = EndpointHelpers.GetUserId(user);
 
         return TypedResults.Ok(await BuildResponseAsync(db, userId, timeProvider, ct));
     }
@@ -149,9 +146,7 @@ public static class GetMyShelf
             .ToListAsync(ct);
 
         var userGameIds = joined.Select(x => x.UserGameId).Distinct().ToList();
-        var runsByUserGameId = userGameIds.Count == 0
-            ? new Dictionary<Guid, List<CampaignRunDto>>()
-            : (await db.CampaignRuns
+        var runRows = await db.CampaignRuns
                 .AsNoTracking()
                 .Where(r => userGameIds.Contains(r.UserGameId))
                 .OrderBy(r => r.CreatedAtUtc)
@@ -159,6 +154,7 @@ public static class GetMyShelf
                 .Select(r => new
                 {
                     r.UserGameId,
+                    XpAwarded = r.XpAwarded ?? 0,
                     Dto = new CampaignRunDto(
                         r.Id,
                         r.Platform,
@@ -170,9 +166,12 @@ public static class GetMyShelf
                         r.CompletedAtUtc,
                         minutesByRunId.GetValueOrDefault(r.Id, 0))
                 })
-                .ToListAsync(ct))
-                .GroupBy(x => x.UserGameId)
-                .ToDictionary(g => g.Key, g => g.Select(x => x.Dto).ToList());
+                .ToListAsync(ct);
+
+        var runsByUserGameId = runRows
+            .GroupBy(x => x.UserGameId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Dto).ToList());
+        var xpByRunId = runRows.ToDictionary(x => x.Dto.Id, x => x.XpAwarded);
 
         var nowUtc = timeProvider.GetUtcNow();
 
@@ -246,16 +245,11 @@ public static class GetMyShelf
             items.Select(item => new GameProgressionInput(
                 item.GameId,
                 item.Genres,
-                item.MainStoryMinutes,
-                item.ExplorerMinutes,
-                item.CompletionistMinutes,
                 item.Runs?.Select(run => new CompletedRunInput(
                     run.Platform,
                     run.Status,
                     run.CompletionTier,
-                    run.CompletedYear,
-                    run.CreatedAtUtc,
-                    run.CompletedAtUtc)).ToList())));
+                    xpByRunId[run.Id])).ToList())));
 
         return new Response(items, progression);
     }

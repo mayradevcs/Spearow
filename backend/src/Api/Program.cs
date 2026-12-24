@@ -7,6 +7,8 @@ using Api.Features.Notifications;
 using Api.Features.Profile;
 using Api.Features.Sessions;
 using Api.Features.Shelf;
+using Application.Contracts;
+using Infrastructure.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 var hasTwitchCredentials = builder.Services.AddSpearowServices(
@@ -24,6 +26,18 @@ if (!hasTwitchCredentials)
 
 await app.InitializeDatabaseAsync(builder.Configuration);
 
+if (args.Contains(ResyncPlatforms.CommandName))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var updated = await ResyncPlatforms.RunAsync(
+        scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+        scope.ServiceProvider.GetRequiredService<IGameCatalogProvider>(),
+        CancellationToken.None);
+    app.Logger.LogInformation("Plataformas atualizadas em {Count} jogos.", updated);
+    return;
+}
+
+app.UseForwardedHeaders();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -57,7 +71,10 @@ DeleteCampaignRun.MapEndpoint(api);
 BulkManageShelf.MapEndpoint(api);
 GetGameDetails.MapEndpoint(api);
 GetCatalogFranchises.MapEndpoint(app.MapGroup("/api"), api, app.Environment.IsDevelopment());
-UpdateGameDurations.MapEndpoint(api);
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
+{
+    UpdateGameDurations.MapEndpoint(api);
+}
 Api.Features.Profile.DeleteAccount.MapEndpoint(api);
 LogSession.MapEndpoint(api);
 GetGameSessions.MapEndpoint(api);
@@ -69,6 +86,7 @@ ProfileEndpoints.MapEndpoints(api);
 CompleteOnboarding.MapEndpoint(api);
 api.MapCommunityEndpoints();
 FriendRequestEndpoints.MapEndpoints(api);
+GetFriendsFeed.MapEndpoint(api);
 NotificationEndpoints.MapEndpoints(api);
 
 app.Run();
