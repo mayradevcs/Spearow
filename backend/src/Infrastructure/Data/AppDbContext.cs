@@ -45,6 +45,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
+    public DbSet<EmailCode> EmailCodes => Set<EmailCode>();
+    public DbSet<KnownDevice> KnownDevices => Set<KnownDevice>();
 
     public async Task InitializeSqlitePragmasAsync(CancellationToken ct = default)
     {

@@ -1,14 +1,9 @@
 import { useMemo, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import { Check, Gamepad2, Plus, Star, Trash2, X, Zap } from "lucide-react";
+import { Plus, Star, Zap } from "lucide-react";
 import type {
   ProfileFavoritesDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
-import {
-  normalizeRunPlatform,
-  PROFILE_PLATFORMS,
-} from "../../../shared/constants/platforms";
 import {
   ProfileFavoriteSelectorModal,
   type FavoriteSelectionResult,
@@ -17,7 +12,6 @@ import {
 
 export interface ProfileFavoritesRowProps {
   favorites?: ProfileFavoritesDto | null;
-  favoritePlatform?: string | null;
   shelf: ShelfEntryDto[];
   isOwner?: boolean;
   onUpdateShowcase?: (payload: {
@@ -26,39 +20,6 @@ export interface ProfileFavoritesRowProps {
     favoriteFranchiseName: string | null;
     guiltyPleasureGameId: string | null;
   }) => Promise<void>;
-  onSelectFavoritePlatform?: (platform: string) => Promise<void>;
-}
-
-function countCompletedOnPlatform(
-  shelf: ShelfEntryDto[],
-  platform: string | null | undefined
-): number {
-  const normalizedTarget = (
-    normalizeRunPlatform(platform) ?? platform ?? ""
-  )
-    .trim()
-    .toLowerCase();
-  if (!normalizedTarget) return 0;
-
-  let count = 0;
-  for (const entry of shelf) {
-    if (entry.runs && entry.runs.length > 0) {
-      for (const run of entry.runs) {
-        if (run.status !== "finalizados") continue;
-        const runPlat = (normalizeRunPlatform(run.platform) ?? run.platform)
-          .trim()
-          .toLowerCase();
-        if (runPlat === normalizedTarget) count += 1;
-      }
-    } else if (entry.status === "finalizados") {
-      const rawPlat = entry.playedPlatform ?? entry.platform;
-      const entryPlat = (normalizeRunPlatform(rawPlat) ?? rawPlat)
-        .trim()
-        .toLowerCase();
-      if (entryPlat === normalizedTarget) count += 1;
-    }
-  }
-  return count;
 }
 
 function FourPointSparkleIcon({ className }: { className?: string }) {
@@ -150,21 +111,17 @@ interface SlotCardConfig {
 
 export function ProfileFavoritesRow({
   favorites,
-  favoritePlatform,
   shelf,
   isOwner = true,
   onUpdateShowcase,
-  onSelectFavoritePlatform,
 }: ProfileFavoritesRowProps) {
   const [editingSlot, setEditingSlot] = useState<FavoriteSlotKind | null>(null);
-  const [editingPlatform, setEditingPlatform] = useState(false);
-  const [savingPlatform, setSavingPlatform] = useState(false);
 
   const slots: SlotCardConfig[] = useMemo(
     () => [
       {
         key: "favoriteGame",
-        hudTag: "JOGO FAVORITO",
+        hudTag: "Jogo favorito",
         emptyPrompt: "Selecionar jogo",
         accentHex: "#A78BFA",
         tagTextClass: "text-[#A78BFA]",
@@ -174,7 +131,7 @@ export function ProfileFavoritesRow({
       },
       {
         key: "favoriteFranchise",
-        hudTag: "FRANQUIA FAVORITA",
+        hudTag: "Franquia favorita",
         emptyPrompt: "Selecionar franquia",
         accentHex: "#38BDF8",
         tagTextClass: "text-[#38BDF8]",
@@ -188,10 +145,10 @@ export function ProfileFavoritesRow({
       },
       {
         key: "guiltyPleasure",
-        hudTag: "GUILTY PLEASURE",
+        hudTag: "Guilty pleasure",
         emptyPrompt: "Selecionar jogo",
-        accentHex: "#F43F5E",
-        tagTextClass: "text-[#F43F5E]",
+        accentHex: "#38BDF8",
+        tagTextClass: "text-[#38BDF8]",
         title: favorites?.guiltyPleasure?.title ?? null,
         subtitle: getGameSubtitle(shelf, favorites?.guiltyPleasure?.id, true),
         coverUrl: favorites?.guiltyPleasure?.coverUrl ?? null,
@@ -245,39 +202,20 @@ export function ProfileFavoritesRow({
     editingSlot && slots.find((s) => s.key === editingSlot)?.title
   );
 
-  const resolvedPlatform = favoritePlatform?.trim() || null;
-  const completedOnFavoritePlatform = useMemo(
-    () => countCompletedOnPlatform(shelf, resolvedPlatform),
-    [shelf, resolvedPlatform]
-  );
-  const showCompletedPlatformCount = isOwner || shelf.length > 0;
-
-  const handleChoosePlatform = async (platform: string) => {
-    if (!onSelectFavoritePlatform || savingPlatform) return;
-    setSavingPlatform(true);
-    try {
-      await onSelectFavoritePlatform(platform);
-      setEditingPlatform(false);
-    } finally {
-      setSavingPlatform(false);
-    }
-  };
-
   return (
     <>
       <section
         aria-label="Favoritos"
-        className="flex flex-col justify-between gap-4"
+        className="flex flex-col gap-4"
       >
         <div>
-          <div className="space-y-0.5">
-            <h2 className="font-hud-mono text-xs font-semibold uppercase tracking-wider text-slate-300">
-              # FAVORITOS
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8B5CF6]/60 pb-2">
+            <h2 className="text-sm font-semibold text-white">
+              Favoritos
             </h2>
-            <p className="text-xs text-slate-400">Destaques do Catálogo</p>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-3.5">
+          <div className="mt-4 grid max-w-[600px] grid-cols-3 gap-3 sm:gap-5">
             {slots.map((slot) => {
               const isFilled = Boolean(slot.title);
               const isEditable = Boolean(isOwner && onUpdateShowcase);
@@ -286,17 +224,17 @@ export function ProfileFavoritesRow({
                 return (
                   <div key={slot.key} className="flex min-w-0 flex-col">
                     <div
-                      className={`mb-2 flex items-center gap-1.5 font-hud-mono text-[11px] font-semibold uppercase tracking-wider ${slot.tagTextClass}`}
+                      className={`mb-2 flex items-center gap-1.5 text-xs font-medium ${slot.tagTextClass}`}
                     >
                       {renderSlotIcon(slot.key, "h-3.5 w-3.5 shrink-0")}
-                      <span className="truncate">{slot.hudTag}</span>
+                      <span className="leading-tight">{slot.hudTag}</span>
                     </div>
 
                     {isEditable ? (
                       <button
                         type="button"
                         onClick={() => setEditingSlot(slot.key)}
-                        className="group flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-sm border border-dashed border-white/[0.14] bg-[#0B0F17] p-3 text-center transition-colors hover:border-white/25 hover:bg-[#111622]"
+                        className="group flex aspect-[2/3] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-white/[0.14] bg-[#0B0F17] p-3 text-center hover:bg-[#0E1420] hover:border-[#8B5CF6]/50 transition-all duration-200"
                       >
                         <Plus className="h-5 w-5 text-slate-400 transition-transform group-hover:scale-105 group-hover:text-slate-200" />
                         <span className="text-xs font-medium text-slate-400 group-hover:text-slate-200">
@@ -304,17 +242,13 @@ export function ProfileFavoritesRow({
                         </span>
                       </button>
                     ) : (
-                      <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-[2px] border border-dashed border-white/[0.12] bg-[#0B0F17] p-3 text-center">
+                      <div className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-white/[0.12] bg-[#0B0F17] p-3 text-center">
                         {renderSlotIcon(slot.key, "h-5 w-5 text-slate-600")}
-                        <span className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-500">
+                        <span className="text-xs text-slate-500">
                           Não definido
                         </span>
                       </div>
                     )}
-
-                    <p className="mt-2 truncate text-xs font-medium text-slate-500">
-                      Não definido
-                    </p>
                   </div>
                 );
               }
@@ -322,13 +256,13 @@ export function ProfileFavoritesRow({
               return (
                 <div key={slot.key} className="group flex min-w-0 flex-col">
                   <div
-                    className={`mb-2 flex items-center gap-1.5 font-hud-mono text-[11px] font-semibold uppercase tracking-wider ${slot.tagTextClass}`}
+                    className={`mb-2 flex items-center gap-1.5 text-xs font-medium ${slot.tagTextClass}`}
                   >
                     {renderSlotIcon(slot.key, "h-3.5 w-3.5 shrink-0")}
-                    <span className="truncate">{slot.hudTag}</span>
+                    <span className="leading-tight">{slot.hudTag}</span>
                   </div>
 
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[2px] border border-white/[0.08] bg-[#0B0F17]">
+                  <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md border border-white/[0.08] bg-[#0B0F17] hover:border-[#8B5CF6]/50 transition-all duration-200">
                     {isEditable ? (
                       <button
                         type="button"
@@ -343,7 +277,7 @@ export function ProfileFavoritesRow({
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-[#111622] text-slate-500">
+                          <div className="flex h-full w-full items-center justify-center bg-[#0E1420] text-slate-500">
                             {renderSlotIcon(slot.key, "h-6 w-6")}
                           </div>
                         )}
@@ -355,88 +289,27 @@ export function ProfileFavoritesRow({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#111622] text-slate-500">
+                      <div className="flex h-full w-full items-center justify-center bg-[#0E1420] text-slate-500">
                         {renderSlotIcon(slot.key, "h-6 w-6")}
                       </div>
                     )}
                   </div>
-
-                  {isEditable ? (
-                    <button
-                      type="button"
-                      onClick={() => setEditingSlot(slot.key)}
-                      className="mt-2 truncate text-left text-xs font-semibold text-slate-100 transition-colors hover:text-white"
-                    >
-                      {slot.title}
-                    </button>
-                  ) : (
-                    <p className="mt-2 truncate text-xs font-semibold text-slate-100">
-                      {slot.title}
-                    </p>
-                  )}
+                  <div className="mt-2 min-w-0">
+                  <p className="line-clamp-2 text-xs font-semibold text-slate-100">
+                    {slot.title}
+                  </p>
                   {slot.subtitle && (
-                    <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                    <p className="mt-1 text-xs text-slate-400">
                       {slot.subtitle}
                     </p>
                   )}
+                  </div>
                 </div>
               );
             })}
+
           </div>
         </div>
-
-        {(resolvedPlatform || isOwner) && (
-          <div className="border-y border-white/[0.06] py-3">
-            {(() => {
-              const canEdit = Boolean(isOwner && onSelectFavoritePlatform);
-              const Wrapper = canEdit ? "button" : "div";
-              return (
-                <Wrapper
-                  data-testid="favorite-platform-card"
-                  {...(canEdit
-                    ? {
-                        type: "button" as const,
-                        onClick: () => setEditingPlatform(true),
-                        title: "Escolher plataforma favorita",
-                      }
-                    : {})}
-                  className={`group flex w-full items-center justify-between gap-3 text-left transition-colors ${
-                    canEdit ? "cursor-pointer hover:opacity-90" : ""
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Gamepad2 className="h-4 w-4 shrink-0 text-[#10B981]" />
-                    <span className="font-hud-mono text-xs font-medium uppercase tracking-wider text-slate-400">
-                      PLATAFORMA FAVORITA:
-                    </span>
-                    <span
-                      className={`truncate text-sm font-bold ${
-                        resolvedPlatform ? "text-white" : "text-slate-500"
-                      }`}
-                    >
-                      {resolvedPlatform ?? "Não definido"}
-                    </span>
-                  </div>
-
-                  {resolvedPlatform ? (
-                    showCompletedPlatformCount ? (
-                      <span className="font-hud-mono shrink-0 text-xs tabular-nums text-slate-400">
-                        {completedOnFavoritePlatform}{" "}
-                        {completedOnFavoritePlatform === 1
-                          ? "jogo zerado"
-                          : "jogos zerados"}
-                      </span>
-                    ) : null
-                  ) : (
-                    <span className="font-hud-mono shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                      Escolher
-                    </span>
-                  )}
-                </Wrapper>
-              );
-            })()}
-          </div>
-        )}
       </section>
 
       {editingSlot && (
@@ -449,83 +322,6 @@ export function ProfileFavoritesRow({
         />
       )}
 
-      <Dialog.Root open={editingPlatform} onOpenChange={setEditingPlatform}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" />
-          <Dialog.Content className="hud-panel hud-brackets fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-sm bg-[#0B0F17] shadow-2xl focus:outline-none">
-            <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#06070A]/90 px-5 py-3.5">
-              <div>
-                <p className="font-hud-mono text-[10px] uppercase tracking-widest text-[#10B981]">
-                  Plataforma Favorita
-                </p>
-                <Dialog.Title className="text-base font-bold text-zinc-100">
-                  Escolher Plataforma Favorita
-                </Dialog.Title>
-                <Dialog.Description className="sr-only">
-                  Selecione sua plataforma favorita para exibir nos favoritos do perfil.
-                </Dialog.Description>
-              </div>
-              <Dialog.Close asChild>
-                <button
-                  type="button"
-                  aria-label="Fechar seletor de plataforma"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-white/[0.08] bg-[#0D1017] text-zinc-400 hover:border-white/20 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </Dialog.Close>
-            </div>
-
-            <div className="p-4">
-              <div className="max-h-80 space-y-1.5 overflow-y-auto">
-                {PROFILE_PLATFORMS.map((plat) => {
-                  const isSelected =
-                    resolvedPlatform?.toLowerCase() === plat.toLowerCase();
-                  const count = countCompletedOnPlatform(shelf, plat);
-                  return (
-                    <button
-                      key={plat}
-                      type="button"
-                      disabled={savingPlatform}
-                      onClick={() => void handleChoosePlatform(plat)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-sm border px-3 py-2.5 text-left transition-colors ${
-                        isSelected
-                          ? "border-[#10B981]/60 bg-[#10B981]/15 text-white"
-                          : "border-white/[0.06] bg-[#06070A]/75 text-zinc-200 hover:border-[#10B981]/40 hover:bg-[#10B981]/10"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <Gamepad2 className="h-4 w-4 text-[#10B981]" />
-                        <span className="text-xs font-semibold">{plat}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-hud-mono text-[10px] tabular-nums text-zinc-400">
-                          {count} {count === 1 ? "zerado" : "zerados"}
-                        </span>
-                        {isSelected && <Check className="h-3.5 w-3.5 text-[#10B981]" />}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {resolvedPlatform && (
-                <div className="mt-3 border-t border-white/[0.06] pt-2.5">
-                  <button
-                    type="button"
-                    disabled={savingPlatform}
-                    onClick={() => void handleChoosePlatform("")}
-                    className="font-hud-mono inline-flex items-center gap-1.5 rounded-sm border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300 hover:bg-rose-500/20"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>Limpar seleção</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
     </>
   );
 }

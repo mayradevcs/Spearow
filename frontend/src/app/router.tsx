@@ -1,5 +1,9 @@
 import { Navigate, Route, Routes } from "react-router";
-import { AuthPage, ConfirmEmailPage } from "../features/auth";
+import {
+  AuthPage,
+  ConfirmEmailPage,
+  ForgotPasswordPage,
+} from "../features/auth";
 import { FeedPage } from "../features/feed";
 import { AppLayout } from "./layouts/AppLayout";
 import { OnboardingGuard, RequireAuth } from "./routes/AuthGuard";
@@ -10,6 +14,7 @@ import {
   OnboardingRoute,
   ProfileRoute,
   PublicProfileRoute,
+  SettingsRoute,
   ShelfRoute,
 } from "./routes/RouteViews";
 
@@ -34,6 +39,12 @@ export function AppRouter() {
           <Route path={ROUTES.PROFILE} element={<ProfileRoute />} />
         </Route>
 
+        <Route
+          element={<RequireAuth returnTo={ROUTES.SETTINGS} requirePlayer />}
+        >
+          <Route path={ROUTES.SETTINGS} element={<SettingsRoute />} />
+        </Route>
+
         <Route path={ROUTES.PUBLIC_PROFILE} element={<PublicProfileRoute />} />
 
         <Route path={ROUTES.FEED} element={<FeedPage />} />
@@ -43,6 +54,7 @@ export function AppRouter() {
           element={<AuthPage initialMode="register" />}
         />
         <Route path={ROUTES.CONFIRM_EMAIL} element={<ConfirmEmailPage />} />
+        <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
         <Route path="*" element={<Navigate to={ROUTES.HOME} replace />} />
       </Route>
     </Routes>

@@ -16,7 +16,6 @@ export const mockPlayerProfile: PlayerProfileDto = {
   favoritePlatform: "PC",
   isProfilePublic: true,
   favoriteGenre: "RPG",
-  gamerTitle: "Exploradora de Campanhas",
   createdAtUtc: "2026-12-11T14:30:00.000Z",
   lastLoginAtUtc: "2026-12-14T21:55:00.000Z",
   onboardingCompletedAtUtc: "2026-12-11T14:35:00.000Z",

@@ -134,10 +134,11 @@ const BASE_PUBLIC_PROFILE: PublicProfileDto = {
   friendshipStatus: "None",
   friendshipId: null,
   canViewFullProfile: false,
+  canViewFriends: false,
 };
 
 describe("PublicProfilePage e NotificationsBell", () => {
-  test("quando canViewFullProfile=false, não dispara fetch para /sessions nem /shelf e exibe ACESSO RESTRITO", async () => {
+  test("quando canViewFullProfile=false, não dispara fetch para /sessions nem /shelf e exibe Acesso restrito", async () => {
     const requestedUrls: string[] = [];
 
     const fetchMock: FetchLike = async (input) => {
@@ -162,11 +163,11 @@ describe("PublicProfilePage e NotificationsBell", () => {
       "Elden Ring"
     );
     expect(screen.getByTestId("profile-footer-meta")).toHaveTextContent(
-      "12 AMIGOS"
+      "12 amigos"
     );
 
     // Visão geral exibe Favoritos, Arquétipo e Telemetria sem heatmap de 28 dias
-    expect(screen.getByText("# FAVORITOS")).toBeInTheDocument();
+    expect(screen.getByText("Favoritos")).toBeInTheDocument();
     expect(screen.getByText("Bloodborne")).toBeInTheDocument();
     expect(screen.getByText("Soulsborne")).toBeInTheDocument();
     expect(screen.getByText("Dragon's Dogma")).toBeInTheDocument();
@@ -179,11 +180,11 @@ describe("PublicProfilePage e NotificationsBell", () => {
 
     // Aba Sessões bloqueada
     fireEvent.click(screen.getByRole("button", { name: /Sessões/i }));
-    expect(await screen.findByText("ACESSO RESTRITO")).toBeInTheDocument();
+    expect(await screen.findByText("Acesso restrito")).toBeInTheDocument();
 
     // Aba Estante bloqueada
     fireEvent.click(screen.getByRole("button", { name: /Estante/i }));
-    expect(await screen.findByText("ACESSO RESTRITO")).toBeInTheDocument();
+    expect(await screen.findByText("Acesso restrito")).toBeInTheDocument();
 
     // Nem aba nem caixa Quero Jogar aparecem para não-amigo
     expect(
@@ -195,7 +196,7 @@ describe("PublicProfilePage e NotificationsBell", () => {
 
     // Aba Amigos bloqueada
     fireEvent.click(screen.getByRole("button", { name: /^Amigos/i }));
-    expect(await screen.findByText("ACESSO RESTRITO")).toBeInTheDocument();
+    expect(await screen.findByText("Acesso restrito")).toBeInTheDocument();
 
     expect(
       requestedUrls.some((u) => u.includes("/api/profiles/lucas/sessions"))
@@ -239,10 +240,10 @@ describe("PublicProfilePage e NotificationsBell", () => {
       "/perfil/lucas"
     );
 
-    expect(await screen.findByText("# FAVORITOS")).toBeInTheDocument();
+    expect(await screen.findByText("Favoritos")).toBeInTheDocument();
     expect(screen.getAllByText("Não definido").length).toBeGreaterThanOrEqual(3);
     expect(screen.getByTestId("bento-archetypes-empty")).toHaveTextContent(
-      "Em Calibração"
+      "Em calibração"
     );
   });
 
@@ -271,6 +272,7 @@ describe("PublicProfilePage e NotificationsBell", () => {
           friendshipStatus: accepted ? "Accepted" : "IncomingPending",
           friendshipId: "req-1",
           canViewFullProfile: accepted,
+          canViewFriends: accepted,
         });
       }
       if (url.endsWith("/api/profiles/lucas/sessions")) {
@@ -351,7 +353,7 @@ describe("PublicProfilePage e NotificationsBell", () => {
       "/perfil/lucas?aba=estante"
     );
 
-    expect(await screen.findByText("ACESSO RESTRITO")).toBeInTheDocument();
+    expect(await screen.findByText("Acesso restrito")).toBeInTheDocument();
 
     const acceptBtn = screen.getAllByRole("button", { name: "Aceitar" })[0]!;
     fireEvent.click(acceptBtn);
@@ -367,7 +369,7 @@ describe("PublicProfilePage e NotificationsBell", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Sessões/i }));
     const timeline = await screen.findByTestId("sessions-timeline");
-    expect(within(timeline).getByText("Explorando Leyndell")).toBeInTheDocument();
+    expect(within(timeline).getByText(/Explorando Leyndell/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^Amigos/i }));
     const friendsView = await screen.findByTestId("public-profile-friends");
@@ -383,7 +385,7 @@ describe("PublicProfilePage e NotificationsBell", () => {
     ).not.toBeInTheDocument();
     const wantBox = await screen.findByTestId("profile-want-to-play-box");
     expect(within(wantBox).getByText("Quero Jogar (0)")).toBeInTheDocument();
-    expect(within(wantBox).getByText("NENHUM JOGO NA FILA")).toBeInTheDocument();
+    expect(within(wantBox).getByText("Nenhum jogo na fila.")).toBeInTheDocument();
   });
 
   test("para amigo Accepted com jogos em Quero Jogar, exibe caixa na Visão geral somente leitura", async () => {
@@ -396,6 +398,7 @@ describe("PublicProfilePage e NotificationsBell", () => {
           friendshipStatus: "Accepted",
           friendshipId: "req-1",
           canViewFullProfile: true,
+          canViewFriends: true,
         });
       }
       if (url.endsWith("/api/profiles/lucas/sessions")) {

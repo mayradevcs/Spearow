@@ -110,11 +110,13 @@ public static class FriendRequestEndpoints
             return TypedResults.BadRequest("Um jogador não pode adicionar a si mesmo como amigo.");
         }
 
-        var targetExists = await db.Users
+        var target = await db.Users
             .AsNoTracking()
-            .AnyAsync(u => u.Id == targetUserId, ct);
+            .Where(u => u.Id == targetUserId)
+            .Select(u => new { u.AllowFriendRequests })
+            .FirstOrDefaultAsync(ct);
 
-        if (!targetExists)
+        if (target is null)
         {
             return TypedResults.NotFound();
         }
@@ -133,6 +135,11 @@ public static class FriendRequestEndpoints
                 ? "Vocês já são amigos."
                 : "Já existe um pedido de amizade pendente entre os jogadores.";
             return TypedResults.Conflict(conflictMessage);
+        }
+
+        if (!target.AllowFriendRequests)
+        {
+            return TypedResults.Conflict("Este jogador não está recebendo pedidos de amizade.");
         }
 
         var nowUtc = timeProvider.GetUtcNow();

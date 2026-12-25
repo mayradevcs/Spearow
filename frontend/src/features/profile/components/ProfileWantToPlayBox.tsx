@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ArrowLeft, ArrowRight, Gamepad2, Play } from "lucide-react";
-import type { FriendActivityDto, ShelfEntryDto } from "../../../shared/api/types";
-import { ProfileFriendsCard } from "./ProfileFriendsCard";
+import type { ShelfEntryDto } from "../../../shared/api/types";
 
 export interface ProfileWantToPlayBoxProps {
   wantToPlayList: ShelfEntryDto[];
@@ -22,6 +21,7 @@ export function ProfileWantToPlayBox({
   className = "",
 }: ProfileWantToPlayBoxProps) {
   const [startingEntryId, setStartingEntryId] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollState, setScrollState] = useState({ canPrev: false, canNext: false });
 
@@ -56,12 +56,9 @@ export function ProfileWantToPlayBox({
       className={`flex flex-col justify-between gap-4 ${className}`}
     >
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8B5CF6]/60 pb-2">
           <div>
-            <p className="font-hud-mono text-xs font-semibold uppercase tracking-wider text-slate-400">
-              # BACKLOG
-            </p>
-            <h2 className="text-2xl font-bold text-zinc-100">
+            <h2 className="text-sm font-semibold text-white">
               Quero Jogar ({wantToPlayList.length})
             </h2>
           </div>
@@ -93,7 +90,7 @@ export function ProfileWantToPlayBox({
             {showViewAllLink && (
               <Link
                 to="/estante/quero-jogar"
-                className="font-hud-mono inline-flex items-center gap-1 text-xs text-[#38BDF8] hover:underline"
+                className="inline-flex items-center gap-1 text-xs text-[#38BDF8] hover:underline"
               >
                 <span>Ver todos</span>
                 <ArrowRight className="h-3 w-3" />
@@ -102,23 +99,29 @@ export function ProfileWantToPlayBox({
           </div>
         </div>
 
+        {startError && (
+          <p role="alert" className="text-xs text-rose-300">
+            {startError}
+          </p>
+        )}
+
         {isLoading ? (
-          <p className="font-mono font-hud-mono text-xs uppercase tracking-wider text-zinc-400">
+          <p className="text-xs text-zinc-400">
             Carregando...
           </p>
         ) : wantToPlayList.length === 0 ? (
-          <p className="font-mono font-hud-mono text-xs uppercase tracking-wider text-zinc-400">
-            NENHUM JOGO NA FILA
+          <p className="text-xs text-zinc-400">
+            Nenhum jogo na fila.
           </p>
         ) : (
           <div
             ref={scrollRef}
             onScroll={updateScrollState}
-            className="flex gap-4 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {wantToPlayList.map((entry) => (
               <div key={entry.id} className="w-28 shrink-0 sm:w-32">
-                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-[#161C2B] ring-1 ring-white/[0.08]">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-sm border border-white/[0.08] bg-[#111827]">
                   {onOpenCampaignDrawer ? (
                     <button
                       type="button"
@@ -156,7 +159,7 @@ export function ProfileWantToPlayBox({
                 >
                   {entry.title}
                 </p>
-                <p className="font-hud-mono mt-0.5 truncate text-[10px] text-slate-400">
+                <p className="mt-0.5 truncate text-xs text-slate-400">
                   {[entry.platform, entry.releaseYear > 0 ? entry.releaseYear : null]
                     .filter(Boolean)
                     .join(" · ")}
@@ -167,13 +170,16 @@ export function ProfileWantToPlayBox({
                     disabled={startingEntryId === entry.id}
                     onClick={async () => {
                       setStartingEntryId(entry.id);
+                      setStartError(null);
                       try {
                         await onStartGame(entry.id);
+                      } catch {
+                        setStartError(`Não foi possível iniciar ${entry.title}.`);
                       } finally {
                         setStartingEntryId(null);
                       }
                     }}
-                    className="font-hud-mono mt-1.5 inline-flex items-center gap-1 rounded-md border border-[#10B981]/40 bg-[#10B981]/10 px-2 py-1 text-[10px] font-semibold text-[#34D399] transition-colors hover:bg-[#10B981]/20 disabled:opacity-50"
+                    className="mt-1.5 inline-flex items-center gap-1 rounded-sm border border-[#10B981]/40 bg-[#10B981]/10 px-2 py-1 text-xs font-semibold text-[#34D399] transition-colors hover:bg-[#10B981]/20 disabled:opacity-50"
                   >
                     <Play className="h-2.5 w-2.5 fill-current" />
                     <span>Iniciar</span>
@@ -185,54 +191,5 @@ export function ProfileWantToPlayBox({
         )}
       </div>
     </section>
-  );
-}
-
-export interface ProfileShelfHighlightsProps {
-  wantToPlayList: ShelfEntryDto[];
-  friends: FriendActivityDto[];
-  onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
-  onAcceptFriendRequest?: (
-    requestId: string,
-    targetUsername?: string
-  ) => Promise<void>;
-  onCancelOrDeclineFriendRequest?: (
-    requestId: string,
-    targetUsername?: string
-  ) => Promise<void>;
-  onStartGame?: (entryId: string) => Promise<void>;
-  onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
-}
-
-export function ProfileShelfHighlights({
-  wantToPlayList,
-  friends,
-  onToggleFriend,
-  onAcceptFriendRequest,
-  onCancelOrDeclineFriendRequest,
-  onStartGame,
-  onOpenCampaignDrawer,
-}: ProfileShelfHighlightsProps) {
-  return (
-    <div
-      data-testid="bento-shelf-highlights"
-      className="lg:col-span-12 grid grid-cols-1 gap-x-10 gap-y-8 border-t border-white/[0.06] pt-6 items-start lg:grid-cols-12"
-    >
-      <ProfileWantToPlayBox
-        wantToPlayList={wantToPlayList}
-        onStartGame={onStartGame}
-        onOpenCampaignDrawer={onOpenCampaignDrawer}
-        className="lg:col-span-8"
-      />
-
-      <div className="lg:col-span-4">
-        <ProfileFriendsCard
-          friends={friends}
-          onToggleFriend={onToggleFriend}
-          onAcceptFriendRequest={onAcceptFriendRequest}
-          onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
-        />
-      </div>
-    </div>
   );
 }

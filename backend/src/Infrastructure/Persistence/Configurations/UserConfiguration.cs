@@ -31,6 +31,9 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
                     : (JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>()))
             .Metadata.SetValueComparer(StringListValueComparer.Instance);
         builder.Property(u => u.IsProfilePublic).HasDefaultValue(true);
+        builder.Property(u => u.IsListedInDiscover).HasDefaultValue(true).HasSentinel(true);
+        builder.Property(u => u.ShowActivityToFriends).HasDefaultValue(true).HasSentinel(true);
+        builder.Property(u => u.AllowFriendRequests).HasDefaultValue(true).HasSentinel(true);
         builder.Property(u => u.CreatedAtUtc).IsRequired();
 
         builder.HasIndex(u => u.NormalizedUsername).IsUnique();

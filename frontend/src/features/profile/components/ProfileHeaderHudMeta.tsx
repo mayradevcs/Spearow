@@ -1,7 +1,6 @@
-import { Compass, Gamepad2 } from "lucide-react";
+import { Gamepad2 } from "lucide-react";
 import type {
   AnalyticsDto,
-  PlayerArchetypeSummary,
   PlayerProgressionSummary,
   PublicPlayingNowDto,
   ShelfEntryDto,
@@ -11,8 +10,10 @@ import { diffDaysFromReference } from "../../../shared/lib/activityStats";
 
 export function ProfileHeaderRankPanel({
   progression,
+  onOpenRankModal,
 }: {
   progression?: PlayerProgressionSummary | null;
+  onOpenRankModal?: () => void;
 }) {
   if (!progression) {
     const totalSegments = 11;
@@ -20,10 +21,10 @@ export function ProfileHeaderRankPanel({
       <div
         data-testid="profile-level-skeleton"
         aria-hidden="true"
-        className="flex min-w-[250px] items-center gap-3.5 animate-pulse"
+        className="flex w-full items-center gap-3.5 animate-pulse"
       >
-        <div className="h-11 w-11 shrink-0 rounded-md bg-white/[0.06]" />
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
+        <div className="h-16 w-16 shrink-0 rounded-sm bg-white/[0.06]" />
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
           <div className="flex items-center gap-2.5">
             <div className="h-3.5 w-24 rounded bg-white/[0.08]" />
             <div className="h-3.5 w-16 rounded bg-white/[0.06]" />
@@ -32,7 +33,7 @@ export function ProfileHeaderRankPanel({
             {Array.from({ length: totalSegments }, (_, index) => (
               <span
                 key={index}
-                className="h-2 flex-1 rounded-[3px] bg-[#1E2536]"
+                className="h-2 flex-1 rounded-[2px] bg-[#1E2536]"
               />
             ))}
           </div>
@@ -45,110 +46,68 @@ export function ProfileHeaderRankPanel({
   const totalSegments = Math.max(1, progression.maxRankTier || 11);
   const filledSegments = Math.min(totalSegments, Math.max(0, currentRank.tier));
 
-  return (
-    <div
-      data-testid="profile-level-card"
-      className="flex min-w-[250px] items-center gap-3.5"
-    >
+  const content = (
+    <>
       <img
         src={currentRank.badgeSrc}
         alt={`Badge nível ${currentRank.title}`}
         data-testid="profile-level-badge"
-        className="h-11 w-11 shrink-0 object-contain"
+        className="h-16 w-16 shrink-0 object-contain"
       />
 
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
-        <div className="font-hud-mono flex items-center gap-2.5 text-[13px] leading-none">
-          <span className="font-pixel truncate text-sm font-bold uppercase tracking-wider text-white">
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 text-left">
+        <div className="flex items-center gap-2.5 text-[13px] leading-none">
+          <span className="truncate text-sm font-semibold text-white">
             {currentRank.title}
           </span>
           <span className="text-slate-500" aria-hidden="true">
             ·
           </span>
-          <span className="shrink-0 tabular-nums font-semibold text-[#38BDF8]">
-            NÍVEL {currentRank.tier}
+          <span className="shrink-0 font-medium tabular-nums text-[#7DD3FC]">
+            Nível {currentRank.tier}/{totalSegments}
           </span>
         </div>
 
         <div
           data-testid="profile-xp-bar"
-          className="flex gap-1.5"
+          className="flex gap-1"
           aria-label={`Progresso de patente: nível ${currentRank.tier} de ${totalSegments}`}
         >
-          {Array.from({ length: totalSegments }, (_, index) => {
-            const isFilled = index < filledSegments;
-            return (
-              <span
-                key={index}
-                data-testid={index === 0 ? "profile-xp-bar-fill" : undefined}
-                className={`h-2 flex-1 rounded-[3px] ${
-                  isFilled ? "bg-[#8B5CF6]" : "bg-[#1E2536]"
-                }`}
-              />
-            );
-          })}
+          {Array.from({ length: totalSegments }, (_, index) => (
+            <span
+              key={index}
+              data-testid={index === 0 ? "profile-xp-bar-fill" : undefined}
+              className={`h-2 flex-1 rounded-[2px] ${
+                index < filledSegments ? "bg-[#8B5CF6]" : "bg-[#1E2536]"
+              }`}
+            />
+          ))}
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <div data-testid="profile-level-card">
+      {onOpenRankModal ? (
+        <button
+          type="button"
+          onClick={onOpenRankModal}
+          aria-label="Ver todos os níveis de patente"
+          className="flex w-full items-center gap-3.5 transition-opacity hover:opacity-85"
+        >
+          {content}
+        </button>
+      ) : (
+        <div className="flex w-full items-center gap-3.5">{content}</div>
+      )}
     </div>
   );
 }
 
-export function ProfileHeaderPrimaryArchetype({
-  archetypes,
-}: {
-  archetypes?: PlayerArchetypeSummary | null;
-}) {
-  if (!archetypes) {
-    return null;
-  }
-
-  if (archetypes.primary) {
-    return (
-      <span
-        data-testid="profile-archetype-primary"
-        title={archetypes.primary.reason}
-        className="inline-flex items-center gap-1.5 text-xs font-medium"
-      >
-        <Compass className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-        <span className="font-hud-mono text-[11px] uppercase tracking-wider text-slate-400">
-          ARQUÉTIPO:
-        </span>
-        <span className="text-[#38BDF8]">{archetypes.primary.label}</span>
-      </span>
-    );
-  }
-
-  if (archetypes.isCalibrating) {
-    const calibratingReason = `Complete pelo menos ${archetypes.minimumCompletedRunsRequired} campanhas para calibrar seus arquétipos (${archetypes.completedRunsCount}/${archetypes.minimumCompletedRunsRequired}).`;
-
-    return (
-      <span
-        data-testid="profile-archetype-calibrating"
-        title={calibratingReason}
-        className="font-hud-mono inline-flex items-center text-[11px] font-medium text-slate-400"
-      >
-        Em Calibração ({archetypes.completedRunsCount}/
-        {archetypes.minimumCompletedRunsRequired})
-      </span>
-    );
-  }
-
-  return null;
-}
-
 const MONTHS_PT_ABBR = [
-  "JAN",
-  "FEV",
-  "MAR",
-  "ABR",
-  "MAI",
-  "JUN",
-  "JUL",
-  "AGO",
-  "SET",
-  "OUT",
-  "NOV",
-  "DEZ",
+  "jan", "fev", "mar", "abr", "mai", "jun",
+  "jul", "ago", "set", "out", "nov", "dez",
 ] as const;
 
 function resolveTodayIso(todayDate?: string | null): string {
@@ -247,11 +206,11 @@ export function ProfileHeaderPlayingNowCard({
         <img
           src={coverUrl}
           alt={title}
-          className="h-14 w-10 shrink-0 rounded-md border border-white/10 bg-[#172033] object-cover"
+          className="aspect-[3/4] w-16 shrink-0 rounded-sm border border-white/10 bg-[#111827] object-cover"
         />
       ) : (
-        <div className="flex h-14 w-10 shrink-0 items-center justify-center rounded-md border border-white/10 bg-[#172033] text-slate-400">
-          <Gamepad2 className="h-4 w-4" />
+        <div className="flex aspect-[3/4] w-16 shrink-0 items-center justify-center rounded-sm bg-[#111827] text-slate-400">
+          <Gamepad2 className="h-6 w-6" />
         </div>
       )}
 
@@ -259,24 +218,26 @@ export function ProfileHeaderPlayingNowCard({
         <div className="flex items-center gap-1.5">
           <span
             aria-hidden="true"
-            className="h-2 w-2 shrink-0 rounded-full bg-[#38BDF8] shadow-[0_0_8px_rgba(56,189,248,0.85)]"
+            className="h-2 w-2 shrink-0 rounded-[2px] bg-[#10B981]"
           />
-          <span className="font-hud-mono text-[10px] font-semibold uppercase tracking-wider text-[#38BDF8]">
+          <span className="text-[11px] font-semibold text-[#6EE7B7]">
             Jogando Agora
           </span>
         </div>
-        <p className="mt-0.5 truncate text-sm font-semibold text-white">
+        <p
+          title={title}
+          className="mt-1 line-clamp-2 text-balance text-sm font-semibold leading-snug text-white"
+        >
           {title}
         </p>
-        <p className="font-hud-mono truncate text-[11px] text-slate-400">
+        <p className="mt-1 truncate text-xs text-slate-400">
           {subtitle}
         </p>
       </div>
     </>
   );
 
-  const cardClass =
-    "flex w-full max-w-[300px] items-center gap-3 rounded-xl border border-white/10 bg-[#0B0F17]/80 p-2.5 pr-4 backdrop-blur-sm transition-colors";
+  const cardClass = "flex w-full items-center gap-3.5";
 
   if (entry && onOpenCampaignDrawer) {
     return (
@@ -284,7 +245,7 @@ export function ProfileHeaderPlayingNowCard({
         type="button"
         data-testid="profile-playing-now-card"
         onClick={() => onOpenCampaignDrawer(entry)}
-        className={`${cardClass} hover:border-[#38BDF8]/40 hover:bg-[#0B0F17]/95`}
+        className={`${cardClass} transition-opacity hover:opacity-85`}
       >
         {content}
       </button>
@@ -305,27 +266,27 @@ function formatMemberSinceLabel(createdAtUtc?: string | null): string | null {
   const month = MONTHS_PT_ABBR[date.getUTCMonth()];
   const year = date.getUTCFullYear();
   if (!month || !year) return null;
-  return `MEMBRO DESDE ${month} ${year}`;
+  return `${month} ${year}`;
 }
 
-function formatLastSessionRelativeUpper(
+function formatLastSessionRelative(
   isoDate: string,
   todayIso: string
 ): string {
   const diff = diffDaysFromReference(isoDate, todayIso);
-  if (diff <= 0) return "HOJE";
-  if (diff === 1) return "ONTEM";
-  if (diff < 7) return `HÁ ${diff} DIAS`;
+  if (diff <= 0) return "hoje";
+  if (diff === 1) return "ontem";
+  if (diff < 7) return `há ${diff} dias`;
   if (diff < 30) {
     const weeks = Math.floor(diff / 7);
-    return weeks === 1 ? "HÁ 1 SEMANA" : `HÁ ${weeks} SEMANAS`;
+    return weeks === 1 ? "há 1 semana" : `há ${weeks} semanas`;
   }
   if (diff < 365) {
     const months = Math.floor(diff / 30);
-    return months === 1 ? "HÁ 1 MÊS" : `HÁ ${months} MESES`;
+    return months === 1 ? "há 1 mês" : `há ${months} meses`;
   }
   const years = Math.floor(diff / 365);
-  return years === 1 ? "HÁ 1 ANO" : `HÁ ${years} ANOS`;
+  return years === 1 ? "há 1 ano" : `há ${years} anos`;
 }
 
 function resolveLastSessionDate(
@@ -372,56 +333,67 @@ export function ProfileHeaderFooterMeta({
   analytics?: AnalyticsDto | null;
   isShelfLoading?: boolean;
 }) {
-  const parts: string[] = [];
+  // labelFirst: o texto se lê "rótulo valor" em vez de "valor rótulo".
+  const parts: { label: string; value: string; labelFirst?: boolean }[] = [];
 
-  const memberSince = formatMemberSinceLabel(createdAtUtc);
-  if (memberSince) {
-    parts.push(memberSince);
-  }
-
-  if (typeof totalGamesCount === "number") {
-    parts.push(
-      `${totalGamesCount} ${totalGamesCount === 1 ? "JOGO CADASTRADO" : "JOGOS CADASTRADOS"}`
-    );
-  } else if (!isShelfLoading) {
-    const registeredCount = shelf.length;
-    parts.push(
-      `${registeredCount} ${registeredCount === 1 ? "JOGO CADASTRADO" : "JOGOS CADASTRADOS"}`
-    );
+  const registeredCount =
+    totalGamesCount ?? (isShelfLoading ? undefined : shelf.length);
+  if (registeredCount !== undefined) {
+    parts.push({
+      label: registeredCount === 1 ? "jogo cadastrado" : "jogos cadastrados",
+      value: `${registeredCount}`,
+    });
   }
 
   if (typeof friendsCount === "number") {
-    parts.push(
-      `${friendsCount} ${friendsCount === 1 ? "AMIGO" : "AMIGOS"}`
-    );
+    parts.push({
+      label: friendsCount === 1 ? "amigo" : "amigos",
+      value: `${friendsCount}`,
+    });
   }
 
   const lastSessionDate =
     lastSessionAtUtc ?? resolveLastSessionDate(shelf, analytics);
   if (lastSessionDate) {
     const todayIso = resolveTodayIso(analytics?.todayDate);
-    parts.push(
-      `ÚLTIMA SESSÃO: ${formatLastSessionRelativeUpper(lastSessionDate, todayIso)}`
-    );
+    parts.push({
+      label: "Última sessão",
+      value: formatLastSessionRelative(lastSessionDate, todayIso),
+      labelFirst: true,
+    });
+  }
+
+  const memberSince = formatMemberSinceLabel(createdAtUtc);
+  if (memberSince) {
+    parts.push({ label: "Membro desde", value: memberSince, labelFirst: true });
   }
 
   if (parts.length === 0) return null;
 
   return (
-    <p
+    <dl
       data-testid="profile-footer-meta"
-      className="font-hud-mono flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] uppercase tracking-wider text-slate-400"
+      className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-slate-400"
     >
-      {parts.map((part, index) => (
-        <span key={part} className="inline-flex items-center gap-2">
-          {index > 0 && (
-            <span aria-hidden="true" className="text-slate-600">
-              ·
-            </span>
-          )}
-          <span>{part}</span>
-        </span>
-      ))}
-    </p>
+      {parts.map(({ label, value, labelFirst }) => {
+        const labelNode = (
+          <dt>{label}</dt>
+        );
+        const valueNode = (
+          <dd className="font-semibold tabular-nums text-slate-100">
+            {value}
+          </dd>
+        );
+        return (
+          <div
+            key={label}
+            className="flex items-baseline gap-1"
+          >
+            {labelFirst ? labelNode : valueNode}{" "}
+            {labelFirst ? valueNode : labelNode}
+          </div>
+        );
+      })}
+    </dl>
   );
 }

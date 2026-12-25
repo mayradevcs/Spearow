@@ -55,7 +55,12 @@ public sealed record PlayerProfileDto(
     ProfileFavoritesDto? Favorites = null,
     IReadOnlyList<string>? OwnedPlatforms = null,
     IReadOnlyList<TimelineYearSummaryDto>? TimelineByYear = null,
-    int FriendsCount = 0);
+    int FriendsCount = 0,
+    bool IsListedInDiscover = true,
+    bool ShowActivityToFriends = true,
+    bool AllowFriendRequests = true,
+    FriendListVisibility FriendListVisibility = FriendListVisibility.Friends,
+    DateTimeOffset? UsernameChangeAvailableAtUtc = null);
 
 public sealed record TelemetryRankingItemDto(
     string Name,
@@ -170,14 +175,17 @@ public sealed record PublicProfileDto(
     Guid? FriendshipId = null,
     bool CanViewFullProfile = false,
     int FriendsCount = 0,
-    PublicTelemetrySummaryDto? TelemetrySummary = null);
+    PublicTelemetrySummaryDto? TelemetrySummary = null,
+    bool IsActivityHidden = false,
+    bool AcceptsFriendRequests = true,
+    bool CanViewFriends = false,
+    bool IsFriendListHidden = false);
 
 public sealed record UpdateProfileRequest(
     [Required, MaxLength(60)] string DisplayName,
     [MaxLength(280)] string? Bio,
     [MaxLength(40)] string? FavoritePlatform,
     string? AvatarUrl = null,
-    bool? IsProfilePublic = null,
     [MaxLength(36)] string? GamerTitle = null,
     [MaxLength(24)] string? BannerStyle = null,
     IReadOnlyList<string>? OwnedPlatforms = null);

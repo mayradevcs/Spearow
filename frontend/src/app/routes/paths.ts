@@ -8,9 +8,11 @@ export const ROUTES = {
   PROFILE: "/perfil",
   PUBLIC_PROFILE: "/perfil/:username",
   FEED: "/feed",
+  SETTINGS: "/configuracoes",
   LOGIN: "/login",
   REGISTER: "/register",
   CONFIRM_EMAIL: "/confirm-email",
+  FORGOT_PASSWORD: "/esqueci-senha",
 } as const;
 
 export function buildProfilePath(username: string): string {

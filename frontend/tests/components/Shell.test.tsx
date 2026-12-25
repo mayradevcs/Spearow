@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { Shell } from "../../src/app/layouts/Shell";
 
@@ -101,9 +101,15 @@ describe("Shell global (HUD)", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("MS")).toBeInTheDocument();
     expect(screen.getByText("@mayra")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /@mayra/i })).toHaveAttribute(
+    expect(screen.queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /@mayra/i }));
+    expect(screen.getByRole("link", { name: "Meu perfil" })).toHaveAttribute(
       "href",
       "/perfil"
+    );
+    expect(screen.getByRole("link", { name: "Configurações" })).toHaveAttribute(
+      "href",
+      "/configuracoes"
     );
     expect(screen.getByRole("button", { name: "Sair" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Entrar" })).not.toBeInTheDocument();

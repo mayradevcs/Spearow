@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { motion } from "motion/react";
 import { ArrowLeft } from "lucide-react";
 import { useAuth } from "../../app/AuthContext";
+import { ApiError } from "../../shared/api/apiClient";
 import type { RecentSessionDto } from "../../shared/api/types";
 import {
   usePublicProfileFriendsQuery,
@@ -22,7 +23,7 @@ import {
 import { ProfileTelemetryCard } from "./components/ProfileTelemetryCard";
 import { PublicProfileFriendsView } from "./components/PublicProfileFriendsView";
 import { PublicProfileShelfView } from "./components/PublicProfileShelfView";
-import { ProfileWantToPlayBox } from "./components/ProfileShelfHighlights";
+import { ProfileWantToPlayBox } from "./components/ProfileWantToPlayBox";
 import { RestrictedAccessPanel } from "./components/RestrictedAccessPanel";
 
 export interface PublicProfilePageProps {
@@ -35,16 +36,15 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
   const profileQuery = usePublicProfileQuery(username);
   const profile = profileQuery.data ?? null;
   const canViewFullProfile = Boolean(profile?.canViewFullProfile);
+  const canViewActivity = canViewFullProfile && !profile?.isActivityHidden;
+  const canViewFriends = Boolean(profile?.canViewFriends);
 
   const sessionsQuery = usePublicProfileSessionsQuery(
     username,
-    canViewFullProfile
+    canViewActivity
   );
-  const shelfQuery = usePublicProfileShelfQuery(username, canViewFullProfile);
-  const friendsQuery = usePublicProfileFriendsQuery(
-    username,
-    canViewFullProfile
-  );
+  const shelfQuery = usePublicProfileShelfQuery(username, canViewActivity);
+  const friendsQuery = usePublicProfileFriendsQuery(username, canViewFriends);
 
   const rawTab = searchParams.get("aba");
   const activeTab: ProfileTabKey =
@@ -86,7 +86,7 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
   if (profileQuery.isLoading) {
     return (
       <div className="mx-auto max-w-4xl py-12 text-center">
-        <p className="font-hud-mono text-xs uppercase tracking-widest text-zinc-400">
+        <p className="text-sm text-zinc-400">
           Carregando perfil de @{username}...
         </p>
       </div>
@@ -94,27 +94,55 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
   }
 
   if (profileQuery.isError || !profile) {
+    const notFound =
+      profileQuery.error instanceof ApiError && profileQuery.error.status === 404;
     return (
-      <section className="mx-auto max-w-xl rounded-sm border border-white/[0.1] bg-[#111622] p-8 text-center">
-        <p className="font-hud-mono text-xs uppercase tracking-widest text-zinc-400">
-          404 // PERFIL INDISPONÍVEL
-        </p>
-        <h1 className="mt-2 text-lg font-bold text-zinc-100">
-          Jogador não encontrado ou perfil privado
+      <section className="mx-auto max-w-xl py-12 text-center">
+        <h1 className="text-lg font-bold text-zinc-100">
+          {notFound
+            ? "Jogador não encontrado ou perfil privado"
+            : "Não foi possível carregar o perfil"}
         </h1>
-        <p className="mt-1 text-xs text-zinc-400">
-          Verifique o identificador @{username} ou retorne ao início.
+        <p className="mt-1 text-sm text-zinc-400">
+          {notFound
+            ? `Confira o nome @${username}.`
+            : "Verifique sua conexão e tente de novo."}
         </p>
-        <Link
-          to="/"
-          className="font-hud-mono mt-5 inline-flex items-center gap-1.5 rounded-sm border border-white/[0.12] bg-[#0B0F17] px-3.5 py-2 text-xs text-zinc-200 hover:border-[#38BDF8]/50 hover:text-white"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Voltar</span>
-        </Link>
+        <div className="mt-5 flex justify-center gap-4 text-sm">
+          {!notFound && (
+            <button
+              type="button"
+              onClick={() => void profileQuery.refetch()}
+              className="text-[#38BDF8] hover:underline"
+            >
+              Tentar novamente
+            </button>
+          )}
+          <Link to="/" className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Voltar</span>
+          </Link>
+        </div>
       </section>
     );
   }
+
+  const tabQuery =
+    activeTab === "sessoes"
+      ? sessionsQuery
+      : activeTab === "amigos"
+        ? friendsQuery
+        : shelfQuery;
+  const canViewTab =
+    activeTab === "amigos" ? canViewFriends : canViewActivity;
+  const loadError = canViewTab && tabQuery.isError && (
+    <p role="alert" className="text-sm text-rose-300">
+      Não foi possível carregar esta seção.{" "}
+      <button type="button" onClick={() => void tabQuery.refetch()} className="underline">
+        Tentar novamente
+      </button>
+    </p>
+  );
 
   const todayDate =
     sessionsQuery.data?.todayDate ?? new Date().toISOString().slice(0, 10);
@@ -127,48 +155,47 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
       transition={{ duration: 0.22, ease: "easeOut" }}
       className="profile-hud-bg relative -mx-4 -my-8 min-h-[calc(100vh-5rem)] px-4 py-8 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12"
     >
-      <div
-        aria-hidden="true"
-        className="profile-top-grid pointer-events-none absolute inset-x-0 top-0 h-[440px]"
-      />
-
       <div className="relative z-10 space-y-6">
         <ProfileHeaderCard
           player={profile}
-          dominantGenre={profile.favoriteGenre}
           progression={profile.progression}
           shelf={shelfEntries}
           playingNow={profile.playingNow}
           friendsCount={friendsCount}
-          isShelfLoading={canViewFullProfile && shelfQuery.isLoading}
+          isShelfLoading={canViewActivity && shelfQuery.isLoading}
           isOwner={false}
           headerActionSlot={
-            <FriendshipActionControl
-              targetUserId={profile.id}
-              targetUsername={profile.username}
-              friendshipStatus={profile.friendshipStatus}
-              friendshipId={profile.friendshipId}
-            />
+            (profile.acceptsFriendRequests !== false ||
+              profile.friendshipStatus !== "None") && (
+              <FriendshipActionControl
+                targetUserId={profile.id}
+                targetUsername={profile.username}
+                friendshipStatus={profile.friendshipStatus}
+                friendshipId={profile.friendshipId}
+              />
+            )
           }
         />
 
         <ProfileTabsNav
           activeTab={activeTab}
-          sessionsCount={timelineSessions.length}
+          sessionsCount={sessionsQuery.data?.totalSessions ?? 0}
           shelfCount={shelfEntries.length}
           friendsCount={friendsCount}
           showShelfTab
           showFriendsTab
           isRestricted={!canViewFullProfile}
+          isFriendsRestricted={!canViewFriends}
           onSelectTab={handleSelectTab}
         />
+
+        {activeTab !== "geral" && loadError}
 
         {activeTab === "geral" && (
           <div className="space-y-8">
             <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2 lg:items-start">
               <ProfileFavoritesRow
                 favorites={profile.favorites}
-                favoritePlatform={profile.favoritePlatform}
                 shelf={shelfEntries}
                 isOwner={false}
               />
@@ -188,7 +215,7 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
               />
             </div>
 
-            {canViewFullProfile && (
+            {canViewActivity && (
               <div className="border-t border-white/[0.06] pt-6">
                 <ProfileWantToPlayBox
                   wantToPlayList={wantToPlayEntries}
@@ -201,32 +228,35 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
         )}
 
         {activeTab === "sessoes" &&
-          (!canViewFullProfile ? (
+          (!canViewActivity ? (
             <RestrictedAccessPanel
+              isHiddenByOwner={profile.isActivityHidden}
               targetUserId={profile.id}
               targetUsername={profile.username}
               friendshipStatus={profile.friendshipStatus}
               friendshipId={profile.friendshipId}
               sectionLabel="A linha do tempo de sessões"
             />
-          ) : (
+          ) : tabQuery.isError ? null : (
             <ProfileSessionsTimeline
               sessions={timelineSessions}
+              totalSessions={sessionsQuery.data?.totalSessions ?? timelineSessions.length}
               shelf={shelfEntries}
               todayDate={todayDate}
             />
           ))}
 
         {activeTab === "estante" &&
-          (!canViewFullProfile ? (
+          (!canViewActivity ? (
             <RestrictedAccessPanel
+              isHiddenByOwner={profile.isActivityHidden}
               targetUserId={profile.id}
               targetUsername={profile.username}
               friendshipStatus={profile.friendshipStatus}
               friendshipId={profile.friendshipId}
               sectionLabel="A estante completa"
             />
-          ) : (
+          ) : tabQuery.isError ? null : (
             <PublicProfileShelfView
               entries={shelfEntries}
               isLoading={shelfQuery.isLoading}
@@ -235,15 +265,16 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
           ))}
 
         {activeTab === "amigos" &&
-          (!canViewFullProfile ? (
+          (!canViewFriends ? (
             <RestrictedAccessPanel
+              isHiddenByOwner={profile.isFriendListHidden}
               targetUserId={profile.id}
               targetUsername={profile.username}
               friendshipStatus={profile.friendshipStatus}
               friendshipId={profile.friendshipId}
               sectionLabel="A lista de amigos"
             />
-          ) : (
+          ) : tabQuery.isError ? null : (
             <PublicProfileFriendsView
               friends={friendsList}
               totalFriends={friendsQuery.data?.totalFriends ?? friendsCount}

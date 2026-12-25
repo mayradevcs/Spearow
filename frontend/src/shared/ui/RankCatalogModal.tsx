@@ -39,7 +39,7 @@ export function RankCatalogModal({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.16 }}
-                className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm"
+                className="fixed inset-0 z-50 bg-black/80"
               />
             </Dialog.Overlay>
 
@@ -50,13 +50,10 @@ export function RankCatalogModal({
                 exit={{ opacity: 0, scale: 0.96, y: 10 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
                 data-testid="profile-rank-modal"
-                className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#111622] shadow-2xl focus:outline-none"
+                className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#111622] focus:outline-none"
               >
                 <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] bg-[#0B0F17]/90 px-5 py-4 sm:px-6">
                   <div>
-                    <p className="font-hud-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
-                      [ PROGRESSÃO // SISTEMA DE NÍVEIS ]
-                    </p>
                     <Dialog.Title className="mt-1 text-xl font-bold text-zinc-100">
                       Níveis &amp; Badges do Spearow
                     </Dialog.Title>
@@ -83,7 +80,7 @@ export function RankCatalogModal({
                       <img
                         src={currentRank.badgeSrc}
                         alt={`Badge ${currentRank.title}`}
-                        className="h-24 w-24 shrink-0 object-contain drop-shadow-[0_0_16px_rgba(56,189,248,0.3)]"
+                        className="h-24 w-24 shrink-0 object-contain"
                       />
 
                       <div className="min-w-0 flex-1 space-y-2.5">
@@ -121,7 +118,7 @@ export function RankCatalogModal({
                           </div>
                           <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
                             <div
-                              className="h-full rounded-full bg-gradient-to-r from-[#38BDF8] via-[#8B5CF6] to-[#10B981] transition-all duration-300"
+                              className="h-full rounded-full bg-[#8B5CF6] transition-all duration-300"
                               style={{ width: `${progressPct}%` }}
                             />
                           </div>

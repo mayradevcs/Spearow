@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { HardDrive, Plus, RotateCcw } from "lucide-react";
+import { Plus, RotateCcw } from "lucide-react";
 import type {
   ShelfEntryDto,
   UpdateSessionRequestDto,
@@ -8,6 +8,7 @@ import {
   extractIsoDatePart,
   type NumberedSaveSlot,
 } from "../lib/campaignDrawerHelpers";
+import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
 import { SaveSlotCard } from "./SaveSlotCard";
 
 export interface SaveSlotsTimelineProps {
@@ -95,7 +96,7 @@ export function SaveSlotsTimeline({
 
     return (
       <div className="space-y-3 rounded-lg border border-dashed border-white/15 bg-[#0B0F17]/60 px-4 py-5 text-center">
-        <HardDrive className="mx-auto h-6 w-6 text-zinc-500" />
+        <Ps2MemoryCardIcon className="mx-auto h-8 w-8 text-zinc-400" />
         <p className="text-xs text-zinc-400">
           Nenhum save slot registrado ainda
         </p>

@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Gamepad2, Search, Users } from "lucide-react";
 import { buildProfilePath } from "../../../app/routes/paths";
 import type { PublicProfileFriendDto } from "../../../shared/api/types";
-import { getAvatarInitials } from "../../../shared/lib/formatters";
+import { getAvatarInitials, normalizeText } from "../../../shared/lib/formatters";
 import { FriendshipActionControl } from "./FriendshipActionControl";
 
 export interface PublicProfileFriendsViewProps {
@@ -24,20 +24,20 @@ export function PublicProfileFriendsView({
   const [query, setQuery] = useState("");
 
   const filteredFriends = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
+    const normalized = normalizeText(query);
     if (!normalized) return friends;
     return friends.filter(
       (friend) =>
-        friend.displayName.toLowerCase().includes(normalized) ||
-        friend.username.toLowerCase().includes(normalized) ||
-        (friend.playingNowTitle ?? "").toLowerCase().includes(normalized)
+        normalizeText(friend.displayName).includes(normalized) ||
+        normalizeText(friend.username).includes(normalized) ||
+        normalizeText(friend.playingNowTitle ?? "").includes(normalized)
     );
   }, [friends, query]);
 
   if (isLoading) {
     return (
-      <div className="rounded-[2px] border border-white/[0.08] bg-[#111622] p-8 text-center">
-        <p className="font-hud-mono text-xs uppercase tracking-wider text-zinc-400">
+      <div className="py-8 text-center">
+        <p className="text-xs text-zinc-400">
           Carregando amigos de @{username}...
         </p>
       </div>
@@ -46,10 +46,10 @@ export function PublicProfileFriendsView({
 
   return (
     <section data-testid="public-profile-friends" className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-[2px] border border-white/[0.08] bg-[#111622] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#8B5CF6]/60 pb-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2.5">
           <Users className="h-4 w-4 text-[#38BDF8]" />
-          <p className="font-hud-mono text-xs font-semibold uppercase tracking-wider text-zinc-200 tabular-nums">
+          <p className="text-xs font-semibold text-zinc-200 tabular-nums">
             Amigos de @{username} ({totalFriends})
           </p>
         </div>
@@ -68,7 +68,7 @@ export function PublicProfileFriendsView({
       </div>
 
       {filteredFriends.length === 0 ? (
-        <div className="rounded-[2px] border border-white/[0.08] bg-[#111622] p-8 text-center">
+        <div className="py-8 text-center">
           <p className="text-sm text-zinc-300">
             {query.trim()
               ? "Nenhum amigo encontrado para essa busca."
@@ -88,7 +88,7 @@ export function PublicProfileFriendsView({
             return (
               <article
                 key={friend.id}
-                className="flex items-center justify-between gap-3 rounded-[2px] border border-white/[0.08] bg-[#111622] p-3.5"
+                className="flex items-center justify-between gap-3 border-b border-white/[0.06] pb-3"
               >
                 <Link
                   to={buildProfilePath(friend.username)}
@@ -101,7 +101,7 @@ export function PublicProfileFriendsView({
                       className="h-10 w-10 shrink-0 rounded-[2px] border border-white/10 bg-[#0B0F17] object-cover"
                     />
                   ) : (
-                    <div className="font-hud-mono flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-white/10 bg-[#161C2B] text-xs font-bold text-[#7DD3FC]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-white/10 bg-[#161C2B] text-xs font-bold text-[#7DD3FC]">
                       {getAvatarInitials(friend.displayName)}
                     </div>
                   )}
@@ -111,7 +111,7 @@ export function PublicProfileFriendsView({
                       <p className="truncate text-sm font-semibold text-zinc-100 transition-colors group-hover:text-[#38BDF8]">
                         {friend.displayName}
                       </p>
-                      <span className="font-hud-mono truncate text-[11px] text-zinc-500">
+                      <span className="truncate text-[11px] text-zinc-500">
                         @{friend.username}
                       </span>
                     </div>
@@ -123,7 +123,7 @@ export function PublicProfileFriendsView({
                 </Link>
 
                 {isSelf ? (
-                  <span className="font-hud-mono shrink-0 rounded-[2px] border border-white/[0.1] bg-[#161C2B] px-2.5 py-1 text-[10px] uppercase tracking-wider text-zinc-300">
+                  <span className="shrink-0 rounded-[2px] border border-white/[0.1] bg-[#161C2B] px-2.5 py-1 text-xs text-zinc-300">
                     Você
                   </span>
                 ) : (

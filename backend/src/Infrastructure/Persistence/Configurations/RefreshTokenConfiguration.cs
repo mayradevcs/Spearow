@@ -11,6 +11,7 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();
         builder.Property(r => r.TokenHashSha256).IsRequired();
+        builder.Property(r => r.UserAgent).HasMaxLength(300);
 
         builder.HasIndex(r => r.TokenHashSha256).IsUnique();
         builder.HasIndex(r => r.UserId);

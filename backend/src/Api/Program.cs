@@ -1,5 +1,6 @@
 using Api.Endpoints;
 using Api.Extensions;
+using Api.Features.Account;
 using Api.Features.Community;
 using Api.Features.Friends;
 using Api.Features.Games;
@@ -76,6 +77,12 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
     UpdateGameDurations.MapEndpoint(api);
 }
 Api.Features.Profile.DeleteAccount.MapEndpoint(api);
+ChangePassword.MapEndpoint(api);
+ChangeEmail.MapEndpoint(api);
+DeviceSessions.MapEndpoint(api);
+UpdatePrivacy.MapEndpoint(api);
+ChangeUsername.MapEndpoint(api);
+ExportAccountData.MapEndpoint(api);
 LogSession.MapEndpoint(api);
 GetGameSessions.MapEndpoint(api);
 UpdateSession.MapEndpoint(api);

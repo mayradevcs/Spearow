@@ -156,6 +156,13 @@ export function LoginForm({
           placeholder="••••••••"
           className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
         />
+        <Link
+          to="/esqueci-senha"
+          onClick={closeAuthModal}
+          className="block text-right text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-200"
+        >
+          Esqueci minha senha
+        </Link>
       </div>
 
       <button

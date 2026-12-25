@@ -82,3 +82,15 @@ export function confirmEmailRequest(
 export function logoutRequest(fetchImpl: FetchLike = fetch): Promise<void> {
   return sendAuthJson<void>("/api/auth/logout", undefined, fetchImpl);
 }
+
+export function forgotPasswordRequest(email: string): Promise<void> {
+  return sendAuthJson<void>("/api/auth/forgot-password", { email });
+}
+
+export function resetPasswordRequest(payload: {
+  email: string;
+  code: string;
+  newPassword: string;
+}): Promise<void> {
+  return sendAuthJson<void>("/api/auth/reset-password", payload);
+}

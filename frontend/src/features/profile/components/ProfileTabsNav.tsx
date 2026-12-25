@@ -18,6 +18,7 @@ export interface ProfileTabsNavProps {
   showShelfTab?: boolean;
   showFriendsTab?: boolean;
   isRestricted?: boolean;
+  isFriendsRestricted?: boolean;
   onSelectTab: (tab: ProfileTabKey) => void;
 }
 
@@ -29,6 +30,7 @@ export function ProfileTabsNav({
   showShelfTab = false,
   showFriendsTab = false,
   isRestricted = false,
+  isFriendsRestricted = false,
   onSelectTab,
 }: ProfileTabsNavProps) {
   const visibleTabs = PROFILE_TABS.filter((tab) => {
@@ -37,13 +39,13 @@ export function ProfileTabsNav({
     return true;
   });
 
+  const isLockedTab = (key: ProfileTabKey) =>
+    key === "amigos"
+      ? isFriendsRestricted
+      : isRestricted && (key === "sessoes" || key === "estante");
+
   const getTabCount = (key: ProfileTabKey) => {
-    if (
-      isRestricted &&
-      (key === "sessoes" || key === "estante" || key === "amigos")
-    ) {
-      return null;
-    }
+    if (isLockedTab(key)) return null;
     if (key === "sessoes") return sessionsCount;
     if (key === "estante") return shelfCount;
     if (key === "amigos") return friendsCount;
@@ -53,14 +55,12 @@ export function ProfileTabsNav({
   return (
     <nav
       aria-label="Abas do perfil"
-      className="flex flex-wrap items-center gap-7 border-b border-white/10"
+      className="flex flex-wrap items-center gap-7 border-b border-slate-800"
     >
       {visibleTabs.map((tab) => {
         const isActive = activeTab === tab.key;
         const count = getTabCount(tab.key);
-        const isTabRestricted =
-          isRestricted &&
-          (tab.key === "sessoes" || tab.key === "estante" || tab.key === "amigos");
+        const isTabRestricted = isLockedTab(tab.key);
         const shouldShowCount = count !== null && count > 0;
 
         return (
@@ -68,7 +68,7 @@ export function ProfileTabsNav({
             key={tab.key}
             type="button"
             onClick={() => onSelectTab(tab.key)}
-            className={`font-hud-mono relative inline-flex items-center gap-1.5 pb-3 pt-1 text-xs font-medium uppercase tracking-wider transition-colors ${
+            className={`relative inline-flex items-center gap-1.5 pb-3 pt-1 text-[13px] font-medium transition-colors ${
               isActive ? "text-white" : "text-slate-400 hover:text-slate-200"
             }`}
           >

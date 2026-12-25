@@ -44,6 +44,29 @@ internal static class ProfileVisibility
                 ct);
     }
 
+    /// <summary>Lista de amigos: o próprio jogador sempre; os demais conforme a escolha dele.</summary>
+    internal static bool CanViewFriends(
+        FriendListVisibility visibility,
+        bool isOwner,
+        bool isProfilePublic,
+        bool canViewFullProfile) =>
+        isOwner || visibility switch
+        {
+            FriendListVisibility.Everyone => isProfilePublic || canViewFullProfile,
+            FriendListVisibility.Friends => canViewFullProfile,
+            _ => false
+        };
+
+    /// <summary>Estante e diário: o próprio jogador, ou amigos quando ele compartilha a atividade.</summary>
+    internal static async Task<bool> CanViewActivityAsync(
+        AppDbContext db,
+        Guid? viewerUserId,
+        Guid targetUserId,
+        bool showActivityToFriends,
+        CancellationToken ct) =>
+        (viewerUserId == targetUserId || showActivityToFriends) &&
+        await CanViewFullProfileAsync(db, viewerUserId, targetUserId, ct);
+
     internal static async Task<ViewerFriendshipRelation> ResolveViewerRelationAsync(
         AppDbContext db,
         Guid? viewerUserId,

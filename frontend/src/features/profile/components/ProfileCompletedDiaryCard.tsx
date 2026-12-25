@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, ArrowUpRight, Plus, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import {
   buildDiaryYearGroups,
@@ -83,35 +83,29 @@ export function ProfileCompletedDiaryCard({
         className="flex h-full min-h-0 flex-col gap-4"
       >
         <div className="flex min-h-0 flex-1 flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-hud-mono text-xs font-semibold uppercase tracking-wider text-slate-300">
-                LINHA DO TEMPO
-              </p>
-              <h2 className="mt-0.5 flex items-center gap-2 text-lg font-bold text-white">
-                <Trophy className="h-4 w-4 text-[#8B5CF6]" />
-                <span>Diário de Campanhas ({totalDiaryRuns})</span>
-              </h2>
-            </div>
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 border-b border-[#8B5CF6]/60 pb-2">
+            <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-white">
+              <span className="truncate">Diário de Campanhas ({totalDiaryRuns})</span>
+            </h2>
+              <div className="flex items-center gap-2">
               {onOpenCommandPalette && (
                 <button
                   type="button"
                   onClick={onOpenCommandPalette}
                   aria-label="Adicionar jogo zerado"
-                  className="font-hud-mono inline-flex items-center justify-center rounded-md p-1 text-[#C4B5FD] transition-colors hover:bg-white/[0.06]"
+                  className="inline-flex items-center justify-center rounded-sm px-1 text-[#C4B5FD] transition-colors hover:bg-white/[0.06]"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
               )}
               <Link
                 to="/estante?status=zerado"
-                className="font-hud-mono inline-flex items-center gap-1 text-xs text-[#C4B5FD] transition-colors hover:text-white"
+                className="inline-flex items-center gap-1 text-xs text-[#C4B5FD] transition-colors hover:text-white"
               >
                 <span>Estante</span>
                 <ArrowRight className="h-3 w-3" />
               </Link>
-            </div>
+              </div>
           </div>
 
           {diaryGroups.length === 0 ? (
@@ -131,9 +125,9 @@ export function ProfileCompletedDiaryCard({
                 >
                   <div
                     data-diary-preview-group-heading="true"
-                    className="flex h-7 items-center gap-2 border-b border-white/[0.06] font-hud-mono text-[11px] text-zinc-300"
+                    className="flex h-7 items-center gap-2 border-b border-white/[0.06] text-[11px] text-zinc-300"
                   >
-                    <span className="font-semibold tracking-wider text-zinc-200">
+                    <span className="font-semibold text-zinc-200">
                       {group.label}
                     </span>
                     <span className="tabular-nums text-zinc-400">
@@ -161,7 +155,7 @@ export function ProfileCompletedDiaryCard({
           <button
             type="button"
             onClick={() => setDiaryModalOpen(true)}
-            className="font-hud-mono inline-flex w-full items-center justify-center gap-1.5 border-t border-white/[0.06] pt-3 text-[11px] font-semibold text-slate-300 transition-colors hover:text-[#D8B4FE]"
+            className="inline-flex w-full items-center justify-center gap-1.5 border-t border-white/[0.06] pt-3 text-[11px] font-semibold text-slate-300 transition-colors hover:text-[#D8B4FE]"
           >
             <span>
               Abrir diário completo ({totalDiaryRuns}{" "}

@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Check, Gamepad2, Search, UserPlus, Users, X } from "lucide-react";
+import { Gamepad2, Search, UserPlus, Users } from "lucide-react";
 import { buildProfilePath } from "../../../app/routes/paths";
 import type { FriendActivityDto } from "../../../shared/api/types";
-import { getAvatarInitials } from "../../../shared/lib/formatters";
+import { getAvatarInitials, normalizeText } from "../../../shared/lib/formatters";
+import { FriendActions } from "./FriendActions";
 
 export interface ProfileFriendsCardProps {
   friends: FriendActivityDto[];
+  hasError?: boolean;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
   onAcceptFriendRequest?: (
     requestId: string,
@@ -38,24 +40,25 @@ function FriendRow({
   const status =
     friend.friendshipStatus ?? (friend.isFriend ? "Accepted" : "None");
   const profilePath = buildProfilePath(friend.username);
+  const requestId = friend.friendshipId;
 
   return (
-    <article className="flex items-center justify-between gap-3 border-b border-white/[0.05] py-2.5 last:border-b-0">
+    <article className="flex items-center justify-between gap-3 py-2.5">
       <Link
         to={profilePath}
         className="group flex min-w-0 flex-1 items-center gap-3 focus:outline-none"
       >
         <div
-          className="font-hud-mono flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#172033] text-xs font-bold text-[#7DD3FC] transition-colors group-hover:border-[#38BDF8]/50"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-white/10 bg-[#111827] text-xs font-bold text-[#7DD3FC] transition-colors group-hover:border-[#38BDF8]/50"
         >
           {getAvatarInitials(friend.displayName)}
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-1.5">
-            <p className="truncate text-sm font-semibold text-zinc-100 transition-colors group-hover:text-[#38BDF8]">
+            <p className="max-w-full shrink-0 truncate text-sm font-semibold text-zinc-100 transition-colors group-hover:text-[#38BDF8]">
               {friend.displayName}
             </p>
-            <span className="font-hud-mono truncate text-[11px] text-zinc-500">
+            <span className="min-w-0 truncate text-[11px] text-zinc-500">
               @{friend.username}
             </span>
           </div>
@@ -66,72 +69,30 @@ function FriendRow({
         </div>
       </Link>
 
-      {status === "IncomingPending" && friend.friendshipId ? (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() =>
-              void onAcceptFriendRequest?.(friend.friendshipId!, friend.username)
-            }
-            className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-[#10B981]/50 bg-[#10B981]/15 px-2 py-1 text-[11px] font-semibold text-[#6EE7B7] hover:bg-[#10B981]/25"
-          >
-            <Check className="h-3 w-3" />
-            <span>Aceitar</span>
-          </button>
-          <button
-            type="button"
-            aria-label={`Recusar pedido de ${friend.displayName}`}
-            onClick={() =>
-              void onCancelOrDeclineFriendRequest?.(
-                friend.friendshipId!,
-                friend.username
-              )
-            }
-            className="font-hud-mono inline-flex items-center rounded-sm border border-white/[0.1] bg-[#06070A] p-1 text-zinc-400 hover:border-rose-500/45 hover:text-rose-200"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ) : status === "OutgoingPending" ? (
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span className="font-hud-mono rounded-sm border border-white/[0.1] bg-[#0D1017] px-2 py-1 text-[11px] text-zinc-300">
-            Pedido enviado
-          </span>
-          {friend.friendshipId && onCancelOrDeclineFriendRequest && (
-            <button
-              type="button"
-              aria-label={`Cancelar pedido para ${friend.displayName}`}
-              onClick={() =>
-                void onCancelOrDeclineFriendRequest(
-                  friend.friendshipId!,
-                  friend.username
-                )
-              }
-              className="font-hud-mono inline-flex items-center rounded-sm border border-white/[0.1] bg-[#06070A] p-1 text-zinc-400 hover:border-rose-500/45 hover:text-rose-200"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          )}
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => void onToggleFriend(friend.id, friend.isFriend)}
-          className={`font-hud-mono shrink-0 rounded-sm border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-            friend.isFriend
-              ? "border-white/[0.1] bg-[#06070A] text-zinc-300 hover:border-rose-500/40 hover:text-rose-200"
-              : "border-[#38BDF8]/50 bg-[#38BDF8]/20 text-white hover:bg-[#38BDF8]/30"
-          }`}
-        >
-          {friend.isFriend ? "Amigo" : "Adicionar"}
-        </button>
-      )}
+      <FriendActions
+        status={status}
+        name={friend.displayName}
+        compact
+        onAdd={() => onToggleFriend(friend.id, false)}
+        onRemove={() => onToggleFriend(friend.id, true)}
+        onAccept={
+          requestId && onAcceptFriendRequest
+            ? () => onAcceptFriendRequest(requestId, friend.username)
+            : undefined
+        }
+        onCancelOrDecline={
+          requestId && onCancelOrDeclineFriendRequest
+            ? () => onCancelOrDeclineFriendRequest(requestId, friend.username)
+            : undefined
+        }
+      />
     </article>
   );
 }
 
 export function ProfileFriendsCard({
   friends,
+  hasError = false,
   onToggleFriend,
   onAcceptFriendRequest,
   onCancelOrDeclineFriendRequest,
@@ -139,15 +100,15 @@ export function ProfileFriendsCard({
   const [query, setQuery] = useState("");
   const [showDiscover, setShowDiscover] = useState(false);
 
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = normalizeText(query);
 
   const filteredFriends = useMemo(() => {
     if (!normalizedQuery) return friends;
     return friends.filter(
       (f) =>
-        f.displayName.toLowerCase().includes(normalizedQuery) ||
-        f.username.toLowerCase().includes(normalizedQuery) ||
-        f.currentGameTitle.toLowerCase().includes(normalizedQuery)
+        normalizeText(f.displayName).includes(normalizedQuery) ||
+        normalizeText(f.username).includes(normalizedQuery) ||
+        normalizeText(f.currentGameTitle).includes(normalizedQuery)
     );
   }, [friends, normalizedQuery]);
 
@@ -162,21 +123,18 @@ export function ProfileFriendsCard({
       data-testid="bento-friends"
       className="space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <Users className="h-4 w-4 text-[#38BDF8]" />
-          <div>
-            <p className="font-hud-mono text-xs font-semibold uppercase tracking-wider text-slate-400">
-              COMUNIDADE
-            </p>
-            <h2 className="text-lg font-bold text-zinc-100">
+      <div className="space-y-3">
+        <div className="flex items-center gap-2.5 border-b border-[#8B5CF6]/60 pb-2">
+          <Users className="h-4 w-4 shrink-0 text-[#38BDF8]" />
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate text-sm font-semibold text-white">
               Amigos ({totalConnectedCount})
             </h2>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative w-full sm:w-56">
+        <div className="flex flex-col gap-2">
+          <div className="relative w-full">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
             <input
               type="search"
@@ -184,7 +142,7 @@ export function ProfileFriendsCard({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar jogador ou jogo..."
-              className="w-full rounded-sm border border-white/[0.08] bg-[#0D1017] py-1.5 pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
+              className="w-full rounded-sm border border-white/[0.08] bg-[#0B0F17] py-1.5 pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
             />
           </div>
 
@@ -192,7 +150,7 @@ export function ProfileFriendsCard({
             <button
               type="button"
               onClick={() => setShowDiscover((prev) => !prev)}
-              className="font-hud-mono inline-flex items-center gap-1.5 rounded-sm border border-white/[0.1] bg-[#0D1017] px-3 py-1.5 text-[11px] text-zinc-300 transition-colors hover:border-[#38BDF8]/50 hover:text-[#38BDF8]"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-sm border border-white/[0.1] bg-[#0B0F17] px-3 py-1.5 text-[11px] text-zinc-300 transition-colors hover:border-[#38BDF8]/50 hover:text-[#38BDF8]"
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>
@@ -207,12 +165,14 @@ export function ProfileFriendsCard({
 
       {connectedFriends.length === 0 ? (
         <p className="text-xs text-zinc-400">
-          {normalizedQuery
+          {hasError
+            ? "Não foi possível carregar seus amigos."
+            : normalizedQuery
             ? "Nenhum amigo encontrado para essa busca."
             : "Você ainda não adicionou amigos na comunidade."}
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1">
+        <div className="divide-y divide-slate-800/60">
           {connectedFriends.map((friend) => (
             <FriendRow
               key={friend.id}
@@ -227,10 +187,10 @@ export function ProfileFriendsCard({
 
       {shouldShowDiscover && discoverFriends.length > 0 && (
         <div className="space-y-2.5 border-t border-white/[0.06] pt-3.5">
-          <p className="font-hud-mono text-[10px] uppercase tracking-widest text-zinc-400">
+          <p className="text-xs text-zinc-400">
             Descobrir na comunidade
           </p>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-1">
+          <div className="divide-y divide-slate-800/60">
             {discoverFriends.map((friend) => (
               <FriendRow
                 key={friend.id}

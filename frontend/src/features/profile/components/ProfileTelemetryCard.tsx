@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router";
 import type {
   AnalyticsDto,
@@ -10,19 +10,7 @@ import {
   buildDailyActivityMap,
 } from "../../../shared/lib/activityStats";
 import { abbreviatePlatform } from "../../../shared/lib/formatters";
-
-function getMatrixCellColor(minutes: number): string {
-  if (minutes <= 0) return "bg-white/[0.05] border-white/[0.06]";
-  if (minutes < 60) return "bg-[#38BDF8]/35 border-[#38BDF8]/45";
-  if (minutes < 120) return "bg-[#8B5CF6]/60 border-[#8B5CF6]/70";
-  return "bg-[#10B981]/85 border-[#10B981]";
-}
-
-function formatShortDayMonth(iso: string): string {
-  const parts = iso.split("-");
-  if (parts.length !== 3) return iso;
-  return `${parts[2]}/${parts[1]}`;
-}
+import { ProfileActivityCalendar } from "./ProfileActivityCalendar";
 
 function formatMetricCount(count: number): string {
   return String(count).padStart(2, "0");
@@ -93,14 +81,12 @@ export function ProfileTelemetryCard({
   showActivityHeatmap = isOwner,
   isShelfLoading = false,
 }: ProfileTelemetryCardProps) {
-  const [inspectedDate, setInspectedDate] = useState<string | null>(null);
-
-  const { days28: activityCells, last7, activeDays28: activeDaysCount } =
+  const { days28: activityCells, last7 } =
     useMemo(
       () =>
         showActivityHeatmap && analytics
           ? buildDailyActivityMap(analytics, shelf)
-          : { days28: [], last7: [], activeDays28: 0 },
+          : { days28: [], last7: [] },
       [analytics, shelf, showActivityHeatmap]
     );
 
@@ -146,11 +132,6 @@ export function ProfileTelemetryCard({
             return entry.status === "finalizados" && entry.replayCount > 0;
           }).length,
     [shelf, telemetrySummary]
-  );
-
-  const inspectedCell = useMemo(
-    () => activityCells.find((cell) => cell.date === inspectedDate) ?? null,
-    [activityCells, inspectedDate]
   );
 
   const topGenres = useMemo(() => {
@@ -232,8 +213,8 @@ export function ProfileTelemetryCard({
     ? telemetrySummary.platformsCount
     : platformDistribution.length;
 
-  const wrapKpiCard = (to: string, borderClass: string, children: ReactNode) => {
-    const baseClass = `border-l-2 ${borderClass} py-0.5 pl-3 text-left`;
+  const wrapKpiCard = (to: string, toneClass: string, children: ReactNode) => {
+    const baseClass = `block min-w-0 border-l-2 py-0.5 pl-3 text-left ${toneClass}`;
     if (isOwner) {
       return (
         <Link
@@ -247,319 +228,192 @@ export function ProfileTelemetryCard({
     return <div className={baseClass}>{children}</div>;
   };
 
-  return (
-    <section
-      data-testid="bento-telemetry"
-      className="flex flex-col justify-between gap-6"
-    >
-      <div className="space-y-5">
-        <div className="space-y-0.5">
-          <h2 className="font-hud-mono text-xs font-semibold uppercase tracking-wider text-slate-300">
-            # TELEMETRIA
-          </h2>
-          <p className="text-xs text-slate-400">
-            {totalSessions}{" "}
-            {totalSessions === 1
-              ? "sessão registrada"
-              : "sessões registradas"}{" "}
-            <span className="font-hud-mono text-slate-500">
-              // Perfil de Jogador
+  const renderCount = (value: number) =>
+    isShelfLoading ? (
+      <span
+        aria-hidden="true"
+        className="inline-block h-8 w-10 animate-pulse rounded bg-white/[0.06] align-middle"
+      />
+    ) : (
+      formatMetricCount(value)
+    );
+
+  const renderDistribution = (
+    heading: string,
+    items: DistributionItemDto[],
+    barClass: string,
+    formatName: (name: string) => string
+  ) => (
+    <div className="min-w-0 space-y-2">
+      <p className="text-xs font-semibold text-zinc-200">{heading}</p>
+      {items.length === 0 ? (
+        <p className="text-[11px] text-zinc-400">Sem dados ainda</p>
+      ) : (
+        items.map((item) => (
+          <div key={item.name} className="flex items-center gap-2 text-[11px]">
+            <span title={item.name} className="w-24 shrink-0 truncate text-zinc-200">
+              {formatName(item.name)}
             </span>
-          </p>
-        </div>
-
-        <div className="grid grid-cols-3 gap-4">
-          {wrapKpiCard(
-            "/estante/jogando-agora",
-            "border-[#10B981]",
-            <>
-              <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
-                Jogando
-              </p>
-              <p className="font-hud-mono text-3xl font-bold leading-tight text-[#10B981] tabular-nums">
-                {isShelfLoading ? (
-                  <span
-                    aria-hidden="true"
-                    className="inline-block h-8 w-10 rounded bg-white/[0.06] animate-pulse align-middle"
-                  />
-                ) : (
-                  formatMetricCount(effectivePlayingCount)
-                )}
-              </p>
-              <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
-                {playedThisWeekCount}{" "}
-                {playedThisWeekCount === 1 ? "jogado" : "jogados"} essa semana
-              </p>
-            </>
-          )}
-
-          {wrapKpiCard(
-            "/estante/quero-jogar",
-            "border-[#38BDF8]",
-            <>
-              <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
-                Quero Jogar
-              </p>
-              <p className="font-hud-mono text-3xl font-bold leading-tight text-[#38BDF8] tabular-nums">
-                {isShelfLoading ? (
-                  <span
-                    aria-hidden="true"
-                    className="inline-block h-8 w-10 rounded bg-white/[0.06] animate-pulse align-middle"
-                  />
-                ) : (
-                  formatMetricCount(effectiveWantToPlayCount)
-                )}
-              </p>
-              <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
-                {pausedOrDroppedCount} em abandonados e pausados
-              </p>
-            </>
-          )}
-
-          {wrapKpiCard(
-            "/estante?status=zerado",
-            "border-[#8B5CF6]",
-            <>
-              <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
-                Zerados
-              </p>
-              <p className="font-hud-mono text-3xl font-bold leading-tight text-[#8B5CF6] tabular-nums">
-                {isShelfLoading ? (
-                  <span
-                    aria-hidden="true"
-                    className="inline-block h-8 w-10 rounded bg-white/[0.06] animate-pulse align-middle"
-                  />
-                ) : (
-                  formatMetricCount(effectiveCompletedCount)
-                )}
-              </p>
-              <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
-                {replayedCompletedCount}{" "}
-                {replayedCompletedCount === 1 ? "zerado" : "zerados"} mais de uma
-                vez
-              </p>
-            </>
-          )}
-        </div>
-
-        <div
-          data-testid="telemetry-featured-metrics"
-          className="grid grid-cols-3 gap-4 border-t border-dashed border-white/[0.12] pt-4"
-        >
-          <div className="h-24 min-w-0 border-l-2 border-[#8B5CF6] py-0.5 pl-3">
-            <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
-              Gênero favorito
-            </p>
-            <p className="font-hud-mono truncate text-xl font-bold uppercase leading-tight text-[#A78BFA]">
-              {favoriteGenre?.name ?? "—"}
-            </p>
-            <p className="font-hud-mono mt-0.5 truncate text-[11px] text-slate-400">
-              {favoriteGenre
-                ? `${favoriteGenre.sharePct}% · ${favoriteGenre.gameCount} ${
-                    favoriteGenre.gameCount === 1 ? "jogo" : "jogos"
-                  }`
-                : "Sem gêneros registrados"}
-            </p>
-          </div>
-
-          <div className="h-24 min-w-0 border-l-2 border-[#F59E0B] py-0.5 pl-3">
-            <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
-              Mais replays
-            </p>
-            <p
-              title={mostReplayedDisplay?.name}
-              className="font-hud-mono truncate text-xl font-bold uppercase leading-tight text-[#FBBF24]"
-            >
-              {mostReplayedDisplay?.name ?? "—"}
-            </p>
-            <p className="font-hud-mono mt-0.5 truncate text-[11px] text-slate-400">
-              {mostReplayedDisplay
-                ? `${mostReplayedDisplay.campaignsCount} campanhas jogadas`
-                : "Nenhum replay registrado"}
-            </p>
-          </div>
-
-          <div className="h-24 min-w-0 border-l-2 border-[#38BDF8] py-0.5 pl-3">
-            <p className="font-hud-mono text-[10px] uppercase tracking-wider text-slate-400">
-              Plataformas jogadas
-            </p>
-            <p className="font-hud-mono text-3xl font-bold leading-tight text-[#38BDF8] tabular-nums">
-              {formatMetricCount(platformsCount)}
-            </p>
-            <p className="font-hud-mono mt-0.5 text-[11px] text-slate-400">
-              Sistemas diferentes
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {showActivityHeatmap && (
-      <div className="space-y-3 border-t border-white/[0.06] pt-4">
-        <div className="flex items-center justify-between font-hud-mono text-xs uppercase tracking-wider text-zinc-300">
-          <span>Atividade // 28 dias</span>
-          <div className="flex items-center gap-1.5">
-            <span>MENOS</span>
-            <span className="h-3 w-3 rounded-[1px] border border-white/[0.06] bg-white/[0.05]" />
-            <span className="h-3 w-3 rounded-[1px] border border-[#38BDF8]/45 bg-[#38BDF8]/35" />
-            <span className="h-3 w-3 rounded-[1px] border border-[#8B5CF6]/70 bg-[#8B5CF6]/60" />
-            <span className="h-3 w-3 rounded-[1px] border border-[#10B981] bg-[#10B981]/85" />
-            <span>MAIS</span>
-          </div>
-        </div>
-
-        <div data-testid="activity-matrix" className="grid grid-cols-7 gap-1">
-          {activityCells.map((cell) => {
-            const isSelected = inspectedDate === cell.date;
-            const hasDayActivity = cell.hasActivity || cell.minutes > 0;
-            const daySummaryLabel = hasDayActivity
-              ? cell.games.length > 0
-                ? `${cell.games.length} ${
-                    cell.games.length === 1
-                      ? "jogo registrado"
-                      : "jogos registrados"
-                  }`
-                : "com atividade"
-              : "sem sessões";
-            return (
-              <button
-                key={cell.date}
-                type="button"
-                aria-label={`${formatShortDayMonth(cell.date)}: ${daySummaryLabel}`}
-                title={`${formatShortDayMonth(cell.date)}: ${daySummaryLabel}`}
-                onMouseEnter={() => setInspectedDate(cell.date)}
-                onFocus={() => setInspectedDate(cell.date)}
-                onClick={() =>
-                  setInspectedDate((prev) =>
-                    prev === cell.date ? null : cell.date
-                  )
-                }
-                className={`h-6 rounded-[2px] border transition-all hover:scale-105 focus:outline-none ${getMatrixCellColor(
-                  cell.minutes
-                )} ${isSelected ? "ring-1 ring-white/80 scale-110" : ""}`}
+            <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-[2px] bg-white/[0.07]">
+              <div
+                className={`h-full rounded-[2px] ${barClass}`}
+                style={{ width: `${Math.max(6, Math.min(100, item.sharePct))}%` }}
               />
-            );
-          })}
-        </div>
-
-        <div
-          data-testid="activity-matrix-readout"
-          className="flex items-center justify-between pt-1 font-hud-mono text-xs text-zinc-300"
-        >
-          {inspectedCell ? (
-            <>
-              <span className="text-zinc-200">
-                Dia {formatShortDayMonth(inspectedCell.date)}
-              </span>
-              <span
-                className={
-                  inspectedCell.hasActivity || inspectedCell.minutes > 0
-                    ? "font-semibold text-[#10B981]"
-                    : "text-zinc-400"
-                }
-              >
-                {inspectedCell.hasActivity || inspectedCell.minutes > 0
-                  ? inspectedCell.games.length > 0
-                    ? `${inspectedCell.games.length} ${
-                        inspectedCell.games.length === 1
-                          ? "jogo registrado"
-                          : "jogos registrados"
-                      }`
-                    : "Com atividade"
-                  : "Sem sessões"}
-              </span>
-            </>
-          ) : (
-            <>
-              <span>
-                {activeDaysCount}{" "}
-                {activeDaysCount === 1 ? "dia ativo" : "dias ativos"}
-              </span>
-              <span className="text-zinc-400">Toque em um dia</span>
-            </>
-          )}
-        </div>
-      </div>
+            </div>
+            <span
+              title={`${item.gameCount} ${item.gameCount === 1 ? "jogo" : "jogos"}`}
+              className="w-8 shrink-0 text-right font-hud-mono text-zinc-300"
+            >
+              {item.sharePct}%
+            </span>
+          </div>
+        ))
       )}
+    </div>
+  );
+
+  return (
+    <section data-testid="bento-telemetry" className="space-y-4">
+      <div className="border-b border-[#8B5CF6]/60 flex flex-wrap items-center justify-between gap-2 pb-2">
+        <h2 className="text-sm font-semibold text-white">Telemetria</h2>
+        <p className="text-xs text-slate-400">
+          {totalSessions}{" "}
+          {totalSessions === 1 ? "sessão registrada" : "sessões registradas"}
+        </p>
+      </div>
 
       <div
-        data-testid="telemetry-genre-platform"
-        className="grid grid-cols-1 gap-6 border-t border-white/[0.06] pt-4 sm:grid-cols-2"
+        className={`grid grid-cols-1 gap-8 ${
+          showActivityHeatmap ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""
+        }`}
       >
-        <div className="space-y-3">
-          <p className="font-hud-mono text-xs uppercase tracking-wider text-zinc-300">
-            Gêneros
-          </p>
-          {topGenres.length === 0 ? (
-            <p className="text-[11px] text-zinc-400">Sem dados ainda</p>
-          ) : (
-            <div className="space-y-2.5">
-              {topGenres.map((item, index) => (
-                <div key={item.name} className="space-y-1.5">
-                  <div className="flex items-center gap-1.5 font-hud-mono text-[11px]">
-                    <span className="w-5 shrink-0 text-zinc-500 tabular-nums">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="max-w-[38%] truncate text-zinc-200">
-                      {item.name}
-                    </span>
-                    <span className="min-w-2 flex-1 border-b border-dashed border-white/[0.12]" />
-                    <span className="shrink-0 text-[#C4B5FD] tabular-nums">
-                      {item.sharePct}%
-                    </span>
-                    <span className="shrink-0 text-zinc-400">
-                      ({item.gameCount}{" "}
-                      {item.gameCount === 1 ? "jogo" : "jogos"})
-                    </span>
-                  </div>
-                  <div className="ml-6 h-1.5 overflow-hidden rounded-[2px] bg-white/[0.07]">
-                    <div
-                      className="h-full rounded-[2px] bg-[#8B5CF6]"
-                      style={{ width: `${Math.max(6, Math.min(100, item.sharePct))}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+        <div className="flex min-w-0 flex-col justify-between gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {wrapKpiCard(
+              "/estante/jogando-agora",
+              "border-[#10B981]",
+              <>
+                <p className="flex items-baseline gap-2">
+                  <span className="font-hud-mono text-3xl font-bold text-[#34D399]">
+                    {renderCount(effectivePlayingCount)}
+                  </span>
+                  <span className="truncate text-xs font-semibold text-white">
+                    Jogando
+                  </span>
+                </p>
+                <p className="truncate text-[11px] text-slate-400">
+                  {playedThisWeekCount}{" "}
+                  {playedThisWeekCount === 1 ? "jogado" : "jogados"} essa semana
+                </p>
+              </>
+            )}
+
+            {wrapKpiCard(
+              "/estante/quero-jogar",
+              "border-[#38BDF8]",
+              <>
+                <p className="flex items-baseline gap-2">
+                  <span className="font-hud-mono text-3xl font-bold text-[#38BDF8]">
+                    {renderCount(effectiveWantToPlayCount)}
+                  </span>
+                  <span className="truncate text-xs font-semibold text-white">
+                    Quero Jogar
+                  </span>
+                </p>
+                <p className="truncate text-[11px] text-slate-400">
+                  {pausedOrDroppedCount} em abandonados e pausados
+                </p>
+              </>
+            )}
+
+            {wrapKpiCard(
+              "/estante?status=zerado",
+              "border-[#8B5CF6]",
+              <>
+                <p className="flex items-baseline gap-2">
+                  <span className="font-hud-mono text-3xl font-bold text-[#A78BFA]">
+                    {renderCount(effectiveCompletedCount)}
+                  </span>
+                  <span className="truncate text-xs font-semibold text-white">
+                    Zerados
+                  </span>
+                </p>
+                <p className="truncate text-[11px] text-slate-400">
+                  {replayedCompletedCount}{" "}
+                  {replayedCompletedCount === 1 ? "zerado" : "zerados"} mais de
+                  uma vez
+                </p>
+              </>
+            )}
+          </div>
+
+          <div
+            data-testid="telemetry-featured-metrics"
+            className="grid grid-cols-1 gap-3 border-y border-dashed border-white/[0.12] py-3 sm:grid-cols-3"
+          >
+            <div className="min-w-0 pl-3">
+              <p className="text-[11px] text-slate-400">Gênero favorito</p>
+              <p
+                title={favoriteGenre?.name}
+                className="truncate text-lg font-bold text-[#A78BFA]"
+              >
+                {favoriteGenre?.name ?? "—"}
+              </p>
+              <p className="truncate text-[11px] text-slate-400">
+                {favoriteGenre
+                  ? `${favoriteGenre.sharePct}% · ${favoriteGenre.gameCount} ${
+                      favoriteGenre.gameCount === 1 ? "jogo" : "jogos"
+                    }`
+                  : "Sem gêneros registrados"}
+              </p>
             </div>
-          )}
+
+            <div className="min-w-0 pl-3">
+              <p className="text-[11px] text-slate-400">Mais replays</p>
+              <p
+                title={mostReplayedDisplay?.name}
+                className="truncate text-lg font-bold text-[#FBBF24]"
+              >
+                {mostReplayedDisplay?.name ?? "—"}
+              </p>
+              <p className="truncate text-[11px] text-slate-400">
+                {mostReplayedDisplay
+                  ? `${mostReplayedDisplay.campaignsCount} campanhas jogadas`
+                  : "Nenhum replay registrado"}
+              </p>
+            </div>
+
+            <div className="min-w-0 pl-3">
+              <p className="text-[11px] text-slate-400">Plataformas jogadas</p>
+              <p className="font-hud-mono text-lg font-bold text-[#38BDF8]">
+                {formatMetricCount(platformsCount)}
+              </p>
+              <p className="truncate text-[11px] text-slate-400">
+                Sistemas diferentes
+              </p>
+            </div>
+          </div>
+
+          <div
+            data-testid="telemetry-genre-platform"
+            className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2"
+          >
+            {renderDistribution(
+              "Gêneros",
+              topGenres,
+              "bg-[#8B5CF6]",
+              (name) => name
+            )}
+            {renderDistribution(
+              "Plataformas",
+              topPlatforms,
+              "bg-[#38BDF8]",
+              abbreviatePlatform
+            )}
+          </div>
         </div>
 
-        <div className="space-y-3">
-          <p className="font-hud-mono text-xs uppercase tracking-wider text-zinc-300">
-            Plataformas
-          </p>
-          {topPlatforms.length === 0 ? (
-            <p className="text-[11px] text-zinc-400">Sem dados ainda</p>
-          ) : (
-            <div className="space-y-2.5">
-              {topPlatforms.map((item, index) => (
-                <div key={item.name} className="space-y-1.5">
-                  <div className="flex items-center gap-1.5 font-hud-mono text-[11px]">
-                    <span className="w-5 shrink-0 text-zinc-500 tabular-nums">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="max-w-[38%] truncate text-zinc-200">
-                      {abbreviatePlatform(item.name)}
-                    </span>
-                    <span className="min-w-2 flex-1 border-b border-dashed border-white/[0.12]" />
-                    <span className="shrink-0 text-[#7DD3FC] tabular-nums">
-                      {item.sharePct}%
-                    </span>
-                    <span className="shrink-0 text-zinc-400">
-                      ({item.gameCount}{" "}
-                      {item.gameCount === 1 ? "jogo" : "jogos"})
-                    </span>
-                  </div>
-                  <div className="ml-6 h-1.5 overflow-hidden rounded-[2px] bg-white/[0.07]">
-                    <div
-                      className="h-full rounded-[2px] bg-[#38BDF8]"
-                      style={{ width: `${Math.max(6, Math.min(100, item.sharePct))}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        {showActivityHeatmap && <ProfileActivityCalendar days={activityCells} />}
       </div>
     </section>
   );

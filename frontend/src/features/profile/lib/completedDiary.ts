@@ -12,7 +12,6 @@ export interface DiaryRunEntry {
 export interface DiaryYearGroup {
   key: string;
   label: string;
-  pillLabel: string;
   totalInYear: number;
   items: DiaryRunEntry[];
 }
@@ -55,8 +54,7 @@ export function buildDiaryYearGroups(shelf: ShelfEntryDto[]): DiaryYearGroup[] {
     );
     return {
       key,
-      label: key === "sem-data" ? "SEM DATA // ARQUIVO" : key,
-      pillLabel: key === "sem-data" ? "Sem data" : key,
+      label: key === "sem-data" ? "Sem data" : key,
       totalInYear: items.length,
       items,
     };
@@ -79,7 +77,6 @@ export function buildPreviewDiaryGroups(
     return {
       key,
       label: sourceGroup?.label ?? key,
-      pillLabel: sourceGroup?.pillLabel ?? key,
       totalInYear: sourceGroup?.totalInYear ?? items.length,
       items,
     };
@@ -96,31 +93,26 @@ export function countDiaryRunsThatFit(
     return 0;
   }
 
-  const minPartialRowHeight = 16;
   let remainingHeight = availableHeight;
   let visibleCount = 0;
 
   for (const group of diaryGroups) {
     if (
       group.items.length === 0 ||
-      remainingHeight < groupHeaderHeight + minPartialRowHeight
+      remainingHeight < groupHeaderHeight + rowHeight
     ) {
       break;
     }
 
     remainingHeight -= groupHeaderHeight;
-    const fullItems = Math.floor(remainingHeight / rowHeight);
-    const leftover = remainingHeight - fullItems * rowHeight;
-    const extraPartialItem =
-      fullItems < group.items.length && leftover >= minPartialRowHeight ? 1 : 0;
     const itemsThatFit = Math.min(
       group.items.length,
-      fullItems + extraPartialItem
+      Math.floor(remainingHeight / rowHeight)
     );
     visibleCount += itemsThatFit;
     remainingHeight -= itemsThatFit * rowHeight;
 
-    if (itemsThatFit < group.items.length || remainingHeight < minPartialRowHeight) {
+    if (itemsThatFit < group.items.length) {
       break;
     }
   }

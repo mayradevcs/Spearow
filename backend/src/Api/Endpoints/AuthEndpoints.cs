@@ -1,3 +1,4 @@
+using Api.Features.Account;
 using Application.Abstractions;
 using Application.DTOs;
 using Domain.Entities;
@@ -13,7 +14,7 @@ namespace Api.Endpoints;
 
 public static class AuthEndpoints
 {
-    private const string RefreshCookieName = "spearow_refresh";
+    internal const string RefreshCookieName = "spearow_refresh";
     private static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(14);
     private static readonly TimeSpan EmailVerificationLifetime = TimeSpan.FromHours(24);
 
@@ -23,6 +24,8 @@ public static class AuthEndpoints
 
         var auth = app.MapGroup("/api/auth")
             .RequireRateLimiting("auth-strict");
+
+        PasswordReset.MapEndpoint(auth);
 
         auth.MapPost("/register", async Task<Results<Created, BadRequest<string>, Conflict<string>>> (
             RegisterRequest request,
@@ -113,6 +116,8 @@ public static class AuthEndpoints
             AppDbContext db,
             IPasswordHasher<User> hasher,
             AuthTokenService tokenService,
+            IEmailSender emailSender,
+            ILoggerFactory loggerFactory,
             TimeProvider timeProvider,
             CancellationToken ct) =>
         {
@@ -147,6 +152,16 @@ public static class AuthEndpoints
                 tokenService,
                 httpResponse,
                 secureCookies,
+                ct);
+
+            await NewDeviceAlert.HandleLoginAsync(
+                user,
+                httpResponse.HttpContext,
+                db,
+                emailSender,
+                timeProvider.GetUtcNow(),
+                secureCookies,
+                loggerFactory.CreateLogger(nameof(NewDeviceAlert)),
                 ct);
 
             return TypedResults.Ok(response);
@@ -243,7 +258,9 @@ public static class AuthEndpoints
             user.Id,
             familyId,
             AuthTokenService.ComputeSha256Hex(rawRefresh),
-            expiresAt);
+            expiresAt,
+            httpResponse.HttpContext.Request.Headers.UserAgent.ToString(),
+            utcNow);
 
         db.RefreshTokens.Add(refreshEntity);
         await db.SaveChangesAsync(ct);

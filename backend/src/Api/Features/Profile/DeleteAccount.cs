@@ -53,6 +53,9 @@ public static class DeleteAccount
             .ToListAsync(ct);
         db.EmailVerificationTokens.RemoveRange(verificationTokens);
 
+        var emailCodes = await db.EmailCodes.Where(c => c.UserId == userId).ToListAsync(ct);
+        db.EmailCodes.RemoveRange(emailCodes);
+
         db.Users.Remove(player);
         await db.SaveChangesAsync(ct);
 

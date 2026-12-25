@@ -19,7 +19,7 @@ export interface FavoriteSelectionResult {
 }
 
 export interface ProfileFavoriteSelectorModalProps {
-  slot: FavoriteSlotKind | null;
+  slot: FavoriteSlotKind;
   shelf: ShelfEntryDto[];
   hasCurrentValue: boolean;
   onClose: () => void;
@@ -28,25 +28,19 @@ export interface ProfileFavoriteSelectorModalProps {
 
 const SLOT_META: Record<
   FavoriteSlotKind,
-  { tag: string; title: string; placeholder: string; accent: string }
+  { title: string; placeholder: string }
 > = {
   favoriteGame: {
-    tag: "Jogo Favorito",
     title: "Escolher Jogo Favorito",
     placeholder: "Buscar jogo na estante ou catálogo...",
-    accent: "text-[#8B5CF6]",
   },
   favoriteFranchise: {
-    tag: "Franquia Favorita",
     title: "Escolher Franquia Favorita",
     placeholder: "Buscar franquia (ex: Life is Strange, Resident Evil)...",
-    accent: "text-[#38BDF8]",
   },
   guiltyPleasure: {
-    tag: "Guilty Pleasure",
     title: "Escolher Guilty Pleasure",
     placeholder: "Buscar aquele jogo que você ama em segredo...",
-    accent: "text-[#F43F5E]",
   },
 };
 
@@ -66,19 +60,15 @@ export function ProfileFavoriteSelectorModal({
   const [franchises, setFranchises] = useState<CatalogFranchiseDto[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!slot) {
-      setQuery("");
-      setError(null);
-      return;
-    }
+  const isFranchise = slot === "favoriteFranchise";
+  const serverQuery = isFranchise ? debouncedQuery.trim() : "";
 
+  useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
 
-    const isFranchise = slot === "favoriteFranchise";
-    const qs = debouncedQuery.trim() ? `?q=${encodeURIComponent(debouncedQuery.trim())}` : "";
+    const qs = serverQuery ? `?q=${encodeURIComponent(serverQuery)}` : "";
     const endpoint = isFranchise ? `/api/catalog/franchises${qs}` : "/api/catalog";
 
     apiClient
@@ -95,7 +85,7 @@ export function ProfileFavoriteSelectorModal({
       });
 
     return () => controller.abort();
-  }, [slot, debouncedQuery, apiClient]);
+  }, [isFranchise, serverQuery, apiClient]);
 
   const items = useMemo(() => {
     if (slot === "favoriteFranchise") {
@@ -143,10 +133,10 @@ export function ProfileFavoriteSelectorModal({
     }));
   }, [slot, franchises, shelf, catalogGames, debouncedQuery]);
 
-  const meta = slot ? SLOT_META[slot] : null;
+  const meta = SLOT_META[slot];
 
   const handleConfirm = async (result: FavoriteSelectionResult) => {
-    if (!slot || saving) return;
+    if (saving) return;
     setSaving(true);
     setError(null);
     try {
@@ -160,17 +150,14 @@ export function ProfileFavoriteSelectorModal({
   };
 
   return (
-    <Dialog.Root open={slot !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" />
-        <Dialog.Content className="hud-panel hud-brackets fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-sm bg-[#0B0F17] shadow-2xl focus:outline-none">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-sm bg-[#0B0F17] focus:outline-none">
           <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#06070A]/90 px-5 py-3.5">
             <div>
-              <p className={`font-hud-mono text-[10px] uppercase tracking-widest ${meta?.accent ?? "text-zinc-400"}`}>
-                {meta?.tag}
-              </p>
               <Dialog.Title className="text-base font-bold text-zinc-100">
-                {meta?.title}
+                {meta.title}
               </Dialog.Title>
               <Dialog.Description className="sr-only">
                 Busque e selecione o item para exibir na trinca de favoritos do perfil.
@@ -194,13 +181,13 @@ export function ProfileFavoriteSelectorModal({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={meta?.placeholder}
+                placeholder={meta.placeholder}
                 autoFocus
                 className="w-full rounded-sm border border-white/[0.1] bg-[#06070A] py-2 pl-9 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
               />
             </div>
 
-            {error && <p className="font-hud-mono text-[11px] text-rose-400">{error}</p>}
+            {error && <p className="text-[11px] text-rose-400">{error}</p>}
 
             <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
               {loading ? (
@@ -230,7 +217,7 @@ export function ProfileFavoriteSelectorModal({
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-semibold text-zinc-100">{item.title}</p>
                       {item.subtitle && (
-                        <p className="font-hud-mono text-[10px] text-zinc-500">{item.subtitle}</p>
+                        <p className="text-xs text-zinc-500">{item.subtitle}</p>
                       )}
                     </div>
                   </button>
@@ -246,7 +233,7 @@ export function ProfileFavoriteSelectorModal({
                   onClick={() =>
                     void handleConfirm(slot === "favoriteFranchise" ? { franchise: null } : { game: null })
                   }
-                  className="font-hud-mono inline-flex items-center gap-1.5 rounded-sm border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300 hover:bg-rose-500/20"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300 hover:bg-rose-500/20"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Limpar seleção</span>

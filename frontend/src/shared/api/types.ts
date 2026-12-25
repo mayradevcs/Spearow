@@ -117,14 +117,20 @@ export interface CatalogFranchiseDto {
   coverUrl?: string | null;
 }
 
+export type FriendListVisibility = "Everyone" | "Friends" | "Nobody";
+
 export interface PlayerProfileDto extends PlayerSummaryDto {
   email: string;
   emailConfirmed: boolean;
   bio: string | null;
   favoritePlatform: string | null;
   isProfilePublic: boolean;
+  isListedInDiscover?: boolean;
+  showActivityToFriends?: boolean;
+  allowFriendRequests?: boolean;
+  friendListVisibility?: FriendListVisibility;
+  usernameChangeAvailableAtUtc?: string | null;
   favoriteGenre: string | null;
-  gamerTitle?: string | null;
   bannerStyle?: string;
   createdAtUtc?: string | null;
   updatedAtUtc?: string | null;
@@ -226,7 +232,6 @@ export interface PublicProfileDto extends PlayerSummaryDto {
   bio: string | null;
   favoritePlatform: string | null;
   favoriteGenre: string | null;
-  gamerTitle?: string | null;
   bannerStyle?: string;
   createdAtUtc: string;
   totalGamesCount: number;
@@ -240,6 +245,10 @@ export interface PublicProfileDto extends PlayerSummaryDto {
   friendshipStatus: FriendshipRelationStatus;
   friendshipId: string | null;
   canViewFullProfile: boolean;
+  canViewFriends: boolean;
+  isFriendListHidden?: boolean;
+  isActivityHidden?: boolean;
+  acceptsFriendRequests?: boolean;
   friendsCount?: number;
   telemetrySummary?: PublicTelemetrySummaryDto | null;
 }

@@ -1,7 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowDownUp,
-  HardDrive,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -12,6 +11,7 @@ import {
   formatUnreleasedTag,
   getShelfStatusMeta,
 } from "../../../shared/constants/shelfStatus";
+import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
 
 export interface CampaignDrawerHeaderProps {
   entry: ShelfEntryDto;
@@ -70,7 +70,7 @@ export function CampaignDrawerHeader({
         <div className="relative z-10 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <span className="font-hud-mono inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#38BDF8]">
-              <HardDrive className="h-3.5 w-3.5" />
+              <Ps2MemoryCardIcon className="h-3.5 w-3.5" />
               <span>Memory Card · Save Slots</span>
             </span>
 

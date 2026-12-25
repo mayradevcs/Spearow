@@ -60,15 +60,25 @@ public sealed class RefreshToken
     public DateTimeOffset ExpiresAt { get; private set; }
     public DateTimeOffset? RevokedAt { get; private set; }
     public bool IsRotated { get; private set; }
+    public string? UserAgent { get; private set; }
+    public DateTimeOffset? IssuedAtUtc { get; private set; }
 
-    public static RefreshToken Create(Guid userId, Guid familyId, string tokenHashSha256, DateTimeOffset expiresAt) =>
+    public static RefreshToken Create(
+        Guid userId,
+        Guid familyId,
+        string tokenHashSha256,
+        DateTimeOffset expiresAt,
+        string? userAgent = null,
+        DateTimeOffset? issuedAtUtc = null) =>
         new()
         {
             Id = Guid.CreateVersion7(),
             UserId = userId,
             FamilyId = familyId,
             TokenHashSha256 = tokenHashSha256,
-            ExpiresAt = expiresAt
+            ExpiresAt = expiresAt,
+            UserAgent = userAgent is { Length: > 300 } ? userAgent[..300] : userAgent,
+            IssuedAtUtc = issuedAtUtc
         };
 
     public void MarkRotated() => IsRotated = true;

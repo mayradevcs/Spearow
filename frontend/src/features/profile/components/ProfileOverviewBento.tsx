@@ -1,26 +1,25 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import type {
   AnalyticsDto,
   FriendActivityDto,
-  PlayerProgressionSummary,
   ShelfEntryDto,
 } from "../../../shared/api/types";
-import { computeProgressionFromShelf } from "../../../shared/lib/rankProgression";
 import { ProfileCompletedDiaryCard } from "./ProfileCompletedDiaryCard";
-import { ProfileLevelOverviewCard } from "./ProfileLevelOverviewCard";
-import { ProfileRecentSessionsCard } from "./ProfileRecentSessionsCard";
-import { ProfileShelfHighlights } from "./ProfileShelfHighlights";
+import { ProfileFriendsCard } from "./ProfileFriendsCard";
+import { ProfileWantToPlayBox } from "./ProfileWantToPlayBox";
 import { ProfileTelemetryCard } from "./ProfileTelemetryCard";
 
 export interface ProfileOverviewBentoProps {
   shelf: ShelfEntryDto[];
   analytics: AnalyticsDto;
   friends: FriendActivityDto[];
+  friendsError?: boolean;
   playingCount: number;
   wantToPlayCount: number;
   completedCount: number;
-  progression?: PlayerProgressionSummary | null;
   isShelfLoading?: boolean;
+  topShowcaseSlot?: ReactNode;
+  asideTopSlot?: ReactNode;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
   onAcceptFriendRequest?: (
     requestId: string,
@@ -30,9 +29,7 @@ export interface ProfileOverviewBentoProps {
     requestId: string,
     targetUsername?: string
   ) => Promise<void>;
-  onOpenRankModal?: () => void;
   onStartGame?: (entryId: string) => Promise<void>;
-  onGoToSessions?: () => void;
   onOpenCommandPalette?: () => void;
   onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
 }
@@ -41,17 +38,17 @@ export function ProfileOverviewBento({
   shelf,
   analytics,
   friends,
+  friendsError,
   playingCount,
   wantToPlayCount,
   completedCount,
-  progression,
   isShelfLoading = false,
+  topShowcaseSlot,
+  asideTopSlot,
   onToggleFriend,
   onAcceptFriendRequest,
   onCancelOrDeclineFriendRequest,
-  onOpenRankModal,
   onStartGame,
-  onGoToSessions,
   onOpenCommandPalette,
   onOpenCampaignDrawer,
 }: ProfileOverviewBentoProps) {
@@ -60,52 +57,47 @@ export function ProfileOverviewBento({
     [shelf]
   );
 
-  const effectiveProgression = useMemo(
-    () =>
-      progression ??
-      (isShelfLoading ? null : computeProgressionFromShelf(shelf)),
-    [isShelfLoading, progression, shelf]
-  );
-
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-8 gap-x-10">
-      <div className="lg:col-span-12 grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-8 items-stretch">
-        <ProfileTelemetryCard
-          shelf={shelf}
-          analytics={analytics}
-          playingCount={playingCount}
-          wantToPlayCount={wantToPlayCount}
-          completedCount={completedCount}
-          isShelfLoading={isShelfLoading}
-        />
+    <div data-testid="bento-shelf-highlights" className="space-y-8">
+      {/* Colunas independentes: a altura de uma não abre vão na outra. */}
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,600px)_minmax(320px,1fr)]">
+        <div className="flex min-w-0 flex-col gap-8">
+          {topShowcaseSlot}
 
-        <ProfileCompletedDiaryCard
-          shelf={shelf}
-          onOpenCommandPalette={onOpenCommandPalette}
-          onOpenCampaignDrawer={onOpenCampaignDrawer}
-        />
+          <ProfileWantToPlayBox
+            wantToPlayList={wantToPlayList}
+            isLoading={isShelfLoading}
+            onStartGame={onStartGame}
+            onOpenCampaignDrawer={onOpenCampaignDrawer}
+          />
+
+          <ProfileCompletedDiaryCard
+            shelf={shelf}
+            onOpenCommandPalette={onOpenCommandPalette}
+            onOpenCampaignDrawer={onOpenCampaignDrawer}
+          />
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-8">
+          {asideTopSlot}
+
+          <ProfileFriendsCard
+            friends={friends}
+            hasError={friendsError}
+            onToggleFriend={onToggleFriend}
+            onAcceptFriendRequest={onAcceptFriendRequest}
+            onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
+          />
+        </aside>
       </div>
 
-      <ProfileShelfHighlights
-        wantToPlayList={wantToPlayList}
-        friends={friends}
-        onToggleFriend={onToggleFriend}
-        onAcceptFriendRequest={onAcceptFriendRequest}
-        onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
-        onStartGame={onStartGame}
-        onOpenCampaignDrawer={onOpenCampaignDrawer}
-      />
-
-      <ProfileLevelOverviewCard
-        progression={effectiveProgression}
-        onOpenRankModal={onOpenRankModal}
-      />
-
-      <ProfileRecentSessionsCard
+      <ProfileTelemetryCard
         shelf={shelf}
         analytics={analytics}
-        onGoToSessions={onGoToSessions}
-        onOpenCampaignDrawer={onOpenCampaignDrawer}
+        playingCount={playingCount}
+        wantToPlayCount={wantToPlayCount}
+        completedCount={completedCount}
+        isShelfLoading={isShelfLoading}
       />
     </div>
   );

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
-import { LogIn, LogOut, Search, UserPlus } from "lucide-react";
+import { LogIn, Search, UserPlus } from "lucide-react";
 import type { PlayerSummaryDto } from "../../shared/api/types";
-import { getAvatarInitials } from "../../shared/lib/formatters";
+import { UserMenu } from "./UserMenu";
 import spearowLogo from "../../assets/spearow-logo.webp";
 
 interface ShellProps {
@@ -29,7 +29,6 @@ export function Shell({
   children,
 }: ShellProps) {
   const isLoggedIn = Boolean(isAuthenticated && player !== null);
-  const initials = getAvatarInitials(player?.displayName);
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `px-3 py-1.5 rounded-md text-xs font-hud-mono uppercase tracking-wider transition-colors ${
@@ -123,39 +122,7 @@ export function Shell({
 
                 {notificationsSlot}
 
-                <Link
-                  to="/perfil"
-                  className="flex items-center gap-2 rounded-md border border-white/[0.08] bg-[#111622] pl-1.5 pr-3 py-1 hover:border-[#8B5CF6]/45 transition-colors"
-                >
-                  {player.avatarUrl ? (
-                    <img
-                      src={player.avatarUrl}
-                      alt={player.displayName}
-                      className="h-6 w-6 rounded-md object-cover border border-white/15"
-                    />
-                  ) : (
-                    <span
-                      className="h-6 w-6 rounded-md border border-white/10 bg-[#172033] flex items-center justify-center font-hud-mono text-[11px] font-bold text-[#7DD3FC]"
-                    >
-                      {initials}
-                    </span>
-                  )}
-                  <span className="font-hud-mono text-xs font-medium text-zinc-200">
-                    @{player.username}
-                  </span>
-                </Link>
-
-                {onLogout && (
-                  <button
-                    type="button"
-                    onClick={() => void onLogout()}
-                    aria-label="Sair"
-                    className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#111622] px-3 py-1.5 text-xs font-hud-mono text-zinc-300 transition-colors hover:border-rose-500/45 hover:text-rose-200 active:scale-[0.98]"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    <span className="hidden md:inline">Sair</span>
-                  </button>
-                )}
+                <UserMenu player={player} onLogout={onLogout} />
               </>
             ) : (
               <>

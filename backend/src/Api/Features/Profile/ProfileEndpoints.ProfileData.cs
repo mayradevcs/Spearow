@@ -51,13 +51,19 @@ public static partial class ProfileEndpoints
             agg.Favorites,
             player.OwnedPlatforms,
             agg.TimelineByYear,
-            friendsCount);
+            friendsCount,
+            player.IsListedInDiscover,
+            player.ShowActivityToFriends,
+            player.AllowFriendRequests,
+            player.FriendListVisibility,
+            player.UsernameChangeAvailableAtUtc?.ToUniversalTime());
     }
 
     private static async Task<PublicProfileDto> BuildPublicProfileDtoAsync(
         AppDbContext db,
         User player,
         ViewerFriendshipRelation relation,
+        Guid? viewerId,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
@@ -71,6 +77,8 @@ public static partial class ProfileEndpoints
         var playingNow = await ResolvePlayingNowAsync(db, player.Id, timeProvider, ct);
         var friendsCount = await CountAcceptedFriendsAsync(db, player.Id, ct);
         var telemetrySummary = await ProfileTelemetryQuery.ComputeForUserAsync(db, player.Id, timeProvider, ct);
+        // Só o próprio jogador enxerga a atividade quando ela está escondida.
+        var isActivityHidden = !player.ShowActivityToFriends && viewerId != player.Id;
 
         return new PublicProfileDto(
             player.Id,
@@ -84,18 +92,26 @@ public static partial class ProfileEndpoints
             player.BannerStyle,
             player.CreatedAtUtc.ToUniversalTime(),
             agg.TotalGamesCount,
-            agg.LastSessionAtUtc,
+            isActivityHidden ? null : agg.LastSessionAtUtc,
             agg.Archetypes,
             agg.Favorites,
             player.OwnedPlatforms,
-            relation.CanViewFullProfile ? agg.TimelineByYear : null,
+            relation.CanViewFullProfile && !isActivityHidden ? agg.TimelineByYear : null,
             progression,
-            playingNow,
+            isActivityHidden ? null : playingNow,
             relation.FriendshipStatus,
             relation.FriendshipId,
             relation.CanViewFullProfile,
             friendsCount,
-            telemetrySummary);
+            isActivityHidden ? null : telemetrySummary,
+            isActivityHidden,
+            player.AllowFriendRequests,
+            ProfileVisibility.CanViewFriends(
+                player.FriendListVisibility,
+                viewerId == player.Id,
+                player.IsProfilePublic,
+                relation.CanViewFullProfile),
+            player.FriendListVisibility == FriendListVisibility.Nobody && viewerId != player.Id);
     }
 
     private static Task<int> CountAcceptedFriendsAsync(
@@ -161,6 +177,7 @@ public static partial class ProfileEndpoints
         AppDbContext db,
         Guid targetUserId,
         Guid? viewerId,
+        bool canViewFullProfile,
         CancellationToken ct)
     {
         var friendIds = await db.Friendships
@@ -188,7 +205,10 @@ public static partial class ProfileEndpoints
                 u.DisplayName,
                 u.Username,
                 u.AvatarUrl,
-                u.FavoritePlatform
+                u.FavoritePlatform,
+                u.IsProfilePublic,
+                u.IsListedInDiscover,
+                u.ShowActivityToFriends
             })
             .ToListAsync(ct);
 
@@ -229,7 +249,13 @@ public static partial class ProfileEndpoints
                     })
             : new Dictionary<Guid, (string Status, Guid? Id)>();
 
-        var friends = friendUsers.Select(u =>
+        // Quem não quer aparecer só é listado para si mesmo e para os próprios amigos.
+        var visibleUsers = friendUsers.Where(u =>
+            u.Id == viewerId ||
+            (u.IsProfilePublic && u.IsListedInDiscover) ||
+            (viewerRelations.TryGetValue(u.Id, out var own) && own.Status == FriendshipRelationStatus.Accepted));
+
+        var friends = visibleUsers.Select(u =>
         {
             var status = FriendshipRelationStatus.None;
             Guid? friendshipId = null;
@@ -241,7 +267,13 @@ public static partial class ProfileEndpoints
                 friendshipId = rel.Id;
             }
 
-            playingByUserId.TryGetValue(u.Id, out var playingNowTitle);
+            string? playingNowTitle = null;
+            // Quem vê a lista sem ser amigo do dono só enxerga a atividade dos próprios amigos.
+            var canSeeActivity = canViewFullProfile || status == FriendshipRelationStatus.Accepted;
+            if (u.Id == viewerId || (u.ShowActivityToFriends && canSeeActivity))
+            {
+                playingByUserId.TryGetValue(u.Id, out playingNowTitle);
+            }
 
             return new PublicProfileFriendDto(
                 u.Id,

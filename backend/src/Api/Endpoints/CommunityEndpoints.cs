@@ -67,9 +67,14 @@ public static class CommunityEndpoints
             .Select(kv => kv.Key)
             .ToHashSet();
 
+        var relatedUserIds = relationByUserId.Keys.ToList();
+
         var otherUsers = await db.Users
             .AsNoTracking()
-            .Where(u => u.Id != userId && (u.IsProfilePublic || acceptedFriendIds.Contains(u.Id)))
+            .Where(u => u.Id != userId &&
+                (acceptedFriendIds.Contains(u.Id) ||
+                 (u.IsProfilePublic && u.IsListedInDiscover &&
+                  (u.AllowFriendRequests || relatedUserIds.Contains(u.Id)))))
             .OrderByDescending(u => acceptedFriendIds.Contains(u.Id))
             .ThenBy(u => u.DisplayName)
             .ThenBy(u => u.Id)
@@ -80,7 +85,8 @@ public static class CommunityEndpoints
                 u.DisplayName,
                 u.Username,
                 u.FavoritePlatform,
-                u.OwnedPlatforms
+                u.OwnedPlatforms,
+                u.ShowActivityToFriends
             })
             .ToListAsync(ct);
 
@@ -94,7 +100,7 @@ public static class CommunityEndpoints
             return TypedResults.Ok<List<FriendActivityDto>>([]);
         }
 
-        var otherUserIds = otherUsers.Select(u => u.Id).ToList();
+        var otherUserIds = otherUsers.Where(u => u.ShowActivityToFriends).Select(u => u.Id).ToList();
 
         var otherUserGames = await db.UserGames
             .AsNoTracking()
@@ -113,7 +119,7 @@ public static class CommunityEndpoints
                 })
             .ToListAsync(ct);
 
-        var acceptedFriendIdList = acceptedFriendIds.ToList();
+        var acceptedFriendIdList = otherUserIds.Where(acceptedFriendIds.Contains).ToList();
         var friendSessions = acceptedFriendIdList.Count == 0
             ? []
             : await db.GameSessions

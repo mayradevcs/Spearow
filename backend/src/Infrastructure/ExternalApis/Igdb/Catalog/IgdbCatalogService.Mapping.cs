@@ -30,6 +30,14 @@ public sealed partial class IgdbCatalogService
         ["Card & Board Game"] = "Cartas & Tabuleiro"
     };
 
+    // O IGDB não indica o gênero principal e o app exibe o primeiro da lista.
+    private static readonly string[] GenrePriority =
+    [
+        "Ação & Combate", "Luta", "Shooter", "RPG", "Estratégia por Turnos", "RTS", "Tático", "Estratégia",
+        "Corrida", "Esporte", "Musical", "Cartas & Tabuleiro", "Visual Novel", "Point & Click", "Simulador",
+        "Plataforma", "Puzzle", "Arcade", "Aventura", "Indie"
+    ];
+
     private static readonly Dictionary<string, string> ThemeDisplayNames = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Action"] = "Ação",
@@ -56,6 +64,7 @@ public sealed partial class IgdbCatalogService
             .Where(n => !string.IsNullOrWhiteSpace(n))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Cast<string>()
+            .OrderBy(GetGenrePriority)
             .ToList();
 
         var basePlatforms = ExtractCanonicalPlatforms(item.Platforms);
@@ -240,6 +249,12 @@ public sealed partial class IgdbCatalogService
         var trimmed = raw?.Trim();
         if (string.IsNullOrWhiteSpace(trimmed)) return null;
         return map.TryGetValue(trimmed, out var mapped) ? mapped : trimmed;
+    }
+
+    private static int GetGenrePriority(string genre)
+    {
+        var index = Array.IndexOf(GenrePriority, genre);
+        return index < 0 ? GenrePriority.Length : index;
     }
 
     private static string? NormalizeGenreName(string? raw)

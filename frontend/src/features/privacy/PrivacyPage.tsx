@@ -188,16 +188,13 @@ export function PrivacyPage() {
         </div>
 
         <p className="text-xs leading-relaxed text-zinc-400">
-          Você pode editar suas informações de perfil, gerenciar sua estante em
-          massa diretamente pelo perfil, editar ou remover sessões registradas e
-          alterar a visibilidade da sua conta a qualquer momento. Caso queira
-          remover definitivamente todos os seus dados, acesse{" "}
-          <strong className="text-zinc-200">
-            Perfil → Editar perfil → Configurações da conta → Excluir minha conta
-          </strong>{" "}
-          e confirme os dois alertas de segurança — essa ação apaga
-          permanentemente sua conta, todos os jogos da estante e todas as
-          sessões registradas, sem possibilidade de reversão.
+          Você pode editar seu perfil, gerenciar a estante, editar ou remover
+          sessões e ajustar a visibilidade da conta a qualquer momento. Em{" "}
+          <strong className="text-zinc-200">Configurações → Conta</strong> é
+          possível baixar uma cópia dos seus dados (JSON) e excluir a conta,
+          o que apaga permanentemente o perfil, a estante e as sessões. Para
+          avisar você por e-mail sobre acessos de um dispositivo novo, gravamos
+          no navegador um cookie que o identifica por até um ano.
         </p>
       </section>
     </div>

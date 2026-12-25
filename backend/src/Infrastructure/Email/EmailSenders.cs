@@ -8,6 +8,7 @@ namespace Infrastructure.Email;
 public interface IEmailSender
 {
     Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default);
+    Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default);
 }
 
 public sealed class ConsoleEmailSender(ILogger<ConsoleEmailSender> logger) : IEmailSender
@@ -20,13 +21,26 @@ public sealed class ConsoleEmailSender(ILogger<ConsoleEmailSender> logger) : IEm
             rawToken);
         return Task.CompletedTask;
     }
+
+    public Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default)
+    {
+        logger.LogInformation("[DEV EMAIL] {Subject} para {Email}: {Text}", subject, toEmail, text);
+        return Task.CompletedTask;
+    }
 }
 
 public sealed class ResendEmailSender(
     HttpClient httpClient,
     IConfiguration configuration) : IEmailSender
 {
-    public async Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default)
+    public Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default) =>
+        SendAsync(
+            toEmail,
+            "Confirme seu e-mail no Spearow",
+            $"Use este token para confirmar seu e-mail (válido por 24h): {rawToken}",
+            ct);
+
+    public async Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default)
     {
         var apiKey = configuration["Resend:ApiKey"]
                      ?? configuration["RESEND_API_KEY"]
@@ -41,8 +55,8 @@ public sealed class ResendEmailSender(
         {
             from,
             to = new[] { toEmail },
-            subject = "Confirme seu e-mail no Spearow",
-            text = $"Use este token para confirmar seu e-mail (válido por 24h): {rawToken}"
+            subject,
+            text
         });
 
         using var resp = await httpClient.SendAsync(req, ct);

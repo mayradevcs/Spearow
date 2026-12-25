@@ -134,7 +134,8 @@ export function usePublicProfileFriendsQuery(
 }
 
 export function useProfileMutations() {
-  const { accessToken, apiClient, isAuthenticated, setSession } = useAuth();
+  const { accessToken, apiClient, clearSession, isAuthenticated, setSession } =
+    useAuth();
   const queryClient = useQueryClient();
 
   const invalidateFriendshipQueries = async (targetUsername?: string) => {
@@ -174,8 +175,6 @@ export function useProfileMutations() {
     bio: string;
     favoritePlatform: string;
     avatarUrl: string | null;
-    isProfilePublic?: boolean;
-    gamerTitle?: string | null;
     ownedPlatforms?: string[];
   }) => {
     if (!isAuthenticated) return;
@@ -193,6 +192,12 @@ export function useProfileMutations() {
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile }),
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.feed }),
     ]);
+  };
+
+  const handleDeleteAccount = async () => {
+    await apiClient.delete("/api/account");
+    clearSession();
+    queryClient.clear();
   };
 
   const handleUpdateShowcase = async (payload: {
@@ -290,6 +295,7 @@ export function useProfileMutations() {
   return {
     handleUpdateProfile,
     handleUpdateShowcase,
+    handleDeleteAccount,
     sendFriendRequest,
     acceptFriendRequest,
     cancelOrDeclineFriendRequest,

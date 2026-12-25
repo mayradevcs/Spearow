@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { CheckCircle2, Gamepad2, SquarePen } from "lucide-react";
+import { CheckCircle2, SquarePen } from "lucide-react";
 import type {
   AnalyticsDto,
   PlayerProfileDto,
@@ -13,10 +13,10 @@ import {
   ProfileEditModal,
   type UpdateProfilePayload,
 } from "./ProfileEditModal";
+import { ProfileFavoritePlatformTag } from "./ProfileFavoritePlatformTag";
 import {
   ProfileHeaderFooterMeta,
   ProfileHeaderPlayingNowCard,
-  ProfileHeaderPrimaryArchetype,
   ProfileHeaderRankPanel,
   resolveRecentPlayingNow,
 } from "./ProfileHeaderHudMeta";
@@ -25,7 +25,6 @@ export type ProfileHeaderPlayer = PlayerProfileDto | PublicProfileDto;
 
 export interface ProfileHeaderCardProps {
   player: ProfileHeaderPlayer;
-  dominantGenre: string | null;
   progression?: PlayerProgressionSummary | null;
   shelf?: ShelfEntryDto[];
   analytics?: AnalyticsDto | null;
@@ -35,13 +34,12 @@ export interface ProfileHeaderCardProps {
   isOwner?: boolean;
   headerActionSlot?: ReactNode;
   onUpdateProfile?: (payload: UpdateProfilePayload) => Promise<void>;
-  onDeleteAccount?: () => Promise<void>;
   onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
+  onOpenRankModal?: () => void;
 }
 
 export function ProfileHeaderCard({
   player,
-  dominantGenre,
   progression,
   shelf = [],
   analytics,
@@ -51,8 +49,8 @@ export function ProfileHeaderCard({
   isOwner = true,
   headerActionSlot,
   onUpdateProfile,
-  onDeleteAccount,
   onOpenCampaignDrawer,
+  onOpenRankModal,
 }: ProfileHeaderCardProps) {
   const [editing, setEditing] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -95,43 +93,49 @@ export function ProfileHeaderCard({
 
   return (
     <>
-      <section className="relative pt-1 pb-2">
-        <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-          <div className="flex min-w-0 flex-1 items-start gap-5">
+      <section className="relative">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex min-w-0 flex-1 items-start gap-5 sm:items-center sm:gap-6">
             <div className="relative shrink-0">
               {avatarSrc ? (
                 <img
                   src={avatarSrc}
                   alt={player.displayName}
                   data-testid="profile-avatar-image"
-                  className="h-24 w-24 sm:h-28 sm:w-28 rounded-2xl border border-white/10 bg-[#0B0F17] object-cover"
+                  className="h-28 w-28 rounded-full border border-white/10 bg-[#0B0F17] object-cover sm:h-36 sm:w-36 lg:h-40 lg:w-40"
                 />
               ) : (
                 <div
-                  className="flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-2xl border border-white/10 bg-[#172033] text-3xl sm:text-4xl font-bold text-[#7DD3FC]"
+                  className="flex h-28 w-28 items-center justify-center rounded-full border border-white/10 bg-[#0E1420] text-4xl font-bold text-[#7DD3FC] sm:h-36 sm:w-36 sm:text-5xl lg:h-40 lg:w-40"
                 >
                   {getAvatarInitials(player.displayName)}
                 </div>
               )}
-
-              <span
-                aria-hidden="true"
-                className="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full bg-[#10B981] ring-2 ring-[#0B0F17]"
-              />
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-2.5">
-                <h1 className="text-2xl font-bold uppercase tracking-wide text-white">
+                <h1 className="text-2xl font-bold tracking-tight text-white">
                   {player.displayName}
                 </h1>
-                <span className="font-hud-mono text-xs text-slate-400">
+                <span className="text-xs text-slate-400">
                   @{player.username}
                 </span>
-              </div>
-
-              <div className="mt-1">
-                <ProfileHeaderPrimaryArchetype archetypes={player.archetypes} />
+                {isOwner && onUpdateProfile ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSuccessMessage(null);
+                      setEditing(true);
+                    }}
+                    className="inline-flex shrink-0 items-center gap-1.5 self-center rounded-sm bg-white/[0.07] px-3.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-[0.98]"
+                  >
+                    <SquarePen className="h-3.5 w-3.5 shrink-0" />
+                    <span>Editar perfil</span>
+                  </button>
+                ) : (
+                  headerActionSlot ?? null
+                )}
               </div>
 
               {player.bio && (
@@ -145,79 +149,55 @@ export function ProfileHeaderCard({
                   className="mt-2.5 flex flex-wrap items-center gap-1.5"
                   aria-label="Plataformas do setup"
                 >
-                  {primaryPlatform && (
-                    <span
-                      data-testid="profile-primary-platform-badge"
-                      title="Plataforma principal"
-                      className="font-hud-mono inline-flex items-center gap-1 rounded border border-[#38BDF8]/50 bg-[#38BDF8]/15 px-2.5 py-0.5 text-[11px] font-semibold uppercase text-[#7DD3FC]"
-                    >
-                      <Gamepad2 className="h-3 w-3 shrink-0" />
-                      <span>{primaryPlatform}</span>
-                    </span>
-                  )}
+                  <ProfileFavoritePlatformTag
+                    favoritePlatform={player.favoritePlatform}
+                    shelf={shelf}
+                    isOwner={isOwner}
+                  />
                   {secondaryPlatforms.map((plat) => (
                     <span
                       key={plat}
-                      className="font-hud-mono rounded border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] uppercase text-slate-300"
+                      className="rounded-sm bg-white/[0.05] px-2.5 py-1 text-xs text-slate-300"
                     >
                       {plat}
                     </span>
                   ))}
                 </div>
               )}
+
+              <ProfileHeaderFooterMeta
+                createdAtUtc={player.createdAtUtc}
+                totalGamesCount={player.totalGamesCount}
+                friendsCount={friendsCount}
+                lastSessionAtUtc={player.lastSessionAtUtc}
+                shelf={shelf}
+                analytics={analytics}
+                isShelfLoading={isShelfLoading}
+              />
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col items-start gap-3 md:items-end">
-            <ProfileHeaderRankPanel progression={progression} />
-
-            {isOwner && onUpdateProfile ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setSuccessMessage(null);
-                  setEditing(true);
-                }}
-                className="font-hud-mono inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/15 bg-white/[0.04] px-3.5 py-2 text-[11px] font-medium uppercase tracking-wider text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white active:scale-[0.98]"
-              >
-                <SquarePen className="h-3.5 w-3.5 shrink-0" />
-                <span>Editar perfil</span>
-              </button>
-            ) : (
-              headerActionSlot ?? null
-            )}
-          </div>
-        </div>
-
-        <div className="mt-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          {recentPlayingNow ? (
-            <ProfileHeaderPlayingNowCard
-              entry={recentPlayingNow}
-              onOpenCampaignDrawer={onOpenCampaignDrawer}
+          <div className="flex w-full max-w-[320px] shrink-0 flex-col gap-3 lg:w-[320px]">
+            <ProfileHeaderRankPanel
+              progression={progression}
+              onOpenRankModal={onOpenRankModal}
             />
-          ) : playingNow ? (
-            <ProfileHeaderPlayingNowCard publicPlayingNow={playingNow} />
-          ) : (
-            <div aria-hidden="true" />
-          )}
 
-          <div className="md:ml-auto md:text-right">
-            <ProfileHeaderFooterMeta
-              createdAtUtc={player.createdAtUtc}
-              totalGamesCount={player.totalGamesCount}
-              friendsCount={friendsCount}
-              lastSessionAtUtc={player.lastSessionAtUtc}
-              shelf={shelf}
-              analytics={analytics}
-              isShelfLoading={isShelfLoading}
-            />
+            {recentPlayingNow ? (
+              <ProfileHeaderPlayingNowCard
+                entry={recentPlayingNow}
+                onOpenCampaignDrawer={onOpenCampaignDrawer}
+              />
+            ) : playingNow ? (
+              <ProfileHeaderPlayingNowCard publicPlayingNow={playingNow} />
+            ) : null}
           </div>
         </div>
 
         {successMessage && !editing && (
           <div
             role="status"
-            className="mt-4 flex items-center gap-2 rounded-lg border border-[#10B981]/40 bg-[#10B981]/10 px-3.5 py-2.5 text-xs font-medium text-[#10B981]"
+            className="mt-4 flex items-center gap-2 rounded-sm border border-[#10B981]/40 bg-[#10B981]/10 px-3.5 py-2.5 text-xs font-medium text-[#10B981]"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{successMessage}</span>
@@ -230,9 +210,7 @@ export function ProfileHeaderCard({
           open={editing}
           onOpenChange={setEditing}
           player={player}
-          dominantGenre={dominantGenre}
           onSave={onUpdateProfile}
-          onDeleteAccount={onDeleteAccount}
           onSaved={() => setSuccessMessage("Perfil atualizado com sucesso!")}
         />
       )}

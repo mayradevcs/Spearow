@@ -68,7 +68,7 @@ public static partial class ProfileEndpoints
             return TypedResults.NotFound();
         }
 
-        return TypedResults.Ok(await BuildPublicProfileDtoAsync(db, player, relation, timeProvider, ct));
+        return TypedResults.Ok(await BuildPublicProfileDtoAsync(db, player, relation, viewerId, timeProvider, ct));
     }
 
     public static async Task<Results<Ok<ProfileSessionsResponseDto>, NotFound, ProblemHttpResult>> GetPublicSessionsByUsernameAsync(
@@ -87,7 +87,7 @@ public static partial class ProfileEndpoints
         var player = await db.Users
             .AsNoTracking()
             .Where(u => u.NormalizedUsername == normalized)
-            .Select(u => new { u.Id, u.IsProfilePublic })
+            .Select(u => new { u.Id, u.IsProfilePublic, u.ShowActivityToFriends })
             .FirstOrDefaultAsync(ct);
 
         if (player is null)
@@ -96,7 +96,8 @@ public static partial class ProfileEndpoints
         }
 
         var viewerId = ProfileVisibility.TryGetUserId(user);
-        var canView = await ProfileVisibility.CanViewFullProfileAsync(db, viewerId, player.Id, ct);
+        var canView = await ProfileVisibility.CanViewActivityAsync(
+            db, viewerId, player.Id, player.ShowActivityToFriends, ct);
 
         if (!canView)
         {
@@ -130,7 +131,7 @@ public static partial class ProfileEndpoints
         var player = await db.Users
             .AsNoTracking()
             .Where(u => u.NormalizedUsername == normalized)
-            .Select(u => new { u.Id, u.IsProfilePublic })
+            .Select(u => new { u.Id, u.IsProfilePublic, u.ShowActivityToFriends })
             .FirstOrDefaultAsync(ct);
 
         if (player is null)
@@ -139,7 +140,8 @@ public static partial class ProfileEndpoints
         }
 
         var viewerId = ProfileVisibility.TryGetUserId(user);
-        var canView = await ProfileVisibility.CanViewFullProfileAsync(db, viewerId, player.Id, ct);
+        var canView = await ProfileVisibility.CanViewActivityAsync(
+            db, viewerId, player.Id, player.ShowActivityToFriends, ct);
 
         if (!canView)
         {
@@ -172,7 +174,7 @@ public static partial class ProfileEndpoints
         var player = await db.Users
             .AsNoTracking()
             .Where(u => u.NormalizedUsername == normalized)
-            .Select(u => new { u.Id, u.IsProfilePublic })
+            .Select(u => new { u.Id, u.IsProfilePublic, u.FriendListVisibility })
             .FirstOrDefaultAsync(ct);
 
         if (player is null)
@@ -181,22 +183,26 @@ public static partial class ProfileEndpoints
         }
 
         var viewerId = ProfileVisibility.TryGetUserId(user);
-        var canView = await ProfileVisibility.CanViewFullProfileAsync(db, viewerId, player.Id, ct);
+        var canViewFullProfile = await ProfileVisibility.CanViewFullProfileAsync(db, viewerId, player.Id, ct);
 
-        if (!canView)
+        if (!ProfileVisibility.CanViewFriends(
+                player.FriendListVisibility,
+                viewerId == player.Id,
+                player.IsProfilePublic,
+                canViewFullProfile))
         {
-            if (!player.IsProfilePublic)
+            if (!player.IsProfilePublic && !canViewFullProfile)
             {
                 return TypedResults.NotFound();
             }
 
             return TypedResults.Problem(
                 title: "Acesso restrito",
-                detail: "A lista de amigos é visível apenas para amigos.",
+                detail: "A lista de amigos não está visível para você.",
                 statusCode: StatusCodes.Status403Forbidden);
         }
 
-        return TypedResults.Ok(await BuildPublicFriendsResponseAsync(db, player.Id, viewerId, ct));
+        return TypedResults.Ok(await BuildPublicFriendsResponseAsync(db, player.Id, viewerId, canViewFullProfile, ct));
     }
 
     public static async Task<Results<Ok<PlayerProfileDto>, NotFound>> GetAsync(
@@ -239,7 +245,7 @@ public static partial class ProfileEndpoints
                 request.Bio,
                 request.FavoritePlatform,
                 request.AvatarUrl,
-                request.IsProfilePublic,
+                isProfilePublic: null,
                 request.GamerTitle,
                 request.BannerStyle,
                 request.OwnedPlatforms,

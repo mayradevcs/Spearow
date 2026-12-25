@@ -54,6 +54,12 @@ public static class GetFriendsFeed
             .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
             .ToListAsync(ct);
 
+        friendIds = await db.Users
+            .AsNoTracking()
+            .Where(u => friendIds.Contains(u.Id) && u.ShowActivityToFriends)
+            .Select(u => u.Id)
+            .ToListAsync(ct);
+
         if (friendIds.Count == 0)
         {
             return TypedResults.Ok(new Response([]));

@@ -314,12 +314,9 @@ public class UserOnboardingAndProfileIntegrationTests
         }
 
         // Tornando perfil privado -> 404 idêntico a usuário inexistente
-        var makePrivate = await authClient.PutAsJsonAsync("/api/profile", new UpdateProfileRequest(
-            DisplayName: "Jogador Teste",
-            Bio: null,
-            FavoritePlatform: "PC",
-            IsProfilePublic: false));
-        Assert.That(makePrivate.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var makePrivate = await authClient.PutAsJsonAsync("/api/account/privacy",
+            new UpdatePrivacyRequest(false, true, true, true, FriendListVisibility.Friends));
+        Assert.That(makePrivate.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
 
         var privateResp = await anonClient.GetAsync("/api/profiles/pubpriv");
         var missingResp = await anonClient.GetAsync("/api/profiles/usuario_que_nao_existe");
@@ -621,6 +618,14 @@ public class UserOnboardingAndProfileIntegrationTests
     private sealed class CapturingEmailSender : IEmailSender
     {
         public string? LastToken { get; private set; }
+
+        public List<(string To, string Text)> Sent { get; } = [];
+
+        public Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default)
+        {
+            Sent.Add((toEmail, text));
+            return Task.CompletedTask;
+        }
 
         public Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default)
         {

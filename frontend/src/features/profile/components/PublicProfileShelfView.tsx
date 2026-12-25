@@ -9,6 +9,7 @@ import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
 import {
   formatDurationCompact,
   formatShortDatePtBr,
+  normalizeText,
 } from "../../../shared/lib/formatters";
 
 const STATUS_ORDER: ShelfStatusSlug[] = [
@@ -56,23 +57,23 @@ export function PublicProfileShelfView({
     "jogando-agora";
 
   const filteredEntries = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+    const normalizedQuery = normalizeText(query);
     return entries.filter((entry) => {
       if (entry.status !== statusFilter) {
         return false;
       }
       if (!normalizedQuery) return true;
       return (
-        entry.title.toLowerCase().includes(normalizedQuery) ||
-        (entry.developer ?? "").toLowerCase().includes(normalizedQuery)
+        normalizeText(entry.title).includes(normalizedQuery) ||
+        normalizeText(entry.developer ?? "").includes(normalizedQuery)
       );
     });
   }, [entries, query, statusFilter]);
 
   if (isLoading) {
     return (
-      <div className="rounded-sm border border-white/[0.08] bg-[#111622] p-8 text-center">
-        <p className="font-hud-mono text-xs uppercase tracking-wider text-zinc-400">
+      <div className="py-8 text-center">
+        <p className="text-xs text-zinc-400">
           Carregando estante de @{username}...
         </p>
       </div>
@@ -81,7 +82,7 @@ export function PublicProfileShelfView({
 
   return (
     <section data-testid="public-profile-shelf" className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-sm border border-white/[0.08] bg-[#111622] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#8B5CF6]/60 pb-2 sm:flex-row sm:items-center sm:justify-between">
         <div
           role="group"
           aria-label="Filtrar estante por status"
@@ -95,7 +96,7 @@ export function PublicProfileShelfView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatusFilter(status)}
-                className={`font-hud-mono rounded-[2px] border px-2.5 py-1 text-[11px] tabular-nums transition-colors ${
+                className={`rounded-[2px] border px-2.5 py-1 text-[11px] tabular-nums transition-colors ${
                   active
                     ? "border-[#8B5CF6]/55 bg-[#8B5CF6]/15 text-white"
                     : "border-white/[0.08] bg-[#0B0F17] text-zinc-400 hover:text-zinc-200"
@@ -121,11 +122,11 @@ export function PublicProfileShelfView({
       </div>
 
       {filteredEntries.length === 0 ? (
-        <div className="rounded-sm border border-white/[0.08] bg-[#111622] p-8 text-center">
+        <div className="py-8 text-center">
           <BookOpen className="mx-auto h-6 w-6 text-zinc-500" />
-          <p className="font-mono font-hud-mono mt-2 text-xs uppercase tracking-wider text-zinc-400">
+          <p className="mt-2 text-xs text-zinc-400">
             {statusFilter === "quero-jogar" && !query.trim()
-              ? "NENHUM JOGO NA FILA"
+              ? "Nenhum jogo na fila."
               : "Nenhum jogo encontrado nesta visualização."}
           </p>
         </div>
@@ -151,7 +152,7 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
   return (
     <article
       data-testid={`public-shelf-card-${entry.id}`}
-      className="flex gap-3.5 rounded-sm border border-white/[0.08] bg-[#111622] p-3.5"
+      className="flex gap-3.5 border-b border-white/[0.06] pb-3.5"
     >
       <div className="aspect-[3/4] w-[72px] shrink-0 overflow-hidden rounded-[2px] border border-white/10 bg-[#0B0F17]">
         {entry.coverUrl ? (
@@ -173,7 +174,7 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
             <h3 className="truncate text-sm font-semibold text-zinc-100">
               {entry.title}
             </h3>
-            <p className="font-hud-mono mt-0.5 truncate text-[11px] text-zinc-400">
+            <p className="mt-0.5 truncate text-[11px] text-zinc-400">
               {activePlatform}
               {entry.runNumber ? ` · Run #${entry.runNumber}` : ""}
               {entry.isReplay ? " · Replay" : ""}
@@ -187,7 +188,7 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
             </p>
           </div>
 
-          <span className="font-hud-mono shrink-0 rounded-[2px] border border-white/[0.1] bg-[#161C2B] px-2 py-0.5 text-[10px] uppercase tracking-wider text-zinc-300">
+          <span className="shrink-0 rounded-[2px] border border-white/[0.1] bg-[#161C2B] px-2 py-0.5 text-xs text-zinc-300">
             {SHELF_STATUS_LABELS[entry.status]}
           </span>
         </div>
@@ -202,7 +203,7 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
               return (
                 <div
                   key={run.id}
-                  className="font-hud-mono flex flex-wrap items-center gap-1.5 rounded-[2px] bg-[#0B0F17] px-2 py-1 text-[11px] text-zinc-300"
+                  className="flex flex-wrap items-center gap-1.5 rounded-[2px] bg-[#0B0F17] px-2 py-1 text-[11px] text-zinc-300"
                 >
                   <span className="font-semibold text-[#38BDF8]">
                     Run #{idx + 1}
@@ -223,7 +224,7 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
               );
             })}
             {hiddenRunsCount > 0 && (
-              <p className="font-hud-mono text-[10px] text-zinc-400">
+              <p className="text-xs text-zinc-400">
                 +{hiddenRunsCount} {hiddenRunsCount === 1 ? "run" : "runs"}{" "}
                 registrada(s)
               </p>
@@ -232,7 +233,7 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
         )}
 
         {note && (
-          <div className="flex items-start gap-2 rounded-[2px] border-l-2 border-l-[#8B5CF6] bg-[#161C2B] px-2.5 py-1.5">
+          <div className="flex items-start gap-2 border-l-2 border-l-[#8B5CF6] pl-2.5">
             <Bookmark className="mt-0.5 h-3 w-3 shrink-0 text-[#8B5CF6]" />
             <p className="text-xs leading-relaxed text-zinc-300">{note}</p>
           </div>

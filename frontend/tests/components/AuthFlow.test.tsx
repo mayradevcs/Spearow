@@ -188,6 +188,7 @@ describe("Fluxo completo de Autenticação", () => {
       );
     });
 
+    fireEvent.click(screen.getByRole("button", { name: /@mayra/i }));
     fireEvent.click(screen.getByRole("button", { name: "Sair" }));
     await waitFor(() => {
       expect(screen.getByTestId("session-status")).toHaveTextContent(

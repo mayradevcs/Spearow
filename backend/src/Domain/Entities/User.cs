@@ -1,11 +1,14 @@
+using System.Text.RegularExpressions;
+using Domain.Enums;
 using Domain.Exceptions;
 
 namespace Domain.Entities;
 
-public sealed class User
+public sealed partial class User
 {
     public const int MaxDisplayNameLength = 60;
     public const int MaxUsernameLength = 30;
+    public const int UsernameChangeCooldownMonths = 6;
     private const int MaxBioLength = 280;
     private const int MaxPlatformLength = 40;
     private const int MaxGamerTitleLength = 36;
@@ -33,6 +36,10 @@ public sealed class User
 
     private User() { }
 
+    // Exige ao menos uma letra ou número para "." e ".." não virarem rota.
+    [GeneratedRegex("^(?=.*[a-z0-9])[a-z0-9._-]{3,30}$")]
+    private static partial Regex UsernamePattern();
+
     public Guid Id { get; private set; }
     public string DisplayName { get; private set; } = string.Empty;
     public string Username { get; private set; } = string.Empty;
@@ -52,6 +59,13 @@ public sealed class User
     public Guid? GuiltyPleasureGameId { get; private set; }
     public List<string> OwnedPlatforms { get; private set; } = [];
     public bool IsProfilePublic { get; private set; } = true;
+    public bool IsListedInDiscover { get; private set; } = true;
+    public bool ShowActivityToFriends { get; private set; } = true;
+    public bool AllowFriendRequests { get; private set; } = true;
+    public FriendListVisibility FriendListVisibility { get; private set; }
+    public DateTimeOffset? UsernameChangedAtUtc { get; private set; }
+    public DateTimeOffset? UsernameChangeAvailableAtUtc =>
+        UsernameChangedAtUtc?.AddMonths(UsernameChangeCooldownMonths);
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset? UpdatedAtUtc { get; private set; }
     public DateTimeOffset? LastLoginAtUtc { get; private set; }
@@ -103,6 +117,9 @@ public sealed class User
             GamerTitle = null,
             BannerStyle = "ambient",
             IsProfilePublic = true,
+            IsListedInDiscover = true,
+            ShowActivityToFriends = true,
+            AllowFriendRequests = true,
             CreatedAtUtc = effectiveCreatedAtUtc,
             UpdatedAtUtc = null,
             LastLoginAtUtc = null,
@@ -111,7 +128,7 @@ public sealed class User
     }
 
     /// <summary>
-    /// Atualiza dados editáveis do perfil mantendo o Username (nickname único) estritamente imutável.
+    /// Atualiza dados editáveis do perfil. O Username só muda por <see cref="ChangeUsername"/>.
     /// </summary>
     public void UpdateProfile(
         string displayName,
@@ -348,6 +365,53 @@ public sealed class User
 
     public void SetPasswordHash(string passwordHash) => PasswordHash = passwordHash;
     public void ConfirmEmail() => EmailConfirmed = true;
+
+    public void UpdatePrivacy(
+        bool isProfilePublic,
+        bool isListedInDiscover,
+        bool showActivityToFriends,
+        bool allowFriendRequests,
+        FriendListVisibility friendListVisibility)
+    {
+        IsProfilePublic = isProfilePublic;
+        IsListedInDiscover = isListedInDiscover;
+        ShowActivityToFriends = showActivityToFriends;
+        AllowFriendRequests = allowFriendRequests;
+        FriendListVisibility = friendListVisibility;
+    }
+
+    /// <summary>Troca o username; o anterior fica livre para qualquer pessoa.</summary>
+    public void ChangeUsername(string raw, DateTimeOffset now)
+    {
+        var handle = NormalizeUsername(raw);
+        if (handle == NormalizedUsername)
+        {
+            throw new DomainException("Este já é o seu username.");
+        }
+
+        if (!UsernamePattern().IsMatch(handle))
+        {
+            throw new DomainException(
+                $"Use de 3 a {MaxUsernameLength} caracteres: letras sem acento, números, ponto, hífen ou sublinhado.");
+        }
+
+        if (UsernameChangeAvailableAtUtc is { } availableAt && now < availableAt)
+        {
+            throw new DomainException($"Você poderá trocar o username novamente em {availableAt:dd/MM/yyyy}.");
+        }
+
+        Username = handle;
+        NormalizedUsername = handle;
+        UsernameChangedAtUtc = now.ToUniversalTime();
+    }
+
+    /// <summary>Aplica um e-mail cujo código de confirmação já foi validado.</summary>
+    public void ChangeEmail(string confirmedEmail)
+    {
+        Email = confirmedEmail;
+        NormalizedEmail = confirmedEmail;
+        EmailConfirmed = true;
+    }
     public void RecordLastLogin(DateTimeOffset accessedAtUtc) => LastLoginAtUtc = accessedAtUtc.ToUniversalTime();
 
     public static string NormalizeUsername(string raw) =>

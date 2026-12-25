@@ -13,6 +13,7 @@ import {
 } from "../../features/profile/api/profileApi";
 import { ProfilePage } from "../../features/profile/ProfilePage";
 import { PublicProfilePage } from "../../features/profile/PublicProfilePage";
+import { SettingsPage } from "../../features/settings/SettingsPage";
 import { ShelfPage } from "../../features/shelf";
 import {
   useAnalyticsQuery,
@@ -95,11 +96,27 @@ export function OnboardingRoute() {
   return <OnboardingPage />;
 }
 
+function ProfileLoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="alert" className="py-12 text-center text-sm text-slate-300">
+      <p>Não foi possível carregar seu perfil.</p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="mt-3 text-[#38BDF8] hover:underline"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  );
+}
+
 export function ProfileRoute() {
-  const { activePlayer } = useProfileQuery();
+  // Sem o perfil real do servidor não há o que editar: um perfil parcial salvaria campos vazios.
+  const { profileQuery } = useProfileQuery();
   const { shelf, shelfProgression, isShelfLoading } = useShelfQuery();
   const { analytics } = useAnalyticsQuery();
-  const { friends } = useFriendsQuery();
+  const { friends, friendsQuery } = useFriendsQuery();
   const {
     handleUpdateProfile,
     handleUpdateShowcase,
@@ -108,20 +125,25 @@ export function ProfileRoute() {
     cancelOrDeclineFriendRequest,
   } = useProfileMutations();
   const { handleMoveStatus, handleCompleteGame } = useShelfMutations();
-  const { openQuickLogForEntry } = useWorkspaceUi();
+  const { openQuickLogForEntry, setCommandPaletteOpen } = useWorkspaceUi();
 
-  if (!activePlayer) return null;
+  if (profileQuery.isError) {
+    return <ProfileLoadError onRetry={() => void profileQuery.refetch()} />;
+  }
+  if (!profileQuery.data) return null;
 
   return (
     <ProfilePage
-      player={activePlayer}
+      player={profileQuery.data}
       shelf={shelf}
       analytics={analytics}
       friends={friends}
+      friendsError={friendsQuery.isError}
       progression={shelfProgression}
       isShelfLoading={isShelfLoading}
       onUpdateProfile={handleUpdateProfile}
       onUpdateShowcase={handleUpdateShowcase}
+      onOpenCommandPalette={() => setCommandPaletteOpen(true)}
       onToggleFriend={handleToggleFriend}
       onAcceptFriendRequest={acceptFriendRequest}
       onCancelOrDeclineFriendRequest={cancelOrDeclineFriendRequest}
@@ -129,6 +151,23 @@ export function ProfileRoute() {
       onCompleteGame={handleCompleteGame}
       onMoveStatus={handleMoveStatus}
       onOpenLogSession={openQuickLogForEntry}
+    />
+  );
+}
+
+export function SettingsRoute() {
+  const { profileQuery } = useProfileQuery();
+  const { handleDeleteAccount } = useProfileMutations();
+
+  if (profileQuery.isError) {
+    return <ProfileLoadError onRetry={() => void profileQuery.refetch()} />;
+  }
+  if (!profileQuery.data) return null;
+
+  return (
+    <SettingsPage
+      player={profileQuery.data}
+      onDeleteAccount={handleDeleteAccount}
     />
   );
 }

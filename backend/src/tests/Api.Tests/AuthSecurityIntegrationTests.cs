@@ -142,6 +142,14 @@ public class AuthSecurityIntegrationTests
     {
         public string? LastToken { get; private set; }
 
+        public List<(string To, string Text)> Sent { get; } = [];
+
+        public Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default)
+        {
+            Sent.Add((toEmail, text));
+            return Task.CompletedTask;
+        }
+
         public Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default)
         {
             LastToken = rawToken;

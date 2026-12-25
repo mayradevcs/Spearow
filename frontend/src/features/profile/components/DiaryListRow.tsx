@@ -30,12 +30,14 @@ export function DiaryListRow({
       onClick={() => onSelect?.(entry)}
       aria-label={`Ver save slots de ${entry.title}`}
       data-diary-preview-row={compact ? "true" : undefined}
-      className={`group flex w-full cursor-pointer items-center gap-3 border-b border-white/[0.05] px-3.5 text-left transition-colors last:border-b-0 hover:bg-white/[0.03] focus:outline-none focus-visible:bg-white/[0.05] ${
-        compact ? "h-[68px] py-2" : "py-3"
+      className={`group flex w-full cursor-pointer items-center gap-2.5 text-left transition-colors rounded-sm hover:bg-white/[0.04] focus:outline-none focus-visible:bg-white/[0.05] ${
+        compact ? "h-[60px] py-1.5" : "px-3.5 py-3"
       }`}
     >
       <div
-        className="font-hud-mono flex w-10 shrink-0 flex-col items-center justify-center gap-1 text-[11px] font-semibold tabular-nums text-zinc-300"
+        className={`flex shrink-0 flex-col items-center justify-center gap-1 text-[11px] font-semibold tabular-nums text-zinc-300 ${
+          compact ? "w-11" : "w-10"
+        }`}
       >
         <span>#{runNumber}</span>
         {run.isReplay && (
@@ -47,7 +49,7 @@ export function DiaryListRow({
       </div>
 
       <div
-        className={`shrink-0 overflow-hidden rounded-md bg-[#0B0F17] ring-1 ring-white/[0.08] ${
+        className={`shrink-0 overflow-hidden rounded-md border border-white/[0.08] bg-[#0B0F17] ${
           compact ? "h-12 w-9" : "h-14 w-10"
         }`}
       >
@@ -67,22 +69,28 @@ export function DiaryListRow({
 
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-baseline gap-1.5">
-          <span className="truncate text-sm font-medium text-zinc-100 transition-colors group-hover:text-[#D8B4FE]">
+          <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-100 transition-colors group-hover:text-[#D8B4FE]">
             {entry.title}
           </span>
-          {entry.releaseYear > 0 && (
-            <span className="font-hud-mono shrink-0 text-[11px] tabular-nums text-zinc-300">
+          {!compact && entry.releaseYear > 0 && (
+            <span className="shrink-0 text-[11px] tabular-nums text-zinc-300">
               {entry.releaseYear}
             </span>
           )}
         </div>
-        <div className="font-hud-mono truncate text-[11px] text-zinc-300">
+        <div
+          className={`truncate text-[11px] ${
+            compact ? "text-[#94A3B8]" : "text-zinc-300"
+          }`}
+        >
           {run.platform}
+          {compact && entry.releaseYear > 0 && <span> · {entry.releaseYear}</span>}
+          {compact && tierLabel && <span> · {tierLabel}</span>}
         </div>
       </div>
-      {tierLabel && (
+      {!compact && tierLabel && (
         <span
-          className={`font-hud-mono shrink-0 pl-1 text-[11px] ${
+          className={`shrink-0 pl-1 text-[11px] ${
             isPlatinum ? "font-semibold text-[#C4B5FD]" : "text-zinc-300"
           }`}
         >
