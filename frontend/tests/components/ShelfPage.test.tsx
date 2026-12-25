@@ -18,7 +18,6 @@ const richShelfEntries: ShelfEntryDto[] = [
     genres: ["Aventura", "Shooter"],
     platforms: ["PS5", "PS4"],
     themes: ["Ação", "Drama", "Sobrevivência"],
-    gameModes: [],
     developer: "Naughty Dog",
     platform: "PS5",
     status: "jogando-agora",
@@ -30,7 +29,6 @@ const richShelfEntries: ShelfEntryDto[] = [
     lastCheckpointNote: "Dia 2 em Seattle.",
     timeToBeatNormallyMinutes: 1500,
     completion: null,
-    logs: [],
     runs: [],
     replayCount: 0,
   },
@@ -43,7 +41,6 @@ const richShelfEntries: ShelfEntryDto[] = [
     genres: ["RPG", "Aventura"],
     platforms: ["PC", "DS"],
     themes: ["Fantasia", "Ficção Científica"],
-    gameModes: [],
     developer: "Square",
     platform: "Emulador",
     status: "jogando-agora",
@@ -55,7 +52,6 @@ const richShelfEntries: ShelfEntryDto[] = [
     lastCheckpointNote: "Cheguei em 600 AD.",
     timeToBeatNormallyMinutes: 1380,
     completion: null,
-    logs: [],
     runs: [],
     replayCount: 0,
   },
@@ -82,7 +78,7 @@ function renderShelf(
 }
 
 describe("ShelfPage (/estante/:statusSlug)", () => {
-  test("exibe as 4 abas oficiais, Ambient Cover Glow e cards com capa, título e LastCheckpointNote sem botão redundante Zerar", () => {
+  test("exibe as 4 abas oficiais e cards com capa, título e LastCheckpointNote sem botão redundante Zerar", () => {
     const { container } = renderShelf("/estante/jogando-agora");
 
     expect(screen.getByRole("link", { name: /Jogando Agora/i })).toBeInTheDocument();
@@ -90,10 +86,6 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     expect(screen.getByRole("link", { name: /Quero Jogar/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Zerados/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Abandonados/i })).not.toBeInTheDocument();
-
-    const headerGlow = screen.getByTestId("shelf-ambient-glow");
-    expect(headerGlow).toHaveClass("blur-3xl");
-    expect(headerGlow).toHaveClass("opacity-20");
 
     expect(screen.getByText("Clair Obscur: Expedition 33")).toBeInTheDocument();
     expect(screen.getByAltText("Clair Obscur: Expedition 33")).toBeInTheDocument();
@@ -109,23 +101,20 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     expect(container.textContent).not.toMatch(/estrelas|avaliação|cronômetro/i);
   });
 
-  test("exibe jogos zerados na aba /estante/zerados com Hall de Zerados e cards de runs sem permitir registrar nova sessão", () => {
+  test("exibe jogos zerados na aba /estante/zerados com filtro por tier e cards de runs sem permitir registrar nova sessão", () => {
     renderShelf("/estante/zerados");
 
     expect(screen.getByRole("link", { name: /Zerados/i })).toHaveAttribute(
       "aria-current",
       "page"
     );
-    expect(screen.getByTestId("shelf-completed-summary")).toHaveTextContent(
-      "[ HALL DE ZERADOS ]"
-    );
+    expect(
+      screen.getByRole("group", { name: "Filtrar por como zerou" })
+    ).toBeInTheDocument();
     expect(screen.getByText("Hollow Knight")).toBeInTheDocument();
-    expect(screen.getByText(/Derrotei a Radiance!/)).toBeInTheDocument();
-    const hkCard = screen.getByTestId(
-      `shelf-completed-card-${mockShelfEntries[2]!.id}`
-    );
-    expect(hkCard).toHaveTextContent("1 zerada");
-    expect(hkCard).toHaveTextContent("RUN #1");
+    expect(screen.getByText("1 zerada")).toBeInTheDocument();
+    const hkCard = screen.getByTestId(`shelf-card-${mockShelfEntries[2]!.id}`);
+    expect(hkCard).toHaveTextContent("Run #1");
     expect(hkCard).toHaveTextContent("Switch");
     expect(hkCard).toHaveTextContent("2026");
     expect(
@@ -156,14 +145,14 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
       </QueryProvider>
     );
 
-    expect(screen.getByTestId("shelf-completed-summary")).toHaveTextContent(
-      "[ HALL DE ZERADOS ]"
-    );
+    expect(
+      screen.getByRole("group", { name: "Filtrar por como zerou" })
+    ).toBeInTheDocument();
     expect(screen.getByText("Hollow Knight")).toBeInTheDocument();
     expect(screen.queryByText("Elden Ring")).not.toBeInTheDocument();
   });
 
-  test("limita exibição a 3 runs no card de zerado, mostra pílula +X mais no cabeçalho e Replay apenas na última run visível", async () => {
+  test("lista todas as runs no card de zerado e abre a gaveta pela capa", async () => {
     const fiveRunsShelf: ShelfEntryDto[] = [
       {
         ...mockShelfEntries[2]!,
@@ -230,23 +219,17 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
       </QueryProvider>
     );
 
-    const card = screen.getByTestId("shelf-completed-card-ug-re4-5runs");
-    expect(card).toHaveTextContent("5 zeradas");
-    expect(card).toHaveTextContent("RUN #1");
-    expect(card).toHaveTextContent("RUN #2");
-    expect(card).toHaveTextContent("RUN #3");
-    expect(card).not.toHaveTextContent("RUN #4");
-    expect(card).not.toHaveTextContent("RUN #5");
+    // O jogo aparece em cada ano em que foi zerado, sempre com todas as runs
+    const cards = screen.getAllByTestId("shelf-card-ug-re4-5runs");
+    expect(cards).toHaveLength(5);
+    const card = cards[0]!;
+    for (const number of [1, 2, 3, 4, 5]) {
+      expect(card).toHaveTextContent(`Run #${number}`);
+    }
 
-    expect(
-      within(screen.getByTestId("completed-run-item-r2")).queryByText("Replay")
-    ).not.toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("completed-run-item-r3")).getByText("Replay")
-    ).toBeInTheDocument();
-
-    const morePill = within(card).getByRole("button", { name: "+2 mais" });
-    fireEvent.click(morePill);
+    fireEvent.click(
+      within(card).getByRole("button", { name: "Ver save slots de Resident Evil 4" })
+    );
     expect(await screen.findByTestId("campaign-drawer")).toBeInTheDocument();
   });
 
@@ -312,12 +295,14 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     });
   });
 
-  test("permite filtrar por gênero, data, tipo de jogo e alternar entre visualização em galeria e lista", () => {
+  test("permite filtrar por gênero e plataforma e alternar entre visualização em galeria e lista", () => {
     renderShelf("/estante/jogando-agora", richShelfEntries);
 
     expect(screen.getByText("Clair Obscur: Expedition 33")).toBeInTheDocument();
     expect(screen.getByText("The Last of Us Part II")).toBeInTheDocument();
     expect(screen.getByText("Chrono Trigger")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
 
     // Filtro de gênero: Shooter -> apenas The Last of Us Part II
     fireEvent.click(screen.getByRole("button", { name: "Filtrar por gênero" }));
@@ -329,19 +314,9 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Limpar filtros/i }));
     expect(screen.getByText("Chrono Trigger")).toBeInTheDocument();
 
-    // Filtro de data: Clássicos (antes de 2010) -> apenas Chrono Trigger
-    fireEvent.click(screen.getByRole("button", { name: "Filtrar por data" }));
-    fireEvent.click(screen.getByRole("option", { name: /Clássicos/i }));
-    expect(screen.getByText("Chrono Trigger")).toBeInTheDocument();
-    expect(
-      screen.queryByText("Clair Obscur: Expedition 33")
-    ).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /Limpar filtros/i }));
-
-    // Filtro de tipo de jogo: Plataforma PS5 -> apenas The Last of Us Part II
+    // Filtro de plataforma: PS5 -> apenas The Last of Us Part II
     fireEvent.click(
-      screen.getByRole("button", { name: "Filtrar por tipo de jogo" })
+      screen.getByRole("button", { name: "Filtrar por plataforma" })
     );
     fireEvent.click(screen.getByRole("option", { name: /PS5/i }));
     expect(screen.getByText("The Last of Us Part II")).toBeInTheDocument();
@@ -354,7 +329,7 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     expect(screen.getByTestId("shelf-list-view")).toBeInTheDocument();
   });
 
-  test("exibe campanhas pausadas na aba /estante/pausados com destaque de Onde parei", () => {
+  test("exibe campanhas pausadas na aba /estante/pausados com a nota de onde parou", () => {
     const pausedShelf: ShelfEntryDto[] = [
       ...mockShelfEntries,
       {
@@ -366,7 +341,6 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
         genres: ["RPG"],
         platforms: ["PS5"],
         themes: ["Fantasia"],
-        gameModes: [],
         developer: "Atlus",
         platform: "PS5",
         status: "pausados",
@@ -378,7 +352,6 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
         lastCheckpointNote:
           "Parei antes da dungeon de água — falta pegar a chave azul",
         completion: null,
-        logs: [],
         runs: [],
         replayCount: 0,
       },
@@ -391,21 +364,20 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
       "page"
     );
     expect(screen.getByText("Persona 5 Royal")).toBeInTheDocument();
-    expect(screen.getByText("Onde parei")).toBeInTheDocument();
+    expect(screen.getByText("Nota")).toBeInTheDocument();
     expect(
       screen.getByText(/Parei antes da dungeon de água — falta pegar a chave azul/)
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retomar" })).toBeInTheDocument();
   });
 
-  test("barra de filtros dinâmicos combina Plataforma, Gênero, Tema e Estúdio, omite Game Mode/Single-player e exibe contador + Limpar filtros", () => {
+  test("barra de filtros dinâmicos combina Plataforma, Gênero, Tema e Estúdio, omite Game Mode/Single-player e permite Limpar filtros", () => {
     renderShelf("/estante/jogando-agora", richShelfEntries);
 
-    expect(screen.getByTestId("shelf-results-counter")).toHaveTextContent(
-      "Exibindo 3 de 3 campanhas"
-    );
-    expect(screen.getByText("Sandfall Interactive")).toBeInTheDocument();
-    expect(screen.getByText("Naughty Dog")).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^shelf-card-/)).toHaveLength(3);
+    expect(screen.getByText(/Sandfall Interactive/)).toBeInTheDocument();
+    expect(screen.getByText(/Naughty Dog/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
     expect(
       screen.queryByRole("button", { name: "Filtrar por modo de jogo" })
     ).not.toBeInTheDocument();
@@ -421,17 +393,13 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Filtrar por tema" }));
     fireEvent.click(screen.getByRole("option", { name: /Sobrevivência/i }));
 
-    expect(screen.getByTestId("shelf-results-counter")).toHaveTextContent(
-      "Exibindo 1 de 3 campanhas"
-    );
+    expect(screen.getAllByTestId(/^shelf-card-/)).toHaveLength(1);
     expect(screen.getByText("The Last of Us Part II")).toBeInTheDocument();
     expect(screen.queryByText("Chrono Trigger")).not.toBeInTheDocument();
 
     // Limpar filtros restaura todos
     fireEvent.click(screen.getByRole("button", { name: /Limpar filtros/i }));
-    expect(screen.getByTestId("shelf-results-counter")).toHaveTextContent(
-      "Exibindo 3 de 3 campanhas"
-    );
+    expect(screen.getAllByTestId(/^shelf-card-/)).toHaveLength(3);
     expect(screen.getByText("Chrono Trigger")).toBeInTheDocument();
   });
 
@@ -472,10 +440,10 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     fireEvent.click(screen.getByRole("option", { name: /Pausado/i }));
 
     expect(
-      await screen.findByText(/SAVE POINT \/\/ PAUSAR SEM CULPA/i)
+      await screen.findByText("Onde você parou?")
     ).toBeInTheDocument();
 
-    const input = screen.getByLabelText("Checkpoint de despedida") as HTMLTextAreaElement;
+    const input = screen.getByLabelText("Onde você parou?") as HTMLTextAreaElement;
     expect(input).toHaveAttribute("maxLength", "140");
 
     // Testa limite rígido de 140 caracteres
@@ -489,7 +457,7 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
       target: { value: "Parei antes da dungeon de água — falta pegar a chave azul" },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Pausar com checkpoint" })
+      screen.getByRole("button", { name: "Pausar" })
     );
 
     await waitFor(() => {
@@ -504,7 +472,7 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     });
   });
 
-  test("card de Jogando Agora exibe estúdio, tempo jogado, contagem de sessões, média IGDB, última data e fallback sem checkpoint", () => {
+  test("card de Jogando Agora exibe estúdio, tempo jogado e estimativa, sem nota quando não há checkpoint", () => {
     const playingWithoutCheckpoint: ShelfEntryDto = {
       ...mockShelfEntries[0]!,
       id: "playing-rich-no-note",
@@ -520,12 +488,10 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     renderShelf("/estante/jogando-agora", [playingWithoutCheckpoint]);
 
     const card = within(screen.getByTestId("shelf-card-playing-rich-no-note"));
-    expect(card.getByText("Sandfall Interactive")).toBeInTheDocument();
+    expect(card.getByText(/Sandfall Interactive/)).toBeInTheDocument();
     expect(card.getByText("2h 30m")).toBeInTheDocument();
-    expect(card.getByText("2 sessões")).toBeInTheDocument();
-    expect(card.getByText("35h")).toBeInTheDocument();
-    expect(card.getByText("10/12/2026")).toBeInTheDocument();
-    expect(card.getByText("Sem checkpoint salvo ainda")).toBeInTheDocument();
+    expect(card.getByText("~35h")).toBeInTheDocument();
+    expect(card.queryByText(/Nota/)).not.toBeInTheDocument();
   });
 
   test("permite ativar Editar em massa na estante para mover status ou remover jogos selecionados", async () => {
@@ -560,7 +526,7 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Editar em massa" }));
     expect(screen.getByTestId("shelf-bulk-toolbar")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Selecionar Chrono Trigger" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Chrono Trigger" }));
     fireEvent.change(screen.getByLabelText("Mover selecionados para"), {
       target: { value: "pausados" },
     });
@@ -572,7 +538,7 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
       ]);
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Selecionar The Last of Us Part II" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar The Last of Us Part II" }));
     fireEvent.click(screen.getByRole("button", { name: "Remover" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar remoção (1)" }));
 
@@ -581,7 +547,7 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     });
   });
 
-  test("desabilita alteração para Jogando Agora, Pausado e Zerado em jogo não lançado na estante", async () => {
+  test("não oferece Começar em jogo não lançado na estante", async () => {
     const unreleasedEntry: ShelfEntryDto = {
       ...mockShelfEntries[0]!,
       id: "0193748a-2000-7000-8000-000000009999",
@@ -620,21 +586,7 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
 
     expect(screen.getByText("Em breve · 2027")).toBeInTheDocument();
 
-    const sessionBtn = screen.getByRole("button", { name: "Registrar sessão" });
-    expect(sessionBtn).toBeDisabled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Alterar status" }));
-
-    const listbox = await screen.findByRole("listbox", { name: "Alterar status" });
-    const wantOption = within(listbox).getByRole("option", { name: /Quero Jogar/i });
-    const playingOption = within(listbox).getByRole("option", { name: /Jogando Agora/i });
-    const pausedOption = within(listbox).getByRole("option", { name: /Pausado/i });
-    const completedOption = within(listbox).getByRole("option", { name: /Zerado/i });
-
-    expect(wantOption).not.toBeDisabled();
-    expect(playingOption).toBeDisabled();
-    expect(pausedOption).toBeDisabled();
-    expect(completedOption).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Começar" })).toBeNull();
   });
 
   test("exibe até 3 plataformas principais e Lançamento <ano> nos cards de Quero Jogar", () => {
@@ -670,19 +622,17 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
 
     const multiCard = screen.getByTestId(`shelf-card-${multiPlatformEntry.id}`);
     expect(multiCard).toHaveTextContent("SCE Santa Monica Studio · Ação & Combate");
-    expect(multiCard).toHaveTextContent("Lançamento 2013");
+    expect(multiCard).toHaveTextContent("Ação & Combate · 2013");
     expect(multiCard).toHaveTextContent("PC · PS5 · PS4");
     expect(multiCard).not.toHaveTextContent("PS3");
     expect(multiCard).not.toHaveTextContent("Xbox Series");
     expect(
-      within(multiCard).getByRole("button", { name: "Registrar sessão" })
+      within(multiCard).getByRole("button", { name: "Começar" })
     ).not.toBeDisabled();
 
     const twoCard = screen.getByTestId(`shelf-card-${twoPlatformEntry.id}`);
     expect(twoCard).toHaveTextContent("Em breve · 2027");
     expect(twoCard).toHaveTextContent("PC · PS5");
-    expect(
-      within(twoCard).getByRole("button", { name: "Registrar sessão" })
-    ).toBeDisabled();
+    expect(within(twoCard).queryByRole("button", { name: "Começar" })).toBeNull();
   });
 });

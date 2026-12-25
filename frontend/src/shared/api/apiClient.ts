@@ -70,7 +70,10 @@ export function createApiClient(options: ApiClientOptions) {
         });
 
         if (!response.ok) {
-          options.onAuthFailed?.();
+          // Só uma recusa encerra a sessão; 5xx e falha de rede tentam de novo depois.
+          if ([400, 401, 403].includes(response.status)) {
+            options.onAuthFailed?.();
+          }
           return null;
         }
 
@@ -78,7 +81,6 @@ export function createApiClient(options: ApiClientOptions) {
         options.onTokenRefreshed?.(data);
         return data;
       } catch {
-        options.onAuthFailed?.();
         return null;
       } finally {
         activeRefreshPromise = null;

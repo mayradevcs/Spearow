@@ -64,6 +64,7 @@ export function CatalogDiscoveryView({
           ))}
         </div>
       ) : effectiveSections.length === 0 ? (
+        discoverError ? null : (
         <div className="rounded-xl bg-[#111622] p-10 text-center space-y-1.5">
           <p className="text-base font-semibold text-slate-200">
             Catálogo em preparação
@@ -73,6 +74,7 @@ export function CatalogDiscoveryView({
             catálogo.
           </p>
         </div>
+        )
       ) : activeSection ? (
         <section className="space-y-4">
           <div className="flex items-center justify-between gap-3">

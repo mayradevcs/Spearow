@@ -12,9 +12,7 @@ export interface BacklogGameCardProps {
   entry: ShelfEntryDto;
   isPausedTab: boolean;
   isHighlighted: boolean;
-  isStarting: boolean;
-  onStartGame: (entryId: string) => void;
-  onOpenLogSession?: (entry: ShelfEntryDto) => void;
+  onOpenLogSession: (entry: ShelfEntryDto) => void;
   onOpenCampaignDrawer: (entry: ShelfEntryDto) => void;
 }
 
@@ -22,8 +20,6 @@ export function BacklogGameCard({
   entry,
   isPausedTab,
   isHighlighted,
-  isStarting,
-  onStartGame,
   onOpenLogSession,
   onOpenCampaignDrawer,
 }: BacklogGameCardProps) {
@@ -89,26 +85,14 @@ export function BacklogGameCard({
       </div>
 
       <div className="p-2.5 bg-[#0D1017]">
-        {onOpenLogSession ? (
-          <button
-            type="button"
-            onClick={() => onOpenLogSession(entry)}
-            className="hud-cut-sm inline-flex w-full items-center justify-center gap-1.5 border border-[#38BDF8]/45 bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 px-2.5 py-1.5 text-[11px] font-semibold text-[#38BDF8] hover:text-white transition-colors"
-          >
-            <Play className="h-3 w-3 fill-current" />
-            <span>{isPausedTab ? "Retomar sessão" : "Registrar sessão"}</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            disabled={isStarting}
-            onClick={() => onStartGame(entry.id)}
-            className="hud-cut-sm inline-flex w-full items-center justify-center gap-1.5 border border-[#10B981]/45 bg-[#10B981]/15 hover:bg-[#10B981]/25 px-2.5 py-1.5 text-[11px] font-semibold text-[#10B981] hover:text-white transition-colors disabled:opacity-60"
-          >
-            <Play className="h-3 w-3 fill-current" />
-            <span>{isPausedTab ? "Retomar" : "Começar"}</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => onOpenLogSession(entry)}
+          className="hud-cut-sm inline-flex w-full items-center justify-center gap-1.5 border border-[#38BDF8]/45 bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 px-2.5 py-1.5 text-[11px] font-semibold text-[#38BDF8] hover:text-white transition-colors"
+        >
+          <Play className="h-3 w-3 fill-current" />
+          <span>{isPausedTab ? "Retomar sessão" : "Registrar sessão"}</span>
+        </button>
       </div>
     </motion.article>
   );

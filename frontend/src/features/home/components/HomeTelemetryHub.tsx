@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { Clock, Flame } from "lucide-react";
 import type { AnalyticsDto, ShelfEntryDto } from "../../../shared/api/types";
 import {
-  buildDailyActivityMap,
   buildRecentSessionFeed,
   type DayPoint,
 } from "../../../shared/lib/activityStats";
@@ -16,27 +15,18 @@ import { HomeRhythmChart } from "./HomeRhythmChart";
 export interface HomeTelemetryHubProps {
   shelf: ShelfEntryDto[];
   analytics: AnalyticsDto;
-  last7?: DayPoint[];
-  streakDays?: number;
+  last7: DayPoint[];
+  streakDays: number;
   onOpenCampaignDrawer: (entry: ShelfEntryDto) => void;
 }
 
 export function HomeTelemetryHub({
   shelf,
   analytics,
-  last7: last7Prop,
-  streakDays: streakDaysProp,
+  last7,
+  streakDays,
   onOpenCampaignDrawer,
 }: HomeTelemetryHubProps) {
-  const computed = useMemo(() => {
-    if (last7Prop && streakDaysProp !== undefined) {
-      return { last7: last7Prop, streakDays: streakDaysProp };
-    }
-    return buildDailyActivityMap(analytics, shelf);
-  }, [last7Prop, streakDaysProp, analytics, shelf]);
-
-  const { last7, streakDays } = computed;
-
   const weekTotalMinutes = useMemo(
     () => last7.reduce((sum, day) => sum + day.minutes, 0),
     [last7]

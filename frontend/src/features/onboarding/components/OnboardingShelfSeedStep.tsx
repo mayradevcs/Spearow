@@ -15,12 +15,12 @@ import type {
   CatalogGameDto,
   FavoriteFranchiseSummaryDto,
 } from "../../../shared/api/types";
-import { useDebouncedValue } from "../../../shared/lib/useDebouncedValue";
 import {
   MIN_SEARCH_QUERY_LENGTH,
   SEARCH_DEBOUNCE_MS,
-  useGameSearchQuery,
-} from "../../games/api/gamesApi";
+  useDebouncedValue,
+} from "../../../shared/lib/useDebouncedValue";
+import { useGameSearchQuery } from "../../games/api/gamesApi";
 import {
   isSameOnboardingGame,
   MAX_WANT_TO_PLAY_GAMES,

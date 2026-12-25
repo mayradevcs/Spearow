@@ -1,12 +1,9 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
-using Infrastructure.Email;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +15,6 @@ namespace Api.Tests;
 [TestFixture]
 public class AccountAndBulkShelfIntegrationTests
 {
-    private const string TestJwtSecret = "spearow-super-secret-jwt-signing-key-at-least-32-bytes!";
     private SqliteConnection _connection = null!;
     private WebApplicationFactory<Program> _factory = null!;
     private CapturingEmailSender _emailSender = null!;
@@ -30,24 +26,7 @@ public class AccountAndBulkShelfIntegrationTests
         _connection.Open();
         _emailSender = new CapturingEmailSender();
 
-        _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
-
-                builder.ConfigureServices(services =>
-                {
-                    var descriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (descriptor is not null) services.Remove(descriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
-                    services.AddSingleton<IEmailSender>(_emailSender);
-                });
-            });
+        _factory = ApiTestHost.CreateFactory(_connection, _emailSender);
     }
 
     [TearDown]
@@ -57,34 +36,10 @@ public class AccountAndBulkShelfIntegrationTests
         _connection.Dispose();
     }
 
-    private async Task<(HttpClient Client, AuthTokenResponse Auth)> RegisterConfirmAndLoginAsync(
-        string email = "conta@spearow.app",
-        string username = "contateste")
-    {
-        var client = _factory.CreateClient();
-
-        var reg = await client.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest("Jogador Teste", username, email, "SenhaForte!2026"));
-        Assert.That(reg.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-
-        var confirm = await client.PostAsJsonAsync("/api/auth/confirm-email",
-            new ConfirmEmailRequest(_emailSender.LastToken!));
-        Assert.That(confirm.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-
-        var loginResp = await client.PostAsJsonAsync("/api/auth/login",
-            new LoginRequest(email, "SenhaForte!2026"));
-        Assert.That(loginResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-
-        var auth = (await loginResp.Content.ReadFromJsonAsync<AuthTokenResponse>())!;
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", auth.AccessToken);
-        return (client, auth);
-    }
-
     [Test]
     public async Task Profile_ReturnsCreatedAtUtcAndLastLoginAtUtc_AfterLogin()
     {
-        var (client, _) = await RegisterConfirmAndLoginAsync();
+        var (client, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "conta@spearow.app", "contateste");
 
         var profile = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
         Assert.That(profile, Is.Not.Null);
@@ -95,7 +50,7 @@ public class AccountAndBulkShelfIntegrationTests
     [Test]
     public async Task BulkManageShelf_MovesStatusAndRemovesGamesWithSessions()
     {
-        var (client, auth) = await RegisterConfirmAndLoginAsync("bulk@spearow.app", "bulktester");
+        var (client, auth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "bulk@spearow.app", "bulktester");
 
         Guid game1Id;
         Guid game2Id;
@@ -162,12 +117,12 @@ public class AccountAndBulkShelfIntegrationTests
     [Test]
     public async Task DeleteAccount_DeletesUserAndAllAssociatedData_AndRevokesSession()
     {
-        var (client, auth) = await RegisterConfirmAndLoginAsync("apagar@spearow.app", "apagartudo");
+        var (client, auth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "apagar@spearow.app", "apagartudo");
 
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var otherUser = User.Create("Amigo", "amigo_outro", "amigo@spearow.app");
+            var otherUser = User.Create("Amigo", "amigo_outro", "amigo@spearow.app", DateTimeOffset.UtcNow);
             otherUser.SetPasswordHash("hash");
             var game = Game.Create(8803, "Hollow Knight Test", "hk-test", null, 2017);
             db.Users.Add(otherUser);
@@ -198,24 +153,5 @@ public class AccountAndBulkShelfIntegrationTests
 
         var refreshAfterDelete = await client.PostAsync("/api/auth/refresh", null);
         Assert.That(refreshAfterDelete.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
-    }
-
-    private sealed class CapturingEmailSender : IEmailSender
-    {
-        public string? LastToken { get; private set; }
-
-        public List<(string To, string Text)> Sent { get; } = [];
-
-        public Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default)
-        {
-            Sent.Add((toEmail, text));
-            return Task.CompletedTask;
-        }
-
-        public Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default)
-        {
-            LastToken = rawToken;
-            return Task.CompletedTask;
-        }
     }
 }

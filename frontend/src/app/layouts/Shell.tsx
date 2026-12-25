@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { LogIn, Search, UserPlus } from "lucide-react";
 import type { PlayerSummaryDto } from "../../shared/api/types";
+import { ROUTES } from "../routes/paths";
 import { UserMenu } from "./UserMenu";
 import spearowLogo from "../../assets/spearow-logo.webp";
 
@@ -9,8 +10,8 @@ interface ShellProps {
   player: PlayerSummaryDto | null;
   isAuthenticated?: boolean;
   isInitializing?: boolean;
-  onOpenLogin?: () => void;
-  onOpenRegister?: () => void;
+  onOpenLogin: () => void;
+  onOpenRegister: () => void;
   onLogout?: () => void | Promise<void>;
   onOpenCommandPalette?: () => void;
   notificationsSlot?: ReactNode;
@@ -60,13 +61,13 @@ export function Shell({
               <NavLink to="/" end className={navLinkClass}>
                 Início
               </NavLink>
-              <NavLink to="/estante/jogando-agora" className={navLinkClass}>
+              <NavLink to={ROUTES.SHELF_DEFAULT} className={navLinkClass}>
                 Estante
               </NavLink>
-              <NavLink to="/catalogo" className={navLinkClass}>
+              <NavLink to={ROUTES.CATALOG} className={navLinkClass}>
                 Catálogo
               </NavLink>
-              <NavLink to="/feed" className={navLinkClass}>
+              <NavLink to={ROUTES.FEED} className={navLinkClass}>
                 Feed
               </NavLink>
             </nav>
@@ -126,43 +127,23 @@ export function Shell({
               </>
             ) : (
               <>
-                {onOpenLogin ? (
-                  <button
-                    type="button"
-                    onClick={onOpenLogin}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#111622] px-3.5 py-1.5 text-xs font-semibold text-zinc-100 transition-all hover:border-[#38BDF8]/50 hover:text-white active:scale-[0.98]"
-                  >
-                    <LogIn className="h-3.5 w-3.5 text-[#38BDF8]" />
-                    <span>Entrar</span>
-                  </button>
-                ) : (
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#111622] px-3.5 py-1.5 text-xs font-semibold text-zinc-100 transition-all hover:border-[#38BDF8]/50 hover:text-white"
-                  >
-                    <LogIn className="h-3.5 w-3.5 text-[#38BDF8]" />
-                    <span>Entrar</span>
-                  </Link>
-                )}
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#111622] px-3.5 py-1.5 text-xs font-semibold text-zinc-100 transition-all hover:border-[#38BDF8]/50 hover:text-white active:scale-[0.98]"
+                >
+                  <LogIn className="h-3.5 w-3.5 text-[#38BDF8]" />
+                  <span>Entrar</span>
+                </button>
 
-                {onOpenRegister ? (
-                  <button
-                    type="button"
-                    onClick={onOpenRegister}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#38BDF8]/40 bg-[#38BDF8]/12 px-3.5 py-1.5 text-xs font-semibold text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/20 hover:text-white active:scale-[0.98]"
-                  >
-                    <UserPlus className="h-3.5 w-3.5" />
-                    <span>Cadastre-se já</span>
-                  </button>
-                ) : (
-                  <Link
-                    to="/register"
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#38BDF8]/40 bg-[#38BDF8]/12 px-3.5 py-1.5 text-xs font-semibold text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/20 hover:text-white"
-                  >
-                    <UserPlus className="h-3.5 w-3.5" />
-                    <span>Cadastre-se já</span>
-                  </Link>
-                )}
+                <button
+                  type="button"
+                  onClick={onOpenRegister}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#38BDF8]/40 bg-[#38BDF8]/12 px-3.5 py-1.5 text-xs font-semibold text-[#38BDF8] transition-colors hover:bg-[#38BDF8]/20 hover:text-white active:scale-[0.98]"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  <span>Cadastre-se já</span>
+                </button>
               </>
             )}
           </div>
@@ -190,6 +171,12 @@ export function Shell({
                 Mayra Pereira
               </strong>
             </span>
+            <span className="text-zinc-700" aria-hidden="true">
+              •
+            </span>
+            <Link to={ROUTES.PRIVACY} className="hover:text-zinc-200">
+              Privacidade
+            </Link>
             <span className="text-zinc-700" aria-hidden="true">
               •
             </span>

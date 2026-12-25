@@ -23,7 +23,6 @@ export interface ProfileActionModalsProps {
   onCompleteGame: (
     entryId: string,
     payload: {
-      completedMainStory: boolean;
       completed100Percent: boolean;
       completionYear: number | null;
       platform?: string;
@@ -62,7 +61,6 @@ export function ProfileActionModals({
         }}
         onConfirm={async (entry, payload) => {
           await onCompleteGame(entry.id, {
-            completedMainStory: true,
             completed100Percent: false,
             completionYear: payload.completionYear,
             platform: payload.platform,

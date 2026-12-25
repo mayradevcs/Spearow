@@ -86,10 +86,12 @@ export function AuthProvider({
   );
 
   const clearSession = useCallback(() => {
+    // O cache pertence à conta que está saindo (as chaves não são por usuário).
+    if (accessTokenRef.current) queryClient.clear();
     accessTokenRef.current = null;
     setAccessToken(null);
     setPlayer(null);
-  }, []);
+  }, [queryClient]);
 
   const apiClientRef = useRef<ApiClient | null>(null);
   if (!apiClientRef.current) {
@@ -158,9 +160,8 @@ export function AuthProvider({
       await logoutRequest(fetchImpl);
     } finally {
       clearSession();
-      queryClient.clear();
     }
-  }, [clearSession, fetchImpl, queryClient]);
+  }, [clearSession, fetchImpl]);
 
   const openAuthModal = useCallback((mode: AuthModalMode = "login") => {
     setAuthModalMode(mode);

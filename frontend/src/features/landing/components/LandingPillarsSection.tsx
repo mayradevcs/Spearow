@@ -6,7 +6,7 @@ const PILLARS = [
     code: "01 // ESTANTE",
     title: "Quero Jogar, Jogando Agora e Zerados",
     description:
-      "Todo jogo entra na fila sem pressão. A promoção para Jogando Agora acontece apenas quando você registra sua primeira sessão.",
+      "Todo jogo entra na estante sem pressão: na fila para depois, ou direto no status em que ele já está.",
     accent: "text-[#10B981]",
     barClass: "bg-[#10B981]",
     borderHoverClass: "hover:border-[#10B981]/45",

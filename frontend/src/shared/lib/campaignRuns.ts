@@ -123,22 +123,6 @@ export function resolveCompletedRuns(entry: ShelfEntryDto): CampaignRun[] {
   ];
 }
 
-export function getEntryCompletionYear(entry: ShelfEntryDto): number | null {
-  return entry.completionYear ?? entry.completion?.completionYear ?? null;
-}
-
-export function isReplayEntry(entry: ShelfEntryDto): boolean {
-  return entry.replayCount > 0 || (entry.runs?.length ?? 0) > 1;
-}
-
-export function isPlatinumEntry(entry: ShelfEntryDto): boolean {
-  return (
-    entry.completionTier === "Platinum" ||
-    Boolean(entry.completion?.completed100Percent) ||
-    Boolean(entry.runs?.some((r) => r.completionTier === "Platinum"))
-  );
-}
-
 export function resolveEstimatedCampaignMinutes(
   entry: ShelfEntryDto
 ): number | null {

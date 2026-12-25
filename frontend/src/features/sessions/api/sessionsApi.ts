@@ -53,7 +53,7 @@ export function buildLogSessionPayload(
   };
 }
 
-export function logSessionRequest(
+function logSessionRequest(
   apiClient: ApiClient,
   payload: LogSessionRequestDto
 ): Promise<LogSessionResponseDto> {
@@ -67,7 +67,7 @@ export function fetchGameSessions(
   return apiClient.get<GameSessionsResponseDto>(`/api/shelf/${gameId}/sessions`);
 }
 
-export function updateSessionRequest(
+function updateSessionRequest(
   apiClient: ApiClient,
   sessionId: string,
   payload: UpdateSessionRequestDto
@@ -78,7 +78,7 @@ export function updateSessionRequest(
   );
 }
 
-export function deleteSessionRequest(
+function deleteSessionRequest(
   apiClient: ApiClient,
   sessionId: string
 ): Promise<DeleteSessionResponseDto> {

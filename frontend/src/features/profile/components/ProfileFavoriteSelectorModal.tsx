@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Loader2, Search, Trash2, X } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
+import { fetchCatalog } from "../../../shared/api/fetchCatalog";
 import { isAbortError } from "../../../shared/api/apiClient";
 import type {
   CatalogFranchiseDto,
@@ -9,7 +10,11 @@ import type {
   ShelfEntryDto,
 } from "../../../shared/api/types";
 import { normalizeText } from "../../../shared/lib/formatters";
-import { useDebouncedValue } from "../../../shared/lib/useDebouncedValue";
+import { ApiError } from "../../../shared/api/apiClient";
+import {
+  SEARCH_DEBOUNCE_MS,
+  useDebouncedValue,
+} from "../../../shared/lib/useDebouncedValue";
 
 export type FavoriteSlotKind = "favoriteGame" | "favoriteFranchise" | "guiltyPleasure";
 
@@ -53,7 +58,7 @@ export function ProfileFavoriteSelectorModal({
 }: ProfileFavoriteSelectorModalProps) {
   const { apiClient } = useAuth();
   const [query, setQuery] = useState("");
-  const debouncedQuery = useDebouncedValue(query, 350);
+  const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [catalogGames, setCatalogGames] = useState<CatalogGameDto[]>([]);
@@ -69,10 +74,11 @@ export function ProfileFavoriteSelectorModal({
     setError(null);
 
     const qs = serverQuery ? `?q=${encodeURIComponent(serverQuery)}` : "";
-    const endpoint = isFranchise ? `/api/catalog/franchises${qs}` : "/api/catalog";
+    const request = isFranchise
+      ? apiClient.get<CatalogFranchiseDto[]>(`/api/catalog/franchises${qs}`, { signal: controller.signal })
+      : fetchCatalog(apiClient, controller.signal);
 
-    apiClient
-      .get<CatalogFranchiseDto[] | CatalogGameDto[]>(endpoint, { signal: controller.signal })
+    request
       .then((data) => {
         if (isFranchise) setFranchises((data as CatalogFranchiseDto[]) ?? []);
         else setCatalogGames((data as CatalogGameDto[]) ?? []);
@@ -142,8 +148,10 @@ export function ProfileFavoriteSelectorModal({
     try {
       await onSelect(slot, result);
       onClose();
-    } catch {
-      setError("Erro ao salvar favorito.");
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "Erro ao salvar favorito."
+      );
     } finally {
       setSaving(false);
     }

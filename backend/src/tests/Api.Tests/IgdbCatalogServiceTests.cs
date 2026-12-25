@@ -74,7 +74,7 @@ public class IgdbCatalogServiceTests
     }
 
     [Test]
-    public async Task DiscoverByGenreAsync_UsesMultiQueryAndTimeToBeat_AndCachesResult()
+    public async Task DiscoverByGenreAsync_UsesMultiQueryWithoutTimeToBeat_AndCachesResult()
     {
         var handler = new FakeIgdbHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
@@ -344,7 +344,7 @@ public class IgdbCatalogServiceTests
     }
 
     [Test]
-    public void IgdbPlatformNormalizer_PreservesClassicConsolesForRuns_MapsXboxModern_AndExposesLeanProfilePlatforms()
+    public void IgdbPlatformNormalizer_PreservesClassicConsolesForRuns_AndMapsXboxModern()
     {
         var retroOnly = IgdbPlatformNormalizer.NormalizeFromIds([19, 24, 29, 59]);
         Assert.That(retroOnly, Is.EqualTo(new[] { "SNES", "GBA", "Mega Drive", "Atari 2600" }));
@@ -355,14 +355,6 @@ public class IgdbCatalogServiceTests
         Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("Retrô"), Is.EqualTo("Retrô"));
         Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("Retro"), Is.EqualTo("Retrô"));
         Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("PS1"), Is.EqualTo("PS1"));
-
-        Assert.That(IgdbPlatformNormalizer.ProfilePlatforms, Is.EqualTo(new[]
-        {
-            "PC", "PS5", "PS4", "PS3", "PS2", "PSP", "PS Vita",
-            "Xbox Series", "Xbox One", "Xbox 360",
-            "Switch 2", "Switch", "3DS", "DS", "Mobile",
-            "Portátil", "Emulador", "Retrô"
-        }));
     }
 
     [Test]
@@ -418,7 +410,7 @@ public class IgdbCatalogServiceTests
     }
 
     [Test]
-    public async Task GetByIdsAsync_FetchesGamesAndTimeToBeat_CachesResults_AndOmitsSinglePlayer()
+    public async Task GetByIdsAsync_FetchesGamesWithoutTimeToBeat_CachesResults_AndOmitsSinglePlayer()
     {
         var handler = new FakeIgdbHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
@@ -1012,7 +1004,6 @@ public class IgdbCatalogServiceTests
         public int MultiQueryRequestCount { get; private set; }
         public int TimeToBeatRequestCount { get; private set; }
         public string? LastPrimaryGamesBody { get; private set; }
-        public string? LastChildPlatformsBody { get; private set; }
         public string? LastMultiQueryBody { get; private set; }
         public string? LastClientIdHeader { get; private set; }
         public string? LastAuthorizationHeader { get; private set; }
@@ -1049,7 +1040,6 @@ public class IgdbCatalogServiceTests
                     if (body.Contains("where (version_parent =", StringComparison.Ordinal))
                     {
                         ChildPlatformsRequestCount++;
-                        LastChildPlatformsBody = body;
                     }
                     else
                     {
@@ -1066,7 +1056,6 @@ public class IgdbCatalogServiceTests
                 if (body.Contains("where (version_parent =", StringComparison.Ordinal))
                 {
                     ChildPlatformsRequestCount++;
-                    LastChildPlatformsBody = body;
                     return new HttpResponseMessage(HttpStatusCode.OK)
                     {
                         Content = new StringContent(customChildPlatformsJson ?? "[]", Encoding.UTF8, "application/json")
@@ -1147,16 +1136,7 @@ public class IgdbCatalogServiceTests
             if (url.EndsWith("/game_time_to_beats", StringComparison.OrdinalIgnoreCase))
             {
                 TimeToBeatRequestCount++;
-                const string ttbJson = """
-                    [
-                      { "game_id": 215206, "hastily": 57600, "normally": 68400, "completely": 111600 },
-                      { "game_id": 119133, "hastily": 208800, "normally": 356400, "completely": 478800 }
-                    ]
-                    """;
-                return new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = new StringContent(ttbJson, Encoding.UTF8, "application/json")
-                };
+                return new HttpResponseMessage(HttpStatusCode.NotFound);
             }
 
             return new HttpResponseMessage(HttpStatusCode.NotFound);

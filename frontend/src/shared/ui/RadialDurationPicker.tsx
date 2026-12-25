@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type KeyboardEvent,
@@ -42,7 +41,6 @@ export function RadialDurationPicker({
 }: RadialDurationPickerProps) {
   const clampedValue = snapDurationMinutes(value);
   const [isDragging, setIsDragging] = useState(false);
-  const gradId = useId();
 
   const activePointerIdRef = useRef<number | null>(null);
   const lastAngleRef = useRef<number>(0);
@@ -109,7 +107,7 @@ export function RadialDurationPicker({
     !disabled && onChange(snapDurationMinutes(clampedValue + delta));
 
   return (
-    <div className="flex select-none flex-col items-center gap-4">
+    <div className="flex select-none flex-wrap items-center justify-center gap-6">
       <div className="relative flex items-center justify-center">
         <svg
           role="slider"
@@ -126,15 +124,8 @@ export function RadialDurationPicker({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onKeyDown={handleKeyDown}
-          className="h-56 w-56 touch-none cursor-grab rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/70 active:cursor-grabbing"
+          className="h-44 w-44 touch-none cursor-grab rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/70 active:cursor-grabbing"
         >
-          <defs>
-            <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#38BDF8" />
-              <stop offset="100%" stopColor="#8B5CF6" />
-            </linearGradient>
-          </defs>
-
           {completedLaps > 0 && (
             <circle
               cx={RADIAL_CENTER}
@@ -174,9 +165,9 @@ export function RadialDurationPicker({
             cy={RADIAL_CENTER}
             r={RADIAL_RADIUS}
             fill="none"
-            stroke={`url(#${gradId})`}
+            stroke="#38BDF8"
             strokeWidth={14}
-            strokeLinecap="round"
+            strokeLinecap="butt"
             strokeDasharray={RADIAL_CIRCUMFERENCE}
             strokeDashoffset={strokeDashoffset}
             transform={`rotate(-90 ${RADIAL_CENTER} ${RADIAL_CENTER})`}
@@ -194,26 +185,21 @@ export function RadialDurationPicker({
           </span>
           <span
             data-testid="radial-duration-display"
-            className="font-hud-mono mt-0.5 text-3xl font-bold tracking-tight text-zinc-100 tabular-nums"
+            className="font-hud-mono mt-0.5 text-2xl font-medium text-zinc-100 tabular-nums"
           >
             {formatDurationCompact(clampedValue)}
-          </span>
-          <span className="font-hud-mono mt-1 text-[10px] text-[#38BDF8]/80 tabular-nums">
-            {completedLaps > 0
-              ? `${completedLaps} ${completedLaps === 1 ? "volta" : "voltas"} • snap 15m`
-              : "snap 15m"}
           </span>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="grid w-36 grid-cols-2 gap-2">
         {QUICK_INCREMENTS.map((btn) => (
           <button
             key={btn.label}
             type="button"
             disabled={disabled || clampedValue >= MAX_DURATION_MINUTES}
             onClick={() => addMinutes(btn.minutes)}
-            className="font-hud-mono rounded-lg border border-white/10 bg-[#161C2B] px-3 py-1.5 text-xs font-semibold text-zinc-200 tabular-nums transition-all hover:border-[#38BDF8]/50 hover:bg-[#38BDF8]/10 hover:text-[#38BDF8] active:scale-95 disabled:opacity-40"
+            className="hud-cut-sm font-hud-mono bg-white/[0.07] py-2 text-xs font-medium text-zinc-100 tabular-nums transition-colors hover:bg-[#38BDF8]/25 disabled:opacity-40"
           >
             {btn.label}
           </button>
@@ -225,9 +211,10 @@ export function RadialDurationPicker({
           onClick={() => onChange(MIN_DURATION_MINUTES)}
           aria-label="Reiniciar duração para 15m"
           title="Reiniciar para 15m"
-          className="rounded-lg border border-white/10 bg-[#161C2B] p-1.5 text-zinc-400 transition-colors hover:border-white/25 hover:text-zinc-200 disabled:opacity-40"
+          className="font-hud-mono col-span-2 flex items-center justify-center gap-1.5 py-1 text-[11px] text-zinc-400 hover:text-white disabled:opacity-40"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcw className="h-3 w-3" />
+          Zerar em 15m
         </button>
       </div>
     </div>

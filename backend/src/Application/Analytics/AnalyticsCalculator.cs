@@ -26,8 +26,7 @@ public static class AnalyticsCalculator
         string Title,
         string Platform,
         string PrimaryGenre,
-        ShelfStatus Status,
-        int PercentageReached);
+        ShelfStatus Status);
 
     private sealed record AnalyticsSessionItem(
         Guid Id,
@@ -35,7 +34,6 @@ public static class AnalyticsCalculator
         Guid GameId,
         string GameTitle,
         string Platform,
-        int PercentageReached,
         int? MinutesPlayed,
         string? Note,
         DateOnly SessionDate,
@@ -65,45 +63,6 @@ public static class AnalyticsCalculator
         IReadOnlyList<string> Genres,
         IReadOnlyList<string> OfficialPlatforms);
 
-    public static AnalyticsDto ComputeFromUserGames(
-        IReadOnlyList<(UserGame UserGame, Game Game)> userGames,
-        IReadOnlyList<GameSession> sessions,
-        IReadOnlyList<Game> catalog,
-        TimeProvider timeProvider)
-    {
-        var projectedUserGames = userGames
-            .Select(x => new AnalyticsUserGameProjection(
-                x.UserGame.Id,
-                x.Game.Id,
-                x.Game.Title,
-                x.UserGame.Platform,
-                x.UserGame.PlayedPlatform,
-                x.Game.Genres,
-                x.UserGame.Status))
-            .ToList();
-
-        var projectedSessions = sessions
-            .Select(s => new AnalyticsSessionProjection(
-                s.Id,
-                s.GameId,
-                s.DurationMinutes,
-                s.CheckpointNote,
-                s.PlayedAt))
-            .ToList();
-
-        var projectedCatalog = catalog
-            .Select(g => new AnalyticsCatalogGameProjection(
-                g.Id,
-                g.Title,
-                g.CoverUrl,
-                g.ReleaseYear,
-                g.Genres,
-                g.OfficialPlatforms))
-            .ToList();
-
-        return ComputeFromProjections(projectedUserGames, projectedSessions, projectedCatalog, timeProvider);
-    }
-
     public static AnalyticsDto ComputeFromProjections(
         IReadOnlyList<AnalyticsUserGameProjection> userGames,
         IReadOnlyList<AnalyticsSessionProjection> sessions,
@@ -120,8 +79,7 @@ public static class AnalyticsCalculator
                 x.Title,
                 x.PlayedPlatform ?? x.Platform,
                 x.Genres.FirstOrDefault() ?? "Outros",
-                MapStatus(x.Status),
-                0))
+                MapStatus(x.Status)))
             .ToList();
 
         var sessionItems = sessions
@@ -141,7 +99,6 @@ public static class AnalyticsCalculator
                     s.GameId,
                     gameTitle,
                     platform,
-                    0,
                     s.DurationMinutes,
                     s.CheckpointNote,
                     DateOnly.FromDateTime(s.PlayedAt.UtcDateTime),
@@ -186,11 +143,6 @@ public static class AnalyticsCalculator
         var totalSessions = timedLogs.Count;
         var avgMinutes = totalSessions > 0 ? (int)Math.Round((double)totalMinutes / totalSessions) : 0;
 
-        var activeEntries = shelf.Where(e => e.Status == ShelfStatus.JogandoAgora).ToList();
-        var activeAvgProgress = activeEntries.Count > 0
-            ? (int)Math.Round(activeEntries.Average(e => e.PercentageReached))
-            : 0;
-
         var completionRate = totalGames > 0
             ? (int)Math.Round((counts["finalizados"] * 100.0) / totalGames)
             : 0;
@@ -217,7 +169,6 @@ public static class AnalyticsCalculator
                 x.ShelfEntryId,
                 x.GameTitle,
                 x.Platform,
-                x.PercentageReached,
                 x.MinutesPlayed,
                 x.Note,
                 x.SessionDate))
@@ -232,7 +183,6 @@ public static class AnalyticsCalculator
             totalMinutes,
             totalSessions,
             avgMinutes,
-            activeAvgProgress,
             completionRate,
             dominantGenre,
             todaySummary,

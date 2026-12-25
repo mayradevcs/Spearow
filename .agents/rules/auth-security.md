@@ -8,7 +8,7 @@ Este documento define a arquitetura de autenticação já implementada no Spearo
 ## 1. Backend (.NET 10 / C#) — Contratos Imutáveis
 
 - **Localização:**
-  - Endpoints: `backend/src/Api/Program.cs` (linhas 142–358, grupo `/api/auth`).
+  - Endpoints: `backend/src/Api/Endpoints/AuthEndpoints.cs` (grupo `/api/auth`).
   - Tokens & Crypto: `backend/src/Infrastructure/Security/AuthTokenService.cs`.
   - Entidades: `backend/src/Domain/Entities/User.cs` e `backend/src/Domain/Entities/SecurityAndSocialEntities.cs`.
 - **Rate Limiting:** Todos os endpoints sob `/api/auth` DEVEM permanecer protegidos pela política `auth-strict`.
@@ -32,9 +32,9 @@ Este documento define a arquitetura de autenticação já implementada no Spearo
   - **ESTRITAMENTE PROIBIDO** usar `localStorage`, `sessionStorage` ou cookies acessíveis via JS (`document.cookie`) para guardar `accessToken`, `refreshToken` ou dados sensíveis de sessão.
 - **Comunicação HTTP (`frontend/src/shared/api/apiClient.ts`):**
   - Toda requisição para `/api/auth/*` (especialmente `/refresh`, `/login` e `/logout`) **DEVE** enviar `credentials: "include"` para o navegador trafegar o cookie `spearow_refresh`.
-  - O header `Authorization: Bearer <token>` já é injetado centralmente em `apiClient.ts:33`. Não duplicar headers de auth manualmente nos componentes.
-- **Bootstrap de Sessão (`frontend/src/app/App.tsx:68-94`):**
-  - Ao inicializar, a aplicação tenta restaurar a sessão via `POST /api/auth/refresh` (`credentials: "include"`). Em caso de falha (visitante não logado), realiza fallback silencioso para `mockData.ts` sem travar a UI.
+  - O header `Authorization: Bearer <token>` já é injetado centralmente em `apiClient.ts`. Não duplicar headers de auth manualmente nos componentes.
+- **Bootstrap de Sessão (`frontend/src/app/AuthContext.tsx`):**
+  - Ao inicializar, o `AuthProvider` tenta restaurar a sessão com `apiClient.refreshToken()` (`POST /api/auth/refresh`, `credentials: "include"`). Em caso de falha (visitante não logado), limpa a sessão silenciosamente, sem travar a UI.
 
 ---
 

@@ -10,8 +10,7 @@ import {
 export interface BacklogRouletteBannerProps {
   pickedEntry: ShelfEntryDto;
   canSpinAnother: boolean;
-  onStartGame: (entryId: string) => Promise<void>;
-  onOpenLogSession?: (entry: ShelfEntryDto) => void;
+  onOpenLogSession: (entry: ShelfEntryDto) => void;
   onSpinAnother: () => void;
   onClose: () => void;
 }
@@ -19,7 +18,6 @@ export interface BacklogRouletteBannerProps {
 export function BacklogRouletteBanner({
   pickedEntry,
   canSpinAnother,
-  onStartGame,
   onOpenLogSession,
   onSpinAnother,
   onClose,
@@ -81,19 +79,11 @@ export function BacklogRouletteBanner({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              if (onOpenLogSession) {
-                onOpenLogSession(pickedEntry);
-              } else {
-                void onStartGame(pickedEntry.id);
-              }
-            }}
+            onClick={() => onOpenLogSession(pickedEntry)}
             className="hud-cut-sm inline-flex items-center gap-1.5 border border-[#10B981]/60 bg-[#10B981]/20 px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#10B981]/30 hud-glow-emerald"
           >
             <Play className="h-3.5 w-3.5 fill-current text-[#10B981]" />
-            <span>
-              {onOpenLogSession ? "Registrar sessão" : "Começar agora"}
-            </span>
+            <span>Registrar sessão</span>
           </button>
 
           {canSpinAnother && (

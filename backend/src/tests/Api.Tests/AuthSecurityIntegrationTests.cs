@@ -2,8 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using Application.DTOs;
 using Infrastructure.Data;
-using Infrastructure.Email;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +13,6 @@ namespace Api.Tests;
 [TestFixture]
 public class AuthSecurityIntegrationTests
 {
-    private const string TestJwtSecret = "spearow-super-secret-jwt-signing-key-at-least-32-bytes!";
     private SqliteConnection _connection = null!;
     private WebApplicationFactory<Program> _factory = null!;
     private CapturingEmailSender _emailSender = null!;
@@ -27,24 +24,7 @@ public class AuthSecurityIntegrationTests
         _connection.Open();
         _emailSender = new CapturingEmailSender();
 
-        _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
-
-                builder.ConfigureServices(services =>
-                {
-                    var descriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (descriptor is not null) services.Remove(descriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
-                    services.AddSingleton<IEmailSender>(_emailSender);
-                });
-            });
+        _factory = ApiTestHost.CreateFactory(_connection, _emailSender);
     }
 
     [TearDown]
@@ -136,24 +116,5 @@ public class AuthSecurityIntegrationTests
     {
         var header = resp.Headers.GetValues("Set-Cookie").First(h => h.StartsWith("spearow_refresh="));
         return header.Split(';')[0];
-    }
-
-    private sealed class CapturingEmailSender : IEmailSender
-    {
-        public string? LastToken { get; private set; }
-
-        public List<(string To, string Text)> Sent { get; } = [];
-
-        public Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default)
-        {
-            Sent.Add((toEmail, text));
-            return Task.CompletedTask;
-        }
-
-        public Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default)
-        {
-            LastToken = rawToken;
-            return Task.CompletedTask;
-        }
     }
 }

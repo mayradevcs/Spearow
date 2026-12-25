@@ -2,14 +2,11 @@ import { Check } from "lucide-react";
 import type { CatalogGameDto } from "../../../shared/api/types";
 import {
   abbreviatePlatform,
-  formatCampaignHours,
+  formatAverageCampaignTime,
 } from "../../../shared/lib/formatters";
 
 function getGameResultMeta(game: CatalogGameDto) {
-  const avgTimeLabel =
-    formatCampaignHours(game.mainStoryMinutes) ??
-    formatCampaignHours(game.explorerMinutes) ??
-    formatCampaignHours(game.timeToBeatNormallyMinutes);
+  const avgTimeLabel = formatAverageCampaignTime(game);
 
   const platforms =
     game.platforms.length > 0 ? game.platforms : game.officialPlatforms;

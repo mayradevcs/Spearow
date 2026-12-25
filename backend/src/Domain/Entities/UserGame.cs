@@ -22,6 +22,8 @@ public sealed class UserGame
     public string? PlayedPlatform { get; private set; }
     public int? CompletionYear { get; private set; }
     public string? LastCheckpointNote { get; private set; }
+    /// <summary>Quando a nota atual foi escrita ao pausar; nulo se ela veio de outro lugar.</summary>
+    public DateTimeOffset? PauseNoteAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public IReadOnlyList<CampaignRun> Runs => _runs;
     public int ReplayCount => _runs.Count(r => r.IsReplay);
@@ -69,7 +71,8 @@ public sealed class UserGame
             UserId = userId,
             GameId = gameId,
             PlayedPlatform = cleanPlayedPlatform,
-            LastCheckpointNote = cleanNote
+            LastCheckpointNote = cleanNote,
+            PauseNoteAt = initialStatus == GameStatus.Paused && cleanNote is not null ? now : null
         };
 
         userGame.AddRunInternal(cleanPlatform, initialStatus, completionTier, validatedYear, now, preservePlayedPlatform: true);
@@ -202,6 +205,7 @@ public sealed class UserGame
         if (cleanNote is not null)
         {
             LastCheckpointNote = cleanNote;
+            PauseNoteAt = null;
         }
 
         UpdatedAt = playedAt;
@@ -209,7 +213,13 @@ public sealed class UserGame
 
     public void SyncLastCheckpointNote(string? checkpointNote, DateTimeOffset updatedAt)
     {
-        LastCheckpointNote = NormalizeCheckpointNote(checkpointNote);
+        var cleanNote = NormalizeCheckpointNote(checkpointNote);
+        if (cleanNote != LastCheckpointNote)
+        {
+            PauseNoteAt = null;
+        }
+
+        LastCheckpointNote = cleanNote;
         UpdatedAt = updatedAt;
     }
 
@@ -274,6 +284,16 @@ public sealed class UserGame
 
         if (cleanNote is not null)
         {
+            // Salvar de novo o mesmo texto num jogo já pausado não muda a data da nota.
+            if (newStatus != GameStatus.Paused)
+            {
+                PauseNoteAt = cleanNote == LastCheckpointNote ? PauseNoteAt : null;
+            }
+            else if (Status != GameStatus.Paused || cleanNote != LastCheckpointNote)
+            {
+                PauseNoteAt = now;
+            }
+
             LastCheckpointNote = cleanNote;
         }
 

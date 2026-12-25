@@ -15,6 +15,10 @@ const player = {
   isProfilePublic: true,
   createdAtUtc: "2026-01-10T12:00:00Z",
   lastLoginAtUtc: "2026-12-20T12:00:00Z",
+  isListedInDiscover: true,
+  showActivityToFriends: true,
+  allowFriendRequests: true,
+  friendListVisibility: "Friends",
 } as PlayerProfileDto;
 
 function renderSettings(

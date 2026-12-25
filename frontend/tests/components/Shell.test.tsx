@@ -64,6 +64,8 @@ describe("Shell global (HUD)", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Shell
+          onOpenLogin={() => {}}
+          onOpenRegister={() => {}}
           isAuthenticated
           player={{
             id: "0193748a-0000-7000-8000-000000000001",

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Api.Features.Shelf;
@@ -7,8 +6,6 @@ using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
-using Infrastructure.Email;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +17,6 @@ namespace Api.Tests;
 [TestFixture]
 public class UserOnboardingAndProfileIntegrationTests
 {
-    private const string TestJwtSecret = "spearow-super-secret-jwt-signing-key-at-least-32-bytes!";
     private SqliteConnection _connection = null!;
     private WebApplicationFactory<Program> _factory = null!;
     private CapturingEmailSender _emailSender = null!;
@@ -32,24 +28,7 @@ public class UserOnboardingAndProfileIntegrationTests
         _connection.Open();
         _emailSender = new CapturingEmailSender();
 
-        _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
-
-                builder.ConfigureServices(services =>
-                {
-                    var descriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (descriptor is not null) services.Remove(descriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
-                    services.AddSingleton<IEmailSender>(_emailSender);
-                });
-            });
+        _factory = ApiTestHost.CreateFactory(_connection, _emailSender);
     }
 
     [TearDown]
@@ -59,35 +38,11 @@ public class UserOnboardingAndProfileIntegrationTests
         _connection.Dispose();
     }
 
-    private async Task<(HttpClient Client, AuthTokenResponse Auth)> RegisterConfirmAndLoginAsync(
-        string email,
-        string username)
-    {
-        var client = _factory.CreateClient();
-
-        var reg = await client.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest("Jogador Teste", username, email, "SenhaForte!2026"));
-        Assert.That(reg.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-
-        var confirm = await client.PostAsJsonAsync("/api/auth/confirm-email",
-            new ConfirmEmailRequest(_emailSender.LastToken!));
-        Assert.That(confirm.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-
-        var loginResp = await client.PostAsJsonAsync("/api/auth/login",
-            new LoginRequest(email, "SenhaForte!2026"));
-        Assert.That(loginResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-
-        var auth = (await loginResp.Content.ReadFromJsonAsync<AuthTokenResponse>())!;
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", auth.AccessToken);
-        return (client, auth);
-    }
-
     [Test]
     public async Task Register_SetsCreatedAtUtcInUtc_AndLeavesOnboardingCompletedAtUtcNull()
     {
         var before = DateTimeOffset.UtcNow;
-        var (client, _) = await RegisterConfirmAndLoginAsync("novo_onb@spearow.app", "novoonb");
+        var (client, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "novo_onb@spearow.app", "novoonb");
         var after = DateTimeOffset.UtcNow;
 
         var profile = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
@@ -102,7 +57,7 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task CompleteOnboarding_WithOptionalPayload_UpdatesProfileAndIsIdempotent()
     {
-        var (client, _) = await RegisterConfirmAndLoginAsync("onb_full@spearow.app", "onbfull");
+        var (client, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "onb_full@spearow.app", "onbfull");
 
         Guid favGameId;
         Guid guiltyGameId;
@@ -155,7 +110,7 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task CompleteOnboarding_WithEmptyJsonObject_AndCompletelyEmptyBody_SucceedsIdempotently()
     {
-        var (client1, _) = await RegisterConfirmAndLoginAsync("skip_empty@spearow.app", "skipempty");
+        var (client1, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "skip_empty@spearow.app", "skipempty");
 
         // Corpo totalmente vazio (Content = null)
         var emptyReq = new HttpRequestMessage(HttpMethod.Post, "/api/me/onboarding/complete");
@@ -166,7 +121,7 @@ public class UserOnboardingAndProfileIntegrationTests
         Assert.That(p1!.OnboardingCompletedAtUtc, Is.Not.Null);
 
         // Objeto JSON vazio ({})
-        var (client2, _) = await RegisterConfirmAndLoginAsync("skip_obj@spearow.app", "skipobj");
+        var (client2, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "skip_obj@spearow.app", "skipobj");
         var objResp = await client2.PostAsJsonAsync("/api/me/onboarding/complete", new { });
         Assert.That(objResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
@@ -177,7 +132,7 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task CompleteOnboarding_RejectsNonExistentFavoriteOrGuiltyPleasureGameIds()
     {
-        var (client, _) = await RegisterConfirmAndLoginAsync("onb_invalid@spearow.app", "onbinvalid");
+        var (client, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "onb_invalid@spearow.app", "onbinvalid");
 
         var invalidFav = await client.PostAsJsonAsync("/api/me/onboarding/complete", new
         {
@@ -195,7 +150,7 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task CompleteOnboarding_SyncsIgdbFavoriteAndGuiltyPleasureGames_AndReturnsThemInProfile()
     {
-        var (client, _) = await RegisterConfirmAndLoginAsync("onb_igdb_fav@spearow.app", "onbigdbfav");
+        var (client, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "onb_igdb_fav@spearow.app", "onbigdbfav");
 
         var completeResp = await client.PostAsJsonAsync("/api/me/onboarding/complete", new
         {
@@ -238,7 +193,7 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task Profile_ReturnsTotalGamesCountAcrossAllStatuses_AndLastSessionAtUtc()
     {
-        var (client, auth) = await RegisterConfirmAndLoginAsync("metrics@spearow.app", "metricsuser");
+        var (client, auth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "metrics@spearow.app", "metricsuser");
 
         var session1At = new DateTimeOffset(2026, 12, 10, 18, 0, 0, TimeSpan.Zero);
         var session2At = new DateTimeOffset(2026, 12, 15, 21, 30, 0, TimeSpan.Zero);
@@ -279,7 +234,7 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task PublicProfile_DoesNotLeakPrivateFields_AndReturns404ForPrivateOrNonExistentUsers()
     {
-        var (authClient, auth) = await RegisterConfirmAndLoginAsync("pub_priv@spearow.app", "pubpriv");
+        var (authClient, auth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "pub_priv@spearow.app", "pubpriv");
 
         var sessionAt = new DateTimeOffset(2026, 12, 19, 14, 0, 0, TimeSpan.Zero);
         using (var scope = _factory.Services.CreateScope())
@@ -327,9 +282,9 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task CompleteOnboarding_SavesFavoritesAndWantToPlay_VisibleToAcceptedFriendAndBlockedForNonFriend()
     {
-        var (targetClient, targetAuth) = await RegisterConfirmAndLoginAsync("lucas_onb@spearow.app", "lucas_onb");
-        var (friendClient, friendAuth) = await RegisterConfirmAndLoginAsync("friend_onb@spearow.app", "friend_onb");
-        var (strangerClient, _) = await RegisterConfirmAndLoginAsync("stranger_onb@spearow.app", "stranger_onb");
+        var (targetClient, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "lucas_onb@spearow.app", "lucas_onb");
+        var (friendClient, friendAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "friend_onb@spearow.app", "friend_onb");
+        var (strangerClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "stranger_onb@spearow.app", "stranger_onb");
 
         // Amigo possui favoritos próprios diferentes para garantir que nunca haja vazamento do viewer
         using (var scope = _factory.Services.CreateScope())
@@ -445,9 +400,9 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task CompleteOnboarding_DeduplicatesWantToPlay_WhenGameAlreadyOnShelf_AndReturnsEmptyShelfForAcceptedFriend()
     {
-        var (targetClient, targetAuth) = await RegisterConfirmAndLoginAsync("dedup_onb@spearow.app", "dedup_onb");
-        var (friendClient, friendAuth) = await RegisterConfirmAndLoginAsync("dedup_friend@spearow.app", "dedup_friend");
-        var (emptyTargetClient, emptyTargetAuth) = await RegisterConfirmAndLoginAsync("empty_onb@spearow.app", "empty_onb");
+        var (targetClient, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "dedup_onb@spearow.app", "dedup_onb");
+        var (friendClient, friendAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "dedup_friend@spearow.app", "dedup_friend");
+        var (emptyTargetClient, emptyTargetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "empty_onb@spearow.app", "empty_onb");
 
         Guid existingGameId;
         using (var scope = _factory.Services.CreateScope())
@@ -519,8 +474,8 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task CompleteOnboarding_WantToPlayGame_CanBeCompletedViaPostShelfCompleteEndpoint()
     {
-        var (targetClient, _) = await RegisterConfirmAndLoginAsync("onb_complete@spearow.app", "onb_complete");
-        var (otherClient, _) = await RegisterConfirmAndLoginAsync("onb_other@spearow.app", "onb_other");
+        var (targetClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "onb_complete@spearow.app", "onb_complete");
+        var (otherClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "onb_other@spearow.app", "onb_other");
 
         var onboardingResp = await targetClient.PostAsJsonAsync("/api/me/onboarding/complete", new
         {
@@ -561,7 +516,6 @@ public class UserOnboardingAndProfileIntegrationTests
 
         var completeResp1 = await targetClient.PostAsJsonAsync($"/api/shelf/{item1.GameId}/complete", new
         {
-            completedMainStory = true,
             completed100Percent = false,
             completionYear = 2026,
             platform = "PS5"
@@ -592,7 +546,6 @@ public class UserOnboardingAndProfileIntegrationTests
 
         var completeResp2 = await targetClient.PostAsJsonAsync($"/api/shelf/{item2.UserGameId}/complete", new
         {
-            completedMainStory = true,
             completed100Percent = true,
             completionYear = 2026,
             platform = "PC"
@@ -607,30 +560,10 @@ public class UserOnboardingAndProfileIntegrationTests
 
         var otherUserResp = await otherClient.PostAsJsonAsync($"/api/shelf/{item1.GameId}/complete", new
         {
-            completedMainStory = true,
             completed100Percent = false,
             completionYear = 2026,
             platform = "PS5"
         });
         Assert.That(otherUserResp.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
-    }
-
-    private sealed class CapturingEmailSender : IEmailSender
-    {
-        public string? LastToken { get; private set; }
-
-        public List<(string To, string Text)> Sent { get; } = [];
-
-        public Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default)
-        {
-            Sent.Add((toEmail, text));
-            return Task.CompletedTask;
-        }
-
-        public Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default)
-        {
-            LastToken = rawToken;
-            return Task.CompletedTask;
-        }
     }
 }

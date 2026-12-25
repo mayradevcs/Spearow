@@ -16,8 +16,8 @@ services:
       SPEAROW_DEV_SEED_PASSWORD: ${SPEAROW_DEV_SEED_PASSWORD:-}
     volumes:
       - ./backend/src/Api:/app/data
-    expose:
-      - "8080"
+    ports:
+      - "127.0.0.1:5000:8080"
 
   web:
     build: ./frontend

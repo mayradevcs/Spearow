@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { filterAndSortShelfEntries } from "../../src/features/shelf/lib/shelfFilterEngine";
 import {
-  extractDateFilterGroups,
   extractGameTypeGroups,
   extractGenreOptions,
 } from "../../src/features/shelf/lib/shelfFilterOptions";
@@ -18,7 +17,6 @@ const sampleEntries: ShelfEntryDto[] = [
     genres: ["Indie", "Plataforma"],
     platforms: ["Switch", "PC"],
     themes: ["Ação"],
-    gameModes: [],
     developer: "Maddy Makes Games",
     platform: "Switch",
     status: "finalizados",
@@ -31,11 +29,9 @@ const sampleEntries: ShelfEntryDto[] = [
     timeToBeatNormallyMinutes: 480,
     completionYear: 2026,
     completion: {
-      completedMainStory: true,
       completed100Percent: false,
       completionYear: 2026,
     },
-    logs: [],
     runs: [],
     replayCount: 0,
   },
@@ -48,7 +44,6 @@ const sampleEntries: ShelfEntryDto[] = [
     genres: ["RPG", "Aventura"],
     platforms: ["PC", "PS5"],
     themes: ["Fantasia", "Mundo Aberto"],
-    gameModes: [],
     developer: "FromSoftware",
     platform: "PC",
     status: "finalizados",
@@ -61,11 +56,9 @@ const sampleEntries: ShelfEntryDto[] = [
     timeToBeatNormallyMinutes: 5940,
     completionYear: 2025,
     completion: {
-      completedMainStory: true,
       completed100Percent: false,
       completionYear: 2025,
     },
-    logs: [],
     runs: [],
     replayCount: 0,
   },
@@ -78,7 +71,6 @@ const sampleEntries: ShelfEntryDto[] = [
     genres: ["RPG"],
     platforms: ["DS", "Emulador"],
     themes: ["Fantasia"],
-    gameModes: [],
     developer: "Square",
     platform: "Emulador",
     status: "finalizados",
@@ -91,42 +83,29 @@ const sampleEntries: ShelfEntryDto[] = [
     timeToBeatNormallyMinutes: 1380,
     completionYear: 2024,
     completion: {
-      completedMainStory: true,
       completed100Percent: false,
       completionYear: 2024,
     },
-    logs: [],
     runs: [],
     replayCount: 0,
   },
 ];
 
 describe("shelfFilters", () => {
-  test("extrai opções de gênero, data (incluindo ano zerado) e tipo de jogo", () => {
+  test("extrai opções de gênero, tipo de jogo", () => {
     const genres = extractGenreOptions(sampleEntries);
     expect(genres.map((g) => g.value)).toContain("RPG");
     expect(genres.map((g) => g.value)).toContain("Indie");
 
-    const dateGroups = extractDateFilterGroups(sampleEntries, true);
-    expect(dateGroups[0]?.label).toBe("Ano em que zerou");
-    expect(dateGroups[0]?.options.map((o) => o.value)).toEqual([
-      "completed:2026",
-      "completed:2025",
-      "completed:2024",
-    ]);
-
     const typeGroups = extractGameTypeGroups(sampleEntries);
     expect(typeGroups.some((g) => g.label === "Porte da campanha")).toBe(true);
-    expect(typeGroups.some((g) => g.label === "Plataforma")).toBe(true);
+    expect(typeGroups.some((g) => g.label === "Plataforma")).toBe(false);
+    expect(
+      extractGameTypeGroups(sampleEntries, false).some((g) => g.label === "Porte da campanha")
+    ).toBe(false);
   });
 
-  test("filtra por gênero, ano de conclusão, porte da campanha e ordenação", () => {
-    const byCompletionYear = filterAndSortShelfEntries(sampleEntries, {
-      ...DEFAULT_SHELF_FILTERS,
-      dateFilter: "completed:2025",
-    });
-    expect(byCompletionYear.map((e) => e.title)).toEqual(["Elden Ring"]);
-
+  test("filtra por gênero, porte da campanha e ordenação", () => {
     const shortCampaigns = filterAndSortShelfEntries(sampleEntries, {
       ...DEFAULT_SHELF_FILTERS,
       gameType: "duration:short",
@@ -138,12 +117,6 @@ describe("shelfFilters", () => {
       gameType: "duration:long",
     });
     expect(longCampaigns.map((e) => e.title)).toEqual(["Elden Ring"]);
-
-    const classics = filterAndSortShelfEntries(sampleEntries, {
-      ...DEFAULT_SHELF_FILTERS,
-      dateFilter: "classics",
-    });
-    expect(classics.map((e) => e.title)).toEqual(["Chrono Trigger"]);
 
     const byMostPlayed = filterAndSortShelfEntries(sampleEntries, {
       ...DEFAULT_SHELF_FILTERS,

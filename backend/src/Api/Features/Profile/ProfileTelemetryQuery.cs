@@ -97,12 +97,7 @@ internal static class ProfileTelemetryQuery
             eligible,
             minutesByGameId,
             x => x.GameId,
-            x =>
-            {
-                var raw = x.PlayedPlatform ?? x.Platform;
-                return IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(raw)
-                    ?? (string.IsNullOrWhiteSpace(raw) ? "PC" : raw.Trim());
-            });
+            x => IgdbPlatformNormalizer.NormalizeUserPlatformOrDefault(x.PlayedPlatform ?? x.Platform));
 
         var topGenres = allGenres.Take(4).ToList();
         var topPlatforms = allPlatforms.Take(4).ToList();

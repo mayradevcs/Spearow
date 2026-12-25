@@ -124,7 +124,7 @@ public class CampaignRunDomainTests
     {
         var ugId = Guid.CreateVersion7();
         var now = DateTimeOffset.UtcNow;
-        var maxValidYear = DateTime.UtcNow.Year + 1;
+        var maxValidYear = now.Year + 1;
 
         var minOk = CampaignRun.Create(ugId, "NES", GameStatus.Completed, CompletionTier.MainStory, 1970, false, now);
         var maxOk = CampaignRun.Create(ugId, "PC", GameStatus.Completed, CompletionTier.Explorer, maxValidYear, true, now);

@@ -34,7 +34,7 @@ export function useCampaignDrawerViewModel({
   hasOnUpdateRun,
   hasOnChangeStatus,
 }: UseCampaignDrawerViewModelParams) {
-  const [newestFirst, setNewestFirst] = useState(false);
+  const [newestFirst, setNewestFirst] = useState(true);
   const [activePanel, setActivePanel] = useState<"none" | "status" | "replay">(
     "none"
   );
@@ -73,11 +73,6 @@ export function useCampaignDrawerViewModel({
     [startedRuns, numberedSlots]
   );
 
-  const displayedSlots = useMemo(
-    () => (newestFirst ? [...numberedSlots].reverse() : numberedSlots),
-    [numberedSlots, newestFirst]
-  );
-
   const isUnreleased = Boolean(entry?.isUnreleased);
   const canLogSession =
     !isUnreleased &&
@@ -111,7 +106,7 @@ export function useCampaignDrawerViewModel({
     displayRuns,
     gameReplayPlatforms,
     slotCount: numberedSlots.length,
-    displayedSlots,
+    numberedSlots,
     canLogSession,
     canStartReplay,
     showChangeStatusButton,

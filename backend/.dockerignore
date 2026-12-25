@@ -1,7 +1,8 @@
 **/bin/
 **/obj/
-tests/
-*.db
-*.db-shm
-*.db-wal
-.vs/
+**/.vs/
+**/.env*
+**/*.db
+**/*.db-*
+**/*.sqlite*
+src/tests/

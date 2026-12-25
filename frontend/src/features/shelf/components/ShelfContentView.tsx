@@ -1,63 +1,16 @@
-import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import {
   BookOpen,
-  Check,
   RotateCcw,
   SlidersHorizontal,
 } from "lucide-react";
 import type { ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
 import type { ShelfTabKey } from "../lib/shelfTabs";
-import { CompletedCampaignCard } from "./CompletedCampaignCard";
-import { CompletedSummaryBanner } from "./CompletedSummaryBanner";
-import {
-  ShelfCampaignCard,
-  type ShelfViewMode,
-} from "./ShelfCampaignCard";
-
-function BulkSelectableCard({
-  entry,
-  isBulkEditing,
-  isSelected,
-  onToggleSelect,
-  roundedClass = "rounded-lg",
-  children,
-}: {
-  entry: ShelfEntryDto;
-  isBulkEditing: boolean;
-  isSelected: boolean;
-  onToggleSelect: (gameId: string) => void;
-  roundedClass?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div
-      className={`relative h-full ${roundedClass} transition-all ${
-        isBulkEditing && isSelected
-          ? "ring-2 ring-[#38BDF8] ring-offset-2 ring-offset-[#0B0F17]"
-          : ""
-      }`}
-    >
-      {isBulkEditing && (
-        <button
-          type="button"
-          aria-label={`Selecionar ${entry.title}`}
-          aria-pressed={isSelected}
-          onClick={() => onToggleSelect(entry.gameId)}
-          className={`absolute top-2.5 left-2.5 z-40 inline-flex h-6 w-6 items-center justify-center rounded-md border shadow-md transition-colors ${
-            isSelected
-              ? "border-[#38BDF8] bg-[#38BDF8] text-[#0B0F17]"
-              : "border-white/30 bg-[#0B0F17]/90 text-transparent hover:border-[#38BDF8]"
-          }`}
-        >
-          <Check className="h-3.5 w-3.5 stroke-[3]" />
-        </button>
-      )}
-      {children}
-    </div>
-  );
-}
+import { ShelfActiveView } from "./ShelfActiveView";
+import { ShelfBacklogView } from "./ShelfBacklogView";
+import { ShelfCompletedView } from "./ShelfCompletedView";
+import type { ShelfViewMode } from "../lib/shelfFilterTypes";
 
 export interface ShelfContentViewProps {
   tabEntriesCount: number;
@@ -73,14 +26,9 @@ export interface ShelfContentViewProps {
   onResetAllFilters: () => void;
   onOpenCommandPalette?: () => void;
   onOpenLogSession: (entry: ShelfEntryDto) => void;
-  onCompleteGame: (entry: ShelfEntryDto) => void;
   onPauseGame: (entry: ShelfEntryDto) => void;
   onMoveStatus: (entry: ShelfEntryDto, nextStatus: ShelfStatusSlug) => void;
   onOpenCampaignDrawer: (entry: ShelfEntryDto) => void;
-  onUpdatePlatform: (
-    entry: ShelfEntryDto,
-    playedPlatform: string
-  ) => Promise<void>;
 }
 
 export function ShelfContentView({
@@ -97,11 +45,9 @@ export function ShelfContentView({
   onResetAllFilters,
   onOpenCommandPalette,
   onOpenLogSession,
-  onCompleteGame,
   onPauseGame,
   onMoveStatus,
   onOpenCampaignDrawer,
-  onUpdatePlatform,
 }: ShelfContentViewProps) {
   if (tabEntriesCount === 0) {
     return (
@@ -152,7 +98,7 @@ export function ShelfContentView({
           Nenhum jogo encontrado com esses filtros
         </h2>
         <p className="mt-1 max-w-sm text-xs text-zinc-400">
-          Experimente ajustar o gênero, a data ou o tipo de jogo para ver suas
+          Experimente ajustar o gênero, a plataforma ou o tipo de jogo para ver suas
           outras campanhas em {currentSectionLabel}.
         </p>
         <button
@@ -167,74 +113,34 @@ export function ShelfContentView({
     );
   }
 
-  const listGridClass =
-    viewMode === "list"
-      ? "flex flex-col gap-3"
-      : isCompletedTab
-        ? "grid grid-cols-1 xl:grid-cols-2 gap-4 items-start"
-        : "grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch";
-
-  if (isCompletedTab) {
-    return (
-      <div className="space-y-4">
-        <CompletedSummaryBanner entries={filteredEntries} />
-        <section
-          data-testid={viewMode === "list" ? "shelf-list-view" : "shelf-grid-view"}
-          className={listGridClass}
-        >
-          {filteredEntries.map((entry) => (
-            <BulkSelectableCard
-              key={entry.id}
-              entry={entry}
-              isBulkEditing={isBulkEditing}
-              isSelected={selectedGameIds.includes(entry.gameId)}
-              onToggleSelect={onToggleBulkSelection}
-              roundedClass="rounded-lg"
-            >
-              <CompletedCampaignCard
-                entry={entry}
-                onOpenCampaignDrawer={onOpenCampaignDrawer}
-              />
-            </BulkSelectableCard>
-          ))}
-        </section>
-      </div>
-    );
-  }
+  const viewProps = {
+    entries: filteredEntries,
+    isSelecting: isBulkEditing,
+    selectedIds: selectedGameIds,
+    onToggleSelect: onToggleBulkSelection,
+    onOpen: onOpenCampaignDrawer,
+  };
+  const asList = viewMode === "list";
 
   return (
-    <section
-      data-testid={viewMode === "list" ? "shelf-list-view" : "shelf-grid-view"}
-      className={listGridClass}
-    >
-      {filteredEntries.map((entry, idx) => (
-        <BulkSelectableCard
-          key={entry.id}
-          entry={entry}
-          isBulkEditing={isBulkEditing}
-          isSelected={selectedGameIds.includes(entry.gameId)}
-          onToggleSelect={onToggleBulkSelection}
-        >
-          <ShelfCampaignCard
-            entry={entry}
-            index={idx}
-            viewMode={viewMode}
-            onOpenLogSession={(selected) => {
-              if (selected.status !== "finalizados") {
-                onOpenLogSession(selected);
-              }
-            }}
-            onCompleteGame={onCompleteGame}
-            onPauseGame={onPauseGame}
-            onMoveStatus={onMoveStatus}
-            onEditCompletion={
-              entry.status === "finalizados" ? onCompleteGame : undefined
-            }
-            onOpenCampaignDrawer={onOpenCampaignDrawer}
-            onUpdatePlatform={onUpdatePlatform}
-          />
-        </BulkSelectableCard>
-      ))}
-    </section>
+    <div data-testid={asList ? "shelf-list-view" : "shelf-grid-view"}>
+      {isCompletedTab ? (
+        <ShelfCompletedView {...viewProps} asList={asList} />
+      ) : activeTab === "quero-jogar" && !showingAbandoned ? (
+        <ShelfBacklogView
+          {...viewProps}
+          asList={asList}
+          onStart={(entry) => onMoveStatus(entry, "jogando-agora")}
+        />
+      ) : (
+        <ShelfActiveView
+          {...viewProps}
+          asList={asList}
+          onLogSession={onOpenLogSession}
+          onPause={onPauseGame}
+          onMoveStatus={onMoveStatus}
+        />
+      )}
+    </div>
   );
 }

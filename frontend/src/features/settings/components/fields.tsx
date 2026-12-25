@@ -43,8 +43,9 @@ export function useSubmit() {
     } catch (err) {
       setFeedback({
         kind: "error",
+        // TypeError é o que o fetch lança quando a rede falha.
         message:
-          err instanceof Error
+          err instanceof Error && !(err instanceof TypeError)
             ? err.message
             : "Não foi possível salvar. Tente novamente.",
       });

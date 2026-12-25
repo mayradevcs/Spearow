@@ -151,6 +151,8 @@ describe("Fluxo completo de Autenticação", () => {
       const { player, isAuthenticated, login, logout } = useAuth();
       return (
         <Shell
+          onOpenLogin={() => {}}
+          onOpenRegister={() => {}}
           player={player}
           isAuthenticated={isAuthenticated}
           onLogout={async () => {

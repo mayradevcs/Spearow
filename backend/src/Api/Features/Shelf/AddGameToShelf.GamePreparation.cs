@@ -31,16 +31,16 @@ public static partial class AddGameToShelf
             : (canonicalOfficialPlatforms.Count > 0
                 ? canonicalOfficialPlatforms
                 : IgdbPlatformNormalizer.NormalizeLabels(catalogGame?.Platforms));
-        var effectiveSummary = string.IsNullOrWhiteSpace(request.Summary) ? catalogGame?.Summary : request.Summary;
-        var effectiveDeveloper = string.IsNullOrWhiteSpace(request.Developer) ? catalogGame?.Developer : request.Developer;
-        var effectiveThemes = request.Themes is { Count: > 0 } ? request.Themes : catalogGame?.Themes;
-        var effectiveGenres = request.Genres is { Count: > 0 } ? request.Genres : catalogGame?.Genres;
-        var effectiveFranchiseSlug = !string.IsNullOrWhiteSpace(request.FranchiseSlug)
+        var effectiveSummary = string.IsNullOrWhiteSpace(catalogGame?.Summary) ? request.Summary : catalogGame.Summary;
+        var effectiveDeveloper = string.IsNullOrWhiteSpace(catalogGame?.Developer) ? request.Developer : catalogGame.Developer;
+        var effectiveThemes = catalogGame?.Themes is { Count: > 0 } ? catalogGame.Themes : request.Themes;
+        var effectiveGenres = catalogGame?.Genres is { Count: > 0 } ? catalogGame.Genres : request.Genres;
+        var effectiveFranchiseSlug = string.IsNullOrWhiteSpace(catalogGame?.FranchiseSlug)
             ? request.FranchiseSlug
-            : catalogGame?.FranchiseSlug;
-        var effectiveFranchiseName = !string.IsNullOrWhiteSpace(request.FranchiseName)
+            : catalogGame.FranchiseSlug;
+        var effectiveFranchiseName = string.IsNullOrWhiteSpace(catalogGame?.FranchiseName)
             ? request.FranchiseName
-            : catalogGame?.FranchiseName;
+            : catalogGame.FranchiseName;
 
         var rawPlatform = request.PlayedPlatform ?? request.Platform;
         var canonicalPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawPlatform)
@@ -61,15 +61,15 @@ public static partial class AddGameToShelf
         {
             game = Game.Create(
                 request.IgdbId,
-                request.Title,
-                request.Slug,
-                request.CoverUrl,
-                request.ReleaseYear ?? catalogGame?.ReleaseYear,
+                catalogGame?.Title ?? request.Title,
+                string.IsNullOrWhiteSpace(catalogGame?.Slug) ? request.Slug : catalogGame.Slug,
+                catalogGame?.CoverUrl ?? request.CoverUrl,
+                catalogGame?.ReleaseYear ?? request.ReleaseYear,
                 effectiveGenres,
                 effectiveOfficialPlatforms,
-                request.TimeToBeatHastilyMinutes,
-                request.TimeToBeatNormallyMinutes,
-                request.TimeToBeatCompletelyMinutes,
+                catalogGame is null ? request.TimeToBeatHastilyMinutes : catalogGame.TimeToBeatHastilyMinutes,
+                catalogGame is null ? request.TimeToBeatNormallyMinutes : catalogGame.TimeToBeatNormallyMinutes,
+                catalogGame is null ? request.TimeToBeatCompletelyMinutes : catalogGame.TimeToBeatCompletelyMinutes,
                 effectiveSummary,
                 effectiveDeveloper,
                 effectiveThemes,

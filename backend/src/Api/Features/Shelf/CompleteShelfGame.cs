@@ -10,7 +10,6 @@ namespace Api.Features.Shelf;
 public static class CompleteShelfGame
 {
     public sealed record Request(
-        bool CompletedMainStory = true,
         bool Completed100Percent = false,
         int? CompletionYear = null,
         string? Platform = null,

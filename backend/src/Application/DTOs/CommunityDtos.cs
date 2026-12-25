@@ -15,7 +15,6 @@ public sealed record FriendActivityDto(
     bool IsFriend,
     string CurrentGameTitle,
     string? CurrentGameGenre,
-    int? CurrentGameProgressPct,
     int TodayMinutes,
     string LastActivityText,
     string FriendshipStatus = FriendshipRelationStatus.None,

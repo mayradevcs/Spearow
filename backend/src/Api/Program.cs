@@ -71,7 +71,7 @@ UpdateCampaignRun.MapEndpoint(api);
 DeleteCampaignRun.MapEndpoint(api);
 BulkManageShelf.MapEndpoint(api);
 GetGameDetails.MapEndpoint(api);
-GetCatalogFranchises.MapEndpoint(app.MapGroup("/api"), api, app.Environment.IsDevelopment());
+GetCatalogFranchises.MapEndpoint(app.MapGroup("/api"));
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
     UpdateGameDurations.MapEndpoint(api);

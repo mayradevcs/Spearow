@@ -21,7 +21,7 @@ import {
   resolveRecentPlayingNow,
 } from "./ProfileHeaderHudMeta";
 
-export type ProfileHeaderPlayer = PlayerProfileDto | PublicProfileDto;
+type ProfileHeaderPlayer = PlayerProfileDto | PublicProfileDto;
 
 export interface ProfileHeaderCardProps {
   player: ProfileHeaderPlayer;

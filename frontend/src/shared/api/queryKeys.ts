@@ -2,7 +2,6 @@ import type { QueryClient } from "@tanstack/react-query";
 
 export const QUERY_KEYS = {
   shelf: ["shelf"] as const,
-  catalog: ["catalog"] as const,
   analytics: ["analytics"] as const,
   profile: ["profile"] as const,
   friends: ["friends"] as const,

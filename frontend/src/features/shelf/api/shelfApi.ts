@@ -102,7 +102,6 @@ export async function addGameToShelfRequest(
     officialPlatforms: created.officialPlatforms ?? sourcePlatforms,
     genres: created.genres ?? game.genres,
     themes: created.themes ?? game.themes,
-    gameModes: created.gameModes ?? game.gameModes ?? [],
     developer: created.developer ?? game.developer ?? null,
     firstReleaseDate: created.firstReleaseDate ?? game.firstReleaseDate ?? null,
     isUnreleased: created.isUnreleased ?? Boolean(game.isUnreleased),

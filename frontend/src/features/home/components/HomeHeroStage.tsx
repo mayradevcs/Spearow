@@ -1,5 +1,4 @@
 import { Play, Plus, Swords } from "lucide-react";
-import legendsGroupImg from "../../../assets/home-hero-legends.png";
 import type {
   AnalyticsDto,
   PlayerProfileDto,
@@ -90,16 +89,6 @@ function resolveLatestSession(
         platform,
         sessionDate: entry.lastSessionDate,
       });
-    }
-    for (const log of entry.logs) {
-      if (log.sessionDate) {
-        consider({
-          entry,
-          title: entry.title,
-          platform,
-          sessionDate: log.sessionDate,
-        });
-      }
     }
   }
 
@@ -304,15 +293,6 @@ export function HomeHeroStage({
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Lado Direito: Mural de Personagens (Kratos, Ryu, Gengar, Link) */}
-          <div className="hidden lg:block absolute bottom-0 right-4 xl:right-6 h-full pointer-events-none select-none">
-            <img
-              src={legendsGroupImg}
-              alt="Kratos, Ryu, Gengar e Link"
-              className="h-full w-auto max-w-none object-contain object-bottom block drop-shadow-[0_0_18px_rgba(0,0,0,0.6)]"
-            />
           </div>
         </div>
       </section>

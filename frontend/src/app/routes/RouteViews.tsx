@@ -24,11 +24,10 @@ import {
 export function HomeOrLandingRoute() {
   const { isAuthenticated, isInitializing, openAuthModal } = useAuth();
   const { activePlayer } = useProfileQuery();
-  const { shelf, isShelfLoading } = useShelfQuery();
-  const { analytics } = useAnalyticsQuery();
+  const { shelf, isShelfLoading, isShelfError, refetchShelf } = useShelfQuery();
+  const { analytics, isAnalyticsError } = useAnalyticsQuery();
   const { friends } = useFriendsQuery();
-  const { handleRegisterSession, handleMoveStatus, handleCompleteGame } =
-    useShelfMutations();
+  const { handleCompleteGame, handleMoveStatus } = useShelfMutations();
   const { openQuickLogForEntry, setCommandPaletteOpen } = useWorkspaceUi();
 
   if (isInitializing) {
@@ -43,9 +42,11 @@ export function HomeOrLandingRoute() {
         analytics={analytics}
         friends={friends}
         isShelfLoading={isShelfLoading}
-        onRegisterSession={handleRegisterSession}
-        onStartGame={(id) => handleMoveStatus(id, "jogando-agora")}
+        isShelfError={isShelfError}
+        isAnalyticsError={isAnalyticsError}
+        onRetryShelf={refetchShelf}
         onCompleteGame={handleCompleteGame}
+        onMoveStatus={handleMoveStatus}
         onOpenLogSession={openQuickLogForEntry}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
       />
@@ -61,14 +62,13 @@ export function HomeOrLandingRoute() {
 }
 
 export function ShelfRoute() {
-  const { shelf, shelfProgression } = useShelfQuery();
+  const { shelf } = useShelfQuery();
   const { handleCompleteGame } = useShelfMutations();
   const { setCommandPaletteOpen } = useWorkspaceUi();
 
   return (
     <ShelfPage
       shelf={shelf}
-      progression={shelfProgression}
       onCompleteGame={handleCompleteGame}
       onOpenCommandPalette={() => setCommandPaletteOpen(true)}
     />
@@ -76,14 +76,12 @@ export function ShelfRoute() {
 }
 
 export function CatalogRoute() {
-  const { catalog, handleSearchIgdb, handleDiscoverGames } =
-    useCatalogQueries();
+  const { handleSearchIgdb, handleDiscoverGames } = useCatalogQueries();
   const { shelf } = useShelfQuery();
   const { handleAddToShelf } = useShelfMutations();
 
   return (
     <CatalogPage
-      catalog={catalog}
       shelf={shelf}
       onAddToShelf={handleAddToShelf}
       onSearchIgdb={handleSearchIgdb}
@@ -114,8 +112,9 @@ function ProfileLoadError({ onRetry }: { onRetry: () => void }) {
 export function ProfileRoute() {
   // Sem o perfil real do servidor não há o que editar: um perfil parcial salvaria campos vazios.
   const { profileQuery } = useProfileQuery();
-  const { shelf, shelfProgression, isShelfLoading } = useShelfQuery();
-  const { analytics } = useAnalyticsQuery();
+  const { shelf, shelfProgression, isShelfLoading, isShelfError, refetchShelf } =
+    useShelfQuery();
+  const { analytics, isAnalyticsError, refetchAnalytics } = useAnalyticsQuery();
   const { friends, friendsQuery } = useFriendsQuery();
   const {
     handleUpdateProfile,
@@ -131,6 +130,16 @@ export function ProfileRoute() {
     return <ProfileLoadError onRetry={() => void profileQuery.refetch()} />;
   }
   if (!profileQuery.data) return null;
+  if (isShelfError || isAnalyticsError) {
+    return (
+      <ProfileLoadError
+        onRetry={() => {
+          refetchShelf();
+          refetchAnalytics();
+        }}
+      />
+    );
+  }
 
   return (
     <ProfilePage

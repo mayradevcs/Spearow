@@ -14,12 +14,11 @@ import {
   SHELF_SORT_OPTIONS,
   type FilterOptionGroup,
   type FilterOptionItem,
-  type ShelfDateFilterValue,
   type ShelfFilterState,
   type ShelfGameTypeFilterValue,
   type ShelfSortOption,
+  type ShelfViewMode,
 } from "../lib/shelfFilterTypes";
-import type { ShelfViewMode } from "./ShelfCampaignCard";
 import { ShelfFilterDropdown } from "./ShelfFilterDropdown";
 import { ShelfFilterRow } from "./ShelfFilterRow";
 
@@ -31,7 +30,6 @@ export interface ShelfControlBarProps {
     themes: FilterOptionItem[];
     developers: FilterOptionItem[];
     franchises: FilterOptionItem[];
-    dateGroups: FilterOptionGroup[];
     gameTypeGroups: FilterOptionGroup[];
   };
   activeFilterChips: ActiveFilterChip[];
@@ -49,7 +47,6 @@ export interface ShelfControlBarProps {
   onThemeChange: (v: string) => void;
   onDeveloperChange: (v: string) => void;
   onFranchiseChange: (v: string) => void;
-  onDateFilterChange: (v: ShelfDateFilterValue) => void;
   onGameTypeChange: (v: ShelfGameTypeFilterValue) => void;
   onSortByChange: (v: ShelfSortOption) => void;
   onResetAllFilters: () => void;
@@ -73,7 +70,6 @@ export function ShelfControlBar({
   onThemeChange,
   onDeveloperChange,
   onFranchiseChange,
-  onDateFilterChange,
   onGameTypeChange,
   onSortByChange,
   onResetAllFilters,
@@ -198,7 +194,6 @@ export function ShelfControlBar({
         onThemeChange={onThemeChange}
         onDeveloperChange={onDeveloperChange}
         onFranchiseChange={onFranchiseChange}
-        onDateFilterChange={onDateFilterChange}
         onGameTypeChange={onGameTypeChange}
         onResetAllFilters={onResetAllFilters}
       />

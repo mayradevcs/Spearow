@@ -30,7 +30,6 @@ export interface RawShelfItem {
   platforms?: string[] | null;
   officialPlatforms?: string[] | null;
   themes?: string[] | null;
-  gameModes?: string[] | null;
   platform?: string | null;
   playedPlatform?: string | null;
   status: ShelfStatusSlug | number | string;
@@ -40,6 +39,8 @@ export interface RawShelfItem {
   lastSessionDate?: string | null;
   lastNote?: string | null;
   lastCheckpointNote?: string | null;
+  pauseNoteAt?: string | null;
+  noteFromSlot?: boolean;
   timeToBeatHastilyMinutes?: number | null;
   timeToBeatNormallyMinutes?: number | null;
   timeToBeatCompletelyMinutes?: number | null;
@@ -54,7 +55,6 @@ export interface RawShelfItem {
   updatedAt?: string;
   completionYear?: number | null;
   completion?: ShelfEntryDto["completion"];
-  logs?: ShelfEntryDto["logs"];
   completionTier?: CompletionTier | number | string | null;
   replayCount?: number;
   runNumber?: number;
@@ -118,9 +118,6 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
     themes: (raw.themes ?? []).filter(
       (t): t is string => typeof t === "string" && t.trim().length > 0
     ),
-    gameModes: (raw.gameModes ?? []).filter(
-      (m): m is string => typeof m === "string" && m.trim().length > 0
-    ),
     platform: activePlatform,
     playedPlatform: normalizedPlayedPlatform,
     status,
@@ -136,6 +133,8 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
     updatedAt: raw.updatedAt ?? null,
     lastNote,
     lastCheckpointNote: raw.lastCheckpointNote ?? lastNote,
+    pauseNoteAt: raw.pauseNoteAt ?? null,
+    noteFromSlot: Boolean(raw.noteFromSlot),
     timeToBeatHastilyMinutes: raw.timeToBeatHastilyMinutes ?? null,
     timeToBeatNormallyMinutes: raw.timeToBeatNormallyMinutes ?? null,
     timeToBeatCompletelyMinutes: raw.timeToBeatCompletelyMinutes ?? null,
@@ -152,12 +151,10 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
       raw.completion ??
       (status === "finalizados"
         ? {
-            completedMainStory: true,
             completed100Percent: completionTier === "Platinum",
             completionYear,
           }
         : null),
-    logs: raw.logs ?? [],
     userGameId: raw.userGameId ?? raw.id ?? raw.gameId,
     completionTier,
     runs,

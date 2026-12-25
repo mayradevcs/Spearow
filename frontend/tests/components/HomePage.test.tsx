@@ -10,7 +10,7 @@ import {
 } from "../fixtures/mockData";
 
 describe("HomePage (/)", () => {
-  test("exibe banner HUD de sessão recente (≤ 14 dias) com mural de personagens e ações de continuar", () => {
+  test("exibe banner HUD de sessão recente (≤ 14 dias) e ações de continuar", () => {
     const onOpenLogSession = mock(() => {});
     const onOpenCommandPalette = mock(() => {});
     const shelfWithIsoTimestamp = mockShelfEntries.map((item, idx) =>
@@ -26,9 +26,8 @@ describe("HomePage (/)", () => {
           shelf={shelfWithIsoTimestamp}
           analytics={mockAnalytics}
           friends={mockFriends}
-          onRegisterSession={async () => {}}
-          onStartGame={async () => {}}
           onOpenLogSession={onOpenLogSession}
+          onMoveStatus={async () => {}}
           onOpenCommandPalette={onOpenCommandPalette}
         />
       </MemoryRouter>
@@ -43,7 +42,6 @@ describe("HomePage (/)", () => {
     expect(
       screen.getByText("Clair Obscur: Expedition 33 no PC")
     ).toBeInTheDocument();
-    expect(screen.getByAltText("Gaming Legends Crossover")).toBeInTheDocument();
 
     const continueBtn = screen.getByTestId("hero-continue-btn");
     expect(continueBtn).toHaveTextContent(/CONTINUAR:\s*Clair Obscur \(PC\)/i);
@@ -76,12 +74,10 @@ describe("HomePage (/)", () => {
             ...item,
             platform: "PS5",
             lastSessionDate: "2026-11-01",
-            logs: item.logs.map((log) => ({ ...log, sessionDate: "2026-11-01" })),
           }
         : {
             ...item,
             lastSessionDate: item.lastSessionDate ? "2026-10-20" : null,
-            logs: item.logs.map((log) => ({ ...log, sessionDate: "2026-10-20" })),
           }
     );
     const staleAnalytics = {
@@ -103,9 +99,8 @@ describe("HomePage (/)", () => {
           shelf={staleShelf}
           analytics={staleAnalytics}
           friends={mockFriends}
-          onRegisterSession={async () => {}}
-          onStartGame={async () => {}}
           onOpenLogSession={onOpenLogSession}
+          onMoveStatus={async () => {}}
           onOpenCommandPalette={onOpenCommandPalette}
         />
       </MemoryRouter>
@@ -133,7 +128,6 @@ describe("HomePage (/)", () => {
     const shelfWithoutSessions = mockShelfEntries.map((item) => ({
       ...item,
       lastSessionDate: null,
-      logs: [],
     }));
     const analyticsWithoutSessions = {
       ...mockAnalytics,
@@ -147,9 +141,9 @@ describe("HomePage (/)", () => {
           player={mockPlayerProfile}
           shelf={shelfWithoutSessions}
           analytics={analyticsWithoutSessions}
+          onOpenLogSession={() => {}}
+          onMoveStatus={async () => {}}
           friends={mockFriends}
-          onRegisterSession={async () => {}}
-          onStartGame={async () => {}}
         />
       </MemoryRouter>
     );
@@ -173,9 +167,9 @@ describe("HomePage (/)", () => {
           player={mockPlayerProfile}
           shelf={mockShelfEntries}
           analytics={mockAnalytics}
+          onOpenLogSession={() => {}}
+          onMoveStatus={async () => {}}
           friends={mockFriends}
-          onRegisterSession={async () => {}}
-          onStartGame={async () => {}}
         />
       </MemoryRouter>
     );
@@ -209,9 +203,9 @@ describe("HomePage (/)", () => {
           player={mockPlayerProfile}
           shelf={mockShelfEntries}
           analytics={mockAnalytics}
+          onOpenLogSession={() => {}}
+          onMoveStatus={async () => {}}
           friends={mockFriends}
-          onRegisterSession={async () => {}}
-          onStartGame={async () => {}}
         />
       </MemoryRouter>
     );
@@ -230,9 +224,9 @@ describe("HomePage (/)", () => {
           player={mockPlayerProfile}
           shelf={shelfWithThreeEligible}
           analytics={mockAnalytics}
+          onOpenLogSession={() => {}}
+          onMoveStatus={async () => {}}
           friends={mockFriends}
-          onRegisterSession={async () => {}}
-          onStartGame={async () => {}}
         />
       </MemoryRouter>
     );
@@ -273,9 +267,9 @@ describe("HomePage (/)", () => {
           player={mockPlayerProfile}
           shelf={[]}
           analytics={mockAnalytics}
+          onOpenLogSession={() => {}}
+          onMoveStatus={async () => {}}
           friends={mockFriends}
-          onRegisterSession={async () => {}}
-          onStartGame={async () => {}}
         />
       </MemoryRouter>
     );
@@ -287,7 +281,7 @@ describe("HomePage (/)", () => {
     ).toHaveAttribute("href", "/catalogo");
     expect(
       screen.getByRole("link", { name: "Conhecer a comunidade" })
-    ).toHaveAttribute("href", "/perfil?aba=amigos");
+    ).toHaveAttribute("href", "/perfil#amigos");
 
     // Clicar no passo 03 atualiza o preview de Save Slot
     fireEvent.click(screen.getByRole("button", { name: /03 \/\/ SAVE SLOT/i }));
@@ -301,10 +295,10 @@ describe("HomePage (/)", () => {
           player={mockPlayerProfile}
           shelf={[]}
           analytics={mockAnalytics}
+          onOpenLogSession={() => {}}
+          onMoveStatus={async () => {}}
           friends={mockFriends}
           isShelfLoading
-          onRegisterSession={async () => {}}
-          onStartGame={async () => {}}
         />
       </MemoryRouter>
     );

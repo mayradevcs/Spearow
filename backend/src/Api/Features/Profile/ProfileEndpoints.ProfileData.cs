@@ -384,9 +384,8 @@ public static partial class ProfileEndpoints
             return null;
         }
 
-        var rawPlat = latest.entry.PlayedPlatform ?? latest.entry.Platform;
-        var normalizedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawPlat)
-            ?? (string.IsNullOrWhiteSpace(rawPlat) ? "PC" : rawPlat.Trim());
+        var normalizedPlatform = IgdbPlatformNormalizer.NormalizeUserPlatformOrDefault(
+            latest.entry.PlayedPlatform ?? latest.entry.Platform);
 
         return new PublicPlayingNowDto(
             latest.entry.GameId,
@@ -444,9 +443,7 @@ public static partial class ProfileEndpoints
             .Select(s =>
             {
                 userGamesByGameId.TryGetValue(s.GameId, out var ug);
-                var rawPlat = ug?.PlayedPlatform ?? ug?.Platform;
-                var platform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawPlat)
-                    ?? (string.IsNullOrWhiteSpace(rawPlat) ? "PC" : rawPlat.Trim());
+                var platform = IgdbPlatformNormalizer.NormalizeUserPlatformOrDefault(ug?.PlayedPlatform ?? ug?.Platform);
 
                 return new ProfileSessionTimelineItemDto(
                     s.Id,

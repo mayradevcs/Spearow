@@ -12,7 +12,6 @@ function makeEntry(overrides: Partial<ShelfEntryDto> = {}): ShelfEntryDto {
     genres: ["RPG"],
     platforms: ["PC"],
     themes: [],
-    gameModes: [],
     platform: "PC",
     status: "jogando-agora",
     percentageReached: 0,
@@ -25,7 +24,6 @@ function makeEntry(overrides: Partial<ShelfEntryDto> = {}): ShelfEntryDto {
     completionistMinutes: 6600, // 110h
     durationSource: "CuratedSeed",
     completion: null,
-    logs: [],
     runs: [],
     replayCount: 0,
     ...overrides,

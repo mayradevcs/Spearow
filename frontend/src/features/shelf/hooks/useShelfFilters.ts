@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from "react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { filterAndSortShelfEntries } from "../lib/shelfFilterEngine";
 import {
-  extractDateFilterGroups,
   extractDeveloperOptions,
   extractFranchiseOptions,
   extractGameTypeGroups,
@@ -12,16 +11,14 @@ import {
 } from "../lib/shelfFilterOptions";
 import {
   DEFAULT_SHELF_FILTERS,
-  getDateFilterLabel,
   getGameTypeFilterLabel,
-  type ShelfDateFilterValue,
   type ShelfFilterState,
   type ShelfGameTypeFilterValue,
   type ShelfSortOption,
 } from "../lib/shelfFilterTypes";
 
 export interface UseShelfFiltersOptions {
-  isCompletedTab?: boolean;
+  includeDurationTypes?: boolean;
 }
 
 export interface ActiveFilterChip {
@@ -34,7 +31,7 @@ export function useShelfFilters(
   entries: ShelfEntryDto[],
   config: UseShelfFiltersOptions = {}
 ) {
-  const { isCompletedTab = false } = config;
+  const { includeDurationTypes = true } = config;
   const [filters, setFilters] = useState<ShelfFilterState>(
     DEFAULT_SHELF_FILTERS
   );
@@ -46,10 +43,9 @@ export function useShelfFilters(
       themes: extractThemeOptions(entries),
       developers: extractDeveloperOptions(entries),
       franchises: extractFranchiseOptions(entries),
-      dateGroups: extractDateFilterGroups(entries, isCompletedTab),
-      gameTypeGroups: extractGameTypeGroups(entries),
+      gameTypeGroups: extractGameTypeGroups(entries, includeDurationTypes),
     }),
-    [entries, isCompletedTab]
+    [entries, includeDurationTypes]
   );
 
   const filteredEntries = useMemo(
@@ -79,10 +75,6 @@ export function useShelfFilters(
 
   const setFranchise = useCallback((franchise: string) => {
     setFilters((prev) => ({ ...prev, franchise }));
-  }, []);
-
-  const setDateFilter = useCallback((dateFilter: ShelfDateFilterValue) => {
-    setFilters((prev) => ({ ...prev, dateFilter }));
   }, []);
 
   const setGameType = useCallback((gameType: ShelfGameTypeFilterValue) => {
@@ -147,13 +139,6 @@ export function useShelfFilters(
         onClear: () => setFranchise("all"),
       });
     }
-    if (filters.dateFilter !== "all") {
-      chips.push({
-        key: "date",
-        label: `Data: ${getDateFilterLabel(filters.dateFilter)}`,
-        onClear: () => setDateFilter("all"),
-      });
-    }
     if (filters.gameType !== "all") {
       chips.push({
         key: "type",
@@ -171,30 +156,25 @@ export function useShelfFilters(
     setDeveloper,
     setFranchise,
     options.franchises,
-    setDateFilter,
     setGameType,
   ]);
 
-  const activeFilterCount = activeFilterChips.length;
-  const hasActiveFilters = activeFilterCount > 0;
+  const hasActiveFilters = activeFilterChips.length > 0;
 
   return {
     filters,
-    setFilters,
     setQuery,
     setPlatform,
     setGenre,
     setTheme,
     setDeveloper,
     setFranchise,
-    setDateFilter,
     setGameType,
     setSortBy,
     resetFilters,
     filteredEntries,
     options,
     activeFilterChips,
-    activeFilterCount,
     hasActiveFilters,
   };
 }

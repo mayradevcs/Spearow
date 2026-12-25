@@ -37,7 +37,7 @@ describe("CatalogPage (/catalogo)", () => {
     render(
       <MemoryRouter initialEntries={["/catalogo"]}>
         <CatalogPage
-          catalog={mockCatalogGames}
+          onSearchIgdb={async () => []}
           shelf={[mockShelfEntries[0]!, completedShelfEntry]}
           onDiscoverGames={async () => discoverySections}
           onAddToShelf={async () => {}}
@@ -105,7 +105,6 @@ describe("CatalogPage (/catalogo)", () => {
     render(
       <MemoryRouter initialEntries={["/catalogo"]}>
         <CatalogPage
-          catalog={mockCatalogGames}
           shelf={mockShelfEntries}
           onDiscoverGames={async () => []}
           onSearchIgdb={async (q) =>
@@ -143,7 +142,7 @@ describe("CatalogPage (/catalogo)", () => {
       await screen.findByText(/Explore livremente o vasto reino de Hyrule\./)
     ).toBeInTheDocument();
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Nintendo EPD")).toBeInTheDocument();
+    expect(within(dialog).getByText(/Nintendo EPD/)).toBeInTheDocument();
     expect(within(dialog).getByText("50h")).toBeInTheDocument();
 
     fireEvent.click(
@@ -153,7 +152,7 @@ describe("CatalogPage (/catalogo)", () => {
         })
       ).getByRole("button", { name: "Switch" })
     );
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar Campanha" }));
 
     await waitFor(() => {
       expect(addedPayloads).toEqual([
@@ -173,7 +172,10 @@ describe("CatalogPage (/catalogo)", () => {
     render(
       <MemoryRouter initialEntries={["/catalogo"]}>
         <CatalogPage
-          catalog={[mockCatalogGames[4]!]}
+          onDiscoverGames={async () => [
+            { slug: "destaques", name: "Destaques", tagline: "", games: [mockCatalogGames[4]!] },
+          ]}
+          onSearchIgdb={async () => []}
           shelf={[]}
           onAddToShelf={async (payload) => {
             addedPayloads.push({
@@ -208,7 +210,7 @@ describe("CatalogPage (/catalogo)", () => {
       target: { value: "2023" },
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar Campanha" }));
 
     await waitFor(() => {
       expect(addedPayloads).toEqual([
@@ -268,7 +270,10 @@ describe("CatalogPage (/catalogo)", () => {
     render(
       <MemoryRouter initialEntries={["/catalogo"]}>
         <CatalogPage
-          catalog={[spiderMan, igdbOnlyGame]}
+          onDiscoverGames={async () => [
+            { slug: "destaques", name: "Destaques", tagline: "", games: [spiderMan, igdbOnlyGame] },
+          ]}
+          onSearchIgdb={async () => []}
           shelf={[]}
           onAddToShelf={async () => {}}
         />
@@ -325,7 +330,6 @@ describe("CatalogPage (/catalogo)", () => {
     render(
       <MemoryRouter initialEntries={["/catalogo"]}>
         <CatalogPage
-          catalog={mockCatalogGames}
           shelf={[]}
           onDiscoverGames={async () => []}
           onSearchIgdb={onSearchIgdb}
@@ -374,7 +378,7 @@ describe("CatalogPage (/catalogo)", () => {
     render(
       <MemoryRouter initialEntries={["/catalogo"]}>
         <CatalogPage
-          catalog={[unreleasedGame]}
+          onSearchIgdb={async () => []}
           shelf={[]}
           onDiscoverGames={async () => [
             {
@@ -412,7 +416,7 @@ describe("CatalogPage (/catalogo)", () => {
     expect(options.find((o) => o.value === "finalizados")?.disabled).toBe(true);
     expect(options.find((o) => o.value === "abandonados")?.disabled).toBe(true);
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "Confirmar" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Salvar Campanha" }));
     await waitFor(() => expect(addedStatuses).toEqual(["quero-jogar"]));
   });
 });

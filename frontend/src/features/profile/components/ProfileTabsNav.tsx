@@ -11,7 +11,7 @@ const PROFILE_TABS = [
 export type ProfileTabKey = (typeof PROFILE_TABS)[number]["key"];
 
 export interface ProfileTabsNavProps {
-  activeTab: string;
+  activeTab: ProfileTabKey;
   sessionsCount: number;
   shelfCount?: number;
   friendsCount?: number;

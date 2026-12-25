@@ -22,7 +22,6 @@ public sealed record RecentSessionDto(
     Guid ShelfEntryId,
     string GameTitle,
     string Platform,
-    int PercentageReached,
     int? MinutesPlayed,
     string? Note,
     DateOnly SessionDate);
@@ -44,7 +43,6 @@ public sealed record AnalyticsDto(
     int TotalMinutes,
     int TotalSessions,
     int AverageMinutesPerSession,
-    int ActiveAverageProgressPct,
     int CompletionRatePct,
     string? DominantGenre,
     DaySummaryDto TodaySummary,

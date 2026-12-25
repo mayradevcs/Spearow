@@ -7,6 +7,7 @@ import {
   formatUnreleasedTag,
   isStatusDisabledForUnreleased,
   MAX_CHECKPOINT_LENGTH,
+  SHELF_STATUS_LABELS,
 } from "../../../shared/constants/shelfStatus";
 import { buildCompletionYearOptions } from "../../../shared/lib/completionOptions";
 import { CompletionTierButtons } from "../../../shared/ui/CompletionTierButtons";
@@ -121,31 +122,23 @@ export function AddToShelfForm({
               }
               className="w-full rounded-md bg-[#0B0F17] border border-white/10 px-3 py-2 text-xs text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
             >
-              <option value="quero-jogar">Quero Jogar</option>
-              <option
-                value="jogando-agora"
-                disabled={isStatusDisabledForUnreleased("jogando-agora", isUnreleased)}
-              >
-                Jogando Agora
-              </option>
-              <option
-                value="pausados"
-                disabled={isStatusDisabledForUnreleased("pausados", isUnreleased)}
-              >
-                Pausado
-              </option>
-              <option
-                value="finalizados"
-                disabled={isStatusDisabledForUnreleased("finalizados", isUnreleased)}
-              >
-                Zerado
-              </option>
-              <option
-                value="abandonados"
-                disabled={isStatusDisabledForUnreleased("abandonados", isUnreleased)}
-              >
-                Abandonados
-              </option>
+              {(
+                [
+                  "quero-jogar",
+                  "jogando-agora",
+                  "pausados",
+                  "finalizados",
+                  "abandonados",
+                ] as const
+              ).map((status) => (
+                <option
+                  key={status}
+                  value={status}
+                  disabled={isStatusDisabledForUnreleased(status, isUnreleased)}
+                >
+                  {SHELF_STATUS_LABELS[status]}
+                </option>
+              ))}
             </select>
             {isUnreleased && (
               <span className="font-hud-mono block text-[10px] text-amber-200/90">

@@ -60,7 +60,7 @@ public class SqliteSchemaAndMigrationsTests
     [Test]
     public async Task GameSessions_OrderByDescendingAndCursorPagination_WorkNativelyInSqlite()
     {
-        var user = User.Create("Mayra", "mayra_cursor", "mayra.cursor@spearow.app");
+        var user = User.Create("Mayra", "mayra_cursor", "mayra.cursor@spearow.app", DateTimeOffset.UtcNow);
         var game = Game.Create(9001, "Hollow Knight", "hollow-knight", null, 2017);
         _db.Users.Add(user);
         _db.Games.Add(game);
@@ -99,7 +99,7 @@ public class SqliteSchemaAndMigrationsTests
     [Test]
     public async Task CheckConstraints_RejectInvalidDurationAndSelfFriendship()
     {
-        var user = User.Create("Lucas", "lucas_check", "lucas.check@spearow.app");
+        var user = User.Create("Lucas", "lucas_check", "lucas.check@spearow.app", DateTimeOffset.UtcNow);
         var game = Game.Create(9002, "Elden Ring", "elden-ring", null, 2022);
         _db.Users.Add(user);
         _db.Games.Add(game);
@@ -130,20 +130,20 @@ public class SqliteSchemaAndMigrationsTests
     [Test]
     public async Task UniqueConstraints_RejectDuplicatesAcrossCoreTables()
     {
-        var u1 = User.Create("Ana", "ana_unique", "ana@spearow.app");
-        var u2 = User.Create("Bia", "bia_unique", "bia@spearow.app");
+        var u1 = User.Create("Ana", "ana_unique", "ana@spearow.app", DateTimeOffset.UtcNow);
+        var u2 = User.Create("Bia", "bia_unique", "bia@spearow.app", DateTimeOffset.UtcNow);
         var g1 = Game.Create(9003, "Chrono Trigger", "chrono-trigger", null, 1995);
         _db.Users.AddRange(u1, u2);
         _db.Games.Add(g1);
         await _db.SaveChangesAsync();
 
         // Duplicate NormalizedUsername
-        _db.Users.Add(User.Create("Ana 2", "ANA_UNIQUE", "ana2@spearow.app"));
+        _db.Users.Add(User.Create("Ana 2", "ANA_UNIQUE", "ana2@spearow.app", DateTimeOffset.UtcNow));
         await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
         _db.ChangeTracker.Clear();
 
         // Duplicate NormalizedEmail
-        _db.Users.Add(User.Create("Ana 3", "ana3", "ANA@spearow.app"));
+        _db.Users.Add(User.Create("Ana 3", "ana3", "ANA@spearow.app", DateTimeOffset.UtcNow));
         await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
         _db.ChangeTracker.Clear();
 

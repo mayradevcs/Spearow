@@ -1,4 +1,5 @@
 using Application.Analytics;
+using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using NUnit.Framework;
@@ -24,7 +25,7 @@ public class AnalyticsAndRecommendationTests
         var s1 = GameSession.Create(userId, g1.Id, 180, today.AddDays(-1), "Cidade das Lágrimas");
         var s2 = GameSession.Create(userId, g2.Id, 60, today, "Ato I");
 
-        var result = AnalyticsCalculator.ComputeFromUserGames(
+        var result = Compute(
             [(ug1, g1), (ug2, g2)],
             [s1, s2],
             [g1, g2, g3],
@@ -64,7 +65,7 @@ public class AnalyticsAndRecommendationTests
         // Minutos altos no emulador não devem pesar na distribuição (conta jogos, não tempo)
         var longSession = GameSession.Create(userId, g3.Id, 500, now.AddDays(-1), "Muito tempo no emulador");
 
-        var result = AnalyticsCalculator.ComputeFromUserGames(
+        var result = Compute(
             [(ug1, g1), (ug2, g2), (ug3, g3), (ug4, g4), (ug5, g5)],
             [longSession],
             [g1, g2, g3, g4, g5],
@@ -88,7 +89,7 @@ public class AnalyticsAndRecommendationTests
     }
 
     [Test]
-    public void AnalyticsCalculator_ComputeFromUserGames_IncludesRealGameSessions()
+    public void AnalyticsCalculator_ComputeFromProjections_IncludesRealGameSessions()
     {
         var userId = Guid.CreateVersion7();
         var today = new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero);
@@ -99,7 +100,7 @@ public class AnalyticsAndRecommendationTests
         var session = GameSession.Create(userId, g1.Id, 90, today, "Missão em Los Santos");
         ug1.OnSessionRecorded("Missão em Los Santos", today);
 
-        var result = AnalyticsCalculator.ComputeFromUserGames(
+        var result = Compute(
             [(ug1, g1)],
             [session],
             [g1],
@@ -112,6 +113,21 @@ public class AnalyticsAndRecommendationTests
         Assert.That(result.RecentSessions[0].MinutesPlayed, Is.EqualTo(90));
         Assert.That(result.RecentSessions[0].Note, Is.EqualTo("Missão em Los Santos"));
     }
+
+    private static AnalyticsDto Compute(
+        IReadOnlyList<(UserGame UserGame, Game Game)> userGames,
+        IReadOnlyList<GameSession> sessions,
+        IReadOnlyList<Game> catalog,
+        TimeProvider timeProvider) =>
+        AnalyticsCalculator.ComputeFromProjections(
+            [.. userGames.Select(x => new AnalyticsCalculator.AnalyticsUserGameProjection(
+                x.UserGame.Id, x.Game.Id, x.Game.Title, x.UserGame.Platform, x.UserGame.PlayedPlatform,
+                x.Game.Genres, x.UserGame.Status))],
+            [.. sessions.Select(s => new AnalyticsCalculator.AnalyticsSessionProjection(
+                s.Id, s.GameId, s.DurationMinutes, s.CheckpointNote, s.PlayedAt))],
+            [.. catalog.Select(g => new AnalyticsCalculator.AnalyticsCatalogGameProjection(
+                g.Id, g.Title, g.CoverUrl, g.ReleaseYear, g.Genres, g.OfficialPlatforms))],
+            timeProvider);
 
     private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
     {

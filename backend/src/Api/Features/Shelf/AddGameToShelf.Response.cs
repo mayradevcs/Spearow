@@ -49,7 +49,6 @@ public static partial class AddGameToShelf
             game.Developer,
             userGame.CompletionYear,
             game.Themes,
-            [],
             userGame.PlayedPlatform,
             normalizedGamePlatforms,
             game.MainStoryMinutes,

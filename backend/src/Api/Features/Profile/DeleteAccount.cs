@@ -59,7 +59,7 @@ public static class DeleteAccount
         db.Users.Remove(player);
         await db.SaveChangesAsync(ct);
 
-        httpResponse.Cookies.Delete("spearow_refresh", new CookieOptions
+        httpResponse.Cookies.Delete(AuthEndpoints.RefreshCookieName, new CookieOptions
         {
             HttpOnly = true,
             Secure = !environment.IsDevelopment(),

@@ -166,21 +166,6 @@ export function formatSlotNumber(num: number): string {
   return String(num).padStart(2, "0");
 }
 
-export function mapLogsToSessions(entry: ShelfEntryDto): GameSessionItemDto[] {
-  return [...entry.logs]
-    .sort((a, b) => {
-      const dateCmp = a.sessionDate.localeCompare(b.sessionDate);
-      return dateCmp !== 0 ? dateCmp : a.id.localeCompare(b.id);
-    })
-    .map((log) => ({
-      id: log.id,
-      gameId: entry.gameId,
-      durationMinutes: log.minutesPlayed ?? 60,
-      playedAt: log.sessionDate,
-      checkpointNote: log.note,
-    }));
-}
-
 export function getAvailableReplayPlatforms(entry: ShelfEntryDto | null): string[] {
   if (!entry) return buildRunPlatformOptions(null);
   const rawOfficial =

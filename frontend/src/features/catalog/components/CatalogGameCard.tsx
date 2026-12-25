@@ -5,7 +5,7 @@ import {
   getShelfStatusMeta,
   SHELF_STATUS_LABELS,
 } from "../../../shared/constants/shelfStatus";
-import { formatCampaignHours } from "../../../shared/lib/formatters";
+import { formatAverageCampaignTime } from "../../../shared/lib/formatters";
 
 export interface CatalogGameCardProps {
   game: CatalogGameDto;
@@ -20,10 +20,7 @@ export function CatalogGameCard({
   onInspect,
   className = "",
 }: CatalogGameCardProps) {
-  const avgTimeLabel =
-    formatCampaignHours(game.mainStoryMinutes) ??
-    formatCampaignHours(game.explorerMinutes) ??
-    formatCampaignHours(game.timeToBeatNormallyMinutes);
+  const avgTimeLabel = formatAverageCampaignTime(game);
 
   const statusMeta = shelfEntry ? getShelfStatusMeta(shelfEntry.status) : null;
 

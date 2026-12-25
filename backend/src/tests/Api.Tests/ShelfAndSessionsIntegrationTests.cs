@@ -1,9 +1,5 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
 using Api.Features.Games;
 using Api.Features.Sessions;
 using Api.Features.Shelf;
@@ -11,12 +7,10 @@ using Application.Contracts;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 using NUnit.Framework;
 
 namespace Api.Tests;
@@ -24,7 +18,6 @@ namespace Api.Tests;
 [TestFixture]
 public class ShelfAndSessionsIntegrationTests
 {
-    private const string TestJwtSecret = "spearow-super-secret-jwt-signing-key-at-least-32-bytes!";
     private SqliteConnection _connection = null!;
     private WebApplicationFactory<Program> _factory = null!;
 
@@ -34,23 +27,7 @@ public class ShelfAndSessionsIntegrationTests
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
 
-        _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
-
-                builder.ConfigureServices(services =>
-                {
-                    var descriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (descriptor is not null) services.Remove(descriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
-                });
-            });
+        _factory = ApiTestHost.CreateFactory(_connection);
     }
 
     [TearDown]
@@ -86,7 +63,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PostShelf_AddsGameInWantToPlay_AndGetShelfReturnsIt()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -131,7 +108,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PostShelf_PersistsRichGameMetadataAndSelectedPlatform()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -158,8 +135,8 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(item.Platform, Is.EqualTo("PS5"));
         Assert.That(item.Genres, Is.EquivalentTo(new[] { "Aventura", "Shooter" }));
         Assert.That(item.OfficialPlatforms, Is.EquivalentTo(new[] { "PC", "PS5" }));
-        Assert.That(item.Themes, Is.EquivalentTo(new[] { "Terror", "Mistério" }));
-        Assert.That(item.GameModes ?? [], Does.Not.Contain("Single-player"));
+        // Jogo novo: os temas do catálogo vencem os enviados pelo cliente
+        Assert.That(item.Themes, Is.EquivalentTo(new[] { "Terror", "Suspense", "Mistério" }));
         Assert.That(item.TimeToBeatNormallyMinutes, Is.EqualTo(1500));
         Assert.That(item.Developer, Is.EqualTo("Remedy Entertainment"));
     }
@@ -167,7 +144,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PostSessions_PromotesWantToPlayToPlaying_AndUpdatesLastCheckpointNote()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         await client.PostAsJsonAsync(
             "/api/shelf",
@@ -199,7 +176,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PostSessions_OnCompletedGame_KeepsCompletedStatus()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -231,7 +208,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PostSessions_RejectsInvalidDuration_OrCheckpointOver140Characters()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var shortDurationResp = await client.PostAsJsonAsync(
             "/api/sessions",
@@ -261,7 +238,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PostShelf_CanAddDirectlyAsCompletedWithYearAndPlatform_AndValidatesYear()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -305,7 +282,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PatchShelfStatus_UpdatesCompletionYearAndPlatform_AndClearsYearWhenMovedBack()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -334,7 +311,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PatchShelfStatus_ToPaused_SavesFarewellCheckpoint_PreservesWhenNull_ValidatesLength_AndResumesOnSession()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -356,6 +333,8 @@ public class ShelfAndSessionsIntegrationTests
         var item = shelf!.Items.Single(s => s.GameId == added.GameId);
         Assert.That(item.Status, Is.EqualTo(GameStatus.Paused));
         Assert.That(item.LastCheckpointNote, Is.EqualTo("Parei antes da dungeon de água — falta pegar a chave azul"));
+        Assert.That(item.PauseNoteAt, Is.Not.Null);
+        Assert.That(item.NoteFromSlot, Is.False);
 
         // Pausar sem nota preserva o checkpoint anterior
         var pauseAgainResp = await client.PatchAsJsonAsync(
@@ -386,13 +365,19 @@ public class ShelfAndSessionsIntegrationTests
         var resumed = await resumeResp.Content.ReadFromJsonAsync<LogSession.Response>();
         Assert.That(resumed!.Status, Is.EqualTo(GameStatus.Playing));
         Assert.That(resumed.LastCheckpointNote, Is.EqualTo("Peguei a chave azul e avancei"));
+
+        // A nota da sessão substitui a de pausa e passa a ser do save slot
+        var shelfAfter = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        var itemAfter = shelfAfter!.Items.Single(s => s.LastCheckpointNote == "Peguei a chave azul e avancei");
+        Assert.That(itemAfter.PauseNoteAt, Is.Null);
+        Assert.That(itemAfter.NoteFromSlot, Is.True);
     }
 
     [Test]
     public async Task GetGameSessions_ReturnsSessionsInChronologicalOrder_AndBlocksIdor()
     {
-        var clientA = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
-        var clientB = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var clientA = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var clientB = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
@@ -433,8 +418,8 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PutSession_UpdatesDurationNoteAndDate_ResyncsLastCheckpoint_ValidatesBounds_AndBlocksIdor()
     {
-        var clientA = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
-        var clientB = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var clientA = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var clientB = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
@@ -495,8 +480,8 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task DeleteSession_RemovesSession_ResyncsLastCheckpointAndTotals_KeepsStatus_AndBlocksIdor()
     {
-        var clientA = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
-        var clientB = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var clientA = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var clientB = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
@@ -543,7 +528,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PostSessions_AcceptsShelfEntryIdPayload_FromFrontendModal()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -572,7 +557,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PostAndPatchShelf_PersistsPlayedPlatformAndReturnsGamePlatforms()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -608,7 +593,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task GetShelf_ReturnsLocalGameMetadata_AndRealLastSessionDate()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         // Adiciona jogo com metadados mínimos; AddGameToShelf resolve metadados locais/catálogo na gravação
         var addResp = await client.PostAsJsonAsync(
@@ -639,7 +624,6 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(item.Themes, Is.EquivalentTo(new[] { "Terror", "Suspense", "Mistério" }));
         Assert.That(item.Platforms, Is.EquivalentTo(new[] { "PC", "PS5" }));
         Assert.That(item.Summary, Is.Not.Null.And.Not.Empty);
-        Assert.That(item.GameModes ?? [], Is.Empty);
         Assert.That(item.SessionCount, Is.EqualTo(1));
         Assert.That(item.TotalMinutes, Is.EqualTo(90));
         Assert.That(item.LastSessionDate, Is.EqualTo(playedAt));
@@ -655,7 +639,7 @@ public class ShelfAndSessionsIntegrationTests
     [Test]
     public async Task PostShelfAndSessions_RejectsCommercialEditionTitlesAndVersionParents_WhileAllowingRemakes()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var limitedResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -722,9 +706,7 @@ public class ShelfAndSessionsIntegrationTests
             });
         });
 
-        var customClient = customFactory.CreateClient();
-        customClient.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+        var customClient = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var versionParentResp = await customClient.PostAsJsonAsync(
             "/api/shelf",
@@ -793,9 +775,7 @@ public class ShelfAndSessionsIntegrationTests
             });
         });
 
-        var client = customFactory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+        var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         // Seed 5 rich local games of the same franchise on the user's shelf
         foreach (var game in externalGames.Take(5))
@@ -856,9 +836,7 @@ public class ShelfAndSessionsIntegrationTests
             });
         });
 
-        var client = customFactory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+        var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -905,9 +883,7 @@ public class ShelfAndSessionsIntegrationTests
             });
         });
 
-        var client = customFactory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+        var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -1003,9 +979,7 @@ public class ShelfAndSessionsIntegrationTests
             });
         });
 
-        var client = customFactory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+        var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
         var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=chrono%20odyssey");
         Assert.That(search, Is.Not.Null);
         Assert.That(search!.Items, Has.Count.EqualTo(1));
@@ -1093,9 +1067,7 @@ public class ShelfAndSessionsIntegrationTests
             });
         });
 
-        var client = customFactory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+        var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addOriginalResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -1153,9 +1125,7 @@ public class ShelfAndSessionsIntegrationTests
             });
         });
 
-        var client = customFactory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+        var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         using (var scope = customFactory.Services.CreateScope())
         {
@@ -1198,6 +1168,40 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(shelfAfterSync, Is.Not.Null);
         var syncedItem = shelfAfterSync!.Items.Single(i => i.IgdbId == 9926192);
         Assert.That(syncedItem.OfficialPlatforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
+    }
+
+    [Test]
+    public async Task NewGame_PrefersCatalogTitleAndCover_OverClientData_OnShelfAndSession()
+    {
+        var lookupProvider = new FakeCatalogLookupProvider(
+        [
+            new(660001, "Título do Catálogo A", "catalogo-a", "https://img/catalogo-a.jpg", 2020),
+            new(660002, "Título do Catálogo B", "catalogo-b", "https://img/catalogo-b.jpg", 2021)
+        ]);
+        await using var customFactory = _factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services =>
+                services.AddSingleton<IGameCatalogProvider>(lookupProvider)));
+        var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+
+        var addResp = await client.PostAsJsonAsync("/api/shelf",
+            new AddGameToShelf.Request(660001, "Título do Cliente", "cliente-a", "https://img/cliente.jpg", 1999));
+        var sessionResp = await client.PostAsJsonAsync("/api/sessions",
+            new LogSession.Request(660002, "Título do Cliente", "cliente-b", "https://img/cliente.jpg", 1999, 60));
+
+        Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        Assert.That(sessionResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        using var scope = customFactory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var games = await db.Games.AsNoTracking()
+            .Where(g => g.IgdbId == 660001 || g.IgdbId == 660002)
+            .OrderBy(g => g.IgdbId)
+            .Select(g => new { g.Title, g.CoverUrl })
+            .ToListAsync();
+        Assert.That(games.Select(g => (g.Title, g.CoverUrl)), Is.EqualTo(new[]
+        {
+            ("Título do Catálogo A", (string?)"https://img/catalogo-a.jpg"),
+            ("Título do Catálogo B", (string?)"https://img/catalogo-b.jpg")
+        }));
     }
 
     private sealed class SpySearchCatalogProvider(IReadOnlyList<CatalogGameDto> games) : IGameCatalogProvider
@@ -1247,31 +1251,5 @@ public class ShelfAndSessionsIntegrationTests
             IReadOnlyList<CatalogGameDto> matches = games.Where(g => ids.Contains(g.IgdbId)).ToList();
             return Task.FromResult(matches);
         }
-    }
-
-    private HttpClient CreateAuthenticatedClient(Guid userId, string username)
-    {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(userId, username));
-        return client;
-    }
-
-    private static string CreateJwt(Guid userId, string username)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwtSecret));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: "spearow-test",
-            audience: "spearow-api",
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-                new Claim(ClaimTypes.Name, username),
-                new Claim("scope", "spearow.api")
-            ],
-            expires: DateTime.UtcNow.AddMinutes(15),
-            signingCredentials: creds);
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

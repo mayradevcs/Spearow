@@ -35,8 +35,6 @@ export interface CampaignRunsSectionProps {
   onRetrySlots?: () => void;
   isMutatingSlots: boolean;
   canMutateSlots: boolean;
-  canLogSession: boolean;
-  onOpenLogSession?: (entry: ShelfEntryDto) => void;
   onSaveSlotEdit: (
     sessionId: string,
     payload: UpdateSessionRequestDto
@@ -65,8 +63,6 @@ export function CampaignRunsSection({
   onRetrySlots,
   isMutatingSlots,
   canMutateSlots,
-  canLogSession,
-  onOpenLogSession,
   onSaveSlotEdit,
   onConfirmSlotDelete,
 }: CampaignRunsSectionProps) {
@@ -81,7 +77,7 @@ export function CampaignRunsSection({
   return (
     <section aria-label="Campanhas e replays" className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="font-hud-mono text-[10px] font-semibold uppercase tracking-widest text-[#8B5CF6]">
+        <h4 className="font-hud-mono text-[10px] font-medium uppercase tracking-widest text-[#C4B5FD]">
           CAMPANHAS &amp; REPLAYS
         </h4>
         {completedRunsCount > 0 && (
@@ -101,7 +97,7 @@ export function CampaignRunsSection({
         </p>
       )}
 
-      <div className="space-y-2.5">
+      <div className="space-y-5">
         {displayRuns.map(({ run, runNumber, slots }, idx) => {
           const mode =
             activeAction?.runId === run.id ? activeAction.mode : "none";
@@ -142,8 +138,6 @@ export function CampaignRunsSection({
               onRetrySlots={onRetrySlots}
               isMutatingSlots={isMutatingSlots}
               canMutateSlots={canMutateSlots}
-              canLogSession={canLogSession}
-              onOpenLogSession={onOpenLogSession}
               onSaveSlotEdit={onSaveSlotEdit}
               onConfirmSlotDelete={onConfirmSlotDelete}
             />

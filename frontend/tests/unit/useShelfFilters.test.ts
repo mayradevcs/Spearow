@@ -13,7 +13,6 @@ const richEntries: ShelfEntryDto[] = [
     genres: ["RPG", "Aventura"],
     platforms: ["PC", "PS5", "iOS", "Stadia"],
     themes: ["Fantasia", "Mundo Aberto"],
-    gameModes: [],
     developer: "FromSoftware",
     platform: "PC",
     status: "jogando-agora",
@@ -24,7 +23,6 @@ const richEntries: ShelfEntryDto[] = [
     lastNote: "Em Leyndell",
     lastCheckpointNote: "Em Leyndell",
     completion: null,
-    logs: [],
     runs: [],
     replayCount: 0,
   },
@@ -37,7 +35,6 @@ const richEntries: ShelfEntryDto[] = [
     genres: ["Aventura", "Puzzle"],
     platforms: ["PS5", "PC", "Android"],
     themes: ["Terror", "Mistério"],
-    gameModes: [],
     developer: "Bloober Team",
     platform: "PS5",
     status: "jogando-agora",
@@ -48,7 +45,6 @@ const richEntries: ShelfEntryDto[] = [
     lastNote: "Hospital",
     lastCheckpointNote: "Hospital",
     completion: null,
-    logs: [],
     runs: [],
     replayCount: 0,
   },
@@ -61,7 +57,6 @@ const richEntries: ShelfEntryDto[] = [
     genres: ["RPG"],
     platforms: ["DS", "PC", "Linux"],
     themes: ["Fantasia", "Ficção Científica"],
-    gameModes: [],
     developer: "Square",
     platform: "DS",
     status: "jogando-agora",
@@ -72,7 +67,6 @@ const richEntries: ShelfEntryDto[] = [
     lastNote: "600 AD",
     lastCheckpointNote: "600 AD",
     completion: null,
-    logs: [],
     runs: [],
     replayCount: 0,
   },
@@ -86,6 +80,7 @@ describe("useShelfFilters", () => {
       "PC",
       "PS5",
       "DS",
+      "Mobile",
     ]);
     expect(result.current.options.platforms.map((p) => p.value)).not.toContain(
       "iOS"
@@ -119,7 +114,7 @@ describe("useShelfFilters", () => {
       "Silent Hill 2",
     ]);
     expect(result.current.hasActiveFilters).toBe(true);
-    expect(result.current.activeFilterCount).toBe(1);
+    expect(result.current.activeFilterChips).toHaveLength(1);
 
     // Limpar filtros
     act(() => {
@@ -135,7 +130,7 @@ describe("useShelfFilters", () => {
       result.current.setTheme("Fantasia");
       result.current.setDeveloper("FromSoftware");
     });
-    expect(result.current.activeFilterCount).toBe(4);
+    expect(result.current.activeFilterChips).toHaveLength(4);
     expect(result.current.filteredEntries.map((e) => e.title)).toEqual([
       "Elden Ring",
     ]);
@@ -153,7 +148,6 @@ describe("useShelfFilters", () => {
         genres: ["Aventura", "Plataforma"],
         platforms: ["Retrô"],
         themes: ["Ficção Científica"],
-        gameModes: [],
         developer: "Nintendo R&D1",
         platform: "Emulador",
         playedPlatform: "Emulador",
@@ -165,7 +159,6 @@ describe("useShelfFilters", () => {
         lastNote: "Brinstar",
         lastCheckpointNote: "Brinstar",
         completion: null,
-        logs: [],
         runs: [],
         replayCount: 0,
       },
@@ -178,6 +171,7 @@ describe("useShelfFilters", () => {
       "Emulador",
       "PS5",
       "DS",
+      "Mobile",
       "Retrô",
     ]);
 

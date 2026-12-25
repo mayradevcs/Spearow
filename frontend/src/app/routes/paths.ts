@@ -8,6 +8,7 @@ export const ROUTES = {
   PROFILE: "/perfil",
   PUBLIC_PROFILE: "/perfil/:username",
   FEED: "/feed",
+  PRIVACY: "/privacidade",
   SETTINGS: "/configuracoes",
   LOGIN: "/login",
   REGISTER: "/register",

@@ -36,7 +36,7 @@ export function ShelfEntryModalShell({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.16 }}
-                className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm"
+                className="fixed inset-0 z-50 bg-black/80"
               />
             </Dialog.Overlay>
 
@@ -46,20 +46,10 @@ export function ShelfEntryModalShell({
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: 10 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
-                className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-white/10 bg-[#111622] shadow-2xl focus:outline-none"
+                className="hud-chamfered fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-white/10 bg-[#111622] shadow-2xl focus:outline-none"
               >
-                <div className="relative overflow-hidden border-b border-white/[0.08] px-6 pb-4 pt-5">
-                  {entry.coverUrl && (
-                    <img
-                      src={entry.coverUrl}
-                      alt=""
-                      aria-hidden="true"
-                      data-testid="modal-ambient-glow"
-                      className="pointer-events-none absolute -top-10 left-0 h-44 w-full scale-125 object-cover blur-3xl opacity-20"
-                    />
-                  )}
-
-                  <div className="relative flex items-start justify-between gap-3">
+                <div className="border-b border-white/[0.08] px-6 pb-4 pt-5">
+                  <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3.5 min-w-0">
                       {entry.coverUrl ? (
                         <img

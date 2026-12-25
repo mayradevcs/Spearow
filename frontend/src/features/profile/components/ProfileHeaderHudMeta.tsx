@@ -5,7 +5,7 @@ import type {
   PublicPlayingNowDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
-import { resolveRankCatalogItem } from "../../../shared/constants/ranks";
+import { resolveRankCatalogItem, RANK_CATALOG } from "../../../shared/constants/ranks";
 import { diffDaysFromReference } from "../../../shared/lib/activityStats";
 
 export function ProfileHeaderRankPanel({
@@ -16,7 +16,7 @@ export function ProfileHeaderRankPanel({
   onOpenRankModal?: () => void;
 }) {
   if (!progression) {
-    const totalSegments = 11;
+    const totalSegments = RANK_CATALOG.length;
     return (
       <div
         data-testid="profile-level-skeleton"
@@ -43,7 +43,7 @@ export function ProfileHeaderRankPanel({
   }
 
   const currentRank = resolveRankCatalogItem(progression.rankTier);
-  const totalSegments = Math.max(1, progression.maxRankTier || 11);
+  const totalSegments = Math.max(1, progression.maxRankTier || RANK_CATALOG.length);
   const filledSegments = Math.min(totalSegments, Math.max(0, currentRank.tier));
 
   const content = (

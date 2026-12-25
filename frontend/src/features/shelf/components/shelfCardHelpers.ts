@@ -1,11 +1,5 @@
-import {
-  buildRunPlatformOptions,
-  filterOfficialPlatforms,
-  normalizeRunPlatform,
-} from "../../../shared/constants/platforms";
-import { formatUnreleasedTag } from "../../../shared/constants/shelfStatus";
+import { filterOfficialPlatforms } from "../../../shared/constants/platforms";
 import type { ShelfEntryDto } from "../../../shared/api/types";
-import { getEntryCompletionYear } from "../../../shared/lib/campaignRuns";
 import {
   abbreviatePlatform,
   formatCampaignHours,
@@ -14,9 +8,6 @@ import {
 } from "../../../shared/lib/formatters";
 import { getEntryTimeToBeatMinutes } from "../lib/shelfClassifiers";
 
-export { buildRunPlatformOptions };
-export const abbreviatePlatformFallback = abbreviatePlatform;
-
 export function getEntryMetaLine(entry: ShelfEntryDto): string | null {
   const developer = entry.developer?.trim() || null;
   const primaryGenre = entry.genres?.[0]?.trim() || null;
@@ -24,64 +15,30 @@ export function getEntryMetaLine(entry: ShelfEntryDto): string | null {
   return line || null;
 }
 
+export interface TimeColumn {
+  name: string;
+  value: string;
+}
+
 export interface ShelfCardViewModel {
-  entry: ShelfEntryDto;
   checkpoint: string | null;
-  metaLine: string | null;
-  releaseLabel: string | null;
-  estimatedTimesLabel: string | null;
+  /** No máximo duas: sem Explorar (ou igual à História), entra a de 100%. */
+  estimates: TimeColumn[];
+  playedTime: TimeColumn | null;
   slotLabel: string | null;
-  lastSessionDurationLabel: string | null;
-  runCount: number;
-  isReplay: boolean;
-  completionYear: number | null;
-  playedPlatform: string | null;
-  displayFallbackPlatforms: string[];
-  wantToPlayPlatforms: string[];
-  currentPlatformValue: string;
-  isPlaying: boolean;
-  isPaused: boolean;
-  isWantToPlay: boolean;
-  isCompleted: boolean;
   lastPlayedLabel: string | null;
+  wantToPlayPlatforms: string[];
+  isPaused: boolean;
 }
 
 export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewModel {
-  const rawCheckpoint = entry.lastCheckpointNote ?? entry.lastNote ?? null;
-  const checkpoint =
-    rawCheckpoint && rawCheckpoint.trim().length > 0
-      ? rawCheckpoint.trim()
-      : null;
-  const startedRuns = (entry.runs ?? []).filter(
-    (r) => r.status !== "quero-jogar"
-  );
-  const runCount = startedRuns.length;
-  const activeRun =
-    entry.runs && entry.runs.length > 0
-      ? entry.runs[entry.runs.length - 1]
-      : undefined;
-  const completionYear =
-    activeRun?.status === "finalizados" && activeRun.completedYear
-      ? activeRun.completedYear
-      : getEntryCompletionYear(entry);
-  const playedPlatform =
-    normalizeRunPlatform(entry.playedPlatform) ??
-    (entry.playedPlatform?.trim() || null);
+  const checkpoint = (entry.lastCheckpointNote ?? entry.lastNote)?.trim() || null;
   const fallbackPlatforms = filterOfficialPlatforms(
     entry.platforms?.length
       ? entry.platforms
       : (entry.officialPlatforms ?? []),
     { includeUniversalExecution: false }
   );
-  const displayFallbackPlatforms =
-    fallbackPlatforms.length > 0
-      ? fallbackPlatforms
-      : [abbreviatePlatform(entry.platform)];
-  const currentPlatformValue =
-    playedPlatform ??
-    normalizeRunPlatform(entry.platform) ??
-    displayFallbackPlatforms[0] ??
-    "PC";
 
   const hasStructuredDurations =
     entry.mainStoryMinutes != null ||
@@ -111,70 +68,40 @@ export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewMode
       ? entry.timeToBeatNormallyMinutes
       : null;
 
-  const formattedStoryHours = formatCampaignHours(storyMinutes);
-  const formattedExplorerHours = formatCampaignHours(explorerMinutes);
-  const estimatedTimeParts: string[] = [];
-  if (formattedStoryHours) {
-    estimatedTimeParts.push(`~${formattedStoryHours} História`);
-  }
-  if (
-    formattedExplorerHours &&
-    formattedExplorerHours !== formattedStoryHours
-  ) {
-    estimatedTimeParts.push(`~${formattedExplorerHours} Explorar`);
+  const story = formatCampaignHours(storyMinutes);
+  const explorer = formatCampaignHours(explorerMinutes);
+  const platinum = formatCampaignHours(entry.completionistMinutes);
+  const estimates: TimeColumn[] = [];
+  if (story) estimates.push({ name: "História", value: `~${story}` });
+  if (explorer && explorer !== story) {
+    estimates.push({ name: "Explorar", value: `~${explorer}` });
+  } else if (platinum && platinum !== story) {
+    estimates.push({ name: "Platina", value: `~${platinum}` });
   }
 
-  const slotCount =
-    entry.sessionCount > 0 ? entry.sessionCount : (entry.logs?.length ?? 0);
+  const slotCount = entry.sessionCount;
   const slotLabel =
     slotCount > 0 ? `SLOT #${String(slotCount).padStart(2, "0")}` : null;
 
-  const sortedLogs =
-    entry.logs && entry.logs.length > 0
-      ? [...entry.logs].sort((a, b) => {
-          const dateCmp = a.sessionDate.localeCompare(b.sessionDate);
-          return dateCmp !== 0 ? dateCmp : a.id.localeCompare(b.id);
-        })
-      : [];
-  const latestLog =
-    sortedLogs.length > 0 ? sortedLogs[sortedLogs.length - 1] : undefined;
-  const lastLogMinutes = latestLog?.minutesPlayed ?? null;
-  const lastSessionDurationLabel =
-    lastLogMinutes && lastLogMinutes > 0
-      ? `${formatDurationCompact(lastLogMinutes)} última sessão`
-      : entry.totalMinutes > 0
-        ? entry.sessionCount === 1
-          ? `${formatDurationCompact(entry.totalMinutes)} última sessão`
-          : `${formatDurationCompact(entry.totalMinutes)} jogadas`
-        : null;
-
-  const releaseLabel = entry.isUnreleased
-    ? formatUnreleasedTag(entry.releaseYear, entry.firstReleaseDate)
-    : entry.releaseYear > 0
-      ? `Lançamento ${entry.releaseYear}`
+  const playedTime =
+    entry.totalMinutes > 0
+      ? {
+          name: entry.sessionCount === 1 ? "Última sessão" : "Jogadas",
+          value: formatDurationCompact(entry.totalMinutes),
+        }
       : null;
 
   return {
-    entry,
     checkpoint,
-    metaLine: getEntryMetaLine(entry),
-    releaseLabel,
-    estimatedTimesLabel:
-      estimatedTimeParts.length > 0 ? estimatedTimeParts.join(" · ") : null,
+    estimates,
+    playedTime,
     slotLabel,
-    lastSessionDurationLabel,
-    runCount,
-    isReplay: Boolean(activeRun?.isReplay) || runCount > 1,
-    completionYear,
-    playedPlatform,
-    displayFallbackPlatforms,
-    wantToPlayPlatforms: displayFallbackPlatforms.slice(0, 3),
-    currentPlatformValue,
-    isPlaying: entry.status === "jogando-agora",
-    isPaused: entry.status === "pausados",
-    isWantToPlay: entry.status === "quero-jogar",
-    isCompleted: entry.status === "finalizados",
     lastPlayedLabel:
       entry.sessionCount > 0 ? formatShortDatePtBr(entry.lastSessionDate) : null,
+    wantToPlayPlatforms: (fallbackPlatforms.length > 0
+      ? fallbackPlatforms
+      : [abbreviatePlatform(entry.platform)]
+    ).slice(0, 3),
+    isPaused: entry.status === "pausados",
   };
 }

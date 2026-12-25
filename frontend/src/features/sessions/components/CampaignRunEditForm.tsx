@@ -15,7 +15,7 @@ import { CompletionTierButtons } from "../../../shared/ui/CompletionTierButtons"
 
 export interface CampaignRunEditFormProps {
   run: CampaignRun;
-  index: number;
+  runNumber: number;
   targetEntryId: string;
   gameReplayPlatforms: string[];
   tierDurationLabels: Record<Exclude<CompletionTier, "None">, string | null>;
@@ -34,7 +34,7 @@ export interface CampaignRunEditFormProps {
 
 export function CampaignRunEditForm({
   run,
-  index,
+  runNumber,
   targetEntryId,
   gameReplayPlatforms,
   tierDurationLabels,
@@ -222,7 +222,7 @@ export function CampaignRunEditForm({
           <button
             type="button"
             onClick={onStartDelete}
-            aria-label={`Excluir campanha ${index + 1}`}
+            aria-label={`Excluir campanha ${runNumber}`}
             className="font-hud-mono text-[10px] text-zinc-500 underline underline-offset-4 transition-colors hover:text-zinc-300"
           >
             Excluir campanha

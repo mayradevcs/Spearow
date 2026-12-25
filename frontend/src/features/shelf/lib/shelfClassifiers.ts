@@ -11,6 +11,7 @@ export function getEntryTimeToBeatMinutes(entry: ShelfEntryDto): number | null {
     entry.explorerMinutes ??
     entry.completionistMinutes ??
     entry.timeToBeatNormallyMinutes ??
+    entry.timeToBeatHastilyMinutes ??
     entry.timeToBeatCompletelyMinutes ??
     null;
   return candidate && candidate > 0 ? candidate : null;
@@ -79,26 +80,18 @@ export function classifyGameStyles(entry: ShelfEntryDto): string[] {
   return Array.from(styles);
 }
 
+/** Limites de campanha curta e média, em horas; acima da média é longa. */
+export const SHORT_CAMPAIGN_HOURS = 12;
+export const MEDIUM_CAMPAIGN_HOURS = 40;
+
 export function classifyCampaignDuration(
   entry: ShelfEntryDto
 ): "duration:short" | "duration:medium" | "duration:long" | null {
   const ttb = getEntryTimeToBeatMinutes(entry);
   if (!ttb) return null;
-  if (ttb <= 600) return "duration:short";
-  if (ttb <= 1800) return "duration:medium";
+  if (ttb <= SHORT_CAMPAIGN_HOURS * 60) return "duration:short";
+  if (ttb <= MEDIUM_CAMPAIGN_HOURS * 60) return "duration:medium";
   return "duration:long";
-}
-
-export function isWithinLastDays(
-  isoDate: string | null | undefined,
-  days: number,
-  nowMs: number
-): boolean {
-  if (!isoDate) return false;
-  const parsed = Date.parse(isoDate);
-  if (Number.isNaN(parsed)) return false;
-  const diffDays = (nowMs - parsed) / 86_400_000;
-  return diffDays >= -1 && diffDays <= days;
 }
 
 export function getEntryFilterPlatforms(entry: ShelfEntryDto): string[] {

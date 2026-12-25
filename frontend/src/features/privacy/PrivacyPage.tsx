@@ -161,8 +161,8 @@ export function PrivacyPage() {
             <strong className="text-zinc-200">
               Sincronização sob demanda (Lazy Sync):
             </strong>{" "}
-            o navegador nunca se comunica diretamente com a IGDB. As pesquisas
-            passam pelo backend do Spearow com cache temporário em memória, e
+            as capas são carregadas pelo seu navegador direto do servidor de
+            imagens da IGDB. Já as pesquisas passam pelo backend do Spearow com cache temporário em memória, e
             os metadados de um título só são salvos no banco de dados local do
             Spearow quando você adiciona o jogo à sua estante ou registra uma
             sessão para ele.

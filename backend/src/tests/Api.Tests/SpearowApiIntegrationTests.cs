@@ -1,20 +1,13 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
-using Api.Features.Sessions;
 using Api.Features.Shelf;
 using Application.DTOs;
 using Domain.Enums;
 using Infrastructure.Data;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 using NUnit.Framework;
 
 namespace Api.Tests;
@@ -22,7 +15,6 @@ namespace Api.Tests;
 [TestFixture]
 public class SpearowApiIntegrationTests
 {
-    private const string TestJwtSecret = "spearow-super-secret-jwt-signing-key-at-least-32-bytes!";
     private SqliteConnection _connection = null!;
     private WebApplicationFactory<Program> _factory = null!;
 
@@ -32,23 +24,7 @@ public class SpearowApiIntegrationTests
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
 
-        _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
-
-                builder.ConfigureServices(services =>
-                {
-                    var descriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (descriptor is not null) services.Remove(descriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
-                });
-            });
+        _factory = ApiTestHost.CreateFactory(_connection);
     }
 
     [TearDown]
@@ -80,8 +56,7 @@ public class SpearowApiIntegrationTests
         var userA = DatabaseSeeder.DefaultPlayerId;
         var userB = DatabaseSeeder.SecondaryPlayerId;
 
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(userA, "mayra"));
+        client = _factory.CreateAuthenticatedClient(userA, "mayra");
 
         var catalog = await client.GetFromJsonAsync<List<CatalogGameDto>>("/api/catalog");
         Assert.That(catalog, Is.Not.Null.And.Count.GreaterThanOrEqualTo(5));
@@ -93,9 +68,7 @@ public class SpearowApiIntegrationTests
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         // User B tenta alterar status do jogo na estante do User A -> 404 (IDOR bloqueado)
-        var clientB = _factory.CreateClient();
-        clientB.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(userB, "lucas"));
+        var clientB = _factory.CreateAuthenticatedClient(userB, "lucas");
 
         var idorAttempt = await clientB.PatchAsJsonAsync(
             $"/api/shelf/{added!.GameId}/status",
@@ -107,9 +80,7 @@ public class SpearowApiIntegrationTests
     [Test]
     public async Task Profile_GetAndPut_UpdatesEditableFieldsAndAvatar_WithoutChangingUniqueUsername()
     {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(DatabaseSeeder.DefaultPlayerId, "mayra"));
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var initial = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
         Assert.That(initial, Is.Not.Null);
@@ -157,23 +128,5 @@ public class SpearowApiIntegrationTests
                 FavoritePlatform: "PC",
                 AvatarUrl: "javascript:alert(1)"));
         Assert.That(invalidResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-    }
-
-    private static string CreateJwt(Guid userId, string username)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwtSecret));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: "spearow-test",
-            audience: "spearow-api",
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-                new Claim(ClaimTypes.Name, username),
-                new Claim("scope", "spearow.api")
-            ],
-            expires: DateTime.UtcNow.AddMinutes(15),
-            signingCredentials: creds);
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

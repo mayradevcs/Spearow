@@ -1,12 +1,4 @@
-export type ShelfDateFilterValue =
-  | "all"
-  | "recent-2020s"
-  | "decade-2010s"
-  | "classics"
-  | "active-30d"
-  | "no-sessions"
-  | `release:${number}`
-  | `completed:${number}`;
+export type ShelfViewMode = "grid" | "list";
 
 export type ShelfGameTypeFilterValue =
   | "all"
@@ -18,8 +10,7 @@ export type ShelfGameTypeFilterValue =
   | "style:action-adventure"
   | "style:strategy"
   | "style:platform-metroidvania"
-  | "style:horror-survival"
-  | `platform:${string}`;
+  | "style:horror-survival";
 
 export type ShelfSortOption =
   | "recent"
@@ -36,7 +27,6 @@ export interface ShelfFilterState {
   theme: string;
   developer: string;
   franchise: string;
-  dateFilter: ShelfDateFilterValue;
   gameType: ShelfGameTypeFilterValue;
   sortBy: ShelfSortOption;
 }
@@ -48,7 +38,6 @@ export const DEFAULT_SHELF_FILTERS: ShelfFilterState = {
   theme: "all",
   developer: "all",
   franchise: "all",
-  dateFilter: "all",
   gameType: "all",
   sortBy: "recent",
 };
@@ -83,24 +72,11 @@ export const SHELF_SORT_OPTIONS: FilterOptionItem[] = [
   { value: "shortest-ttb", label: "Mais rápido de zerar", hint: "Menor duração" },
 ];
 
-export function getDateFilterLabel(value: ShelfDateFilterValue): string {
-  if (value === "all") return "Data";
-  if (value === "recent-2020s") return "2020+";
-  if (value === "decade-2010s") return "Anos 2010";
-  if (value === "classics") return "Clássicos";
-  if (value === "active-30d") return "Últimos 30d";
-  if (value === "no-sessions") return "Sem sessões";
-  if (value.startsWith("release:")) return `Ano ${value.slice("release:".length)}`;
-  if (value.startsWith("completed:")) return `Zerado ${value.slice("completed:".length)}`;
-  return "Data";
-}
-
 export function getGameTypeFilterLabel(value: ShelfGameTypeFilterValue): string {
   if (value === "all") return "Tipo de jogo";
-  if (value === "duration:short") return "Curto (≤10h)";
-  if (value === "duration:medium") return "Médio (10–30h)";
-  if (value === "duration:long") return "Longo (30h+)";
-  if (value.startsWith("platform:")) return value.slice("platform:".length);
+  if (value === "duration:short") return "Curto (≤12h)";
+  if (value === "duration:medium") return "Médio (12–40h)";
+  if (value === "duration:long") return "Longo (40h+)";
   const found = STYLE_LABELS.find((s) => s.value === value);
   return found ? found.label : "Tipo de jogo";
 }

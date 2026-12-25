@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useOptionalAuth } from "../../../app/AuthContext";
 import { ApiError } from "../../../shared/api/apiClient";
@@ -21,7 +21,6 @@ import {
   useUpdateSessionMutation,
 } from "../api/sessionsApi";
 import {
-  mapLogsToSessions,
   patchShelfCacheAfterRunDelete,
   patchShelfCacheAfterRunUpdate,
   type ReplayPayload,
@@ -69,13 +68,8 @@ export function useConnectedCampaignDrawer({
     setLocalRuns(null);
   }, [entry?.id, open]);
 
-  const fallbackSessions = useMemo(
-    () => (entry ? mapLogsToSessions(entry) : []),
-    [entry]
-  );
-
   const data = sessionsQuery.data;
-  const sessions = data?.sessions ?? fallbackSessions;
+  const sessions = data?.sessions ?? [];
   const lastCheckpointNote =
     data?.lastCheckpointNote ??
     entry?.lastCheckpointNote ??
@@ -173,14 +167,9 @@ export function useStandaloneCampaignDrawer({
     setLocalRuns(null);
   }, [entry?.id, open]);
 
-  const fallbackSessions = useMemo(
-    () => (entry ? mapLogsToSessions(entry) : []),
-    [entry]
-  );
-
   return {
     runs: localRuns ?? entry?.runs ?? [],
-    sessions: fallbackSessions,
+    sessions: [],
     lastCheckpointNote:
       entry?.lastCheckpointNote ?? entry?.lastNote ?? null,
     isLoading: false,

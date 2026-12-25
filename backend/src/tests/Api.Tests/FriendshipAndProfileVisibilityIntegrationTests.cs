@@ -1,13 +1,10 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
-using Infrastructure.Email;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +16,6 @@ namespace Api.Tests;
 [TestFixture]
 public class FriendshipAndProfileVisibilityIntegrationTests
 {
-    private const string TestJwtSecret = "spearow-super-secret-jwt-signing-key-at-least-32-bytes!";
     private SqliteConnection _connection = null!;
     private WebApplicationFactory<Program> _factory = null!;
     private CapturingEmailSender _emailSender = null!;
@@ -31,24 +27,7 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         _connection.Open();
         _emailSender = new CapturingEmailSender();
 
-        _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
-
-                builder.ConfigureServices(services =>
-                {
-                    var descriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (descriptor is not null) services.Remove(descriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
-                    services.AddSingleton<IEmailSender>(_emailSender);
-                });
-            });
+        _factory = ApiTestHost.CreateFactory(_connection, _emailSender);
     }
 
     [TearDown]
@@ -58,37 +37,12 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         _connection.Dispose();
     }
 
-    private async Task<(HttpClient Client, AuthTokenResponse Auth)> RegisterConfirmAndLoginAsync(
-        string email,
-        string username,
-        string displayName = "Jogador Teste")
-    {
-        var client = _factory.CreateClient();
-
-        var reg = await client.PostAsJsonAsync("/api/auth/register",
-            new RegisterRequest(displayName, username, email, "SenhaForte!2026"));
-        Assert.That(reg.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-
-        var confirm = await client.PostAsJsonAsync("/api/auth/confirm-email",
-            new ConfirmEmailRequest(_emailSender.LastToken!));
-        Assert.That(confirm.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-
-        var loginResp = await client.PostAsJsonAsync("/api/auth/login",
-            new LoginRequest(email, "SenhaForte!2026"));
-        Assert.That(loginResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-
-        var auth = (await loginResp.Content.ReadFromJsonAsync<AuthTokenResponse>())!;
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", auth.AccessToken);
-        return (client, auth);
-    }
-
     [Test]
     public async Task FriendRequestFlow_BlocksSelfAndDuplicates_AndManagesNotifications()
     {
-        var (clientA, authA) = await RegisterConfirmAndLoginAsync("alice_req@spearow.app", "alice_req", "Alice");
-        var (clientB, authB) = await RegisterConfirmAndLoginAsync("bob_req@spearow.app", "bob_req", "Bob");
-        var (clientC, _) = await RegisterConfirmAndLoginAsync("carol_req@spearow.app", "carol_req", "Carol");
+        var (clientA, authA) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "alice_req@spearow.app", "alice_req", "Alice");
+        var (clientB, authB) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "bob_req@spearow.app", "bob_req", "Bob");
+        var (clientC, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "carol_req@spearow.app", "carol_req", "Carol");
 
         // Bloqueia auto-amizade
         var selfReq = await clientA.PostAsync($"/api/friends/requests/{authA.PlayerId}", null);
@@ -154,9 +108,9 @@ public class FriendshipAndProfileVisibilityIntegrationTests
     [Test]
     public async Task FriendRequestCancelAndDecline_RemovesFriendshipAndNotification()
     {
-        var (clientA, _) = await RegisterConfirmAndLoginAsync("alice2@spearow.app", "alice2", "Alice 2");
-        var (clientB, authB) = await RegisterConfirmAndLoginAsync("bob2@spearow.app", "bob2", "Bob 2");
-        var (clientC, _) = await RegisterConfirmAndLoginAsync("carol2@spearow.app", "carol2", "Carol 2");
+        var (clientA, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "alice2@spearow.app", "alice2", "Alice 2");
+        var (clientB, authB) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "bob2@spearow.app", "bob2", "Bob 2");
+        var (clientC, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "carol2@spearow.app", "carol2", "Carol 2");
 
         var createResp = await clientA.PostAsync($"/api/friends/requests/{authB.PlayerId}", null);
         var created = await createResp.Content.ReadFromJsonAsync<FriendRequestDto>();
@@ -188,8 +142,8 @@ public class FriendshipAndProfileVisibilityIntegrationTests
     [Test]
     public async Task ProfileTimelineAndShelf_Return403ForNonFriendsAndPending_And200ForOwnerAndAcceptedFriends()
     {
-        var (ownerClient, ownerAuth) = await RegisterConfirmAndLoginAsync("owner@spearow.app", "owner", "Dono");
-        var (viewerClient, _) = await RegisterConfirmAndLoginAsync("viewer@spearow.app", "viewer", "Visitante");
+        var (ownerClient, ownerAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "owner@spearow.app", "owner", "Dono");
+        var (viewerClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "viewer@spearow.app", "viewer", "Visitante");
         var anonClient = _factory.CreateClient();
 
         using (var scope = _factory.Services.CreateScope())
@@ -272,8 +226,8 @@ public class FriendshipAndProfileVisibilityIntegrationTests
     [Test]
     public async Task PublicProfile_ReturnsTargetUserFavoritesArchetypeTelemetryAndFriendsCount_WithoutLeakingPrivateData()
     {
-        var (_, targetAuth) = await RegisterConfirmAndLoginAsync("target_pub@spearow.app", "target_pub", "Alvo");
-        var (viewerClient, viewerAuth) = await RegisterConfirmAndLoginAsync("viewer_pub@spearow.app", "viewer_pub", "Visitante");
+        var (_, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "target_pub@spearow.app", "target_pub", "Alvo");
+        var (viewerClient, viewerAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "viewer_pub@spearow.app", "viewer_pub", "Visitante");
 
         using (var scope = _factory.Services.CreateScope())
         {
@@ -380,24 +334,5 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(rawJson, Does.Not.Contain("friend1_pub"));
         Assert.That(rawJson, Does.Not.Contain("activityHeatmap"));
         Assert.That(rawJson, Does.Not.Contain("dailyActivity"));
-    }
-
-    private sealed class CapturingEmailSender : IEmailSender
-    {
-        public string? LastToken { get; private set; }
-
-        public List<(string To, string Text)> Sent { get; } = [];
-
-        public Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default)
-        {
-            Sent.Add((toEmail, text));
-            return Task.CompletedTask;
-        }
-
-        public Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default)
-        {
-            LastToken = rawToken;
-            return Task.CompletedTask;
-        }
     }
 }

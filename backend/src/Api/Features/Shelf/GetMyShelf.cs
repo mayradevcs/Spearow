@@ -1,3 +1,4 @@
+using Api.Features.Games;
 using Api.Endpoints;
 using System.Security.Claims;
 using Application.Contracts;
@@ -35,7 +36,6 @@ public static class GetMyShelf
         string? Developer = null,
         int? CompletionYear = null,
         IReadOnlyList<string>? Themes = null,
-        IReadOnlyList<string>? GameModes = null,
         string? PlayedPlatform = null,
         IReadOnlyList<string>? Platforms = null,
         DateTimeOffset? LastSessionDate = null,
@@ -51,7 +51,9 @@ public static class GetMyShelf
         string? FranchiseSlug = null,
         string? FranchiseName = null,
         DateTimeOffset? FirstReleaseDate = null,
-        bool IsUnreleased = false);
+        bool IsUnreleased = false,
+        DateTimeOffset? PauseNoteAt = null,
+        bool NoteFromSlot = false);
 
     public sealed record Response(
         IReadOnlyList<ShelfItemResponse> Items,
@@ -85,7 +87,7 @@ public static class GetMyShelf
         var rawSessions = await db.GameSessions
             .AsNoTracking()
             .Where(s => s.UserId == userId)
-            .Select(s => new { s.GameId, s.CampaignRunId, s.DurationMinutes, s.PlayedAt })
+            .Select(s => new { s.Id, s.GameId, s.CampaignRunId, s.DurationMinutes, s.PlayedAt, s.CheckpointNote })
             .ToListAsync(ct);
 
         var minutesByRunId = rawSessions
@@ -101,7 +103,8 @@ public static class GetMyShelf
                 {
                     TotalMinutes = group.Sum(s => s.DurationMinutes),
                     SessionCount = group.Count(),
-                    LastSessionDate = (DateTimeOffset?)group.Max(s => s.PlayedAt)
+                    LastSessionDate = (DateTimeOffset?)group.Max(s => s.PlayedAt),
+                    LastSessionNote = group.OrderByDescending(s => s.PlayedAt).ThenByDescending(s => s.Id).First().CheckpointNote
                 });
 
         var joined = await db.UserGames
@@ -122,6 +125,7 @@ public static class GetMyShelf
                     ug.Status,
                     ug.CompletionTier,
                     ug.LastCheckpointNote,
+                    ug.PauseNoteAt,
                     ug.UpdatedAt,
                     ug.Platform,
                     ug.PlayedPlatform,
@@ -181,13 +185,11 @@ public static class GetMyShelf
             {
                 sessionAggregates.TryGetValue(x.GameId, out var agg);
 
-                var igdbId = x.IgdbId > 0 && x.IgdbId <= int.MaxValue ? (int)x.IgdbId : 0;
+                var igdbId = x.IgdbId.ToIgdbInt();
                 var normalizedPlatforms = IgdbPlatformNormalizer.NormalizeLabels(x.OfficialPlatforms);
                 var normalizedPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(x.PlayedPlatform)
                     ?? (string.IsNullOrWhiteSpace(x.PlayedPlatform) ? null : x.PlayedPlatform.Trim());
-                var rawActivePlatform = x.PlayedPlatform ?? x.Platform;
-                var activePlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawActivePlatform)
-                    ?? (string.IsNullOrWhiteSpace(rawActivePlatform) ? "PC" : rawActivePlatform.Trim());
+                var activePlatform = IgdbPlatformNormalizer.NormalizeUserPlatformOrDefault(x.PlayedPlatform ?? x.Platform);
 
                 var runs = runsByUserGameId.TryGetValue(x.UserGameId, out var userGameRuns)
                     ? userGameRuns
@@ -221,7 +223,6 @@ public static class GetMyShelf
                     x.Developer,
                     x.CompletionYear,
                     x.Themes,
-                    [],
                     normalizedPlayedPlatform,
                     normalizedPlatforms,
                     agg?.LastSessionDate,
@@ -237,7 +238,9 @@ public static class GetMyShelf
                     x.FranchiseSlug,
                     x.FranchiseName,
                     x.FirstReleaseDate,
-                    isUnreleased);
+                    isUnreleased,
+                    x.PauseNoteAt,
+                    x.LastCheckpointNote is not null && x.LastCheckpointNote == agg?.LastSessionNote);
             })
             .ToList();
 

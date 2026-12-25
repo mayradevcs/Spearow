@@ -285,7 +285,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
         status: "finalizados",
         totalMinutes: 1400,
         sessionCount: 0,
-        logs: [],
         lastNote: null,
         lastCheckpointNote: null,
         replayCount: 1,

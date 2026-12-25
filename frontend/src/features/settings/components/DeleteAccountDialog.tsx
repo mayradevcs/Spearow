@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 export interface DeleteAccountDialogProps {
   username: string;
   onCancel: () => void;
-  onDeleteAccount?: () => Promise<void>;
+  onDeleteAccount: () => Promise<void>;
   onDeleted: () => void;
 }
 
@@ -24,7 +24,7 @@ export function DeleteAccountDialog({
     confirmInput.trim().toLowerCase() === username.toLowerCase();
 
   const handleConfirmDelete = async () => {
-    if (!onDeleteAccount || !isConfirmed) return;
+    if (!isConfirmed) return;
 
     setDeleteError(null);
     setIsDeleting(true);
@@ -153,7 +153,7 @@ export function DeleteAccountDialog({
               </button>
               <button
                 type="button"
-                disabled={isDeleting || !onDeleteAccount || !isConfirmed}
+                disabled={isDeleting || !isConfirmed}
                 onClick={() => void handleConfirmDelete()}
                 className="inline-flex items-center gap-1.5 rounded-sm border border-rose-500/70 bg-rose-600/80 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-45"
               >

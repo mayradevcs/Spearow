@@ -23,9 +23,10 @@ export function NotificationsBell() {
   const [open, setOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const { unreadCount, items } = useNotificationsQuery();
+  const { unreadCount, items, isError } = useNotificationsQuery();
   const { markAsRead, markAllAsRead, acceptRequest, declineRequest } =
     useNotificationActions();
 
@@ -55,32 +56,33 @@ export function NotificationsBell() {
     };
   }, [open]);
 
-  const handleAccept = async (item: NotificationItemDto) => {
-    setBusyId(item.id);
+  const runAction = async (action: () => Promise<void>) => {
+    setActionError(null);
     try {
-      await acceptRequest(item.referenceId, item.actorUsername);
-    } finally {
-      setBusyId(null);
+      await action();
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível concluir. Tente novamente."
+      );
     }
   };
 
-  const handleDecline = async (item: NotificationItemDto) => {
+  const respond = async (
+    item: NotificationItemDto,
+    action: (requestId: string) => Promise<void>
+  ) => {
     setBusyId(item.id);
-    try {
-      await declineRequest(item.referenceId, item.actorUsername);
-    } finally {
-      setBusyId(null);
-    }
+    await runAction(() => action(item.referenceId));
+    setBusyId(null);
   };
 
   const handleMarkAll = async () => {
     if (unreadCount === 0 || markingAll) return;
     setMarkingAll(true);
-    try {
-      await markAllAsRead();
-    } finally {
-      setMarkingAll(false);
-    }
+    await runAction(markAllAsRead);
+    setMarkingAll(false);
   };
 
   return (
@@ -131,7 +133,12 @@ export function NotificationsBell() {
           </div>
 
           <div className="max-h-96 overflow-y-auto divide-y divide-white/[0.06]">
-            {items.length === 0 ? (
+            {(actionError || isError) && (
+              <p role="alert" className="px-3.5 py-2 text-xs text-rose-300">
+                {actionError ?? "Não foi possível carregar as notificações."}
+              </p>
+            )}
+            {isError && items.length === 0 ? null : items.length === 0 ? (
               <div className="px-4 py-8 text-center">
                 <p className="font-hud-mono text-xs uppercase tracking-wider text-zinc-400">
                   Nenhuma notificação
@@ -177,7 +184,7 @@ export function NotificationsBell() {
                             onClick={() => {
                               setOpen(false);
                               if (!item.isRead && !item.canRespond) {
-                                void markAsRead(item.id);
+                                void runAction(() => markAsRead(item.id));
                               }
                             }}
                             className="font-semibold text-zinc-100 hover:text-[#38BDF8]"
@@ -196,7 +203,7 @@ export function NotificationsBell() {
                           {!item.isRead && !item.canRespond && (
                             <button
                               type="button"
-                              onClick={() => void markAsRead(item.id)}
+                              onClick={() => void runAction(() => markAsRead(item.id))}
                               className="font-hud-mono text-[10px] text-[#38BDF8] hover:underline"
                             >
                               Marcar lida
@@ -210,7 +217,7 @@ export function NotificationsBell() {
                               <button
                                 type="button"
                                 disabled={isBusy}
-                                onClick={() => void handleAccept(item)}
+                                onClick={() => void respond(item, acceptRequest)}
                                 className="font-hud-mono inline-flex items-center gap-1 rounded-[2px] border border-[#10B981]/50 bg-[#10B981]/15 px-2.5 py-1 text-[11px] font-semibold text-[#6EE7B7] transition-colors hover:bg-[#10B981]/25 disabled:opacity-50"
                               >
                                 <Check className="h-3 w-3" />
@@ -219,7 +226,7 @@ export function NotificationsBell() {
                               <button
                                 type="button"
                                 disabled={isBusy}
-                                onClick={() => void handleDecline(item)}
+                                onClick={() => void respond(item, declineRequest)}
                                 className="font-hud-mono inline-flex items-center gap-1 rounded-[2px] border border-white/[0.12] bg-[#0B0F17] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 transition-colors hover:border-rose-500/45 hover:text-rose-200 disabled:opacity-50"
                               >
                                 <X className="h-3 w-3" />

@@ -219,7 +219,7 @@ export function WantToPlaySlotCard({
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {[0, 1].map((slotIdx) => {
+        {Array.from({ length: MAX_WANT_TO_PLAY_GAMES }, (_, slotIdx) => {
           const item = games[slotIdx] ?? null;
           return (
             <div

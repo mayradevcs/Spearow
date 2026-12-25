@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { RadialDurationPicker } from "../../src/features/sessions";
+import { RadialDurationPicker } from "../../src/shared/ui/RadialDurationPicker";
 
 function ControlledPicker({ initial = 60 }: { initial?: number }) {
   const [minutes, setMinutes] = useState(initial);

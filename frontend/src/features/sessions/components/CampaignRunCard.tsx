@@ -6,7 +6,11 @@ import type {
   ShelfEntryDto,
   UpdateSessionRequestDto,
 } from "../../../shared/api/types";
-import { getShelfStatusMeta } from "../../../shared/constants/shelfStatus";
+import {
+  getShelfStatusMeta,
+  COMPLETION_TIER_TEXT_CLASS,
+  SHELF_STATUS_TEXT_CLASS,
+} from "../../../shared/constants/shelfStatus";
 import {
   COMPLETION_TIER_LABELS,
   getErrorMessage,
@@ -48,8 +52,6 @@ export interface CampaignRunCardProps {
   onRetrySlots?: () => void;
   isMutatingSlots: boolean;
   canMutateSlots: boolean;
-  canLogSession: boolean;
-  onOpenLogSession?: (entry: ShelfEntryDto) => void;
   onSaveSlotEdit: (
     sessionId: string,
     payload: UpdateSessionRequestDto
@@ -85,8 +87,6 @@ export function CampaignRunCard({
   onRetrySlots,
   isMutatingSlots,
   canMutateSlots,
-  canLogSession,
-  onOpenLogSession,
   onSaveSlotEdit,
   onConfirmSlotDelete,
 }: CampaignRunCardProps) {
@@ -131,56 +131,24 @@ export function CampaignRunCard({
   return (
     <div
       data-testid={`campaign-run-${run.id}`}
-      className={`rounded-lg border px-3.5 py-3 transition-colors ${
-        isActiveRun
-          ? "border-[#10B981]/50 bg-[#111622]"
-          : "border-white/10 bg-[#111622]"
-      }`}
+      className="border-t border-white/[0.12] pt-3.5"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1">
-          <div className="font-hud-mono flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-200">
-            <span className="font-semibold text-[#38BDF8]">
-              RUN #{runNumber}
-            </span>
-            <span className="text-zinc-600">·</span>
-            <span className="font-semibold text-white">{run.platform}</span>
-
-            {isActiveRun ? (
-              <span className="rounded-sm border border-[#10B981]/45 bg-[#10B981]/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#6EE7B7]">
-                JOGANDO
-              </span>
+          <div className="font-hud-mono flex flex-wrap items-center gap-x-2 text-xs text-zinc-300">
+            <span className="text-[#38BDF8]">Run #{runNumber}</span>
+            <span aria-hidden="true">·</span>
+            <span className="text-white">{run.platform}</span>
+            {!isActiveRun && run.completedYear ? <span className="tabular-nums text-white">{run.completedYear}</span> : null}
+            {isCompletedRun && tierLabel ? (
+              <span className={COMPLETION_TIER_TEXT_CLASS[run.completionTier]}>{tierLabel}</span>
             ) : (
-              <>
-                {run.completedYear ? (
-                  <>
-                    <span className="text-zinc-600">·</span>
-                    <span className="tabular-nums text-zinc-300">
-                      {run.completedYear}
-                    </span>
-                  </>
-                ) : null}
-                {isCompletedRun && tierLabel && (
-                  <>
-                    <span className="text-zinc-600">·</span>
-                    <span className="text-zinc-300">{tierLabel}</span>
-                  </>
-                )}
-              </>
+              <span className={SHELF_STATUS_TEXT_CLASS[run.status]}>{statusMeta.shortLabel}</span>
             )}
-
             {isReplayRun && (
-              <span className="inline-flex items-center gap-1 text-[10px] text-[#D8B4FE]">
-                <RotateCcw className="h-2.5 w-2.5" />
-                <span>Replay</span>
-              </span>
-            )}
-
-            {!isActiveRun && (
-              <span
-                className={`rounded-sm border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${statusMeta.badgeClass}`}
-              >
-                {statusMeta.shortLabel}
+              <span className="inline-flex items-center gap-1 text-[#38BDF8]">
+                <RotateCcw className="h-3 w-3" />
+                Replay
               </span>
             )}
           </div>
@@ -199,7 +167,7 @@ export function CampaignRunCard({
             type="button"
             onClick={onStartEdit}
             aria-label={`Editar run ${runNumber}`}
-            className="font-hud-mono inline-flex shrink-0 items-center gap-1 rounded-md border border-white/10 bg-[#161C2B] px-2 py-1 text-[10px] text-zinc-300 transition-colors hover:border-[#38BDF8]/50 hover:text-white"
+            className="font-hud-mono inline-flex shrink-0 items-center gap-1 text-[11px] text-zinc-400 hover:text-white"
           >
             <Pencil className="h-2.5 w-2.5" />
             <span>Editar</span>
@@ -210,7 +178,7 @@ export function CampaignRunCard({
       {activeAction === "edit" && onUpdateRun && (
         <CampaignRunEditForm
           run={run}
-          index={runNumber - 1}
+          runNumber={runNumber}
           targetEntryId={targetEntryId}
           gameReplayPlatforms={gameReplayPlatforms}
           tierDurationLabels={tierDurationLabels}
@@ -265,7 +233,7 @@ export function CampaignRunCard({
       )}
 
       {shouldRenderSlotsBlock && (
-        <div className="mt-3 border-t border-white/[0.06] pt-3">
+        <div className="mt-3">
           <SaveSlotsTimeline
             entry={entry}
             displayedSlots={runSlots}
@@ -279,8 +247,6 @@ export function CampaignRunCard({
             onRetry={onRetrySlots}
             isMutating={isMutatingSlots}
             canMutate={canMutateSlots}
-            canLogSession={canLogSession}
-            onOpenLogSession={onOpenLogSession}
             onSaveEdit={onSaveSlotEdit}
             onConfirmDelete={onConfirmSlotDelete}
           />

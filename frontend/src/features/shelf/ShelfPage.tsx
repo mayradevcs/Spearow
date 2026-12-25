@@ -1,7 +1,7 @@
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { motion } from "motion/react";
 import type {
-  PlayerProgressionSummary,
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../shared/api/types";
@@ -16,11 +16,9 @@ import { useShelfPageController } from "./hooks/useShelfPageController";
 
 export interface ShelfPageProps {
   shelf?: ShelfEntryDto[];
-  progression?: PlayerProgressionSummary | null;
   onCompleteGame?: (
     entryId: string,
     payload: {
-      completedMainStory: boolean;
       completed100Percent: boolean;
       completionYear: number | null;
       platform?: string;
@@ -43,7 +41,6 @@ export interface ShelfPageProps {
 
 export function ShelfPage({
   shelf: shelfProp,
-  progression: progressionProp,
   onCompleteGame,
   onMoveStatus,
   onBulkMoveStatus,
@@ -54,7 +51,6 @@ export function ShelfPage({
 
   const actions = useShelfActions({
     shelfProp,
-    progressionProp,
     onCompleteGame,
     onMoveStatus,
     onExitAbandoned: () => ctrl.setShowingAbandoned(false),
@@ -62,13 +58,23 @@ export function ShelfPage({
 
   const ctrl = useShelfPageController(actions.effectiveShelf);
 
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const moveStatus = (entry: ShelfEntryDto, nextStatus: ShelfStatusSlug) => {
+    setActionError(null);
+    actions.handleCardMoveStatus(entry, nextStatus).catch(() =>
+      setActionError("Não foi possível atualizar o jogo. Tente novamente.")
+    );
+  };
+
   const bulk = useShelfBulkEdit({
     effectiveShelf: actions.effectiveShelf,
     filteredEntries: ctrl.filteredEntries,
+    viewKey: ctrl.showingAbandoned ? "abandonados" : ctrl.activeTab,
+    onError: setActionError,
     onBulkMoveStatus,
     onBulkRemoveFromShelf,
-    onConfirmCompletion: actions.handleConfirmCompletion,
-    onCardMoveStatus: actions.handleCardMoveStatus,
+    onApplyEntryStatus: actions.applyEntryStatus,
   });
 
   return (
@@ -76,7 +82,7 @@ export function ShelfPage({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: "easeOut" }}
-      className="space-y-3 pb-10"
+      className="hud-chamfered space-y-3 pb-10"
     >
       <ShelfHeader
         activeTab={ctrl.activeTab}
@@ -107,7 +113,6 @@ export function ShelfPage({
           onThemeChange={ctrl.filterState.setTheme}
           onDeveloperChange={ctrl.filterState.setDeveloper}
           onFranchiseChange={ctrl.filterState.setFranchise}
-          onDateFilterChange={ctrl.filterState.setDateFilter}
           onGameTypeChange={ctrl.filterState.setGameType}
           onSortByChange={ctrl.filterState.setSortBy}
           onResetAllFilters={ctrl.handleResetAllFilters}
@@ -136,30 +141,45 @@ export function ShelfPage({
         onConfirmRemove={() => void bulk.handleConfirmBulkRemove()}
       />
 
-      <ShelfContentView
-        tabEntriesCount={ctrl.tabSummary.tabEntries.length}
-        filteredEntries={ctrl.filteredEntries}
-        isCompletedTab={ctrl.isCompletedTab}
-        showingAbandoned={ctrl.showingAbandoned}
-        activeTab={ctrl.activeTab}
-        currentSectionLabel={ctrl.currentSectionLabel}
-        viewMode={ctrl.viewMode}
-        isBulkEditing={bulk.isBulkEditing}
-        selectedGameIds={bulk.selectedGameIds}
-        onToggleBulkSelection={bulk.toggleBulkSelection}
-        onResetAllFilters={ctrl.handleResetAllFilters}
-        onOpenCommandPalette={onOpenCommandPalette}
-        onOpenLogSession={actions.setSessionModalEntry}
-        onCompleteGame={actions.handleOpenCompleteModal}
-        onPauseGame={actions.handleOpenPauseModal}
-        onMoveStatus={(selected, nextStatus) =>
-          void actions.handleCardMoveStatus(selected, nextStatus)
-        }
-        onOpenCampaignDrawer={(selected) =>
-          actions.setDrawerGameId(selected.gameId)
-        }
-        onUpdatePlatform={actions.handleCardUpdatePlatform}
-      />
+      {actionError && (
+        <p role="alert" className="text-xs text-rose-300">
+          {actionError}
+        </p>
+      )}
+
+      {actions.isShelfError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3 py-10 text-sm text-rose-300">
+          <span>Não foi possível carregar sua estante.</span>
+          <button type="button" onClick={actions.refetchShelf} className="underline hover:text-white">
+            Tentar de novo
+          </button>
+        </div>
+      ) : actions.isShelfLoading ? (
+        <p role="status" className="py-10 text-sm text-zinc-400">
+          Carregando sua estante...
+        </p>
+      ) : (
+          <ShelfContentView
+            tabEntriesCount={ctrl.tabSummary.tabEntries.length}
+            filteredEntries={ctrl.filteredEntries}
+            isCompletedTab={ctrl.isCompletedTab}
+            showingAbandoned={ctrl.showingAbandoned}
+            activeTab={ctrl.activeTab}
+            currentSectionLabel={ctrl.currentSectionLabel}
+            viewMode={ctrl.viewMode}
+            isBulkEditing={bulk.isBulkEditing}
+            selectedGameIds={bulk.selectedGameIds}
+            onToggleBulkSelection={bulk.toggleBulkSelection}
+            onResetAllFilters={ctrl.handleResetAllFilters}
+            onOpenCommandPalette={onOpenCommandPalette}
+            onOpenLogSession={actions.setSessionModalEntry}
+            onPauseGame={actions.handleOpenPauseModal}
+            onMoveStatus={moveStatus}
+            onOpenCampaignDrawer={(selected) =>
+              actions.setDrawerGameId(selected.gameId)
+            }
+          />
+      )}
 
       <ShelfModals
         activeTab={ctrl.activeTab}

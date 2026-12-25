@@ -23,15 +23,14 @@ public static class LogSession
         string? Slug = null,
         string? CoverUrl = null,
         int? ReleaseYear = null,
-        [Range(15, 1440)] int DurationMinutes = 0,
+        [Range(GameSession.MinDurationMinutes, GameSession.MaxDurationMinutes)] int DurationMinutes = 0,
         DateTimeOffset? PlayedAt = null,
-        [MaxLength(140)] string? CheckpointNote = null,
+        [MaxLength(GameSession.MaxCheckpointLength)] string? CheckpointNote = null,
         Guid? ShelfEntryId = null,
         Guid? GameId = null,
         IReadOnlyList<string>? Genres = null,
         IReadOnlyList<string>? Platforms = null,
         IReadOnlyList<string>? Themes = null,
-        IReadOnlyList<string>? GameModes = null,
         string? Developer = null,
         int? TimeToBeatHastilyMinutes = null,
         int? TimeToBeatNormallyMinutes = null,
@@ -118,10 +117,10 @@ public static class LogSession
                 var effectivePlatforms = canonicalPlatforms.Count > 0
                     ? canonicalPlatforms
                     : IgdbPlatformNormalizer.NormalizeLabels(catalogGame?.Platforms);
-                var effectiveSummary = string.IsNullOrWhiteSpace(request.Summary) ? catalogGame?.Summary : request.Summary;
-                var effectiveDeveloper = string.IsNullOrWhiteSpace(request.Developer) ? catalogGame?.Developer : request.Developer;
-                var effectiveThemes = request.Themes is { Count: > 0 } ? request.Themes : catalogGame?.Themes;
-                var effectiveGenres = request.Genres is { Count: > 0 } ? request.Genres : catalogGame?.Genres;
+                var effectiveSummary = string.IsNullOrWhiteSpace(catalogGame?.Summary) ? request.Summary : catalogGame.Summary;
+                var effectiveDeveloper = string.IsNullOrWhiteSpace(catalogGame?.Developer) ? request.Developer : catalogGame.Developer;
+                var effectiveThemes = catalogGame?.Themes is { Count: > 0 } ? catalogGame.Themes : request.Themes;
+                var effectiveGenres = catalogGame?.Genres is { Count: > 0 } ? catalogGame.Genres : request.Genres;
 
                 var effectiveFirstReleaseDate = catalogGame?.FirstReleaseDate ?? request.FirstReleaseDate;
                 game = await db.Games.FirstOrDefaultAsync(g => g.IgdbId == request.IgdbId.Value, ct);
@@ -129,15 +128,15 @@ public static class LogSession
                 {
                     game = Game.Create(
                         request.IgdbId.Value,
-                        request.Title,
-                        request.Slug,
-                        request.CoverUrl,
-                        request.ReleaseYear ?? catalogGame?.ReleaseYear,
+                        catalogGame?.Title ?? request.Title,
+                        string.IsNullOrWhiteSpace(catalogGame?.Slug) ? request.Slug : catalogGame.Slug,
+                        catalogGame?.CoverUrl ?? request.CoverUrl,
+                        catalogGame?.ReleaseYear ?? request.ReleaseYear,
                         effectiveGenres,
                         effectivePlatforms,
-                        timeToBeatHastilyMinutes: request.TimeToBeatHastilyMinutes,
-                        timeToBeatNormallyMinutes: request.TimeToBeatNormallyMinutes,
-                        timeToBeatCompletelyMinutes: request.TimeToBeatCompletelyMinutes,
+                        timeToBeatHastilyMinutes: catalogGame is null ? request.TimeToBeatHastilyMinutes : catalogGame.TimeToBeatHastilyMinutes,
+                        timeToBeatNormallyMinutes: catalogGame is null ? request.TimeToBeatNormallyMinutes : catalogGame.TimeToBeatNormallyMinutes,
+                        timeToBeatCompletelyMinutes: catalogGame is null ? request.TimeToBeatCompletelyMinutes : catalogGame.TimeToBeatCompletelyMinutes,
                         summary: effectiveSummary,
                         developer: effectiveDeveloper,
                         themes: effectiveThemes,

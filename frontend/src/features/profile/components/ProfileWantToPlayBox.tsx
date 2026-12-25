@@ -9,7 +9,6 @@ export interface ProfileWantToPlayBoxProps {
   isLoading?: boolean;
   onStartGame?: (entryId: string) => Promise<void>;
   onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
-  className?: string;
 }
 
 export function ProfileWantToPlayBox({
@@ -18,7 +17,6 @@ export function ProfileWantToPlayBox({
   isLoading = false,
   onStartGame,
   onOpenCampaignDrawer,
-  className = "",
 }: ProfileWantToPlayBoxProps) {
   const [startingEntryId, setStartingEntryId] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
@@ -53,7 +51,7 @@ export function ProfileWantToPlayBox({
   return (
     <section
       data-testid="profile-want-to-play-box"
-      className={`flex flex-col justify-between gap-4 ${className}`}
+      className="flex flex-col justify-between gap-4"
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8B5CF6]/60 pb-2">

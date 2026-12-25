@@ -1,12 +1,11 @@
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import type { ShelfEntryDto } from "../../../shared/api/types";
-import type { ShelfViewMode } from "../components/ShelfCampaignCard";
+import type { ShelfViewMode } from "../lib/shelfFilterTypes";
 import { useShelfFilters } from "./useShelfFilters";
 import {
   computeShelfTabSummary,
   resolveActiveTab,
-  type ShelfTabKey,
 } from "../lib/shelfTabs";
 
 export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
@@ -14,7 +13,10 @@ export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
   const [searchParams] = useSearchParams();
 
   const [viewMode, setViewMode] = useState<ShelfViewMode>("grid");
-  const [showingAbandoned, setShowingAbandoned] = useState(false);
+  const [abandonedRequested, setShowingAbandoned] = useState(false);
+  // Sem abandonados o botão some; a visão não pode ficar presa nele.
+  const showingAbandoned =
+    abandonedRequested && effectiveShelf.some((e) => e.status === "abandonados");
   const [filtersExpanded, setFiltersExpanded] = useState(false);
 
   const activeTab = resolveActiveTab(
@@ -28,7 +30,7 @@ export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
   );
 
   const filterState = useShelfFilters(tabSummary.tabEntries, {
-    isCompletedTab,
+    includeDurationTypes: showingAbandoned || activeTab !== "quero-jogar",
   });
 
   const filteredEntries = filterState.filteredEntries;
@@ -38,15 +40,8 @@ export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
     filterState.resetFilters();
   };
 
-  const handleSelectTab = (tabKey: ShelfTabKey) => {
+  const handleSelectTab = () => {
     setShowingAbandoned(false);
-    filterState.setFilters((prev) => ({
-      ...prev,
-      dateFilter:
-        prev.dateFilter.startsWith("completed:") && tabKey !== "zerados"
-          ? "all"
-          : prev.dateFilter,
-    }));
   };
 
   const handleToggleAbandoned = () => {

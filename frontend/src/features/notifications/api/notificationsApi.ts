@@ -4,7 +4,6 @@ import { useAuth } from "../../../app/AuthContext";
 import { QUERY_KEYS } from "../../../shared/api/queryKeys";
 import type {
   FriendRequestDto,
-  NotificationItemDto,
   NotificationsResponseDto,
 } from "../../../shared/api/types";
 
@@ -16,8 +15,14 @@ export function useNotificationsQuery() {
 
   const query = useQuery({
     queryKey: QUERY_KEYS.notifications,
-    queryFn: () =>
-      apiClient.get<NotificationsResponseDto>("/api/notifications"),
+    queryFn: async () => {
+      const data =
+        await apiClient.get<NotificationsResponseDto>("/api/notifications");
+      if (!Array.isArray(data?.items) || typeof data.unreadCount !== "number") {
+        throw new Error("Resposta inválida ao carregar notificações.");
+      }
+      return data;
+    },
     enabled: isAuthenticated,
     retry: false,
     refetchOnMount: true,
@@ -50,17 +55,10 @@ export function useNotificationsQuery() {
     };
   }, [isAuthenticated, queryClient]);
 
-  const rawData = query.data;
-  const items: NotificationItemDto[] = Array.isArray(rawData?.items)
-    ? rawData.items
-    : [];
-  const unreadCount =
-    typeof rawData?.unreadCount === "number" ? rawData.unreadCount : 0;
-
   return {
-    notificationsQuery: query,
-    unreadCount,
-    items,
+    isError: query.isError,
+    unreadCount: query.data?.unreadCount ?? 0,
+    items: query.data?.items ?? [],
   };
 }
 
@@ -68,31 +66,17 @@ export function useNotificationActions() {
   const { apiClient, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
 
-  const invalidateSocial = async (actorUsername?: string) => {
-    const tasks: Array<Promise<void>> = [
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notifications }),
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.friends }),
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.friendRequests }),
-      queryClient.invalidateQueries({ queryKey: ["public-profile"] }),
-      queryClient.invalidateQueries({ queryKey: ["public-profile-sessions"] }),
-      queryClient.invalidateQueries({ queryKey: ["public-profile-shelf"] }),
-    ];
-
-    if (actorUsername) {
-      tasks.push(
-        queryClient.invalidateQueries({
-          queryKey: QUERY_KEYS.publicProfile(actorUsername),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: QUERY_KEYS.publicProfileSessions(actorUsername),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: QUERY_KEYS.publicProfileShelf(actorUsername),
-        })
-      );
-    }
-
-    await Promise.all(tasks);
+  const invalidateSocial = async () => {
+    await Promise.all(
+      [
+        QUERY_KEYS.notifications,
+        QUERY_KEYS.friends,
+        QUERY_KEYS.friendRequests,
+        ["public-profile"],
+        ["public-profile-sessions"],
+        ["public-profile-shelf"],
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+    );
   };
 
   const markAsRead = async (id: string) => {
@@ -107,18 +91,18 @@ export function useNotificationActions() {
     await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notifications });
   };
 
-  const acceptRequest = async (requestId: string, actorUsername?: string) => {
+  const acceptRequest = async (requestId: string) => {
     if (!isAuthenticated) return;
     await apiClient.post<FriendRequestDto>(
       `/api/friends/requests/${requestId}/accept`
     );
-    await invalidateSocial(actorUsername);
+    await invalidateSocial();
   };
 
-  const declineRequest = async (requestId: string, actorUsername?: string) => {
+  const declineRequest = async (requestId: string) => {
     if (!isAuthenticated) return;
     await apiClient.delete(`/api/friends/requests/${requestId}`);
-    await invalidateSocial(actorUsername);
+    await invalidateSocial();
   };
 
   return {

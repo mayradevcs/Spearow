@@ -3,28 +3,19 @@
 @import "@fontsource-variable/pixelify-sans";
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+@import "@fontsource/jetbrains-mono/700.css";
 
 @theme {
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-pixel:
     "Pixelify Sans Variable", "Pixelify Sans", "JetBrains Mono", monospace;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-
-  --color-hud-bg: #0b0f17;
-  --color-hud-surface: #111622;
-  --color-hud-elevated: #161c2b;
-  --color-hud-cyan: #38bdf8;
-  --color-hud-violet: #8b5cf6;
-  --color-hud-magenta: #f43f5e;
-  --color-hud-emerald: #10b981;
 }
 
 @layer base {
   :root {
     --spearow-bg: #0b0f17;
-    --spearow-surface: #111622;
-    --spearow-elevated: #161c2b;
-    --spearow-border: rgba(255, 255, 255, 0.08);
   }
 
   body {
@@ -219,4 +210,17 @@
   .hud-shimmer::after {
     animation: none;
   }
+}
+
+/* Cantos chanfrados na estante e nas suas janelas. Capas e imagens ficam como estão.
+   Sem borda, porque a linha sumiria no corte: o preenchimento separa do fundo. */
+.hud-chamfered :is(button, select, input, textarea, div, span, p):is([class~="rounded"], [class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"], [class~="rounded-2xl"]):not([class*="aspect-"]),
+.hud-chamfered:is([class~="rounded-2xl"]) {
+  border-radius: 0;
+  border-color: transparent;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+}
+
+.hud-chamfered :is(button, div, select, input)[class~="border"]:is([class*="bg-[#111622]"], [class*="bg-[#0B0F17]"], [class*="bg-[#161C2B]"]):is([class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"]) {
+  background-color: #1a2030;
 }

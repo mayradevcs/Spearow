@@ -8,6 +8,7 @@ import type {
   FriendActivityDto,
   PlayerProfileDto,
   ShelfEntryDto,
+  ShelfStatusSlug,
 } from "../../shared/api/types";
 import { CampaignDrawer } from "../sessions";
 import { CompleteGameModal } from "../shelf";
@@ -17,6 +18,7 @@ import { HomeEmptyOnboarding } from "./components/HomeEmptyOnboarding";
 import { HomeHeroStage } from "./components/HomeHeroStage";
 import { buildDailyActivityMap } from "../../shared/lib/activityStats";
 import { HomeTelemetryHub } from "./components/HomeTelemetryHub";
+import { MINIMUM_RAFFLE_GAMES } from "./hooks/useBacklogRoulette";
 
 export interface HomePageProps {
   player: PlayerProfileDto;
@@ -24,25 +26,22 @@ export interface HomePageProps {
   analytics: AnalyticsDto;
   friends: FriendActivityDto[];
   isShelfLoading?: boolean;
-  onRegisterSession: (
-    entryId: string,
-    payload: {
-      percentageReached: number;
-      minutesPlayed: number | null;
-      note: string | null;
-    }
-  ) => Promise<void>;
-  onStartGame: (entryId: string) => Promise<void>;
   onCompleteGame?: (
     entryId: string,
     payload: {
-      completedMainStory: boolean;
       completed100Percent: boolean;
       completionYear: number | null;
       platform?: string;
     }
   ) => Promise<void>;
-  onOpenLogSession?: (entry: ShelfEntryDto) => void;
+  onOpenLogSession: (entry: ShelfEntryDto) => void;
+  onMoveStatus: (
+    entryId: string,
+    status: Exclude<ShelfStatusSlug, "finalizados">
+  ) => Promise<void>;
+  isShelfError?: boolean;
+  isAnalyticsError?: boolean;
+  onRetryShelf?: () => void;
   onOpenCommandPalette?: () => void;
 }
 
@@ -66,10 +65,12 @@ export function HomePage({
   analytics,
   friends,
   isShelfLoading = false,
-  onRegisterSession,
-  onStartGame,
+  isShelfError = false,
+  isAnalyticsError = false,
+  onRetryShelf,
   onCompleteGame,
   onOpenLogSession,
+  onMoveStatus,
   onOpenCommandPalette,
 }: HomePageProps) {
   const isNewView = !isShelfLoading && shelf.length === 0;
@@ -116,6 +117,19 @@ export function HomePage({
     return shelf.find((item) => item.id === drawerEntry.id) ?? drawerEntry;
   }, [drawerEntry, shelf]);
 
+  if (isShelfError) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3 py-10 text-sm text-rose-300">
+        <span>Não foi possível carregar sua estante.</span>
+        {onRetryShelf && (
+          <button type="button" onClick={onRetryShelf} className="underline hover:text-white">
+            Tentar de novo
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
       <motion.div
@@ -124,6 +138,12 @@ export function HomePage({
         animate="visible"
         className="space-y-8 pb-8"
       >
+        {isAnalyticsError && (
+          <p role="alert" className="text-xs text-rose-300">
+            Não foi possível carregar suas estatísticas; os números abaixo podem aparecer zerados.
+          </p>
+        )}
+
         {/* 1. HUD Hero Banner + Live Telemetry Strip */}
         <motion.div variants={sectionVariants}>
           <HomeHeroStage
@@ -158,13 +178,12 @@ export function HomePage({
                   analytics={analytics}
                   selectedId={spotlightEntry?.id ?? null}
                   onSelectId={setSelectedActiveId}
-                  onRegisterSession={onRegisterSession}
                   onOpenLogSession={onOpenLogSession}
                   onOpenCampaignDrawer={setDrawerEntry}
                   onRequestComplete={
                     onCompleteGame ? (entry) => setCompleteTarget(entry) : undefined
                   }
-                  hasQueueGames={wantToPlay.length > 0}
+                  hasQueueGames={wantToPlay.length + paused.length >= MINIMUM_RAFFLE_GAMES}
                   onPickRandomFromQueue={() => {
                     setRouletteTrigger((n) => n + 1);
                   }}
@@ -188,7 +207,6 @@ export function HomePage({
                 wantToPlay={wantToPlay}
                 playingNow={playingNow}
                 paused={paused}
-                onStartGame={onStartGame}
                 onOpenLogSession={onOpenLogSession}
                 onOpenCampaignDrawer={setDrawerEntry}
                 externalSpinTrigger={rouletteTrigger}
@@ -263,14 +281,19 @@ export function HomePage({
           onOpenChange={(nextOpen) => {
             if (!nextOpen) setDrawerEntry(null);
           }}
-          onOpenLogSession={
-            onOpenLogSession
-              ? (entry) => {
-                  setDrawerEntry(null);
-                  onOpenLogSession(entry);
-                }
-              : undefined
-          }
+          onOpenLogSession={(entry) => {
+            setDrawerEntry(null);
+            onOpenLogSession(entry);
+          }}
+          onChangeStatus={async (entry, nextStatus) => {
+            // Zerar passa pelo modal, que pergunta ano e plataforma.
+            if (nextStatus === "finalizados") {
+              setDrawerEntry(null);
+              setCompleteTarget(entry);
+              return;
+            }
+            await onMoveStatus(entry.id, nextStatus);
+          }}
         />
       )}
 
@@ -283,7 +306,6 @@ export function HomePage({
           }}
           onConfirm={async (entry, payload) => {
             await onCompleteGame(entry.id, {
-              completedMainStory: true,
               completed100Percent: false,
               completionYear: payload.completionYear,
               platform: payload.platform,

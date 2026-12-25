@@ -2,11 +2,6 @@ namespace Domain.Entities;
 
 public sealed partial class Game
 {
-    public IReadOnlyList<string> GetAvailableShelfPlatforms()
-    {
-        return GetAvailableShelfPlatforms(OfficialPlatforms);
-    }
-
     public static IReadOnlyList<string> GetAvailableShelfPlatforms(
         IReadOnlyCollection<string> officialPlatforms)
     {

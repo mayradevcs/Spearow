@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { describe, expect, test } from "bun:test";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { QueryProvider } from "../../src/app/QueryProvider";
 import { AuthProvider, useAuth } from "../../src/app/AuthContext";
@@ -26,7 +26,7 @@ function AuthSessionHydrator() {
 }
 
 describe("LogSessionModal", () => {
-  test("impõe limite rígido de 140 caracteres no CheckpointNote e exibe Ambient Cover Glow", () => {
+  test("impõe limite rígido de 140 caracteres no CheckpointNote", () => {
     const entry = mockShelfEntries[0]!;
     const noopFetch: FetchLike = async () => new Response("{}", { status: 200 });
 
@@ -42,11 +42,7 @@ describe("LogSessionModal", () => {
       </QueryProvider>
     );
 
-    const glow = screen.getByTestId("modal-ambient-glow");
-    expect(glow).toHaveClass("blur-3xl");
-    expect(glow).toHaveClass("opacity-20");
-
-    const input = screen.getByLabelText(/Checkpoint da história/i) as HTMLTextAreaElement;
+    const input = screen.getByLabelText(/Onde você parou/i) as HTMLTextAreaElement;
     expect(input).toHaveAttribute("maxLength", "140");
 
     const oversized = "x".repeat(165);
@@ -126,13 +122,15 @@ describe("LogSessionModal", () => {
     // Elden Ring começa em Quero Jogar
     expect(await screen.findByText("Elden Ring")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Registrar sessão" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver save slots de Elden Ring" }));
+    const drawer = await screen.findByTestId("campaign-drawer");
+    fireEvent.click(within(drawer).getByRole("button", { name: "Começar" }));
 
     // Modal aberto com aviso de promoção automática e duração inicial 1h
     expect(await screen.findByText(/Move para Jogando Agora/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "+30m" }));
 
-    const checkpointInput = screen.getByLabelText(/Checkpoint da história/i);
+    const checkpointInput = screen.getByLabelText(/Onde você parou/i);
     fireEvent.change(checkpointInput, {
       target: { value: "Derrotei Margit no Castelo Stormveil" },
     });
@@ -157,11 +155,13 @@ describe("LogSessionModal", () => {
 
     // Após invalidação da query ["shelf"], a UI navega e mostra Elden Ring em Jogando Agora com o checkpoint atualizado
     await waitFor(() => {
-      expect(screen.getByText(/“Derrotei Margit no Castelo Stormveil”/)).toBeInTheDocument();
-      expect(screen.getByText("Elden Ring")).toBeInTheDocument();
+      expect(screen.getAllByText(/“Derrotei Margit no Castelo Stormveil”/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText("Elden Ring").length).toBeGreaterThan(0);
     });
 
-    const playingTab = screen.getByRole("link", { name: /Jogando Agora/i });
+    // A gaveta segue aberta depois de salvar e esconde o resto da tela dos leitores.
+    fireEvent.keyDown(screen.getByTestId("campaign-drawer"), { key: "Escape" });
+    const playingTab = await screen.findByRole("link", { name: /Jogando Agora/i });
     const backlogTab = screen.getByRole("link", { name: /Quero Jogar/i });
     expect(playingTab).toHaveAttribute("aria-current", "page");
     expect(playingTab).toHaveTextContent("2");

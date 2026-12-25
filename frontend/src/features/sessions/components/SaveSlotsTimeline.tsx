@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, RotateCcw } from "lucide-react";
+import { CirclePause, RotateCcw } from "lucide-react";
 import type {
   ShelfEntryDto,
   UpdateSessionRequestDto,
@@ -24,14 +24,15 @@ export interface SaveSlotsTimelineProps {
   onRetry?: () => void;
   isMutating: boolean;
   canMutate: boolean;
-  canLogSession: boolean;
-  onOpenLogSession?: (entry: ShelfEntryDto) => void;
   onSaveEdit: (
     sessionId: string,
     payload: UpdateSessionRequestDto
   ) => Promise<void>;
   onConfirmDelete: (sessionId: string) => Promise<void>;
 }
+
+/** Quantos saves aparecem antes de "ver mais". */
+const VISIVEIS = 6;
 
 export function SaveSlotsTimeline({
   entry,
@@ -46,8 +47,6 @@ export function SaveSlotsTimeline({
   onRetry,
   isMutating,
   canMutate,
-  canLogSession,
-  onOpenLogSession,
   onSaveEdit,
   onConfirmDelete,
 }: SaveSlotsTimelineProps) {
@@ -93,32 +92,28 @@ export function SaveSlotsTimeline({
 
   if (displayedSlots.length === 0) {
     if (!showEmptyState) return null;
-
     return (
-      <div className="space-y-3 rounded-lg border border-dashed border-white/15 bg-[#0B0F17]/60 px-4 py-5 text-center">
-        <Ps2MemoryCardIcon className="mx-auto h-8 w-8 text-zinc-400" />
-        <p className="text-xs text-zinc-400">
-          Nenhum save slot registrado ainda
-        </p>
-
-        {lastCheckpointNote && (
-          <div className="rounded-lg border border-[#F59E0B]/30 bg-[#F59E0B]/[0.07] px-3 py-2 text-left">
-            <p className="font-hud-mono text-[10px] uppercase tracking-wider text-[#FBBF24]">
-              Checkpoint salvo na estante
-            </p>
-            <p className="mt-1 text-xs text-[#FDE68A]">“{lastCheckpointNote}”</p>
-          </div>
-        )}
-
-        {canLogSession && (
-          <button
-            type="button"
-            onClick={() => onOpenLogSession?.(entry)}
-            className="font-hud-mono inline-flex items-center gap-1 rounded-md border border-[#38BDF8]/50 bg-[#38BDF8]/15 px-3 py-1.5 text-[11px] font-semibold text-[#BAE6FD] transition-colors hover:bg-[#38BDF8]/25 hover:text-white"
-          >
-            <Plus className="h-3 w-3 text-[#38BDF8]" />
-            <span>Gravar primeiro save slot</span>
-          </button>
+      <div className="space-y-3">
+        {lastCheckpointNote ? (
+          <figure className={`hud-cut-sm px-3 py-2 ${entry.status === "pausados" ? "bg-[#FBBF24]/10" : "bg-[#34D399]/10"}`}>
+            <figcaption className={`font-hud-mono flex items-center gap-1.5 text-[11px] ${entry.status === "pausados" ? "text-[#FBBF24]" : "text-[#34D399]"}`}>
+              {entry.pauseNoteAt || entry.status === "pausados" ? (
+                <CirclePause className="h-4 w-4 shrink-0" />
+              ) : (
+                <Ps2MemoryCardIcon className="h-4 w-4 shrink-0" />
+              )}
+              {entry.pauseNoteAt
+                ? `Nota de pausa · ${new Date(entry.pauseNoteAt).toLocaleDateString("pt-BR")}`
+                : "Nota"}
+              <span className="text-zinc-400">· nenhuma sessão registrada ainda</span>
+            </figcaption>
+            <blockquote className="mt-0.5 break-words text-xs italic text-zinc-100">“{lastCheckpointNote}”</blockquote>
+          </figure>
+        ) : (
+          <p className="flex items-center gap-2 text-xs text-zinc-400">
+            <Ps2MemoryCardIcon className="h-5 w-5 text-zinc-500" />
+            Nenhum save slot registrado ainda
+          </p>
         )}
       </div>
     );
@@ -127,11 +122,14 @@ export function SaveSlotsTimeline({
   const orderedSlots = newestFirst
     ? [...displayedSlots].reverse()
     : displayedSlots;
-  const latestSlot = displayedSlots[displayedSlots.length - 1]!;
-  const hasPreviousSlots = displayedSlots.length > 1;
-  const previousCount = displayedSlots.length - 1;
+  const hasPreviousSlots = displayedSlots.length > VISIVEIS;
+  const previousCount = displayedSlots.length - VISIVEIS;
   const shouldCollapse = collapsePrevious && hasPreviousSlots && !isExpanded;
-  const visibleSlots = shouldCollapse ? [latestSlot] : orderedSlots;
+  const visibleSlots = shouldCollapse
+    ? newestFirst
+      ? orderedSlots.slice(0, VISIVEIS)
+      : orderedSlots.slice(-VISIVEIS)
+    : orderedSlots;
 
   const releaseDatePart = entry.firstReleaseDate
     ? extractIsoDatePart(entry.firstReleaseDate)
@@ -142,13 +140,7 @@ export function SaveSlotsTimeline({
 
   return (
     <div className="space-y-2.5">
-      <ul
-        className={
-          shouldCollapse
-            ? "space-y-2.5"
-            : "relative space-y-3 pl-6 before:absolute before:left-2 before:top-3 before:bottom-3 before:w-px before:bg-gradient-to-b before:from-[#38BDF8]/55 before:via-[#8B5CF6]/45 before:to-transparent"
-        }
-      >
+      <ul className="relative space-y-3 pl-6 before:absolute before:left-2 before:top-3 before:bottom-3 before:w-px before:bg-white/15">
         {visibleSlots.map(({ session, slotNumber, isFirst, isLast }) => (
           <SaveSlotCard
             key={session.id}
@@ -161,7 +153,6 @@ export function SaveSlotsTimeline({
             minDate={minSessionDate}
             canMutate={canMutate}
             isMutating={isMutating}
-            showTimelineNode={!shouldCollapse}
             activeAction={
               activeAction?.slotId === session.id ? activeAction.mode : "none"
             }
@@ -188,7 +179,7 @@ export function SaveSlotsTimeline({
             ? "Ocultar saves anteriores"
             : previousCount === 1
               ? "Ver 1 save anterior →"
-              : `Ver todos os ${previousCount} saves anteriores →`}
+              : `Ver mais ${previousCount} saves anteriores →`}
         </button>
       )}
     </div>

@@ -66,7 +66,7 @@ const multiRunEntry: ShelfEntryDto = {
   ],
 };
 
-describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
+describe("Replay multi-plataforma e histórico de campanhas", () => {
   test("GameDossierModal exibe banner JÁ NA ESTANTE, bloqueia edição manual/replay e direciona para a estante com o jogo", () => {
     const igdbWithRegistered: CatalogGameDto = {
       ...mockCatalogGames[0]!,
@@ -162,27 +162,7 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     expect(screen.getByText("Grand Theft Auto: San Andreas")).toBeInTheDocument();
   });
 
-  test("ShelfPage exibe HUD de Patente Anti-Farm, tag RUN #2 e filtra por plataforma histórica das runs", () => {
-    const progression: PlayerProgressionSummary = {
-      rankTier: 7,
-      maxRankTier: 11,
-      rankTitle: "Anti-Backlog",
-      nextRankTitle: "Mestre da Estante",
-      totalXp: 14280,
-      totalCompletedRuns: 18,
-      totalUniqueCompletedGames: 15,
-      totalReplays: 3,
-      distinctGenres: 6,
-      distinctPlatforms: 4,
-      totalPlatinums: 2,
-      nextRank: {
-        requiredRuns: 20,
-        requiredGenres: 5,
-        requiredPlatforms: 4,
-        requiredPlatinums: 3,
-      },
-    };
-
+  test("ShelfPage marca Replay e filtra por plataforma histórica das runs", () => {
     const noopFetch = async () => new Response("{}", { status: 401 });
 
     render(
@@ -195,7 +175,6 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
                 element={
                   <ShelfPage
                     shelf={[multiRunEntry]}
-                    progression={progression}
                   />
                 }
               />
@@ -205,16 +184,7 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
       </QueryProvider>
     );
 
-    const hud = screen.getByTestId("rank-progression-hud");
-    expect(hud).toHaveTextContent("PATENTE [7/11] // ANTI-BACKLOG");
-    expect(hud).toHaveTextContent("14.280 XP");
-    expect(hud).toHaveTextContent("Próxima: Mestre da Estante");
-    expect(hud).toHaveTextContent("Falta 1× 100% · 2 zeradas");
-    expect(
-      within(hud).getByRole("link", { name: /Ver detalhes no Perfil/i })
-    ).toHaveAttribute("href", "/perfil");
-
-    expect(screen.getByText("RUN #2")).toBeInTheDocument();
+    expect(screen.getByText("Replay")).toBeInTheDocument();
 
     // Filtro por PS2 deve continuar encontrando o jogo mesmo após replay no PC
     const filteredByPs2 = filterAndSortShelfEntries([multiRunEntry], {
@@ -225,50 +195,8 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     expect(filteredByPs2[0]!.id).toBe("ug-re4");
   });
 
-  test("RankProgressionHud exibe EVOLUÇÃO MÁXIMA ALCANÇADA no Tier 11 (nextRank == null)", () => {
-    const maxProgression: PlayerProgressionSummary = {
-      rankTier: 11,
-      maxRankTier: 11,
-      rankTitle: "Fearow",
-      nextRankTitle: null,
-      totalXp: 50000,
-      totalCompletedRuns: 80,
-      totalUniqueCompletedGames: 65,
-      totalReplays: 15,
-      distinctGenres: 12,
-      distinctPlatforms: 8,
-      totalPlatinums: 20,
-      nextRank: null,
-    };
 
-    const noopFetch = async () => new Response("{}", { status: 401 });
-
-    render(
-      <QueryProvider>
-        <AuthProvider disableAutoRefresh fetchImpl={noopFetch}>
-          <MemoryRouter initialEntries={["/estante/jogando-agora"]}>
-            <Routes>
-              <Route
-                path="/estante/:statusSlug"
-                element={
-                  <ShelfPage
-                    shelf={[multiRunEntry]}
-                    progression={maxProgression}
-                  />
-                }
-              />
-            </Routes>
-          </MemoryRouter>
-        </AuthProvider>
-      </QueryProvider>
-    );
-
-    expect(
-      screen.getByText(/EVOLUÇÃO MÁXIMA ALCANÇADA \/\/ FEAROW/i)
-    ).toBeInTheDocument();
-  });
-
-  test("CampaignDrawer exibe HISTÓRICO DE CAMPANHAS // SAVE CYCLES, permite editar run individual e adicionar replay em qualquer plataforma", async () => {
+  test("CampaignDrawer exibe CAMPANHAS & REPLAYS, permite editar run individual e adicionar replay em qualquer plataforma", async () => {
     const updatedRunsCalls: Array<Record<string, unknown>> = [];
     const replayCalls: Array<Record<string, unknown>> = [];
 
@@ -292,21 +220,21 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     ).not.toBeInTheDocument();
 
     expect(
-      screen.getByText(/HISTÓRICO DE CAMPANHAS \/\/ SAVE CYCLES/i)
+      screen.getByText(/CAMPANHAS & REPLAYS/i)
     ).toBeInTheDocument();
 
     const run1 = screen.getByTestId("campaign-run-run-1");
-    expect(run1).toHaveTextContent("RUN #1");
+    expect(run1).toHaveTextContent("Run #1");
     expect(run1).toHaveTextContent("PS2");
     expect(run1).toHaveTextContent("2011");
     expect(run1).toHaveTextContent("História");
 
     const run2 = screen.getByTestId("campaign-run-run-2");
-    expect(run2).toHaveTextContent("RUN #2");
+    expect(run2).toHaveTextContent("Run #2");
     expect(run2).toHaveTextContent("PC");
     expect(run2).toHaveTextContent("2021");
     expect(run2).toHaveTextContent("100%");
-    expect(run2).toHaveTextContent("[REPLAY]");
+    expect(run2).toHaveTextContent("Replay");
 
     // Editar RUN #1
     fireEvent.click(screen.getByRole("button", { name: "Editar run 1" }));
@@ -316,14 +244,14 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     expect(screen.getByRole("button", { name: "Explorador" })).toHaveTextContent(
       "~22h"
     );
-    expect(screen.getByRole("button", { name: "100%" })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: "100% / Platina" })).toHaveTextContent(
       "~30h"
     );
     fireEvent.change(screen.getByLabelText("Ano que zerou na run"), {
       target: { value: "2012" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Explorador" }));
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar Alterações" }));
 
     await waitFor(() => {
       expect(updatedRunsCalls).toHaveLength(1);
@@ -380,7 +308,6 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
           createdAtUtc: "2026-01-01T10:00:00Z",
         },
       ],
-      logs: [],
       sessionCount: 0,
       totalMinutes: 0,
     };
@@ -396,9 +323,9 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     );
 
     expect(
-      screen.queryByText(/HISTÓRICO DE CAMPANHAS \/\/ SAVE CYCLES/i)
+      screen.queryByText(/CAMPANHAS & REPLAYS/i)
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/RUN #1/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Run #1/i)).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Alterar estado de jogo" })
     ).toBeInTheDocument();
@@ -407,7 +334,7 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     ).not.toBeInTheDocument();
   });
 
-  test("CampaignDrawer permite editar plataforma, limpar ano, alterar tier com feedback e trata erro da API", async () => {
+  test("CampaignDrawer permite editar plataforma, alterar tier com feedback e trata erro da API", async () => {
     const updatedCalls: Array<Record<string, unknown>> = [];
     let shouldFail = false;
 
@@ -436,12 +363,8 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     expect(pcOption.disabled).toBeFalsy();
 
     fireEvent.change(platformSelect, { target: { value: "Switch" } });
-    fireEvent.click(screen.getByRole("button", { name: "Limpar ano" }));
-    expect(
-      (screen.getByLabelText("Ano que zerou na run") as HTMLInputElement).value
-    ).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "100%" }));
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "100% / Platina" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar Alterações" }));
 
     await waitFor(() => {
       expect(updatedCalls).toHaveLength(1);
@@ -451,7 +374,7 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
       runId: "run-1",
       platform: "Switch",
       status: "finalizados",
-      completedYear: null,
+      completedYear: 2011,
       completionTier: "Platinum",
     });
     expect(screen.getByRole("status")).toHaveTextContent(
@@ -461,13 +384,13 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     // Simular erro vindo do backend
     shouldFail = true;
     fireEvent.click(screen.getByRole("button", { name: "Editar run 1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar Alterações" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /Não foi possível salvar a run/i
     );
   });
 
-  test("ShelfPage + CampaignDrawer exclui run entre múltiplas mantendo o jogo e atualizando HUD, e exclui única run removendo o jogo", async () => {
+  test("ShelfPage + CampaignDrawer exclui run entre múltiplas mantendo o jogo, e exclui única run removendo o jogo", async () => {
     const serverEntries: ShelfEntryDto[] = [
       {
         ...multiRunEntry,
@@ -638,22 +561,19 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
       </QueryProvider>
     );
 
-    const hud = await screen.findByTestId("rank-progression-hud");
-    expect(hud).toHaveTextContent("450 XP");
-
     // 1. Abrir detalhes de Resident Evil 4 (2 runs) e excluir run-2
     fireEvent.click(
-      screen.getByRole("button", { name: "Ver save slots de Resident Evil 4" })
+      (await screen.findAllByRole("button", { name: "Ver save slots de Resident Evil 4" }))[0]!
     );
     const drawer1 = await screen.findByTestId("campaign-drawer");
     expect(
-      within(drawer1).queryByRole("button", { name: "Excluir run 2" })
+      within(drawer1).queryByRole("button", { name: "Excluir campanha 2" })
     ).not.toBeInTheDocument();
     fireEvent.click(within(drawer1).getByRole("button", { name: "Editar run 2" }));
-    fireEvent.click(within(drawer1).getByRole("button", { name: "Excluir run 2" }));
+    fireEvent.click(within(drawer1).getByRole("button", { name: "Excluir campanha 2" }));
     expect(
       within(drawer1).getByText(
-        "Excluir esta run removerá também os checkpoints/notas vinculados a ela e recalculará seu XP."
+        "Excluir esta campanha removerá também os checkpoints/notas vinculados a ela e recalculará seu XP."
       )
     ).toBeInTheDocument();
     fireEvent.click(
@@ -668,10 +588,7 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
         within(drawer1).queryByTestId("campaign-run-run-2")
       ).not.toBeInTheDocument();
     });
-    expect(screen.getByTestId("rank-progression-hud")).toHaveTextContent("290 XP");
-    expect(
-      screen.getByTestId("shelf-completed-card-ug-re4")
-    ).toBeInTheDocument();
+    expect(screen.getAllByTestId("shelf-card-ug-re4").length).toBeGreaterThan(0);
 
     fireEvent.click(
       within(drawer1).getByRole("button", { name: "Fechar gaveta de save slots" })
@@ -683,13 +600,13 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     );
     const drawer2 = await screen.findByTestId("campaign-drawer");
     expect(
-      within(drawer2).queryByRole("button", { name: "Excluir run 1" })
+      within(drawer2).queryByRole("button", { name: "Excluir campanha 1" })
     ).not.toBeInTheDocument();
     fireEvent.click(within(drawer2).getByRole("button", { name: "Editar run 1" }));
-    fireEvent.click(within(drawer2).getByRole("button", { name: "Excluir run 1" }));
+    fireEvent.click(within(drawer2).getByRole("button", { name: "Excluir campanha 1" }));
     expect(
       within(drawer2).getByText(
-        "Esta é a única run deste jogo. Excluir também removerá o jogo da sua estante e recalculará seu XP."
+        "Esta é a única campanha deste jogo. Excluir também removerá o jogo da sua estante e recalculará seu XP."
       )
     ).toBeInTheDocument();
     fireEvent.click(
@@ -705,7 +622,6 @@ describe("Replay multi-plataforma, Histórico de Runs e HUD de Patente", () => {
     await waitFor(() => {
       expect(screen.queryByText("Hollow Knight")).not.toBeInTheDocument();
     });
-    expect(screen.getByTestId("rank-progression-hud")).toHaveTextContent("140 XP");
   });
 
 });

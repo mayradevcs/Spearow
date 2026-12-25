@@ -1,8 +1,8 @@
-Auditoria EXAUSTIVA em modo SOMENTE LEITURA de TODOS os arquivos de teste (`backend/tests/` e `frontend/tests/`). NÃO edite nem apague nada.
+Auditoria EXAUSTIVA em modo SOMENTE LEITURA de TODOS os arquivos de teste (`backend/src/tests/` e `frontend/tests/`). NÃO edite nem apague nada.
 
 ### MECANISMO OBRIGATÓRIO (LISTA DE PRESENÇA)
 
-1. Execute `git ls-files backend/tests frontend/tests`.
+1. Execute `git ls-files backend/src/tests frontend/tests`.
 2. Leia **TODOS** os arquivos de teste por completo.
 3. Liste cada arquivo na Lista de Presença final.
 

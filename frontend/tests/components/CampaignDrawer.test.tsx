@@ -31,7 +31,7 @@ function AuthSessionHydrator() {
 }
 
 describe("CampaignDrawer (Gaveta de Save Slots)", () => {
-  test("na estante (grid e lista), abre a gaveta ao clicar na capa, exibe save slots em ordem cronológica e mantém SLOT #01 ao inverter ordem", async () => {
+  test("na estante (grid e lista), abre a gaveta ao clicar na capa, exibe save slots do mais recente ao mais antigo e mantém a numeração ao inverter", async () => {
     const targetEntry = mockShelfEntries[0]!;
     const sessions: GameSessionItemDto[] = [
       {
@@ -112,7 +112,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
 
     const drawer = await screen.findByTestId("campaign-drawer");
     expect(drawer).toBeInTheDocument();
-    expect(screen.getByTestId("drawer-ambient-glow")).toHaveClass("blur-3xl");
 
     expect(
       await within(drawer).findByText(/Comecei, tutorial bem lento/)
@@ -124,21 +123,19 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       within(drawer).getByText(/Zerei no hard, final absurdo/)
     ).toBeInTheDocument();
 
-    // Ordem cronológica: SLOT #01 é o primeiro item
+    // Padrão: mais recentes primeiro, com a numeração seguindo a cronologia
     const slotItems = within(drawer).getAllByTestId(/^save-slot-/);
     expect(slotItems).toHaveLength(3);
-    expect(slotItems[0]).toHaveTextContent("SLOT #01");
-    expect(slotItems[0]).toHaveTextContent("DIA 1");
-    expect(slotItems[2]).toHaveTextContent("SLOT #03");
-    expect(slotItems[2]).toHaveTextContent("ÚLTIMO SAVE");
+    expect(slotItems[0]).toHaveTextContent("SLOT #03");
+    expect(slotItems[2]).toHaveTextContent("SLOT #01");
 
-    // Inverte a ordem -> SLOT #03 vem primeiro, mas SLOT #01 continua sendo o Dia 1
+    // Inverte a ordem: o Dia 1 vem primeiro e continua sendo o SLOT #01
     fireEvent.click(
-      within(drawer).getByRole("button", { name: /Dia 1 → Atual/i })
+      within(drawer).getByRole("button", { name: /Mais recentes primeiro/i })
     );
     const reversedItems = within(drawer).getAllByTestId(/^save-slot-/);
-    expect(reversedItems[0]).toHaveTextContent("SLOT #03");
-    expect(reversedItems[2]).toHaveTextContent("SLOT #01");
+    expect(reversedItems[0]).toHaveTextContent("SLOT #01");
+    expect(reversedItems[2]).toHaveTextContent("SLOT #03");
 
     // Sem notas, estrelas ou porcentagens
     expect(drawer.textContent).not.toMatch(/%/);
@@ -387,22 +384,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       {
         ...mockShelfEntries[0]!,
         status: "quero-jogar",
-        logs: [
-          {
-            id: "log-1",
-            percentageReached: 0,
-            minutesPlayed: 60,
-            note: "Dia 1 no prólogo",
-            sessionDate: "2026-11-20",
-          },
-          {
-            id: "log-2",
-            percentageReached: 0,
-            minutesPlayed: 90,
-            note: "Ato II — combate por turnos incrível.",
-            sessionDate: "2026-11-28",
-          },
-        ],
       },
       ...mockShelfEntries.slice(1),
     ];
@@ -431,11 +412,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     );
 
     const drawer = await screen.findByTestId("campaign-drawer");
-    expect(within(drawer).getByText(/Dia 1 no prólogo/)).toBeInTheDocument();
-    expect(
-      within(drawer).getByText(/Ato II — combate por turnos incrível\./)
-    ).toBeInTheDocument();
-
     fireEvent.click(
       within(drawer).getByRole("button", {
         name: "Fechar gaveta de save slots",
@@ -454,7 +430,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       completionYear: 2016,
       completionTier: "MainStory",
       sessionCount: 0,
-      logs: [],
       runs: [
         {
           id: "run-rdr-1",
@@ -490,7 +465,7 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     );
 
     const drawer = await screen.findByTestId("campaign-drawer");
-    expect(within(drawer).getByText("RUN #1")).toBeInTheDocument();
+    expect(within(drawer).getByText("Run #1")).toBeInTheDocument();
     expect(
       within(drawer).queryByText(/Nenhum save slot registrado ainda/i)
     ).not.toBeInTheDocument();

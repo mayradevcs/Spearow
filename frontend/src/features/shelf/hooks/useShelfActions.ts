@@ -8,7 +8,6 @@ import {
   invalidateShelfQueries,
 } from "../../../shared/api/queryKeys";
 import type {
-  PlayerProgressionSummary,
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../../shared/api/types";
@@ -16,11 +15,9 @@ import { fetchMyShelfWithProgression } from "../api/shelfApi";
 
 interface UseShelfActionsParams {
   shelfProp?: ShelfEntryDto[];
-  progressionProp?: PlayerProgressionSummary | null;
   onCompleteGame?: (
     entryId: string,
     payload: {
-      completedMainStory: boolean;
       completed100Percent: boolean;
       completionYear: number | null;
       platform?: string;
@@ -41,7 +38,6 @@ interface UseShelfActionsParams {
 
 export function useShelfActions({
   shelfProp,
-  progressionProp,
   onCompleteGame,
   onMoveStatus,
   onExitAbandoned,
@@ -76,13 +72,7 @@ export function useShelfActions({
     [isAuthenticated, shelfQuery.data, shelfProp]
   );
 
-  const effectiveProgression = useMemo(
-    () =>
-      isAuthenticated
-        ? (shelfQuery.data?.progression ?? progressionProp ?? null)
-        : (progressionProp ?? null),
-    [isAuthenticated, shelfQuery.data, progressionProp]
-  );
+  const isShelfEmpty = isAuthenticated && effectiveShelf.length === 0;
 
   const drawerEntry = useMemo(
     () => effectiveShelf.find((item) => item.gameId === drawerGameId) ?? null,
@@ -147,7 +137,6 @@ export function useShelfActions({
     const wasAlreadyCompleted = entry.status === "finalizados";
     if (onCompleteGame) {
       await onCompleteGame(entry.id, {
-        completedMainStory: true,
         completed100Percent: false,
         completionYear: payload.completionYear,
         platform: payload.platform,
@@ -188,55 +177,42 @@ export function useShelfActions({
     }
   };
 
-  const handleCardUpdatePlatform = async (
+  /** Muda o status sem abrir modal nem navegar (edição em massa). */
+  const applyEntryStatus = async (
     entry: ShelfEntryDto,
-    playedPlatform: string
+    status: ShelfStatusSlug
   ) => {
-    const completionYear =
-      entry.completionYear ?? entry.completion?.completionYear ?? null;
-
-    if (onMoveStatus && entry.status !== "finalizados") {
-      await onMoveStatus(entry.id, entry.status, {
-        platform: playedPlatform,
-        playedPlatform,
-      });
-      return;
+    if (status === "finalizados") {
+      const platform = entry.playedPlatform ?? entry.platform;
+      if (onCompleteGame) {
+        await onCompleteGame(entry.id, {
+          completed100Percent: false,
+          completionYear: null,
+          platform,
+        });
+      } else {
+        await syncStatusViaApi(entry.gameId, status, { completionYear: null, platform });
+      }
+    } else if (onMoveStatus) {
+      await onMoveStatus(entry.id, status);
+    } else {
+      await syncStatusViaApi(entry.gameId, status);
     }
-
-    if (onCompleteGame && entry.status === "finalizados") {
-      await onCompleteGame(entry.id, {
-        completedMainStory: true,
-        completed100Percent: false,
-        completionYear,
-        platform: playedPlatform,
-      });
-      return;
-    }
-
-    if (isAuthenticated) {
-      await syncStatusViaApi(entry.gameId, entry.status, {
-        completionYear,
-        platform: playedPlatform,
-        playedPlatform,
-      });
-      return;
-    }
-
-    openAuthModal("login");
   };
 
   return {
     effectiveShelf,
-    effectiveProgression,
+    isShelfLoading: isShelfEmpty && shelfQuery.isPending,
+    isShelfError: isShelfEmpty && shelfQuery.isError,
+    refetchShelf: () => void shelfQuery.refetch(),
+    applyEntryStatus,
     sessionModalEntry, setSessionModalEntry,
     drawerEntry, setDrawerGameId, closeDrawer,
     completingEntry, setCompletingEntry,
     pausingEntry, setPausingEntry,
-    handleOpenCompleteModal,
     handleOpenPauseModal,
     handleConfirmPause,
     handleConfirmCompletion,
     handleCardMoveStatus,
-    handleCardUpdatePlatform,
   };
 }

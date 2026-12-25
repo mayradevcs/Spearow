@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { BookmarkCheck, Calendar, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
+import { formatDurationCompact } from "../../../shared/lib/formatters";
+import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
 import type {
   GameSessionItemDto,
   ShelfStatusSlug,
@@ -22,7 +24,6 @@ export interface SaveSlotCardProps {
   minDate?: string;
   canMutate: boolean;
   isMutating: boolean;
-  showTimelineNode?: boolean;
   activeAction: "none" | "edit" | "delete";
   onStartEdit: () => void;
   onStartDelete: () => void;
@@ -44,7 +45,6 @@ export function SaveSlotCard({
   minDate,
   canMutate,
   isMutating,
-  showTimelineNode = true,
   activeAction,
   onStartEdit,
   onStartDelete,
@@ -68,38 +68,43 @@ export function SaveSlotCard({
 
   return (
     <li data-testid={`save-slot-${session.id}`} className="relative">
-      {showTimelineNode && (
-        <span
-          aria-hidden="true"
-          className={`absolute -left-[21px] top-4 h-2.5 w-2.5 rounded-[2px] border bg-[#0B0F17] ${
-            isLast ? "border-[#8B5CF6] hud-glow-violet" : "border-[#38BDF8]"
-          }`}
-        />
-      )}
+      <span
+        aria-hidden="true"
+        className={`absolute -left-[21px] ${session.checkpointNote ? "top-4" : "top-2"} h-2.5 w-2.5 rounded-[2px] border bg-[#0B0F17] ${
+          isLast ? "border-[#8B5CF6]" : "border-[#38BDF8]"
+        }`}
+      />
 
-      <article className="rounded-lg border border-white/10 bg-[#0B0F17]/80 p-3 transition-colors hover:border-[#38BDF8]/35">
+      <article
+        className={`hud-cut-sm px-3 transition-colors ${
+          !session.checkpointNote
+            ? "py-0.5"
+            : entryStatus === "pausados"
+              ? "bg-[#FBBF24]/10 py-2 hover:bg-[#FBBF24]/20"
+              : "bg-[#34D399]/10 py-2 hover:bg-[#34D399]/20"
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="font-hud-mono flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="rounded-sm border border-[#38BDF8]/40 bg-[#38BDF8]/12 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-[#7DD3FC]">
+            <span className={`inline-flex items-center gap-1.5 ${entryStatus === "pausados" ? "text-[#FBBF24]" : "text-[#34D399]"}`}>
+              <Ps2MemoryCardIcon className="h-4 w-4 shrink-0" />
               SLOT #{formatSlotNumber(slotNumber)}
             </span>
 
             {isFirst && totalSlotsCount >= 2 && (
-              <span className="rounded-sm border border-[#10B981]/35 bg-[#10B981]/12 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#6EE7B7]">
+              <span className="uppercase text-zinc-300">
                 DIA 1
               </span>
             )}
 
             {isLast && (
-              <span className="rounded-sm border border-[#8B5CF6]/45 bg-[#8B5CF6]/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#D8B4FE]">
+              <span className="uppercase text-zinc-300">
                 {entryStatus === "finalizados" ? "FINAL" : "ÚLTIMO SAVE"}
               </span>
             )}
 
-            <span className="inline-flex items-center gap-1 text-zinc-400">
-              <Calendar className="h-3 w-3 text-zinc-500" />
-              <span>{formatSlotDatePtBr(session.playedAt)}</span>
-            </span>
+            <span className="text-zinc-400">{formatSlotDatePtBr(session.playedAt)}</span>
+            <span className="text-white">· {formatDurationCompact(session.durationMinutes)}</span>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -110,7 +115,7 @@ export function SaveSlotCard({
                   aria-label={`Editar save slot ${slotNumber}`}
                   title="Editar sessão"
                   onClick={onStartEdit}
-                  className="rounded-md border border-white/10 bg-[#161C2B] p-1.5 text-zinc-400 transition-colors hover:border-[#38BDF8]/50 hover:text-[#38BDF8]"
+                  className="p-1 text-zinc-500 hover:text-[#38BDF8]"
                 >
                   <Pencil className="h-3 w-3" />
                 </button>
@@ -122,7 +127,7 @@ export function SaveSlotCard({
                     setDeleteError(null);
                     onStartDelete();
                   }}
-                  className="rounded-md border border-white/10 bg-[#161C2B] p-1.5 text-zinc-400 transition-colors hover:border-rose-500/50 hover:text-rose-300"
+                  className="p-1 text-zinc-500 hover:text-rose-300"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>
@@ -176,17 +181,8 @@ export function SaveSlotCard({
             </div>
           </div>
         ) : session.checkpointNote ? (
-          <div className="mt-2.5 flex items-start gap-2 rounded-lg border-l-2 border-l-[#8B5CF6] bg-[#161C2B] px-3 py-2">
-            <BookmarkCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8B5CF6]" />
-            <p className="break-words text-xs leading-relaxed text-zinc-200">
-              “{session.checkpointNote}”
-            </p>
-          </div>
-        ) : (
-          <p className="mt-2 text-xs italic text-zinc-500">
-            Sessão registrada sem anotação de checkpoint.
-          </p>
-        )}
+          <p className="mt-1 break-words text-xs italic text-zinc-100">“{session.checkpointNote}”</p>
+        ) : null}
       </article>
     </li>
   );

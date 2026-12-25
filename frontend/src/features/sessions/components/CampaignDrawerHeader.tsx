@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowDownUp,
+  Play,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -10,6 +11,7 @@ import type { ShelfEntryDto } from "../../../shared/api/types";
 import {
   formatUnreleasedTag,
   getShelfStatusMeta,
+  SHELF_STATUS_TEXT_CLASS,
 } from "../../../shared/constants/shelfStatus";
 import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
 
@@ -52,22 +54,8 @@ export function CampaignDrawerHeader({
 
   return (
     <>
-      <div className="relative shrink-0 overflow-hidden border-b border-white/[0.08] bg-[#111622] px-5 pb-4 pt-5">
-        {entry.coverUrl && (
-          <img
-            src={entry.coverUrl}
-            alt=""
-            aria-hidden="true"
-            data-testid="drawer-ambient-glow"
-            className="pointer-events-none absolute -top-12 left-0 h-56 w-full scale-125 object-cover blur-3xl opacity-20"
-          />
-        )}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B0F17]/45 via-[#111622]/85 to-[#111622]"
-        />
-
-        <div className="relative z-10 space-y-4">
+      <div className="shrink-0 border-b border-white/[0.08] bg-[#111622] px-5 pb-4 pt-5">
+        <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
             <span className="font-hud-mono inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#38BDF8]">
               <Ps2MemoryCardIcon className="h-3.5 w-3.5" />
@@ -112,7 +100,7 @@ export function CampaignDrawerHeader({
 
               <div className="font-hud-mono flex items-center text-[10px]">
                 <span
-                  className={`rounded-sm border px-2 py-0.5 font-semibold uppercase tracking-wider ${statusMeta.badgeClass}`}
+                  className={`text-xs uppercase tracking-wider ${SHELF_STATUS_TEXT_CLASS[entry.status]}`}
                 >
                   {statusMeta.shortLabel}
                 </span>
@@ -128,10 +116,22 @@ export function CampaignDrawerHeader({
             <button
               type="button"
               onClick={() => onOpenLogSession?.(entry)}
-              className="hud-cut-sm font-hud-mono inline-flex items-center gap-1.5 border border-[#38BDF8]/55 bg-[#38BDF8]/18 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#38BDF8]/28"
+              className={`hud-cut-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[#06101A] hover:brightness-110 ${
+                entry.status === "pausados" ? "bg-[#FBBF24]" : "bg-[#38BDF8]"
+              }`}
             >
-              <Plus className="h-3.5 w-3.5 text-[#38BDF8]" />
-              <span>Novo Save Slot</span>
+              {entry.status === "pausados" || entry.status === "quero-jogar" ? (
+                <Play className="h-3 w-3 fill-current" />
+              ) : (
+                <Plus className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {entry.status === "pausados"
+                  ? "Retomar"
+                  : entry.status === "quero-jogar"
+                    ? "Começar"
+                    : "Novo Save Slot"}
+              </span>
             </button>
           ) : !showChangeStatusButton && !canStartReplay ? (
             <span className="font-hud-mono text-[10px] uppercase tracking-wider text-zinc-500">
@@ -159,7 +159,7 @@ export function CampaignDrawerHeader({
             <button
               type="button"
               onClick={onToggleReplayPanel}
-              className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-[#8B5CF6]/50 bg-[#8B5CF6]/15 px-3 py-1.5 text-[11px] font-semibold text-[#D8B4FE] transition-colors hover:bg-[#8B5CF6]/25"
+              className="font-hud-mono inline-flex items-center gap-1.5 px-2 py-1.5 text-xs text-[#C4B5FD] hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5 text-[#C084FC]" />
               <span>Rejogar</span>
@@ -171,7 +171,7 @@ export function CampaignDrawerHeader({
           <button
             type="button"
             onClick={onToggleOrder}
-            className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#111622] px-2.5 py-1.5 text-[11px] text-zinc-300 transition-colors hover:border-[#38BDF8]/45 hover:text-white"
+            className="font-hud-mono inline-flex items-center gap-1.5 py-1.5 text-xs text-zinc-300 hover:text-white"
           >
             <ArrowDownUp className="h-3 w-3 text-[#8B5CF6]" />
             <span>

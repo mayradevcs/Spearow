@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { AlertCircle, Loader2, MailCheck } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
+import { ROUTES } from "../../../app/routes/paths";
 import { ApiError } from "../../../shared/api/apiClient";
 
 interface RegisterFormProps {
@@ -203,7 +204,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
       <p className="text-center text-[11px] text-zinc-400">
         Ao criar sua conta, você concorda com nossa{" "}
         <Link
-          to="/privacidade"
+          to={ROUTES.PRIVACY}
           onClick={closeAuthModal}
           className="font-medium text-[#38BDF8] underline underline-offset-4 hover:text-sky-300"
         >

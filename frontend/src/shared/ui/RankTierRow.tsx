@@ -1,6 +1,7 @@
 import { CheckCircle2, Lock } from "lucide-react";
 import type { PlayerProgressionSummary } from "../api/types";
 import type { RankCatalogItem } from "../constants/ranks";
+import { RANK_CATALOG } from "../constants/ranks";
 
 export interface RankTierRowProps {
   rank: RankCatalogItem;
@@ -57,7 +58,7 @@ export function RankTierRow({ rank, progression }: RankTierRowProps) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-hud-mono text-[10px] font-bold text-zinc-400">
-              [{String(rank.tier).padStart(2, "0")}/11]
+              [{String(rank.tier).padStart(2, "0")}/{RANK_CATALOG.length}]
             </span>
             {isCurrent && (
               <span className="font-hud-mono rounded-sm border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#7DD3FC]">

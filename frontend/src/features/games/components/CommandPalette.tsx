@@ -3,12 +3,12 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { Command, Loader2, Search, X } from "lucide-react";
 import type { CatalogGameDto, ShelfEntryDto } from "../../../shared/api/types";
-import { useDebouncedValue } from "../../../shared/lib/useDebouncedValue";
 import {
   MIN_SEARCH_QUERY_LENGTH,
   SEARCH_DEBOUNCE_MS,
-  useGameSearchQuery,
-} from "../api/gamesApi";
+  useDebouncedValue,
+} from "../../../shared/lib/useDebouncedValue";
+import { useGameSearchQuery } from "../api/gamesApi";
 import { CommandPaletteResultItem } from "./CommandPaletteResultItem";
 
 export interface CommandPaletteProps {
@@ -86,9 +86,6 @@ export function CommandPalette({
     }
   };
 
-  const isTestEnv =
-    import.meta.env.MODE === "test" || import.meta.env.NODE_ENV === "test";
-
   const portalContent = open ? (
     <Dialog.Portal forceMount>
       <Dialog.Overlay asChild>
@@ -101,12 +98,7 @@ export function CommandPalette({
         />
       </Dialog.Overlay>
 
-      <Dialog.Content
-        asChild
-        onOpenAutoFocus={(e) => {
-          if (isTestEnv) e.preventDefault();
-        }}
-      >
+      <Dialog.Content asChild>
         <motion.div
           initial={{ opacity: 0, scale: 0.97, y: -8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -156,6 +148,10 @@ export function CommandPalette({
                   Verifique sua conexão e tente novamente.
                 </p>
               </div>
+            ) : searchQuery.isFetching && results.length === 0 ? (
+              <p className="px-4 py-10 text-center text-sm text-zinc-400">
+                Buscando...
+              </p>
             ) : results.length === 0 ? (
               <div className="px-4 py-10 text-center">
                 <p className="text-sm font-medium text-zinc-300">
@@ -204,7 +200,7 @@ export function CommandPalette({
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      {isTestEnv ? portalContent : <AnimatePresence>{portalContent}</AnimatePresence>}
+      <AnimatePresence>{portalContent}</AnimatePresence>
     </Dialog.Root>
   );
 }

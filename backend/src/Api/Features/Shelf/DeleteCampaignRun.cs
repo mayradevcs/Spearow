@@ -31,10 +31,6 @@ public static class DeleteCampaignRun
         group.MapDelete("/runs/{runId:guid}", HandleByRunIdAsync)
             .RequireAuthorization()
             .RequireRateLimiting("api-write");
-
-        group.MapDelete("/shelf/{userGameId:guid}/runs/{runId:guid}", HandleForUserGameAsync)
-            .RequireAuthorization()
-            .RequireRateLimiting("api-write");
     }
 
     public static Task<Results<Ok<Response>, NotFound>> HandleByRunIdAsync(
@@ -44,15 +40,6 @@ public static class DeleteCampaignRun
         TimeProvider timeProvider,
         CancellationToken ct) =>
         DeleteRunCoreAsync(userGameId: null, runId, user, db, timeProvider, ct);
-
-    public static Task<Results<Ok<Response>, NotFound>> HandleForUserGameAsync(
-        Guid userGameId,
-        Guid runId,
-        ClaimsPrincipal user,
-        AppDbContext db,
-        TimeProvider timeProvider,
-        CancellationToken ct) =>
-        DeleteRunCoreAsync(userGameId, runId, user, db, timeProvider, ct);
 
     private static async Task<Results<Ok<Response>, NotFound>> DeleteRunCoreAsync(
         Guid? userGameId,

@@ -8,9 +8,8 @@ public static class PlayerArchetypeCalculator
 
     public static PlayerArchetypeSummary Calculate(
         IEnumerable<ArchetypeGameInput>? games,
-        DateTimeOffset? nowUtc = null)
+        DateTimeOffset nowUtc)
     {
-        var effectiveNow = nowUtc ?? DateTimeOffset.UtcNow;
         var gameList = games?.Where(g => g is not null).ToList() ?? [];
 
         var completedRuns = new List<(ArchetypeGameInput Game, ArchetypeRunInput Run)>();
@@ -34,11 +33,11 @@ public static class PlayerArchetypeCalculator
         var isCalibrating = totalCompletedRuns < MinimumCompletedRuns;
         var qualified = new List<PlayerArchetypeTag>();
 
-        ArchetypeRules.EvaluateShelfStateArchetypes(gameList, effectiveNow, qualified);
+        ArchetypeRules.EvaluateShelfStateArchetypes(gameList, nowUtc, qualified);
 
         if (!isCalibrating)
         {
-            ArchetypeRules.EvaluateCompletedRunArchetypes(gameList, completedRuns, effectiveNow, qualified);
+            ArchetypeRules.EvaluateCompletedRunArchetypes(gameList, completedRuns, nowUtc, qualified);
         }
 
         var ordered = qualified

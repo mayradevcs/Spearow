@@ -189,7 +189,7 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
           onSelectTab={handleSelectTab}
         />
 
-        {activeTab !== "geral" && loadError}
+        {loadError}
 
         {activeTab === "geral" && (
           <div className="space-y-8">
@@ -215,7 +215,7 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
               />
             </div>
 
-            {canViewActivity && (
+            {canViewActivity && !shelfQuery.isError && (
               <div className="border-t border-white/[0.06] pt-6">
                 <ProfileWantToPlayBox
                   wantToPlayList={wantToPlayEntries}
@@ -243,6 +243,8 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
               totalSessions={sessionsQuery.data?.totalSessions ?? timelineSessions.length}
               shelf={shelfEntries}
               todayDate={todayDate}
+              isLoading={sessionsQuery.isLoading}
+              isOwner={false}
             />
           ))}
 

@@ -10,6 +10,7 @@ import type {
   ShelfStatusSlug,
 } from "../../shared/api/types";
 import { computeProgressionFromShelf } from "../../shared/lib/rankProgression";
+import type { UpdateShowcasePayload } from "./api/profileApi";
 import { ProfileActionModals } from "./components/ProfileActionModals";
 import { ProfileArchetypesCard } from "./components/ProfileArchetypesCard";
 import type { UpdateProfilePayload } from "./components/ProfileEditModal";
@@ -28,12 +29,7 @@ export interface ProfilePageProps {
   progression?: PlayerProgressionSummary | null;
   isShelfLoading?: boolean;
   onUpdateProfile: (payload: UpdateProfilePayload) => Promise<void>;
-  onUpdateShowcase?: (payload: {
-    favoriteGameId: string | null;
-    favoriteFranchiseSlug: string | null;
-    favoriteFranchiseName: string | null;
-    guiltyPleasureGameId: string | null;
-  }) => Promise<void>;
+  onUpdateShowcase?: (payload: UpdateShowcasePayload) => Promise<void>;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
   onAcceptFriendRequest?: (
     requestId: string,
@@ -47,7 +43,6 @@ export interface ProfilePageProps {
   onCompleteGame: (
     entryId: string,
     payload: {
-      completedMainStory: boolean;
       completed100Percent: boolean;
       completionYear: number | null;
       platform?: string;

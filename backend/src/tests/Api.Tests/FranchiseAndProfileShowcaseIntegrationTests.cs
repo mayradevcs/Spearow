@@ -1,13 +1,10 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Api.Features.Games;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
-using Infrastructure.Email;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -19,7 +16,6 @@ namespace Api.Tests;
 [TestFixture]
 public class FranchiseAndProfileShowcaseIntegrationTests
 {
-    private const string TestJwtSecret = "spearow-super-secret-jwt-signing-key-at-least-32-bytes!";
     private SqliteConnection _connection = null!;
     private WebApplicationFactory<Program> _factory = null!;
     private CapturingEmailSender _emailSender = null!;
@@ -31,24 +27,7 @@ public class FranchiseAndProfileShowcaseIntegrationTests
         _connection.Open();
         _emailSender = new CapturingEmailSender();
 
-        _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
-
-                builder.ConfigureServices(services =>
-                {
-                    var descriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (descriptor is not null) services.Remove(descriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
-                    services.AddSingleton<IEmailSender>(_emailSender);
-                });
-            });
+        _factory = ApiTestHost.CreateFactory(_connection, _emailSender);
     }
 
     [TearDown]
@@ -56,34 +35,6 @@ public class FranchiseAndProfileShowcaseIntegrationTests
     {
         _factory.Dispose();
         _connection.Dispose();
-    }
-
-    private async Task<(HttpClient Client, AuthTokenResponse Auth)> RegisterConfirmAndLoginAsync(
-        string email = "showcase@spearow.app",
-        string username = "showcaseteste")
-    {
-        var client = _factory.CreateClient();
-
-        var register = await client.PostAsJsonAsync("/api/auth/register", new
-        {
-            displayName = "Jogador Showcase",
-            username,
-            email,
-            password = "Password123!"
-        });
-        Assert.That(register.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-
-        var verifyToken = _emailSender.LastToken;
-        var confirm = await client.PostAsJsonAsync("/api/auth/confirm-email", new { token = verifyToken });
-        Assert.That(confirm.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-
-        var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = "Password123!" });
-        Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        var auth = await login.Content.ReadFromJsonAsync<AuthTokenResponse>();
-        Assert.That(auth, Is.Not.Null);
-
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.AccessToken);
-        return (client, auth);
     }
 
     [Test]
@@ -147,7 +98,7 @@ public class FranchiseAndProfileShowcaseIntegrationTests
     [Test]
     public async Task ProfileShowcaseAndTimeline_ValidatesAndReturnsFavoritesOwnedPlatformsAndYears()
     {
-        var (client, auth) = await RegisterConfirmAndLoginAsync();
+        var (client, auth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "showcase@spearow.app", "showcaseteste", "Jogador Showcase");
 
         Guid game1Id;
         Guid game2Id;
@@ -245,24 +196,5 @@ public class FranchiseAndProfileShowcaseIntegrationTests
         Assert.That(profile.TimelineByYear[0].DominantGenre, Is.EqualTo("RPG"));
         Assert.That(profile.TimelineByYear[1].Year, Is.EqualTo(2024));
         Assert.That(profile.TimelineByYear[1].CompletedCount, Is.EqualTo(1));
-    }
-
-    private sealed class CapturingEmailSender : IEmailSender
-    {
-        public string? LastToken { get; private set; }
-
-        public List<(string To, string Text)> Sent { get; } = [];
-
-        public Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default)
-        {
-            Sent.Add((toEmail, text));
-            return Task.CompletedTask;
-        }
-
-        public Task SendEmailConfirmationAsync(string toEmail, string rawToken, CancellationToken ct = default)
-        {
-            LastToken = rawToken;
-            return Task.CompletedTask;
-        }
     }
 }

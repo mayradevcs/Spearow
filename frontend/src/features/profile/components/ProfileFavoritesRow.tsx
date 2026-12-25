@@ -9,17 +9,13 @@ import {
   type FavoriteSelectionResult,
   type FavoriteSlotKind,
 } from "./ProfileFavoriteSelectorModal";
+import type { UpdateShowcasePayload } from "../api/profileApi";
 
 export interface ProfileFavoritesRowProps {
   favorites?: ProfileFavoritesDto | null;
   shelf: ShelfEntryDto[];
   isOwner?: boolean;
-  onUpdateShowcase?: (payload: {
-    favoriteGameId: string | null;
-    favoriteFranchiseSlug: string | null;
-    favoriteFranchiseName: string | null;
-    guiltyPleasureGameId: string | null;
-  }) => Promise<void>;
+  onUpdateShowcase?: (payload: UpdateShowcasePayload) => Promise<void>;
 }
 
 function FourPointSparkleIcon({ className }: { className?: string }) {

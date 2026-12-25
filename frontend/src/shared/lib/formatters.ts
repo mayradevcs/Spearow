@@ -35,6 +35,18 @@ export function formatCampaignHours(minutes?: number | null): string | null {
   return `${hours}h`;
 }
 
+export function formatAverageCampaignTime(game: {
+  mainStoryMinutes?: number | null;
+  explorerMinutes?: number | null;
+  timeToBeatNormallyMinutes?: number | null;
+}): string | null {
+  return (
+    formatCampaignHours(game.mainStoryMinutes) ??
+    formatCampaignHours(game.explorerMinutes) ??
+    formatCampaignHours(game.timeToBeatNormallyMinutes)
+  );
+}
+
 const PLATFORM_ABBREVIATIONS: Record<string, string> = {
   "PC (Microsoft Windows)": "PC",
   PC: "PC",
@@ -44,6 +56,7 @@ const PLATFORM_ABBREVIATIONS: Record<string, string> = {
   "PlayStation 2": "PS2",
   PlayStation: "PS1",
   "Xbox Series X|S": "XSX",
+  "Xbox Series": "XSX",
   "Xbox One": "XOne",
   "Xbox 360": "X360",
   "Nintendo Switch": "Switch",

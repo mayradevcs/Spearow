@@ -4,7 +4,7 @@
 
 - **Regra de Dependência (Clean Architecture):**
   - `backend/src/Domain` não pode referenciar EF Core, ASP.NET, bibliotecas HTTP ou `Infrastructure`.
-  - Entidades de domínio encapsulam invariantes de negócio (ex: `UserGame.RegisterSessionLogged` promove `Backlog` para `Playing`, mas nunca altera `Completed`).
+  - Entidades de domínio encapsulam invariantes de negócio (ex: `UserGame.OnSessionRecorded` promove `Backlog` para `Playing`, mas nunca altera `Completed`).
   - Todas as chaves primárias novas devem usar `Guid.CreateVersion7()`.
 - **Organização por Vertical Slices:**
   - Novas funcionalidades devem ser criadas como fatias verticais autocontidas em `backend/src/Api/Features/<Dominio>/<CasoDeUso>.cs` (ex: `Features/Sessions/LogSession.cs`), contendo `Request`, `Response`, `MapEndpoint` e `HandleAsync`.

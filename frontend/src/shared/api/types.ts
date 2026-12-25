@@ -5,14 +5,13 @@ export type ShelfStatusSlug =
   | "finalizados"
   | "abandonados";
 
-export type GameStatus = ShelfStatusSlug;
 
 export type CompletionTier = "None" | "MainStory" | "Explorer" | "Platinum";
 
 export interface CampaignRun {
   id: string;
   platform: string;
-  status: GameStatus;
+  status: ShelfStatusSlug;
   completionTier: CompletionTier;
   completedYear?: number | null;
   isReplay: boolean;
@@ -325,16 +324,7 @@ export interface GenreDiscoverySectionDto {
   games: CatalogGameDto[];
 }
 
-export interface ProgressLogDto {
-  id: string;
-  percentageReached: number;
-  minutesPlayed: number | null;
-  note: string | null;
-  sessionDate: string;
-}
-
 export interface CompletionRecordDto {
-  completedMainStory: boolean;
   completed100Percent: boolean;
   completionYear: number | null;
 }
@@ -352,7 +342,6 @@ export interface ShelfEntryDto {
   platforms: string[];
   officialPlatforms?: string[];
   themes: string[];
-  gameModes: string[];
   platform: string;
   playedPlatform?: string | null;
   status: ShelfStatusSlug;
@@ -363,6 +352,10 @@ export interface ShelfEntryDto {
   updatedAt?: string | null;
   lastNote: string | null;
   lastCheckpointNote?: string | null;
+  /** Data da nota atual quando ela foi escrita ao pausar. */
+  pauseNoteAt?: string | null;
+  /** A nota atual é a do último save slot. */
+  noteFromSlot?: boolean;
   timeToBeatHastilyMinutes?: number | null;
   timeToBeatNormallyMinutes?: number | null;
   timeToBeatCompletelyMinutes?: number | null;
@@ -376,7 +369,6 @@ export interface ShelfEntryDto {
   franchiseName?: string | null;
   completionYear?: number | null;
   completion: CompletionRecordDto | null;
-  logs: ProgressLogDto[];
   userGameId?: string;
   completionTier?: CompletionTier;
   runs: CampaignRun[];
@@ -406,7 +398,6 @@ export interface LogSessionRequestDto {
   platforms?: string[];
   genres?: string[];
   themes?: string[];
-  gameModes?: string[];
   timeToBeatHastilyMinutes?: number | null;
   timeToBeatNormallyMinutes?: number | null;
   timeToBeatCompletelyMinutes?: number | null;
@@ -495,7 +486,6 @@ export interface RecentSessionDto {
   gameTitle: string;
   gameCoverUrl?: string | null;
   platform: string;
-  percentageReached: number;
   minutesPlayed: number | null;
   note: string | null;
   sessionDate: string;
@@ -519,7 +509,6 @@ export interface AnalyticsDto {
   totalMinutes: number;
   totalSessions: number;
   averageMinutesPerSession: number;
-  activeAverageProgressPct: number;
   completionRatePct: number;
   dominantGenre: string | null;
   todaySummary: DaySummaryDto;
@@ -576,7 +565,6 @@ export interface FriendActivityDto {
   isFriend: boolean;
   currentGameTitle: string;
   currentGameGenre: string | null;
-  currentGameProgressPct: number | null;
   todayMinutes: number;
   lastActivityText: string;
   friendshipStatus?: FriendshipRelationStatus;
@@ -590,21 +578,6 @@ export interface FriendRequestDto {
   status: string;
   createdAtUtc: string;
   respondedAtUtc?: string | null;
-}
-
-export interface FriendRequestItemDto {
-  id: string;
-  userId: string;
-  displayName: string;
-  username: string;
-  avatarUrl?: string | null;
-  status: string;
-  createdAtUtc: string;
-}
-
-export interface FriendRequestsResponseDto {
-  incoming: FriendRequestItemDto[];
-  outgoing: FriendRequestItemDto[];
 }
 
 export type NotificationType =

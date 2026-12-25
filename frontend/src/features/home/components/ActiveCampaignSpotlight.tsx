@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { motion } from "motion/react";
 import {
   BookmarkCheck,
@@ -15,20 +14,11 @@ import {
   formatDurationCompact,
   formatRelativeDate,
 } from "../../../shared/lib/formatters";
-import { InlineSessionForm } from "../../../shared/ui/InlineSessionForm";
 
 export interface ActiveCampaignSpotlightProps {
   activeEntry: ShelfEntryDto;
   todayDate: string;
-  onRegisterSession: (
-    entryId: string,
-    payload: {
-      percentageReached: number;
-      minutesPlayed: number | null;
-      note: string | null;
-    }
-  ) => Promise<void>;
-  onOpenLogSession?: (entry: ShelfEntryDto) => void;
+  onOpenLogSession: (entry: ShelfEntryDto) => void;
   onOpenCampaignDrawer: (entry: ShelfEntryDto) => void;
   onRequestComplete?: (entry: ShelfEntryDto) => void;
 }
@@ -36,13 +26,10 @@ export interface ActiveCampaignSpotlightProps {
 export function ActiveCampaignSpotlight({
   activeEntry,
   todayDate,
-  onRegisterSession,
   onOpenLogSession,
   onOpenCampaignDrawer,
   onRequestComplete,
 }: ActiveCampaignSpotlightProps) {
-  const [inlineFormOpenId, setInlineFormOpenId] = useState<string | null>(null);
-
   const paceTier = resolveCampaignPaceTier(activeEntry);
   const estLabel = paceTier ? formatCampaignHours(paceTier.targetMinutes) : null;
 
@@ -191,15 +178,7 @@ export function ActiveCampaignSpotlight({
             type="button"
             whileHover={{ y: -1 }}
             whileTap={{ scale: 0.98 }}
-            onClick={() => {
-              if (onOpenLogSession) {
-                onOpenLogSession(activeEntry);
-                return;
-              }
-              setInlineFormOpenId((prev) =>
-                prev === activeEntry.id ? null : activeEntry.id
-              );
-            }}
+            onClick={() => onOpenLogSession(activeEntry)}
             className="hud-cut-sm hud-shimmer inline-flex items-center gap-1.5 border border-[#38BDF8]/65 bg-[#38BDF8]/20 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#38BDF8]/30 hud-glow-cyan"
           >
             <Play className="h-3.5 w-3.5 fill-current text-[#38BDF8]" />
@@ -230,16 +209,6 @@ export function ActiveCampaignSpotlight({
             </motion.button>
           )}
         </div>
-
-        {!onOpenLogSession && inlineFormOpenId === activeEntry.id && (
-          <div className="pt-3 border-t border-white/[0.08]">
-            <InlineSessionForm
-              defaultPercentage={0}
-              onSubmit={(payload) => onRegisterSession(activeEntry.id, payload)}
-              onClose={() => setInlineFormOpenId(null)}
-            />
-          </div>
-        )}
       </div>
     </motion.article>
   );

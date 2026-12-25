@@ -24,7 +24,12 @@ export function HomeHeroTelemetryStrip({
   const wantToPlayCount = shelf.filter(
     (s) => s.status === "quero-jogar"
   ).length;
-  const completedCount = shelf.filter((s) => s.status === "finalizados").length;
+  // Mesma regra da aba Zerados: um replay em andamento não tira o jogo da conta.
+  const completedCount = shelf.filter(
+    (s) =>
+      s.status === "finalizados" ||
+      (s.runs?.some((run) => run.status === "finalizados") ?? false)
+  ).length;
 
   const totalMinutes = resolveTotalMinutes(analytics, shelf);
   const avgMinutes =

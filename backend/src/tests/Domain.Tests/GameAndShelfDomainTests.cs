@@ -1,5 +1,4 @@
 using Domain.Entities;
-using Domain.Enums;
 using Domain.Exceptions;
 using NUnit.Framework;
 
@@ -25,7 +24,7 @@ public class GameAndShelfDomainTests
         Assert.That(game.Id.Version, Is.EqualTo(7));
         Assert.That(game.OfficialPlatforms, Is.EquivalentTo(new[] { "PC", "PlayStation 5" }));
         Assert.That(
-            game.GetAvailableShelfPlatforms(),
+            Game.GetAvailableShelfPlatforms(game.OfficialPlatforms),
             Is.EqualTo(new[] { "PC", "PlayStation 5", "Portátil", "Emulador" }));
 
         var consoleOnly = Game.Create(
@@ -41,7 +40,7 @@ public class GameAndShelfDomainTests
 
         Assert.That(consoleOnly.OfficialPlatforms, Is.EqualTo(new[] { "PS2", "PSP", "DS", "Retrô" }));
         Assert.That(
-            consoleOnly.GetAvailableShelfPlatforms(),
+            Game.GetAvailableShelfPlatforms(consoleOnly.OfficialPlatforms),
             Is.EqualTo(new[] { "PS2", "PSP", "DS", "Retrô", "PC", "Portátil", "Emulador" }));
     }
 

@@ -6,32 +6,6 @@ public static class IgdbPlatformNormalizer
 {
     private sealed record PlatformDefinition(string Name, int[] IgdbIds, string[] Aliases);
 
-    /// <summary>
-    /// Lista enxuta oficial de plataformas exibida no contexto de Perfil / Onboarding.
-    /// PS1 e Xbox original são cobertos por "Retrô" neste contexto.
-    /// </summary>
-    public static readonly IReadOnlyList<string> ProfilePlatforms = Array.AsReadOnly(new[]
-    {
-        "PC",
-        "PS5",
-        "PS4",
-        "PS3",
-        "PS2",
-        "PSP",
-        "PS Vita",
-        "Xbox Series",
-        "Xbox One",
-        "Xbox 360",
-        "Switch 2",
-        "Switch",
-        "3DS",
-        "DS",
-        "Mobile",
-        "Portátil",
-        "Emulador",
-        "Retrô"
-    });
-
     private static readonly PlatformDefinition[] Platforms =
     [
         new("PC", [6], ["PC (Microsoft Windows)"]),
@@ -143,6 +117,9 @@ public static class IgdbPlatformNormalizer
 
         return OrderCanonical(matched);
     }
+
+    public static string NormalizeUserPlatformOrDefault(string? raw) =>
+        NormalizeOptionalUserPlatform(raw) ?? (string.IsNullOrWhiteSpace(raw) ? "PC" : raw.Trim());
 
     public static string? NormalizeOptionalUserPlatform(string? raw)
     {

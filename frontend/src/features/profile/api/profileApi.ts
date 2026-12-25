@@ -6,7 +6,6 @@ import type {
   FriendActivityDto,
   FriendRequestDto,
   PlayerProfileDto,
-  PlayerProgressionSummary,
   ProfileSessionsResponseDto,
   PublicProfileDto,
   PublicProfileFriendsResponseDto,
@@ -103,12 +102,10 @@ export function usePublicProfileShelfQuery(username: string, enabled: boolean) {
       const raw = await apiClient.get<RawShelfResponse>(
         `/api/profiles/${encodeURIComponent(normalized)}/shelf`
       );
-      const rawItems = Array.isArray(raw) ? raw : (raw?.items ?? []);
-      const progression: PlayerProgressionSummary | null = Array.isArray(raw)
-        ? null
-        : (raw?.progression ?? null);
+      const rawItems = Array.isArray(raw) ? raw : raw.items;
+      if (!rawItems) throw new Error("Resposta inválida da estante pública.");
       const items: ShelfEntryDto[] = rawItems.map(normalizeShelfEntry);
-      return { items, progression };
+      return { items };
     },
     enabled: !isInitializing && enabled && normalized.length > 0,
     retry: false,
@@ -131,6 +128,13 @@ export function usePublicProfileFriendsQuery(
     enabled: !isInitializing && enabled && normalized.length > 0,
     retry: false,
   });
+}
+
+export interface UpdateShowcasePayload {
+  favoriteGameId: string | null;
+  favoriteFranchiseSlug: string | null;
+  favoriteFranchiseName: string | null;
+  guiltyPleasureGameId: string | null;
 }
 
 export function useProfileMutations() {
@@ -200,12 +204,7 @@ export function useProfileMutations() {
     queryClient.clear();
   };
 
-  const handleUpdateShowcase = async (payload: {
-    favoriteGameId: string | null;
-    favoriteFranchiseSlug: string | null;
-    favoriteFranchiseName: string | null;
-    guiltyPleasureGameId: string | null;
-  }) => {
+  const handleUpdateShowcase = async (payload: UpdateShowcasePayload) => {
     if (!isAuthenticated) return;
     const updated = await apiClient.put<PlayerProfileDto>(
       "/api/profile/showcase",

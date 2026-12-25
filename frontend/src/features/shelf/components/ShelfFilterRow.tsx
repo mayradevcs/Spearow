@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import {
   Building2,
-  Calendar,
   Layers,
   Monitor,
   RotateCcw,
@@ -12,11 +11,9 @@ import {
 } from "lucide-react";
 import type { ActiveFilterChip } from "../hooks/useShelfFilters";
 import {
-  getDateFilterLabel,
   getGameTypeFilterLabel,
   type FilterOptionGroup,
   type FilterOptionItem,
-  type ShelfDateFilterValue,
   type ShelfFilterState,
   type ShelfGameTypeFilterValue,
 } from "../lib/shelfFilterTypes";
@@ -30,7 +27,6 @@ export interface ShelfFilterRowProps {
     themes: FilterOptionItem[];
     developers: FilterOptionItem[];
     franchises: FilterOptionItem[];
-    dateGroups: FilterOptionGroup[];
     gameTypeGroups: FilterOptionGroup[];
   };
   activeFilterChips: ActiveFilterChip[];
@@ -41,7 +37,6 @@ export interface ShelfFilterRowProps {
   onThemeChange: (v: string) => void;
   onDeveloperChange: (v: string) => void;
   onFranchiseChange: (v: string) => void;
-  onDateFilterChange: (v: ShelfDateFilterValue) => void;
   onGameTypeChange: (v: ShelfGameTypeFilterValue) => void;
   onResetAllFilters: () => void;
 }
@@ -57,7 +52,6 @@ export function ShelfFilterRow({
   onThemeChange,
   onDeveloperChange,
   onFranchiseChange,
-  onDateFilterChange,
   onGameTypeChange,
   onResetAllFilters,
 }: ShelfFilterRowProps) {
@@ -132,29 +126,19 @@ export function ShelfFilterRow({
             />
           )}
 
-          <ShelfFilterDropdown
-            label="Filtrar por data"
-            activeLabel={getDateFilterLabel(filters.dateFilter)}
-            value={filters.dateFilter}
-            icon={Calendar}
-            allLabel="Todas as datas"
-            groups={options.dateGroups}
-            onChange={(next) =>
-              onDateFilterChange(next as ShelfDateFilterValue)
-            }
-          />
-
-          <ShelfFilterDropdown
-            label="Filtrar por tipo de jogo"
-            activeLabel={getGameTypeFilterLabel(filters.gameType)}
-            value={filters.gameType}
-            icon={SlidersHorizontal}
-            allLabel="Todos os tipos"
-            groups={options.gameTypeGroups}
-            onChange={(next) =>
-              onGameTypeChange(next as ShelfGameTypeFilterValue)
-            }
-          />
+          {options.gameTypeGroups.length > 0 && (
+            <ShelfFilterDropdown
+              label="Filtrar por tipo de jogo"
+              activeLabel={getGameTypeFilterLabel(filters.gameType)}
+              value={filters.gameType}
+              icon={SlidersHorizontal}
+              allLabel="Todos os tipos"
+              groups={options.gameTypeGroups}
+              onChange={(next) =>
+                onGameTypeChange(next as ShelfGameTypeFilterValue)
+              }
+            />
+          )}
         </div>
       )}
 

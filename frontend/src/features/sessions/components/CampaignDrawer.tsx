@@ -104,7 +104,7 @@ function CampaignDrawerView({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.18 }}
-                className="fixed inset-0 z-40 bg-black/75 backdrop-blur-sm"
+                className="fixed inset-0 z-40 bg-black/75"
               />
             </Dialog.Overlay>
 
@@ -115,7 +115,7 @@ function CampaignDrawerView({
                 animate={{ x: 0 }}
                 exit={{ x: "100%" }}
                 transition={{ type: "spring", stiffness: 360, damping: 34 }}
-                className="fixed inset-y-0 right-0 z-40 flex w-full max-w-lg flex-col border-l border-white/10 bg-[#0B0F17] shadow-2xl focus:outline-none"
+                className="hud-chamfered fixed inset-y-0 right-0 z-40 flex w-full max-w-lg flex-col border-l border-white/10 bg-[#0B0F17] shadow-2xl focus:outline-none"
               >
                 <CampaignDrawerHeader
                   entry={entry}
@@ -176,8 +176,6 @@ function CampaignDrawerView({
                     onRetrySlots={onRetry}
                     isMutatingSlots={isMutating}
                     canMutateSlots={canMutate}
-                    canLogSession={vm.canLogSession}
-                    onOpenLogSession={onOpenLogSession}
                     onSaveSlotEdit={onSaveEdit}
                     onConfirmSlotDelete={onConfirmDelete}
                   />
@@ -185,7 +183,7 @@ function CampaignDrawerView({
                   {vm.displayRuns.length === 0 && (
                     <SaveSlotsTimeline
                       entry={entry}
-                      displayedSlots={vm.displayedSlots}
+                      displayedSlots={vm.numberedSlots}
                       totalSlotsCount={vm.slotCount}
                       newestFirst={vm.newestFirst}
                       showEmptyState={entry.status !== "finalizados"}
@@ -195,8 +193,6 @@ function CampaignDrawerView({
                       onRetry={onRetry}
                       isMutating={isMutating}
                       canMutate={canMutate}
-                      canLogSession={vm.canLogSession}
-                      onOpenLogSession={onOpenLogSession}
                       onSaveEdit={onSaveEdit}
                       onConfirmDelete={onConfirmDelete}
                     />

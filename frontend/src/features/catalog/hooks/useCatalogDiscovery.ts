@@ -5,46 +5,23 @@ import type {
   GenreDiscoverySectionDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
-import { slugifyText } from "../../../shared/lib/formatters";
 import {
   MIN_SEARCH_QUERY_LENGTH,
   SEARCH_DEBOUNCE_MS,
   useDebouncedValue,
 } from "../../../shared/lib/useDebouncedValue";
 
-function groupFallbackCatalogByGenre(
-  games: CatalogGameDto[]
-): GenreDiscoverySectionDto[] {
-  const buckets = new Map<string, CatalogGameDto[]>();
-
-  for (const game of games) {
-    const primaryGenre = game.genres[0]?.trim() || "Destaques";
-    const list = buckets.get(primaryGenre) ?? [];
-    list.push(game);
-    buckets.set(primaryGenre, list);
-  }
-
-  return Array.from(buckets.entries()).map(([name, genreGames]) => ({
-    slug: slugifyText(name, "destaques"),
-    name,
-    tagline: "Campanhas em destaque selecionadas por gênero",
-    games: genreGames,
-  }));
-}
-
 export interface UseCatalogDiscoveryParams {
-  catalog: CatalogGameDto[];
   shelf: ShelfEntryDto[];
-  onSearchIgdb?: (
+  onSearchIgdb: (
     query: string,
     signal?: AbortSignal
   ) => Promise<CatalogGameDto[]>;
-  onDiscoverGames?: () => Promise<GenreDiscoverySectionDto[]>;
+  onDiscoverGames: () => Promise<GenreDiscoverySectionDto[]>;
   searchDebounceMs?: number;
 }
 
 export function useCatalogDiscovery({
-  catalog,
   shelf,
   onSearchIgdb,
   onDiscoverGames,
@@ -60,7 +37,7 @@ export function useCatalogDiscovery({
   const [discoverSections, setDiscoverSections] = useState<
     GenreDiscoverySectionDto[]
   >([]);
-  const [isDiscovering, setIsDiscovering] = useState(Boolean(onDiscoverGames));
+  const [isDiscovering, setIsDiscovering] = useState(true);
   const [discoverError, setDiscoverError] = useState<string | null>(null);
   const [activeGenreSlug, setActiveGenreSlug] = useState<string>("all");
 
@@ -68,11 +45,6 @@ export function useCatalogDiscovery({
   const isSearchMode = trimmedDebounced.length >= MIN_SEARCH_QUERY_LENGTH;
 
   useEffect(() => {
-    if (!onDiscoverGames) {
-      setIsDiscovering(false);
-      return;
-    }
-
     let cancelled = false;
     setIsDiscovering(true);
     setDiscoverError(null);
@@ -107,20 +79,6 @@ export function useCatalogDiscovery({
       return;
     }
 
-    if (!onSearchIgdb) {
-      const lowered = trimmedDebounced.toLowerCase();
-      setIgdbResults(
-        catalog.filter(
-          (g) =>
-            g.title.toLowerCase().includes(lowered) ||
-            g.genres.some((genre) => genre.toLowerCase().includes(lowered))
-        )
-      );
-      setSearchError(null);
-      setIsSearching(false);
-      return;
-    }
-
     const controller = new AbortController();
     setIsSearching(true);
     setSearchError(null);
@@ -145,22 +103,14 @@ export function useCatalogDiscovery({
     return () => {
       controller.abort();
     };
-  }, [isSearchMode, trimmedDebounced, onSearchIgdb, catalog]);
-
-  const effectiveSections = useMemo(() => {
-    if (discoverSections.length > 0) return discoverSections;
-    if (!onDiscoverGames && catalog.length > 0) {
-      return groupFallbackCatalogByGenre(catalog);
-    }
-    return [];
-  }, [discoverSections, onDiscoverGames, catalog]);
+  }, [isSearchMode, trimmedDebounced, onSearchIgdb]);
 
   const activeSection = useMemo(
     () =>
       activeGenreSlug === "all"
         ? null
-        : (effectiveSections.find((s) => s.slug === activeGenreSlug) ?? null),
-    [activeGenreSlug, effectiveSections]
+        : (discoverSections.find((s) => s.slug === activeGenreSlug) ?? null),
+    [activeGenreSlug, discoverSections]
   );
 
   const findShelfEntry = useCallback(
@@ -181,7 +131,7 @@ export function useCatalogDiscovery({
     igdbResults,
     isSearching,
     searchError,
-    effectiveSections,
+    effectiveSections: discoverSections,
     activeSection,
     activeGenreSlug,
     setActiveGenreSlug,

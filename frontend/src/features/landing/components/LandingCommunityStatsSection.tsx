@@ -40,8 +40,8 @@ export function LandingCommunityStatsSection({
       <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2 max-w-xl">
           <p className="font-hud-mono inline-flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#10B981]">
-            <span className="h-2 w-2 rounded-full bg-[#10B981] animate-pulse" />
-            [ COMUNIDADE SPEAROW // AO VIVO ]
+            <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+            [ COMUNIDADE SPEAROW ]
           </p>
           <h2 className="text-2xl sm:text-3xl font-bold text-zinc-100">
             Gamers metódicos já estão registrando suas campanhas
@@ -67,7 +67,7 @@ export function LandingCommunityStatsSection({
               {showPlaceholder ? "—" : communityStats.memberCount}
             </p>
             <p className="font-hud-mono mt-1 text-[10px] text-zinc-400">
-              participando agora
+              contas criadas
             </p>
           </div>
 
@@ -102,6 +102,12 @@ export function LandingCommunityStatsSection({
           </div>
         </div>
       </div>
+
+      {communityStatsQuery.isError && (
+        <p role="alert" className="relative z-10 mt-3 text-xs text-rose-300">
+          Não foi possível carregar os números da comunidade agora.
+        </p>
+      )}
 
       <div className="relative z-10 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
         <span className="font-hud-mono text-[11px] text-zinc-300">

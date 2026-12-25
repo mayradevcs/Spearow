@@ -17,15 +17,7 @@ export interface ActiveCampaignStageProps {
   analytics: AnalyticsDto;
   selectedId: string | null;
   onSelectId: (id: string) => void;
-  onRegisterSession: (
-    entryId: string,
-    payload: {
-      percentageReached: number;
-      minutesPlayed: number | null;
-      note: string | null;
-    }
-  ) => Promise<void>;
-  onOpenLogSession?: (entry: ShelfEntryDto) => void;
+  onOpenLogSession: (entry: ShelfEntryDto) => void;
   onOpenCampaignDrawer: (entry: ShelfEntryDto) => void;
   onRequestComplete?: (entry: ShelfEntryDto) => void;
   onPickRandomFromQueue?: () => void;
@@ -38,7 +30,6 @@ export function ActiveCampaignStage({
   analytics,
   selectedId,
   onSelectId,
-  onRegisterSession,
   onOpenLogSession,
   onOpenCampaignDrawer,
   onRequestComplete,
@@ -179,7 +170,6 @@ export function ActiveCampaignStage({
           <ActiveCampaignSpotlight
             activeEntry={activeEntry}
             todayDate={analytics.todayDate}
-            onRegisterSession={onRegisterSession}
             onOpenLogSession={onOpenLogSession}
             onOpenCampaignDrawer={onOpenCampaignDrawer}
             onRequestComplete={onRequestComplete}

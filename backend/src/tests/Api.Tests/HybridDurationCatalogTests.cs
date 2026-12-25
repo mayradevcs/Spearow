@@ -1,8 +1,5 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using System.Text;
 using Api.Features.Games;
 using Api.Features.Sessions;
@@ -14,7 +11,6 @@ using Infrastructure.Data;
 using Infrastructure.ExternalApis.Durations;
 using Infrastructure.ExternalApis.Igdb;
 using Infrastructure.Persistence.Seed;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +18,6 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 using NUnit.Framework;
 
 namespace Api.Tests;
@@ -30,8 +25,6 @@ namespace Api.Tests;
 [TestFixture]
 public class HybridDurationCatalogTests
 {
-    private const string TestJwtSecret = "spearow-super-secret-jwt-signing-key-at-least-32-bytes!";
-
     [Test]
     public async Task SeedImporter_ImportsQuotedCsvRows_IsIdempotent_AndSkipsWhenMissing()
     {
@@ -88,11 +81,11 @@ public class HybridDurationCatalogTests
 
         var missingImporter = new DurationCatalogSeedImporter(
             missingDb,
-            Options.Create(new CatalogSeedOptions { CsvPath = "/tmp/nonexistent-spearow-seed.csv" }),
+            Options.Create(new CatalogSeedOptions { CsvPath = Path.Combine(Path.GetTempPath(), "nonexistent-spearow-seed.csv") }),
             NullLogger<DurationCatalogSeedImporter>.Instance);
 
         var importedMissing = await missingImporter.ImportAsync(
-            baseDirectory: "/tmp/nonexistent-spearow-base-dir");
+            baseDirectory: Path.Combine(Path.GetTempPath(), "nonexistent-spearow-base-dir"));
         Assert.That(importedMissing, Is.EqualTo(0));
     }
 
@@ -230,29 +223,14 @@ public class HybridDurationCatalogTests
         await using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
 
-        await using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
+        await using var factory = ApiTestHost.CreateFactory(connection, configureServices: services =>
+        {
+            var catalogDescriptor = services.SingleOrDefault(
+                d => d.ServiceType == typeof(IGameCatalogProvider));
+            if (catalogDescriptor is not null) services.Remove(catalogDescriptor);
 
-                builder.ConfigureServices(services =>
-                {
-                    var dbDescriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (dbDescriptor is not null) services.Remove(dbDescriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(connection));
-
-                    var catalogDescriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(IGameCatalogProvider));
-                    if (catalogDescriptor is not null) services.Remove(catalogDescriptor);
-
-                    services.AddSingleton<IGameCatalogProvider, FakeSpiderManCatalogProvider>();
-                });
-            });
+            services.AddSingleton<IGameCatalogProvider, FakeSpiderManCatalogProvider>();
+        });
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -304,23 +282,7 @@ public class HybridDurationCatalogTests
         await using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
 
-        await using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
-
-                builder.ConfigureServices(services =>
-                {
-                    var descriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (descriptor is not null) services.Remove(descriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(connection));
-                });
-            });
+        await using var factory = ApiTestHost.CreateFactory(connection);
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -336,7 +298,7 @@ public class HybridDurationCatalogTests
             new UpdateGameDurations.Request(100, 200, 300));
         Assert.That(unauthPatch.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
 
-        var client = CreateAuthenticatedClient(factory, DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         // Lazy sync via AddGameToShelf
         var addResp = await client.PostAsJsonAsync(
@@ -416,33 +378,18 @@ public class HybridDurationCatalogTests
 
         var spyDurationProvider = new SpyDurationProvider();
 
-        await using var factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
+        await using var factory = ApiTestHost.CreateFactory(connection, configureServices: services =>
+        {
+            var catalogDescriptor = services.SingleOrDefault(
+                d => d.ServiceType == typeof(IGameCatalogProvider));
+            if (catalogDescriptor is not null) services.Remove(catalogDescriptor);
+            services.AddSingleton<IGameCatalogProvider, FakeSpiderManCatalogProvider>();
 
-                builder.ConfigureServices(services =>
-                {
-                    var dbDescriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (dbDescriptor is not null) services.Remove(dbDescriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(connection));
-
-                    var catalogDescriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(IGameCatalogProvider));
-                    if (catalogDescriptor is not null) services.Remove(catalogDescriptor);
-                    services.AddSingleton<IGameCatalogProvider, FakeSpiderManCatalogProvider>();
-
-                    var durationDescriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(IGameDurationProvider));
-                    if (durationDescriptor is not null) services.Remove(durationDescriptor);
-                    services.AddSingleton<IGameDurationProvider>(spyDurationProvider);
-                });
-            });
+            var durationDescriptor = services.SingleOrDefault(
+                d => d.ServiceType == typeof(IGameDurationProvider));
+            if (durationDescriptor is not null) services.Remove(durationDescriptor);
+            services.AddSingleton<IGameDurationProvider>(spyDurationProvider);
+        });
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -470,7 +417,7 @@ public class HybridDurationCatalogTests
         Assert.That(spyDurationProvider.ResolveCallCount, Is.EqualTo(0));
 
         // Adding a game to shelf must still invoke IGameDurationProvider to enrich durations
-        var authClient = CreateAuthenticatedClient(factory, DatabaseSeeder.DefaultPlayerId, "mayra");
+        var authClient = factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
         var addResp = await authClient.PostAsJsonAsync(
             "/api/shelf",
             new AddGameToShelf.Request(19560, "Marvel's Spider-Man", "marvels-spider-man", null, 2018));
@@ -480,32 +427,6 @@ public class HybridDurationCatalogTests
         Assert.That(added!.MainStoryMinutes, Is.EqualTo(1000));
         Assert.That(added.DurationSource, Is.EqualTo("igdb"));
         Assert.That(spyDurationProvider.ResolveCallCount, Is.EqualTo(1));
-    }
-
-    private static HttpClient CreateAuthenticatedClient(
-        WebApplicationFactory<Program> factory,
-        Guid userId,
-        string username)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwtSecret));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-        var token = new JwtSecurityToken(
-            issuer: "spearow-test",
-            audience: "spearow-api",
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-                new Claim(ClaimTypes.Name, username),
-                new Claim("scope", "spearow.api")
-            ],
-            expires: DateTime.UtcNow.AddMinutes(15),
-            signingCredentials: credentials);
-
-        var jwt = new JwtSecurityTokenHandler().WriteToken(token);
-        var client = factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
-        return client;
     }
 
     private sealed class SpyDurationProvider : IGameDurationProvider

@@ -38,12 +38,34 @@ const OPTIONS: Array<{
 export function PrivacyToggles({ player }: { player: PlayerProfileDto }) {
   const { updatePrivacy } = useAccountMutations();
   const { isSubmitting, feedback, submit } = useSubmit();
+  const {
+    isProfilePublic,
+    isListedInDiscover,
+    showActivityToFriends,
+    allowFriendRequests,
+    friendListVisibility,
+  } = player;
+
+  // Sem o valor real não há o que mostrar: um padrão presumido seria gravado no próximo toque.
+  if (
+    isListedInDiscover === undefined ||
+    showActivityToFriends === undefined ||
+    allowFriendRequests === undefined ||
+    friendListVisibility === undefined
+  ) {
+    return (
+      <p role="alert" className="text-xs text-rose-300">
+        Não foi possível ler suas configurações de privacidade.
+      </p>
+    );
+  }
+
   const settings: PrivacySettings = {
-    isProfilePublic: player.isProfilePublic,
-    isListedInDiscover: player.isListedInDiscover ?? true,
-    showActivityToFriends: player.showActivityToFriends ?? true,
-    allowFriendRequests: player.allowFriendRequests ?? true,
-    friendListVisibility: player.friendListVisibility ?? "Friends",
+    isProfilePublic,
+    isListedInDiscover,
+    showActivityToFriends,
+    allowFriendRequests,
+    friendListVisibility,
   };
 
   return (

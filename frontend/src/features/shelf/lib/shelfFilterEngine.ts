@@ -1,13 +1,11 @@
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { normalizeRunPlatform } from "../../../shared/constants/platforms";
-import { getEntryCompletionYear } from "../../../shared/lib/campaignRuns";
 import { normalizeText } from "../../../shared/lib/formatters";
 import {
   classifyCampaignDuration,
   classifyGameStyles,
   getEntryFilterPlatforms,
   getEntryTimeToBeatMinutes,
-  isWithinLastDays,
 } from "./shelfClassifiers";
 import type { ShelfFilterState } from "./shelfFilterTypes";
 
@@ -33,8 +31,7 @@ function matchesEntryPlatform(entry: ShelfEntryDto, target: string): boolean {
 
 export function filterAndSortShelfEntries(
   entries: ShelfEntryDto[],
-  filters: ShelfFilterState,
-  nowMs: number = Date.now()
+  filters: ShelfFilterState
 ): ShelfEntryDto[] {
   const cleanQuery = normalizeText(filters.query);
 
@@ -83,44 +80,12 @@ export function filterAndSortShelfEntries(
       }
     }
 
-    if (filters.dateFilter !== "all") {
-      const df = filters.dateFilter;
-      if (df === "recent-2020s" && entry.releaseYear < 2020) return false;
-      if (
-        df === "decade-2010s" &&
-        (entry.releaseYear < 2010 || entry.releaseYear > 2019)
-      ) {
-        return false;
-      }
-      if (df === "classics" && (entry.releaseYear <= 0 || entry.releaseYear >= 2010)) {
-        return false;
-      }
-      if (df === "active-30d" && !isWithinLastDays(entry.lastSessionDate, 30, nowMs)) {
-        return false;
-      }
-      if (df === "no-sessions" && entry.sessionCount > 0) return false;
-      if (df.startsWith("release:")) {
-        if (entry.releaseYear !== Number(df.slice("release:".length))) return false;
-      }
-      if (df.startsWith("completed:")) {
-        if (getEntryCompletionYear(entry) !== Number(df.slice("completed:".length))) {
-          return false;
-        }
-      }
-    }
-
     if (filters.gameType !== "all") {
       const gt = filters.gameType;
       if (gt.startsWith("duration:") && classifyCampaignDuration(entry) !== gt) {
         return false;
       }
       if (gt.startsWith("style:") && !classifyGameStyles(entry).includes(gt)) {
-        return false;
-      }
-      if (
-        gt.startsWith("platform:") &&
-        !matchesEntryPlatform(entry, gt.slice("platform:".length))
-      ) {
         return false;
       }
     }

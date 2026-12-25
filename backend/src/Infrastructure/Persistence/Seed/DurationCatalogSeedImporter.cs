@@ -41,6 +41,15 @@ public sealed class DurationCatalogSeedImporter(
             return 0;
         }
 
+        var configuredPath = options.Value.CsvPath;
+        if (!string.IsNullOrWhiteSpace(configuredPath) && csvPath == fallbackPath)
+        {
+            logger.LogWarning(
+                "CatalogSeed:CsvPath '{ConfiguredPath}' não encontrado. Usando o fallback '{FallbackPath}'.",
+                configuredPath,
+                fallbackPath);
+        }
+
         logger.LogInformation(
             "Arquivo de seed de durações encontrado em '{CsvPath}'. Iniciando importação...",
             csvPath);

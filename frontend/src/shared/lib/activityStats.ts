@@ -87,17 +87,6 @@ export function buildDailyActivityMap(
   }
 
   for (const entry of shelf) {
-    for (const log of entry.logs) {
-      const key = log.sessionDate.slice(0, 10);
-      activeDates.add(key);
-      if (log.minutesPlayed && log.minutesPlayed > 0) {
-        minutesByDate.set(
-          key,
-          Math.max(minutesByDate.get(key) ?? 0, log.minutesPlayed)
-        );
-      }
-      addGame(key, entry.title);
-    }
     for (const run of entry.runs ?? []) {
       if (run.completedAtUtc) {
         const key = run.completedAtUtc.slice(0, 10);
@@ -189,25 +178,7 @@ export function buildRecentSessionFeed(
     });
   }
 
-  const fallbackLogs: RecentFeedItem[] = [];
-  for (const entry of shelf) {
-    for (const log of entry.logs) {
-      fallbackLogs.push({
-        id: log.id,
-        gameTitle: entry.title,
-        platform: entry.playedPlatform ?? entry.platform,
-        minutesPlayed: log.minutesPlayed ?? 0,
-        note: log.note,
-        sessionDate: log.sessionDate,
-        coverUrl: entry.coverUrl || null,
-        entry,
-      });
-    }
-  }
-
-  return fallbackLogs
-    .sort((a, b) => b.sessionDate.localeCompare(a.sessionDate))
-    .slice(0, limit);
+  return [];
 }
 
 function parseUtcDateMs(isoDate: string): number {

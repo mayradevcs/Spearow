@@ -5,6 +5,7 @@ import {
   ForgotPasswordPage,
 } from "../features/auth";
 import { FeedPage } from "../features/feed";
+import { PrivacyPage } from "../features/privacy";
 import { AppLayout } from "./layouts/AppLayout";
 import { OnboardingGuard, RequireAuth } from "./routes/AuthGuard";
 import { ROUTES } from "./routes/paths";
@@ -48,6 +49,7 @@ export function AppRouter() {
         <Route path={ROUTES.PUBLIC_PROFILE} element={<PublicProfileRoute />} />
 
         <Route path={ROUTES.FEED} element={<FeedPage />} />
+        <Route path={ROUTES.PRIVACY} element={<PrivacyPage />} />
         <Route path={ROUTES.LOGIN} element={<AuthPage initialMode="login" />} />
         <Route
           path={ROUTES.REGISTER}

@@ -8,7 +8,7 @@ export interface ShelfHeaderProps {
   showingAbandoned: boolean;
   tabCounts: Record<ShelfTabKey, number>;
   abandonedCount: number;
-  onSelectTab: (tabKey: ShelfTabKey) => void;
+  onSelectTab: () => void;
   onToggleAbandoned: () => void;
   onOpenCommandPalette?: () => void;
 }
@@ -33,9 +33,9 @@ export function ShelfHeader({
           <button
             type="button"
             onClick={onOpenCommandPalette}
-            className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-[#8B5CF6]/60 bg-[#8B5CF6]/20 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#8B5CF6]/30"
+            className="hud-cut-sm font-hud-mono inline-flex items-center gap-1.5 bg-[#38BDF8] px-4 py-2 text-xs font-semibold text-[#06101A] transition-[filter] hover:brightness-110"
           >
-            <Plus className="h-3.5 w-3.5 text-[#C084FC]" />
+            <Plus className="h-3.5 w-3.5" />
             <span>Adicionar Jogo</span>
           </button>
         )}
@@ -54,7 +54,7 @@ export function ShelfHeader({
               key={tab.key}
               to={`/estante/${tab.slug}`}
               aria-current={isActive ? "page" : undefined}
-              onClick={() => onSelectTab(tab.key)}
+              onClick={onSelectTab}
               className={`font-hud-mono relative inline-flex items-center gap-1.5 pb-2.5 pt-1 text-xs font-medium uppercase tracking-wider transition-colors ${
                 isActive ? "text-white" : "text-slate-400 hover:text-slate-200"
               }`}

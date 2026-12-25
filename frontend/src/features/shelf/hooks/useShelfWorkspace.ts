@@ -29,7 +29,6 @@ export const EMPTY_ANALYTICS: AnalyticsDto = {
   totalMinutes: 0,
   totalSessions: 0,
   averageMinutesPerSession: 0,
-  activeAverageProgressPct: 0,
   completionRatePct: 0,
   dominantGenre: null,
   todaySummary: { date: "", totalMinutes: 0, gameTitles: [] },
@@ -52,8 +51,9 @@ export function useShelfQuery() {
   });
 
   return {
-    shelfQuery,
     isShelfLoading: isAuthenticated && shelfQuery.isPending,
+    isShelfError: isAuthenticated && shelfQuery.isError && !shelfQuery.data,
+    refetchShelf: () => void shelfQuery.refetch(),
     shelf: isAuthenticated ? (shelfQuery.data?.items ?? []) : [],
     shelfProgression: isAuthenticated
       ? (shelfQuery.data?.progression ?? null)
@@ -72,8 +72,8 @@ export function useAnalyticsQuery() {
   });
 
   return {
-    analyticsQuery,
-    isAnalyticsLoading: isAuthenticated && analyticsQuery.isPending,
+    isAnalyticsError: isAuthenticated && analyticsQuery.isError,
+    refetchAnalytics: () => void analyticsQuery.refetch(),
     analytics: isAuthenticated
       ? (analyticsQuery.data ?? EMPTY_ANALYTICS)
       : EMPTY_ANALYTICS,
@@ -84,23 +84,9 @@ export function useShelfMutations() {
   const { apiClient, isAuthenticated, openAuthModal } = useAuth();
   const queryClient = useQueryClient();
 
-  const handleRegisterSession = async (
-    entryId: string,
-    payload: {
-      percentageReached: number;
-      minutesPlayed: number | null;
-      note: string | null;
-    }
-  ) => {
-    if (!isAuthenticated) return;
-    await apiClient.post(`/api/shelf/${entryId}/sessions`, payload);
-    await invalidateShelfQueries(queryClient);
-  };
-
   const handleCompleteGame = async (
     entryId: string,
     payload: {
-      completedMainStory: boolean;
       completed100Percent: boolean;
       completionYear: number | null;
       platform?: string;
@@ -148,12 +134,10 @@ export function useShelfMutations() {
     );
     await Promise.all([
       invalidateShelfQueries(queryClient),
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.catalog }),
     ]);
   };
 
   return {
-    handleRegisterSession,
     handleCompleteGame,
     handleMoveStatus,
     handleAddToShelf,

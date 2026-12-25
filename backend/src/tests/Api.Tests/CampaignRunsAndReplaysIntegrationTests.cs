@@ -1,20 +1,14 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
-using System.Text;
 using Api.Features.Games;
 using Api.Features.Sessions;
 using Api.Features.Shelf;
 using Domain.Enums;
 using Infrastructure.Data;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Tokens;
 using NUnit.Framework;
 
 namespace Api.Tests;
@@ -22,7 +16,6 @@ namespace Api.Tests;
 [TestFixture]
 public class CampaignRunsAndReplaysIntegrationTests
 {
-    private const string TestJwtSecret = "spearow-super-secret-jwt-signing-key-at-least-32-bytes!";
     private SqliteConnection _connection = null!;
     private WebApplicationFactory<Program> _factory = null!;
 
@@ -32,23 +25,7 @@ public class CampaignRunsAndReplaysIntegrationTests
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
 
-        _factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
-            {
-                builder.UseEnvironment("Testing");
-                builder.UseSetting("Jwt:Secret", TestJwtSecret);
-                builder.UseSetting("Jwt:Issuer", "spearow-test");
-                builder.UseSetting("Jwt:Audience", "spearow-api");
-
-                builder.ConfigureServices(services =>
-                {
-                    var descriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (descriptor is not null) services.Remove(descriptor);
-
-                    services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(_connection));
-                });
-            });
+        _factory = ApiTestHost.CreateFactory(_connection);
     }
 
     [TearDown]
@@ -61,7 +38,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task GodOfWar_Ps2AndPcReplay_PreservesSingleUserGameAndBothRunsAcrossEndpoints()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         // 1. Cadastrar God of War (2005) zerado no PS2 em 2011 (CompletionTier None -> assume MainStory)
         var addResp = await client.PostAsJsonAsync(
@@ -157,7 +134,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task CompletedRuns_AwardFullThenHalfThenFiveXpOnRepeatedPlatform()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -193,8 +170,8 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task PatchRun_EditsTargetRunWithoutAffectingOtherRuns_AndBlocksIdor()
     {
-        var clientA = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
-        var clientB = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var clientA = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var clientB = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
@@ -236,7 +213,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task GameSessions_LinkOptionallyToActiveCampaignRun_IsolatingHistory()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -275,7 +252,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task GetMyShelf_CompletedRunIn2011_WithActivePlayingReplayOnPc_PreservesProgressionXp()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -313,7 +290,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task PatchAndPutRun_KeepsAwardedXp_AndSupportsClearingYear()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -351,7 +328,7 @@ public class CampaignRunsAndReplaysIntegrationTests
         var replay = await replayResp.Content.ReadFromJsonAsync<RegisterReplay.Response>();
         var pcRunId = replay!.Run.Id;
 
-        // PS2 foi concluída antes de o jogo ter durações (100 XP, mantidos) + PC (replay, Platinum, 50%) = 160 XP
+        // PS2 foi concluída antes de o jogo ter durações (100 XP, mantidos) + PC (replay, Platinum, 50%: 160 XP) = 260 XP
         var initialShelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         Assert.That(initialShelf!.Progression.TotalXp, Is.EqualTo(260));
 
@@ -396,7 +373,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task PatchRun_AllowsRepeatedPlatform_AndNormalizesAlias()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -428,8 +405,8 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task DeleteRun_AmongMultipleRuns_PreservesUserGame_RemovesLinkedSessions_AndRecalculatesRank()
     {
-        var clientA = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
-        var clientB = CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var clientA = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var clientB = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         // Criar 4 jogos (1 run cada) + 1 jogo com 2 runs = 5 runs zeradas em 2 gêneros => Casual (Tier 2)
         for (var i = 1; i <= 3; i++)
@@ -525,7 +502,7 @@ public class CampaignRunsAndReplaysIntegrationTests
     [Test]
     public async Task DeleteRun_LastRemainingRun_RemovesParentUserGameAndSessionsAndRecalculatesXp()
     {
-        var client = CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
@@ -589,31 +566,5 @@ public class CampaignRunsAndReplaysIntegrationTests
             .ThenBy(r => r.Id)
             .Select(r => r.XpAwarded)
             .ToListAsync();
-    }
-
-    private HttpClient CreateAuthenticatedClient(Guid userId, string username)
-    {
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", CreateJwt(userId, username));
-        return client;
-    }
-
-    private static string CreateJwt(Guid userId, string username)
-    {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwtSecret));
-        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var token = new JwtSecurityToken(
-            issuer: "spearow-test",
-            audience: "spearow-api",
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
-                new Claim(ClaimTypes.Name, username),
-                new Claim("scope", "spearow.api")
-            ],
-            expires: DateTime.UtcNow.AddMinutes(15),
-            signingCredentials: creds);
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

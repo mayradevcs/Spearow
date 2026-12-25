@@ -17,7 +17,6 @@ import { GameDossierModal } from "./components/GameDossierModal";
 import { useCatalogDiscovery } from "./hooks/useCatalogDiscovery";
 
 export interface CatalogPageProps {
-  catalog: CatalogGameDto[];
   shelf: ShelfEntryDto[];
   onAddToShelf: (payload: {
     gameId: string;
@@ -28,11 +27,11 @@ export interface CatalogPageProps {
     completionTier?: CompletionTier;
     checkpointNote?: string | null;
   }) => Promise<void>;
-  onSearchIgdb?: (
+  onSearchIgdb: (
     query: string,
     signal?: AbortSignal
   ) => Promise<CatalogGameDto[]>;
-  onDiscoverGames?: () => Promise<GenreDiscoverySectionDto[]>;
+  onDiscoverGames: () => Promise<GenreDiscoverySectionDto[]>;
   searchDebounceMs?: number;
 }
 
@@ -46,7 +45,6 @@ const QUICK_SEARCH_SUGGESTIONS = [
 ];
 
 export function CatalogPage({
-  catalog,
   shelf,
   onAddToShelf,
   onSearchIgdb,
@@ -57,7 +55,6 @@ export function CatalogPage({
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   const discovery = useCatalogDiscovery({
-    catalog,
     shelf,
     onSearchIgdb,
     onDiscoverGames,
@@ -215,6 +212,7 @@ export function CatalogPage({
           {discovery.isSearching && discovery.igdbResults.length === 0 ? (
             <CatalogCardSkeletonGrid count={12} />
           ) : discovery.igdbResults.length === 0 ? (
+            discovery.searchError ? null : (
             <div className="rounded-xl bg-[#111622] p-10 text-center space-y-1.5">
               <p className="text-base font-semibold text-slate-200">
                 Nenhuma campanha encontrada para “{discovery.trimmedDebounced}”
@@ -224,6 +222,7 @@ export function CatalogPage({
                 nome.
               </p>
             </div>
+            )
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
               {discovery.igdbResults.map((game) => (

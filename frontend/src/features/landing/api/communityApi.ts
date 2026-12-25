@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../../app/AuthContext";
+import { QUERY_KEYS } from "../../../shared/api/queryKeys";
 import type { ApiClient } from "../../../shared/api/apiClient";
 
 export interface CommunityStatsDto {
@@ -21,7 +22,7 @@ async function fetchCommunityStats(
 export function useCommunityStatsQuery() {
   const { apiClient } = useAuth();
   return useQuery({
-    queryKey: ["community-stats"],
+    queryKey: QUERY_KEYS.communityStats,
     queryFn: () => fetchCommunityStats(apiClient),
     staleTime: 60_000,
     retry: false,

@@ -225,8 +225,7 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
             })}
             {hiddenRunsCount > 0 && (
               <p className="text-xs text-zinc-400">
-                +{hiddenRunsCount} {hiddenRunsCount === 1 ? "run" : "runs"}{" "}
-                registrada(s)
+                +{hiddenRunsCount} {hiddenRunsCount === 1 ? "run registrada" : "runs registradas"}
               </p>
             )}
           </div>

@@ -13,6 +13,7 @@ import {
   normalizeCampaignRun,
   type RawCampaignRun,
 } from "../../../shared/lib/campaignRuns";
+import { MIN_SEARCH_QUERY_LENGTH } from "../../../shared/lib/useDebouncedValue";
 
 interface RawSearchGameItem {
   id?: string;
@@ -110,9 +111,6 @@ function normalizeGameItem(item: RawSearchGameItem): CatalogGameDto {
   };
 }
 
-export const MIN_SEARCH_QUERY_LENGTH = 3;
-export const SEARCH_DEBOUNCE_MS = 350;
-
 export async function searchIgdbGamesLive(
   apiClient: ApiClient,
   query: string,
@@ -127,7 +125,8 @@ export async function searchIgdbGamesLive(
     `/api/games/search?q=${encodeURIComponent(trimmed)}`,
     signal ? { signal } : undefined
   );
-  const rawItems = Array.isArray(data) ? data : (data.items ?? []);
+  const rawItems = Array.isArray(data) ? data : data.items;
+  if (!rawItems) throw new Error("Resposta inválida da busca de jogos.");
   return rawItems.map(normalizeGameItem);
 }
 
@@ -139,7 +138,8 @@ export async function fetchDiscoverGames(
     "/api/games/discover",
     signal ? { signal } : undefined
   );
-  const rawSections = Array.isArray(data) ? data : (data.sections ?? []);
+  const rawSections = Array.isArray(data) ? data : data.sections;
+  if (!rawSections) throw new Error("Resposta inválida do catálogo.");
   return rawSections
     .map((section) => ({
       slug: section.slug,

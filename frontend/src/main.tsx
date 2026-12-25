@@ -1,12 +1,22 @@
-import { StrictMode } from "react";
+import { StrictMode, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { App } from "./app/App";
 
 const root = createRoot(document.getElementById("root")!);
 
-if (import.meta.env.DEV && window.location.pathname.startsWith("/preview")) {
-  import("./__dev__/PreviewSandbox").then(({ PreviewSandbox }) => {
+// Sandbox local (ignorado pelo git): o glob fica vazio quando a pasta não existe.
+const [loadPreviewSandbox] =
+  import.meta.env.DEV && window.location.pathname.startsWith("/preview")
+    ? Object.values(
+        import.meta.glob<{ PreviewSandbox: ComponentType }>(
+          "./__dev__/PreviewSandbox.tsx"
+        )
+      )
+    : [];
+
+if (loadPreviewSandbox) {
+  void loadPreviewSandbox().then(({ PreviewSandbox }) => {
     root.render(
       <StrictMode>
         <PreviewSandbox />

@@ -42,6 +42,10 @@ export function DeviceSessionsList() {
     );
   }
 
+  if (sessionsQuery.isPending) {
+    return <p className="text-xs text-zinc-400">Carregando dispositivos...</p>;
+  }
+
   return (
     <div className="space-y-4">
       <ul className="divide-y divide-white/[0.08]">

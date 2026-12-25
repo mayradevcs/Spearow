@@ -71,7 +71,7 @@ public sealed partial class User
     public DateTimeOffset? LastLoginAtUtc { get; private set; }
     public DateTimeOffset? OnboardingCompletedAtUtc { get; private set; }
 
-    public static User Create(string displayName, string username, string email, DateTimeOffset? createdAtUtc = null)
+    public static User Create(string displayName, string username, string email, DateTimeOffset createdAtUtc)
     {
         var cleanDisplay = displayName?.Trim() ?? string.Empty;
         var cleanHandle = NormalizeUsername(username);
@@ -102,7 +102,7 @@ public sealed partial class User
             throw new DomainException("E-mail é obrigatório.");
         }
 
-        var effectiveCreatedAtUtc = (createdAtUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        var effectiveCreatedAtUtc = createdAtUtc.ToUniversalTime();
 
         return new User
         {

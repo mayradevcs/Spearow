@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { BookmarkCheck, Sparkles } from "lucide-react";
+import { X } from "lucide-react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { ApiError } from "../../../shared/api/apiClient";
 import { formatDurationCompact } from "../../../shared/lib/formatters";
 import { MAX_CHECKPOINT_LENGTH } from "../../../shared/lib/sessionDuration";
+import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
 import { RadialDurationPicker } from "../../../shared/ui/RadialDurationPicker";
-import { ShelfEntryModalShell } from "../../../shared/ui/ShelfEntryModalShell";
 import { useAuth } from "../../../app/AuthContext";
 import {
   buildLogSessionPayload,
@@ -18,7 +18,6 @@ export interface LogSessionModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onLogged?: (wasPromotedToPlaying: boolean) => void;
-  onBeforeSubmit?: () => Promise<string>;
 }
 
 export function LogSessionModal({
@@ -26,7 +25,6 @@ export function LogSessionModal({
   open,
   onOpenChange,
   onLogged,
-  onBeforeSubmit,
 }: LogSessionModalProps) {
   const { isAuthenticated, openAuthModal } = useAuth();
   const logSessionMutation = useLogSessionMutation();
@@ -68,13 +66,10 @@ export function LogSessionModal({
     }
 
     try {
-      const resolvedShelfEntryId = onBeforeSubmit
-        ? await onBeforeSubmit()
-        : entry.id;
       await logSessionMutation.mutateAsync(
         buildLogSessionPayload(
           entry,
-          resolvedShelfEntryId,
+          entry.id,
           durationMinutes,
           checkpointNote
         )
@@ -90,111 +85,104 @@ export function LogSessionModal({
     }
   };
 
+  const cor = isPausedResume ? "text-[#FBBF24]" : "text-[#34D399]";
+  const slot = entry.sessionCount + 1;
+
   return (
-    <ShelfEntryModalShell
-      entry={entry}
-      open={open}
-      onOpenChange={onOpenChange}
-      badge={
-        isAutoPromote ? (
-          <span
-            className={`font-hud-mono inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
-              isPausedResume
-                ? "border-[#F59E0B]/45 bg-[#F59E0B]/15 text-[#FCD34D]"
-                : "border-[#10B981]/40 bg-[#10B981]/15 text-[#10B981]"
-            }`}
-          >
-            <Sparkles className="h-3 w-3" />
-            {isPausedResume
-              ? "Retoma para Jogando Agora"
-              : "Move para Jogando Agora"}
-          </span>
-        ) : null
-      }
-      subtitle={`Registrar sessão manual • ${entry.platform}`}
-      description={`Registrar sessão manual • ${entry.platform}`}
-    >
-      <form onSubmit={handleSubmit} className="space-y-5 p-6">
-        {isPausedResume && savedCheckpoint && (
-          <div className="flex items-start gap-2 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/[0.08] px-3.5 py-2.5 text-xs text-[#FDE68A]">
-            <BookmarkCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FBBF24]" />
-            <p className="leading-relaxed">
-              <span className="font-hud-mono mr-1 text-[10px] uppercase tracking-wider text-[#FBBF24]">
-                Onde você parou:
-              </span>
-              “{savedCheckpoint}”
-            </p>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto focus:outline-none">
+          <div className="hud-cut-sm bg-white/20 p-px">
+            <div className="hud-cut-sm bg-[#0B0F17]">
+              <div className="flex items-start gap-3.5 border-b border-white/[0.12] px-5 py-4">
+                {entry.coverUrl && (
+                  <img src={entry.coverUrl} alt="" className="h-16 w-12 shrink-0 rounded-md object-cover" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <Dialog.Title className="text-base font-semibold text-white">{entry.title}</Dialog.Title>
+                  <Dialog.Description className="font-hud-mono mt-0.5 text-xs text-zinc-300">
+                    Registrar sessão no <span className="text-white">{entry.platform}</span>
+                  </Dialog.Description>
+                  {isAutoPromote && (
+                    <p className={`font-hud-mono mt-0.5 text-[11px] ${cor}`}>
+                      {isPausedResume ? "Retoma para Jogando Agora" : "Move para Jogando Agora"}
+                    </p>
+                  )}
+                </div>
+                <Dialog.Close aria-label="Fechar modal" className="p-1 text-zinc-400 hover:text-white">
+                  <X className="h-4 w-4" />
+                </Dialog.Close>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4">
+                <RadialDurationPicker
+                  value={durationMinutes}
+                  onChange={setDurationMinutes}
+                  disabled={logSessionMutation.isPending}
+                />
+
+                <p className="font-hud-mono text-center text-[11px] text-zinc-400">
+                  Total no jogo: {formatDurationCompact(entry.totalMinutes)} →{" "}
+                  <span className="text-white">{formatDurationCompact(entry.totalMinutes + durationMinutes)}</span>
+                </p>
+
+                {isPausedResume && savedCheckpoint && (
+                  <p className="text-xs italic text-zinc-300">
+                    <span className="font-hud-mono not-italic text-[#FBBF24]">Onde você parou: </span>
+                    “{savedCheckpoint}”
+                  </p>
+                )}
+
+                <div className={`hud-cut-sm px-3 py-2.5 ${isPausedResume ? "bg-[#FBBF24]/10" : "bg-[#34D399]/10"}`}>
+                  <div className={`font-hud-mono flex items-center justify-between text-[11px] ${cor}`}>
+                    <label htmlFor="checkpoint-note-input" className="flex items-center gap-1.5">
+                      <Ps2MemoryCardIcon className="h-4 w-4 shrink-0" />
+                      SLOT #{String(slot).padStart(2, "0")} · Onde você parou? (opcional)
+                    </label>
+                    <span
+                      data-testid="checkpoint-counter"
+                      className={checkpointNote.length >= MAX_CHECKPOINT_LENGTH ? "text-amber-300" : "text-zinc-400"}
+                    >
+                      {checkpointNote.length}/{MAX_CHECKPOINT_LENGTH}
+                    </span>
+                  </div>
+                  <textarea
+                    id="checkpoint-note-input"
+                    rows={3}
+                    maxLength={MAX_CHECKPOINT_LENGTH}
+                    value={checkpointNote}
+                    onChange={(e) => setCheckpointNote(e.target.value.slice(0, MAX_CHECKPOINT_LENGTH))}
+                    placeholder="Ex: Cheguei ao Ato II e desbloqueei o santuário..."
+                    className="mt-1.5 w-full resize-none bg-transparent text-xs italic text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
+                  />
+                </div>
+
+                {errorMessage && (
+                  <p role="alert" className="text-xs text-rose-300">
+                    {errorMessage}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-end gap-4">
+                  <Dialog.Close className="text-xs text-zinc-300 underline-offset-4 hover:text-white hover:underline">
+                    Cancelar
+                  </Dialog.Close>
+                  <button
+                    type="submit"
+                    disabled={logSessionMutation.isPending || isCompletedEntry}
+                    className={`hud-cut-sm px-4 py-2 text-xs font-semibold text-[#06110C] transition-[filter] hover:brightness-110 disabled:opacity-50 ${
+                      isPausedResume ? "bg-[#FBBF24]" : "bg-[#34D399]"
+                    }`}
+                  >
+                    {logSessionMutation.isPending ? "Salvando..." : `Salvar ${formatDurationCompact(durationMinutes)}`}
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        )}
-
-        <RadialDurationPicker
-          value={durationMinutes}
-          onChange={setDurationMinutes}
-          disabled={logSessionMutation.isPending}
-        />
-
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs">
-            <label
-              htmlFor="checkpoint-note-input"
-              className="font-medium text-zinc-300"
-            >
-              Checkpoint da história (opcional)
-            </label>
-            <span
-              data-testid="checkpoint-counter"
-              className={`font-hud-mono tabular-nums ${
-                checkpointNote.length >= MAX_CHECKPOINT_LENGTH
-                  ? "text-amber-300"
-                  : "text-zinc-400"
-              }`}
-            >
-              {checkpointNote.length}/{MAX_CHECKPOINT_LENGTH}
-            </span>
-          </div>
-          <textarea
-            id="checkpoint-note-input"
-            rows={3}
-            maxLength={MAX_CHECKPOINT_LENGTH}
-            value={checkpointNote}
-            onChange={(e) =>
-              setCheckpointNote(e.target.value.slice(0, MAX_CHECKPOINT_LENGTH))
-            }
-            placeholder="Ex: Cheguei ao Ato II e desbloqueei o santuário..."
-            className="checkpoint-note-pad w-full resize-none rounded-lg px-3.5 py-2 text-sm"
-          />
-        </div>
-
-        {errorMessage && (
-          <p
-            role="alert"
-            className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
-          >
-            {errorMessage}
-          </p>
-        )}
-
-        <div className="flex items-center justify-end gap-2 pt-1">
-          <Dialog.Close asChild>
-            <button
-              type="button"
-              className="rounded-xl border border-white/10 bg-[#161C2B] px-4 py-2 text-xs font-medium text-zinc-300 transition-colors hover:bg-[#1b2234] hover:text-zinc-100"
-            >
-              Cancelar
-            </button>
-          </Dialog.Close>
-
-          <button
-            type="submit"
-            disabled={logSessionMutation.isPending || isCompletedEntry}
-            className="font-hud-mono rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#38BDF8]/30 hud-glow-cyan active:scale-[0.98] disabled:opacity-50"
-          >
-            {logSessionMutation.isPending
-              ? "Salvando..."
-              : `Salvar ${formatDurationCompact(durationMinutes)}`}
-          </button>
-        </div>
-      </form>
-    </ShelfEntryModalShell>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

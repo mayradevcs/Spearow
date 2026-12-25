@@ -132,7 +132,6 @@ export const mockShelfEntries: ShelfEntryDto[] = [
     platforms: ["PC", "PS5"],
     officialPlatforms: ["PC", "PS5"],
     themes: ["Fantasia", "Drama"],
-    gameModes: [],
     developer: "Sandfall Interactive",
     platform: "PC",
     status: "jogando-agora",
@@ -143,15 +142,6 @@ export const mockShelfEntries: ShelfEntryDto[] = [
     lastNote: "Ato II — combate por turnos incrível.",
     lastCheckpointNote: "Ato II — combate por turnos incrível.",
     completion: null,
-    logs: [
-      {
-        id: "0193748a-3000-7000-8000-000000000001",
-        percentageReached: 0,
-        minutesPlayed: 90,
-        note: "Ato II — combate por turnos incrível.",
-        sessionDate: "2026-11-28",
-      },
-    ],
     runs: [
       {
         id: "run-expedition-pc",
@@ -174,7 +164,6 @@ export const mockShelfEntries: ShelfEntryDto[] = [
     platforms: ["PC", "PS5"],
     officialPlatforms: ["PC", "PS5"],
     themes: ["Fantasia", "Mundo Aberto"],
-    gameModes: [],
     developer: "FromSoftware",
     platform: "PC",
     status: "quero-jogar",
@@ -185,7 +174,6 @@ export const mockShelfEntries: ShelfEntryDto[] = [
     lastNote: null,
     lastCheckpointNote: null,
     completion: null,
-    logs: [],
     runs: [
       {
         id: "run-elden-pc",
@@ -208,7 +196,6 @@ export const mockShelfEntries: ShelfEntryDto[] = [
     platforms: ["Switch", "PC", "PS4"],
     officialPlatforms: ["Switch", "PC", "PS4"],
     themes: ["Ação", "Fantasia", "Mistério"],
-    gameModes: [],
     developer: "Team Cherry",
     platform: "Switch",
     status: "finalizados",
@@ -219,19 +206,9 @@ export const mockShelfEntries: ShelfEntryDto[] = [
     lastNote: "Derrotei a Radiance!",
     lastCheckpointNote: "Derrotei a Radiance!",
     completion: {
-      completedMainStory: true,
       completed100Percent: true,
       completionYear: 2026,
     },
-    logs: [
-      {
-        id: "0193748a-3000-7000-8000-000000000002",
-        percentageReached: 0,
-        minutesPlayed: 120,
-        note: "Derrotei a Radiance!",
-        sessionDate: "2026-11-27",
-      },
-    ],
     runs: [
       {
         id: "run-hollow-switch",
@@ -259,7 +236,6 @@ export const mockAnalytics: AnalyticsDto = {
   totalMinutes: 2070,
   totalSessions: 18,
   averageMinutesPerSession: 115,
-  activeAverageProgressPct: 0,
   completionRatePct: 0,
   dominantGenre: "Metroidvania",
   todaySummary: {
@@ -290,7 +266,6 @@ export const mockAnalytics: AnalyticsDto = {
       shelfEntryId: "0193748a-2000-7000-8000-000000000001",
       gameTitle: "Clair Obscur: Expedition 33",
       platform: "PC",
-      percentageReached: 0,
       minutesPlayed: 90,
       note: "Ato II — combate por turnos incrível.",
       sessionDate: "2026-11-28",
@@ -316,7 +291,6 @@ export const mockFriends: FriendActivityDto[] = [
     isFriend: true,
     currentGameTitle: "Elden Ring",
     currentGameGenre: "Action RPG",
-    currentGameProgressPct: null,
     todayMinutes: 60,
     lastActivityText: "1 h hoje • Explorando Leyndell",
   },
@@ -327,7 +301,6 @@ export const mockFriends: FriendActivityDto[] = [
     isFriend: false,
     currentGameTitle: "Hollow Knight",
     currentGameGenre: "Metroidvania",
-    currentGameProgressPct: null,
     todayMinutes: 0,
     lastActivityText: "Em andamento",
   },

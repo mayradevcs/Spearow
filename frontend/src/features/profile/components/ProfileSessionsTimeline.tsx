@@ -13,6 +13,8 @@ export interface ProfileSessionsTimelineProps {
   totalSessions: number;
   todayDate: string;
   onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
+  isLoading?: boolean;
+  isOwner?: boolean;
 }
 
 export function ProfileSessionsTimeline({
@@ -21,6 +23,8 @@ export function ProfileSessionsTimeline({
   totalSessions,
   todayDate,
   onOpenCampaignDrawer,
+  isLoading = false,
+  isOwner = true,
 }: ProfileSessionsTimelineProps) {
   const [selectedGame, setSelectedGame] = useState<string>("todos");
 
@@ -108,14 +112,20 @@ export function ProfileSessionsTimeline({
         </p>
       )}
 
-      {visibleSessions.length === 0 ? (
+      {isLoading ? (
+        <p className="py-8 text-center text-sm text-zinc-400">
+          Carregando sessões...
+        </p>
+      ) : visibleSessions.length === 0 ? (
         <div className="py-8 text-center">
           <p className="text-sm font-medium text-zinc-200">
             Nenhuma sessão registrada ainda.
           </p>
-          <p className="mt-1 text-xs text-zinc-400">
-            Registre o tempo de uma jogatina para construir sua linha do tempo.
-          </p>
+          {isOwner && (
+            <p className="mt-1 text-xs text-zinc-400">
+              Registre o tempo de uma jogatina para construir sua linha do tempo.
+            </p>
+          )}
         </div>
       ) : (
         <div className="relative pl-5">

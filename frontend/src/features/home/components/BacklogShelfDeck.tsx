@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link } from "react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Dices } from "lucide-react";
@@ -15,8 +14,7 @@ export interface BacklogShelfDeckProps {
   wantToPlay: ShelfEntryDto[];
   playingNow?: ShelfEntryDto[];
   paused: ShelfEntryDto[];
-  onStartGame: (entryId: string) => Promise<void>;
-  onOpenLogSession?: (entry: ShelfEntryDto) => void;
+  onOpenLogSession: (entry: ShelfEntryDto) => void;
   onOpenCampaignDrawer: (entry: ShelfEntryDto) => void;
   externalSpinTrigger?: number;
 }
@@ -25,12 +23,10 @@ export function BacklogShelfDeck({
   wantToPlay,
   playingNow = [],
   paused,
-  onStartGame,
   onOpenLogSession,
   onOpenCampaignDrawer,
   externalSpinTrigger = 0,
 }: BacklogShelfDeckProps) {
-  const [startingId, setStartingId] = useState<string | null>(null);
   const roulette = useBacklogRoulette({
     wantToPlay,
     playingNow,
@@ -73,15 +69,6 @@ export function BacklogShelfDeck({
 
   const activeMeta =
     tabMeta.find((t) => t.id === roulette.activeTab) ?? tabMeta[0]!;
-
-  const handleStart = async (entryId: string) => {
-    setStartingId(entryId);
-    try {
-      await onStartGame(entryId);
-    } finally {
-      setStartingId(null);
-    }
-  };
 
   return (
     <section data-testid="home-backlog-deck" className="space-y-4">
@@ -231,7 +218,6 @@ export function BacklogShelfDeck({
           <BacklogRouletteBanner
             pickedEntry={roulette.pickedEntry}
             canSpinAnother={roulette.rafflePool.length > 1}
-            onStartGame={onStartGame}
             onOpenLogSession={onOpenLogSession}
             onSpinAnother={() => roulette.triggerRoulette()}
             onClose={roulette.clearPicked}
@@ -276,8 +262,6 @@ export function BacklogShelfDeck({
                 roulette.highlightIndex === idx ||
                 roulette.pickedEntry?.id === entry.id
               }
-              isStarting={startingId === entry.id}
-              onStartGame={(id) => void handleStart(id)}
               onOpenLogSession={onOpenLogSession}
               onOpenCampaignDrawer={onOpenCampaignDrawer}
             />

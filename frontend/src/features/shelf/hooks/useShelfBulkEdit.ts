@@ -1,28 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
 
 interface UseShelfBulkEditParams {
   effectiveShelf: ShelfEntryDto[];
   filteredEntries: ShelfEntryDto[];
+  /** Aba visível; a seleção é descartada quando ela muda. */
+  viewKey: string;
+  onError: (message: string | null) => void;
   onBulkMoveStatus?: (gameIds: string[], status: ShelfStatusSlug) => Promise<void>;
   onBulkRemoveFromShelf?: (gameIds: string[]) => Promise<void>;
-  onConfirmCompletion: (
+  onApplyEntryStatus: (
     entry: ShelfEntryDto,
-    payload: { completionYear: number | null; platform: string }
-  ) => Promise<void>;
-  onCardMoveStatus: (
-    entry: ShelfEntryDto,
-    nextStatus: ShelfStatusSlug
+    status: ShelfStatusSlug
   ) => Promise<void>;
 }
 
 export function useShelfBulkEdit({
   effectiveShelf,
   filteredEntries,
+  viewKey,
+  onError,
   onBulkMoveStatus,
   onBulkRemoveFromShelf,
-  onConfirmCompletion,
-  onCardMoveStatus,
+  onApplyEntryStatus,
 }: UseShelfBulkEditParams) {
   const [isBulkEditing, setIsBulkEditing] = useState(false);
   const [selectedGameIds, setSelectedGameIds] = useState<string[]>([]);
@@ -31,6 +31,11 @@ export function useShelfBulkEdit({
   const [confirmingBulkRemove, setConfirmingBulkRemove] = useState(false);
   const [isApplyingBulk, setIsApplyingBulk] = useState(false);
   const [bulkFeedback, setBulkFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedGameIds([]);
+    setConfirmingBulkRemove(false);
+  }, [viewKey]);
 
   const toggleBulkMode = () => {
     setIsBulkEditing((prev) => !prev);
@@ -61,30 +66,32 @@ export function useShelfBulkEdit({
     if (selectedGameIds.length === 0) return;
     setIsApplyingBulk(true);
     setBulkFeedback(null);
+    onError(null);
+    let updated = 0;
     try {
       if (onBulkMoveStatus) {
         await onBulkMoveStatus(selectedGameIds, bulkTargetStatus);
+        updated = selectedGameIds.length;
       } else {
         for (const id of selectedGameIds) {
           const entry = effectiveShelf.find(
             (s) => s.gameId === id || s.id === id
           );
-          if (!entry) continue;
-          if (bulkTargetStatus === "finalizados") {
-            await onConfirmCompletion(entry, {
-              completionYear: new Date().getFullYear(),
-              platform: entry.playedPlatform ?? entry.platform,
-            });
-          } else {
-            await onCardMoveStatus(entry, bulkTargetStatus);
-          }
+          // Quem já está no destino fica como está (ano e nota preservados).
+          if (!entry || entry.status === bulkTargetStatus) continue;
+          await onApplyEntryStatus(entry, bulkTargetStatus);
+          updated += 1;
         }
       }
       setBulkFeedback(
-        `${selectedGameIds.length} ${selectedGameIds.length === 1 ? "jogo atualizado" : "jogos atualizados"}.`
+        `${updated} ${updated === 1 ? "jogo atualizado" : "jogos atualizados"}.`
       );
       setSelectedGameIds([]);
       setConfirmingBulkRemove(false);
+    } catch {
+      onError(
+        `Não foi possível aplicar o status a todos os jogos (${updated} de ${selectedGameIds.length} atualizados).`
+      );
     } finally {
       setIsApplyingBulk(false);
     }
@@ -94,6 +101,7 @@ export function useShelfBulkEdit({
     if (selectedGameIds.length === 0 || !onBulkRemoveFromShelf) return;
     setIsApplyingBulk(true);
     setBulkFeedback(null);
+    onError(null);
     try {
       await onBulkRemoveFromShelf(selectedGameIds);
       setBulkFeedback(
@@ -101,6 +109,8 @@ export function useShelfBulkEdit({
       );
       setSelectedGameIds([]);
       setConfirmingBulkRemove(false);
+    } catch {
+      onError("Não foi possível remover os jogos selecionados.");
     } finally {
       setIsApplyingBulk(false);
     }

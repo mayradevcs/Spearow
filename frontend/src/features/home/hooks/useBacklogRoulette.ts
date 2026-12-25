@@ -4,7 +4,7 @@ import type { ShelfEntryDto } from "../../../shared/api/types";
 export type BacklogDeckTab = "quero-jogar" | "pausados";
 export type RaffleStatus = "quero-jogar" | "jogando-agora" | "pausados";
 
-const MINIMUM_RAFFLE_GAMES = 3;
+export const MINIMUM_RAFFLE_GAMES = 3;
 
 interface UseBacklogRouletteParams {
   wantToPlay: ShelfEntryDto[];
@@ -65,8 +65,8 @@ export function useBacklogRoulette({
   useEffect(() => clearSpinTimer, [clearSpinTimer]);
 
   const triggerRoulette = useCallback(
-    (poolOverride?: ShelfEntryDto[]) => {
-      const pool = poolOverride ?? rafflePool;
+    () => {
+      const pool = rafflePool;
       if (pool.length < MINIMUM_RAFFLE_GAMES) return;
 
       clearSpinTimer();
@@ -100,9 +100,9 @@ export function useBacklogRoulette({
   useEffect(() => {
     if (externalSpinTrigger > lastExternalTriggerRef.current) {
       lastExternalTriggerRef.current = externalSpinTrigger;
-      triggerRoulette(rafflePool);
+      triggerRoulette();
     }
-  }, [externalSpinTrigger, triggerRoulette, rafflePool]);
+  }, [externalSpinTrigger, triggerRoulette]);
 
   const toggleRaffleStatus = (status: RaffleStatus) => {
     clearSpinTimer();

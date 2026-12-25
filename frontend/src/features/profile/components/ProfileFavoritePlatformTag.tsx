@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Gamepad2 } from "lucide-react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { normalizeRunPlatform } from "../../../shared/constants/platforms";
+import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
 
 export interface ProfileFavoritePlatformTagProps {
   favoritePlatform?: string | null;
@@ -14,17 +15,9 @@ function countCompletedOnPlatform(shelf: ShelfEntryDto[], platform: string): num
     (normalizeRunPlatform(value) ?? value).trim().toLowerCase();
   const target = key(platform);
 
-  let count = 0;
-  for (const entry of shelf) {
-    if (entry.runs && entry.runs.length > 0) {
-      count += entry.runs.filter(
-        (run) => run.status === "finalizados" && key(run.platform) === target
-      ).length;
-    } else if (entry.status === "finalizados") {
-      if (key(entry.playedPlatform ?? entry.platform) === target) count += 1;
-    }
-  }
-  return count;
+  return shelf
+    .flatMap(resolveCompletedRuns)
+    .filter((run) => key(run.platform) === target).length;
 }
 
 export function ProfileFavoritePlatformTag({
