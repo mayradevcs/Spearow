@@ -67,7 +67,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
+            new ShelfPost(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
 
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
@@ -77,7 +77,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var duplicateResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
+            new ShelfPost(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
         // Jogo em Quero Jogar não aceita nova run até a primeira ser iniciada.
         Assert.That(duplicateResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
@@ -87,22 +87,36 @@ public class ShelfAndSessionsIntegrationTests
     }
 
     [Test]
-    public async Task DiscoverGames_ReturnsPopularSectionsByGenre_WithMetadata()
+    public async Task DiscoverGames_PrefersLocalManualDurations_OverCatalogTimeToBeat()
     {
         var client = _factory.CreateClient();
 
-        var resp = await client.GetAsync("/api/games/discover");
-        Assert.That(resp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var eldenRing = await db.Games.SingleOrDefaultAsync(g => g.IgdbId == 119133);
+            if (eldenRing is null)
+            {
+                eldenRing = Game.Create(119133, "Elden Ring", "elden-ring", null, 2022);
+                db.Games.Add(eldenRing);
+            }
 
-        var payload = await resp.Content.ReadFromJsonAsync<DiscoverGames.Response>();
-        Assert.That(payload, Is.Not.Null);
-        Assert.That(payload!.Sections.Count, Is.GreaterThanOrEqualTo(3));
-        Assert.That(payload.Sections.Any(s => s.Slug == "rpg"), Is.True);
+            eldenRing.SetManualDurations(600, 900, 1200, DateTimeOffset.UtcNow);
+            await db.SaveChangesAsync();
+        }
 
-        var firstGame = payload.Sections[0].Games[0];
-        Assert.That(firstGame.Genres, Is.Not.Empty);
-        Assert.That(firstGame.Platforms, Is.Not.Empty);
-        Assert.That(firstGame.TimeToBeatNormallyMinutes, Is.GreaterThan(0));
+        var payload = await client.GetFromJsonAsync<DiscoverGames.Response>("/api/games/discover");
+
+        var games = payload!.Sections.SelectMany(s => s.Games).Where(g => g.IgdbId == 119133).ToList();
+        Assert.That(games, Is.Not.Empty);
+        foreach (var game in games)
+        {
+            Assert.That(game.DurationSource, Is.EqualTo("manual"));
+            Assert.That(game.MainStoryMinutes, Is.EqualTo(600));
+            Assert.That(game.ExplorerMinutes, Is.EqualTo(900));
+            Assert.That(game.CompletionistMinutes, Is.EqualTo(1200));
+            Assert.That(game.TimeToBeatNormallyMinutes, Is.Null);
+        }
     }
 
     [Test]
@@ -112,7 +126,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 185258,
                 Title: "Alan Wake 2",
                 Slug: "alan-wake-2",
@@ -126,6 +140,7 @@ public class ShelfAndSessionsIntegrationTests
                 Summary: "Investigação sombria em Bright Falls.",
                 Developer: "Remedy Entertainment",
                 Platform: "PS5",
+                Status: GameStatus.Playing,
                 Themes: ["Terror", "Mistério"]));
 
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
@@ -148,11 +163,11 @@ public class ShelfAndSessionsIntegrationTests
 
         await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(215206, "Silent Hill 2", "silent-hill-2", null, 2024));
+            new ShelfPost(215206, "Silent Hill 2", "silent-hill-2", null, 2024));
 
         var sessionResp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 IgdbId: 215206,
                 Title: "Silent Hill 2",
                 Slug: "silent-hill-2",
@@ -180,17 +195,17 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(7599, "Life is Strange", "life-is-strange", null, 2015));
+            new ShelfPost(7599, "Life is Strange", "life-is-strange", null, 2015));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         var patchResp = await client.PatchAsJsonAsync(
             $"/api/shelf/{added!.GameId}/status",
-            new UpdateShelfStatus.Request(GameStatus.Completed));
+            new UpdateShelfStatus.Request(GameStatus.Completed, Platform: "PC"));
         Assert.That(patchResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         var sessionResp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 IgdbId: 7599,
                 Title: "Life is Strange",
                 Slug: "life-is-strange",
@@ -212,7 +227,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var shortDurationResp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 IgdbId: 204350,
                 Title: "The Last of Us Part I",
                 Slug: "the-last-of-us-part-i",
@@ -224,7 +239,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var longNoteResp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 IgdbId: 204350,
                 Title: "The Last of Us Part I",
                 Slug: "the-last-of-us-part-i",
@@ -242,7 +257,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 11169,
                 Title: "Chrono Trigger",
                 Slug: "chrono-trigger",
@@ -267,7 +282,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var invalidYearResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 14593,
                 Title: "Hollow Knight",
                 Slug: "hollow-knight",
@@ -286,7 +301,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC"));
+            new ShelfPost(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC"));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         var completeResp = await client.PatchAsJsonAsync(
@@ -315,7 +330,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC", Status: GameStatus.Playing));
+            new ShelfPost(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC", Status: GameStatus.Playing));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         // Pausar com checkpoint de despedida
@@ -353,7 +368,7 @@ public class ShelfAndSessionsIntegrationTests
         // Registrar sessão retoma Paused -> Playing
         var resumeResp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 IgdbId: 119133,
                 Title: "Elden Ring",
                 Slug: "elden-ring",
@@ -381,7 +396,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC"));
+            new ShelfPost(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC"));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         var day1 = new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero);
@@ -389,11 +404,11 @@ public class ShelfAndSessionsIntegrationTests
         var day3 = new DateTimeOffset(2026, 12, 3, 20, 0, 0, TimeSpan.Zero);
 
         // Registra fora de ordem cronológica: Dia 2, Dia 1, Dia 3
-        await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
+        await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
             119134, "Elden Ring", "elden-ring", null, 2022, 90, day2, "Dia 2: Derrotei Margit"));
-        await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
+        await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
             119134, "Elden Ring", "elden-ring", null, 2022, 60, day1, "Dia 1: Comecei, tutorial bem lento"));
-        await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
+        await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
             119134, "Elden Ring", "elden-ring", null, 2022, 120, day3, "Dia 3: Zerei no hard, final absurdo"));
 
         var timelineResp = await clientA.GetAsync($"/api/shelf/{added!.GameId}/sessions");
@@ -423,15 +438,15 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(14594, "Hollow Knight", "hollow-knight", null, 2017));
+            new ShelfPost(14594, "Hollow Knight", "hollow-knight", null, 2017));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
-        var s1Resp = await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
+        var s1Resp = await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
             14594, "Hollow Knight", "hollow-knight", null, 2017, 60,
             new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero), "Slot 1"));
         var s1 = await s1Resp.Content.ReadFromJsonAsync<LogSession.Response>();
 
-        var s2Resp = await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
+        var s2Resp = await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
             14594, "Hollow Knight", "hollow-knight", null, 2017, 90,
             new DateTimeOffset(2026, 12, 2, 18, 0, 0, TimeSpan.Zero), "Slot 2"));
         var s2 = await s2Resp.Content.ReadFromJsonAsync<LogSession.Response>();
@@ -485,15 +500,15 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(250617, "Clair Obscur: Expedition 33", "expedition-33", null, 2025));
+            new ShelfPost(250617, "Clair Obscur: Expedition 33", "expedition-33", null, 2025));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
-        var s1Resp = await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
+        var s1Resp = await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
             250617, "Clair Obscur: Expedition 33", "expedition-33", null, 2025, 60,
             new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero), "Ato I"));
         var s1 = await s1Resp.Content.ReadFromJsonAsync<LogSession.Response>();
 
-        var s2Resp = await clientA.PostAsJsonAsync("/api/sessions", new LogSession.Request(
+        var s2Resp = await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
             250617, "Clair Obscur: Expedition 33", "expedition-33", null, 2025, 90,
             new DateTimeOffset(2026, 12, 2, 18, 0, 0, TimeSpan.Zero), "Ato II"));
         var s2 = await s2Resp.Content.ReadFromJsonAsync<LogSession.Response>();
@@ -532,7 +547,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(11169, "Chrono Trigger", "chrono-trigger", null, 1995));
+            new ShelfPost(11169, "Chrono Trigger", "chrono-trigger", null, 1995));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
         var sessionResp = await client.PostAsJsonAsync(
@@ -541,7 +556,8 @@ public class ShelfAndSessionsIntegrationTests
             {
                 shelfEntryId = added!.GameId,
                 durationMinutes = 75,
-                checkpointNote = "Via modal"
+                checkpointNote = "Via modal",
+                platform = "SNES"
             });
 
         Assert.That(sessionResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
@@ -561,14 +577,15 @@ public class ShelfAndSessionsIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 11169,
                 Title: "Chrono Trigger",
                 Slug: "chrono-trigger",
                 CoverUrl: null,
                 ReleaseYear: 1995,
                 OfficialPlatforms: ["PC", "SNES", "GBA"],
-                PlayedPlatform: "Emulador"));
+                PlayedPlatform: "Emulador",
+                Status: GameStatus.Playing));
 
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
@@ -598,13 +615,13 @@ public class ShelfAndSessionsIntegrationTests
         // Adiciona jogo com metadados mínimos; AddGameToShelf resolve metadados locais/catálogo na gravação
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
+            new ShelfPost(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
 
         var playedAt = new DateTimeOffset(2026, 12, 10, 21, 30, 0, TimeSpan.Zero);
         var sessionResp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 IgdbId: 185258,
                 Title: "Alan Wake 2",
                 Slug: "alan-wake-2",
@@ -643,7 +660,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var limitedResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 99001,
                 Title: "The Legend of Zelda: Breath of the Wild - Limited Edition",
                 Slug: "botw-limited-edition",
@@ -656,7 +673,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var sessionEditionResp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 IgdbId: 99002,
                 Title: "Elden Ring - Collector's Edition",
                 Slug: "elden-ring-collectors-edition",
@@ -710,7 +727,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var versionParentResp = await customClient.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 88001,
                 Title: "The Legend of Zelda: Breath of the Wild",
                 Slug: "botw-limited-edition",
@@ -723,7 +740,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var bundleResp = await customClient.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 88002,
                 Title: "Zelda Trilogy Bundle",
                 Slug: "zelda-trilogy-bundle",
@@ -734,7 +751,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var remakeResp = await customClient.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 11165,
                 Title: "Final Fantasy VII Remake",
                 Slug: "final-fantasy-vii-remake",
@@ -782,7 +799,7 @@ public class ShelfAndSessionsIntegrationTests
         {
             var resp = await client.PostAsJsonAsync(
                 "/api/shelf",
-                new AddGameToShelf.Request(
+                new ShelfPost(
                     IgdbId: game.IgdbId,
                     Title: game.Title,
                     Slug: game.Slug,
@@ -838,9 +855,11 @@ public class ShelfAndSessionsIntegrationTests
 
         var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
-        var addResp = await client.PostAsJsonAsync(
+        var addResp = await _factory
+            .CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra")
+            .PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 77701,
                 Title: "Resident Evil 4",
                 Slug: "resident-evil-4",
@@ -885,9 +904,11 @@ public class ShelfAndSessionsIntegrationTests
 
         var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
-        var addResp = await client.PostAsJsonAsync(
+        var addResp = await _factory
+            .CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra")
+            .PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 552,
                 Title: "God of War II",
                 Slug: "god-of-war-ii",
@@ -986,11 +1007,11 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(search.Items[0].IsUnreleased, Is.True);
         Assert.That(search.Items[0].FirstReleaseDate, Is.EqualTo(futureRelease));
 
-        foreach (var blockedStatus in new[] { GameStatus.Playing, GameStatus.Paused, GameStatus.Completed, GameStatus.Dropped })
+        foreach (var blockedStatus in new[] { GameStatus.Playing, GameStatus.Paused, GameStatus.Completed })
         {
             var blockedAddResp = await client.PostAsJsonAsync(
                 "/api/shelf",
-                new AddGameToShelf.Request(
+                new ShelfPost(
                     IgdbId: 777900,
                     Title: "Chrono Odyssey 2027",
                     Slug: "chrono-odyssey-2027",
@@ -1005,7 +1026,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var wantToPlayResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 777900,
                 Title: "Chrono Odyssey 2027",
                 Slug: "chrono-odyssey-2027",
@@ -1034,14 +1055,9 @@ public class ShelfAndSessionsIntegrationTests
             Assert.That(patchResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         }
 
-        var bulkResp = await client.PostAsJsonAsync(
-            "/api/shelf/bulk",
-            new BulkManageShelf.Request([created.GameId], "move-status", GameStatus.Playing));
-        Assert.That(bulkResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-
         var sessionResp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 ShelfEntryId: created.GameId,
                 DurationMinutes: 60));
         Assert.That(sessionResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
@@ -1071,7 +1087,7 @@ public class ShelfAndSessionsIntegrationTests
 
         var addOriginalResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 975,
                 Title: "Resident Evil 3: Nemesis",
                 Slug: "resident-evil-3-nemesis",
@@ -1160,6 +1176,8 @@ public class ShelfAndSessionsIntegrationTests
         var initialItem = initialShelf!.Items.Single(i => i.IgdbId == 9926192);
         Assert.That(initialItem.OfficialPlatforms, Is.EqualTo(new[] { "PS4" }));
 
+        // A primeira leitura só agenda a sincronização; a resposta seguinte já vem atualizada.
+        await client.GetFromJsonAsync<GetGameDetails.Response>($"/api/games/{initialItem.GameId}");
         var details = await client.GetFromJsonAsync<GetGameDetails.Response>($"/api/games/{initialItem.GameId}");
         Assert.That(details, Is.Not.Null);
         Assert.That(details!.OfficialPlatforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
@@ -1184,9 +1202,9 @@ public class ShelfAndSessionsIntegrationTests
         var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
         var addResp = await client.PostAsJsonAsync("/api/shelf",
-            new AddGameToShelf.Request(660001, "Título do Cliente", "cliente-a", "https://img/cliente.jpg", 1999));
+            new ShelfPost(660001, "Título do Cliente", "cliente-a", "https://img/cliente.jpg", 1999));
         var sessionResp = await client.PostAsJsonAsync("/api/sessions",
-            new LogSession.Request(660002, "Título do Cliente", "cliente-b", "https://img/cliente.jpg", 1999, 60));
+            new SessionPost(660002, "Título do Cliente", "cliente-b", "https://img/cliente.jpg", 1999, 60));
 
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         Assert.That(sessionResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));

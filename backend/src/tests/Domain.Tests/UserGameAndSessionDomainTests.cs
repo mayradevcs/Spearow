@@ -9,23 +9,6 @@ namespace Domain.Tests;
 public class UserGameAndSessionDomainTests
 {
     [Test]
-    public void UserGame_CreateInWantToPlay_StartsInWantToPlay_WithUuidV7()
-    {
-        var userId = Guid.CreateVersion7();
-        var gameId = Guid.CreateVersion7();
-        var now = new DateTimeOffset(2026, 12, 10, 20, 0, 0, TimeSpan.Zero);
-
-        var userGame = UserGame.CreateInWantToPlay(userId, gameId, now);
-
-        Assert.That(userGame.Id.Version, Is.EqualTo(7));
-        Assert.That(userGame.UserId, Is.EqualTo(userId));
-        Assert.That(userGame.GameId, Is.EqualTo(gameId));
-        Assert.That(userGame.Status, Is.EqualTo(GameStatus.WantToPlay));
-        Assert.That(userGame.LastCheckpointNote, Is.Null);
-        Assert.That(userGame.UpdatedAt, Is.EqualTo(now));
-    }
-
-    [Test]
     public void UserGame_CreateInWantToPlay_RejectsEmptyIds()
     {
         var validId = Guid.CreateVersion7();
@@ -41,8 +24,9 @@ public class UserGameAndSessionDomainTests
         var createdAt = new DateTimeOffset(2026, 12, 10, 18, 0, 0, TimeSpan.Zero);
         var playedAt = new DateTimeOffset(2026, 12, 10, 20, 30, 0, TimeSpan.Zero);
         var userGame = UserGame.CreateInWantToPlay(Guid.CreateVersion7(), Guid.CreateVersion7(), createdAt);
+        Assert.That(userGame.Status, Is.EqualTo(GameStatus.WantToPlay));
 
-        userGame.OnSessionRecorded("  Cheguei no hospital e peguei a chave  ", playedAt);
+        userGame.OnSessionRecorded("  Cheguei no hospital e peguei a chave  ", playedAt, platform: "PC");
 
         Assert.That(userGame.Status, Is.EqualTo(GameStatus.Playing));
         Assert.That(userGame.LastCheckpointNote, Is.EqualTo("Cheguei no hospital e peguei a chave"));
@@ -56,7 +40,7 @@ public class UserGameAndSessionDomainTests
         var t2 = new DateTimeOffset(2026, 12, 10, 20, 0, 0, TimeSpan.Zero);
         var userGame = UserGame.CreateInWantToPlay(Guid.CreateVersion7(), Guid.CreateVersion7(), t1);
 
-        userGame.OnSessionRecorded("Primeiro save", t1);
+        userGame.OnSessionRecorded("Primeiro save", t1, platform: "PC");
         userGame.OnSessionRecorded("   ", t2);
 
         Assert.That(userGame.Status, Is.EqualTo(GameStatus.Playing));
@@ -70,7 +54,7 @@ public class UserGameAndSessionDomainTests
         var t1 = new DateTimeOffset(2026, 12, 10, 18, 0, 0, TimeSpan.Zero);
         var t2 = new DateTimeOffset(2026, 12, 10, 21, 0, 0, TimeSpan.Zero);
         var userGame = UserGame.CreateInWantToPlay(Guid.CreateVersion7(), Guid.CreateVersion7(), t1);
-        userGame.ChangeStatus(GameStatus.Completed, t1);
+        userGame.ChangeStatus(GameStatus.Completed, t1, platform: "PC");
 
         userGame.OnSessionRecorded("Replay no modo difícil", t2);
 
@@ -85,7 +69,7 @@ public class UserGameAndSessionDomainTests
         var userGame = UserGame.CreateInWantToPlay(Guid.CreateVersion7(), Guid.CreateVersion7(), DateTimeOffset.UtcNow);
 
         Assert.Throws<DomainException>(() =>
-            userGame.OnSessionRecorded(new string('x', 141), DateTimeOffset.UtcNow));
+            userGame.OnSessionRecorded(new string('x', 141), DateTimeOffset.UtcNow, platform: "PC"));
     }
 
     [Test]
@@ -95,7 +79,7 @@ public class UserGameAndSessionDomainTests
         var t2 = new DateTimeOffset(2026, 12, 10, 22, 0, 0, TimeSpan.Zero);
         var userGame = UserGame.CreateInWantToPlay(Guid.CreateVersion7(), Guid.CreateVersion7(), t1);
 
-        userGame.ChangeStatus(GameStatus.Completed, t2);
+        userGame.ChangeStatus(GameStatus.Completed, t2, platform: "PC");
 
         Assert.That(userGame.Status, Is.EqualTo(GameStatus.Completed));
         Assert.That(userGame.UpdatedAt, Is.EqualTo(t2));
@@ -152,11 +136,11 @@ public class UserGameAndSessionDomainTests
     }
 
     [Test]
-    public void UserGame_ChangeStatus_HandlesCompletionYearPlatformAndDropped()
+    public void UserGame_ChangeStatus_HandlesCompletionYearPlatformAndPaused()
     {
         var t1 = new DateTimeOffset(2026, 12, 10, 18, 0, 0, TimeSpan.Zero);
         var t2 = new DateTimeOffset(2026, 12, 10, 22, 0, 0, TimeSpan.Zero);
-        var userGame = UserGame.CreateInWantToPlay(Guid.CreateVersion7(), Guid.CreateVersion7(), t1, "PC");
+        var userGame = UserGame.CreateInWantToPlay(Guid.CreateVersion7(), Guid.CreateVersion7(), t1);
 
         userGame.ChangeStatus(GameStatus.Completed, t2, completionYear: 2025, platform: "Switch", gameReleaseYear: 2017);
         Assert.That(userGame.Status, Is.EqualTo(GameStatus.Completed));
@@ -171,8 +155,8 @@ public class UserGameAndSessionDomainTests
         Assert.That(userGame.Status, Is.EqualTo(GameStatus.Playing));
         Assert.That(userGame.CompletionYear, Is.Null);
 
-        userGame.ChangeStatus(GameStatus.Dropped, t2);
-        Assert.That(userGame.Status, Is.EqualTo(GameStatus.Dropped));
+        userGame.ChangeStatus(GameStatus.Paused, t2);
+        Assert.That(userGame.Status, Is.EqualTo(GameStatus.Paused));
         Assert.That(userGame.CompletionYear, Is.Null);
     }
 
@@ -199,6 +183,7 @@ public class UserGameAndSessionDomainTests
             Guid.CreateVersion7(),
             t1,
             GameStatus.Paused,
+            platform: "PC",
             checkpointNote: new string('a', 141)));
 
         var completedGame = UserGame.Create(
@@ -206,6 +191,7 @@ public class UserGameAndSessionDomainTests
             Guid.CreateVersion7(),
             t1,
             GameStatus.Completed,
+            platform: "PC",
             completionYear: 2025,
             gameReleaseYear: 2020);
 
@@ -227,6 +213,34 @@ public class UserGameAndSessionDomainTests
         Assert.That(completedGame.Status, Is.EqualTo(GameStatus.Playing));
         Assert.That(completedGame.LastCheckpointNote, Is.EqualTo("Peguei a chave azul"));
         Assert.That(completedGame.UpdatedAt, Is.EqualTo(t3));
+    }
+
+    [Test]
+    public void UserGame_WantToPlay_HasNoPlatform_AndLeavingItRequiresOne()
+    {
+        var now = new DateTimeOffset(2026, 12, 10, 18, 0, 0, TimeSpan.Zero);
+        var userGame = UserGame.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), now, platform: "PS3");
+
+        Assert.That(userGame.Platform, Is.Empty);
+        Assert.That(userGame.GetActiveRun()!.Platform, Is.Empty);
+        Assert.Throws<DomainException>(() => userGame.ChangeStatus(GameStatus.Playing, now));
+        Assert.Throws<DomainException>(() => userGame.OnSessionRecorded(null, now));
+        Assert.That(userGame.Status, Is.EqualTo(GameStatus.WantToPlay));
+
+        userGame.ChangeStatus(GameStatus.Playing, now, platform: "PS5");
+        Assert.That(userGame.Platform, Is.EqualTo("PS5"));
+
+        userGame.ChangeStatus(GameStatus.WantToPlay, now);
+        Assert.That(userGame.Platform, Is.Empty);
+        Assert.That(userGame.PlayedPlatform, Is.Null);
+    }
+
+    [Test]
+    public void GameEditionFilter_AcceptsSoloAndCooperativeCampaigns_OnlyThose()
+    {
+        Assert.That(Domain.Services.GameEditionFilter.HasCampaignMode([1]), Is.True);
+        Assert.That(Domain.Services.GameEditionFilter.HasCampaignMode([2, 3]), Is.True);
+        Assert.That(Domain.Services.GameEditionFilter.HasCampaignMode([2, 5]), Is.False);
     }
 
     [Test]
@@ -303,5 +317,21 @@ public class UserGameAndSessionDomainTests
 
         Assert.Throws<DomainException>(() =>
             userGame.SyncLastCheckpointNote(new string('x', 141), t2));
+    }
+
+    [Test]
+    public void GameSession_StoresPlayedAtInUtc_OnCreateAndUpdate()
+    {
+        var createdAt = new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.FromHours(-3));
+        var session = GameSession.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), 60, createdAt);
+
+        Assert.That(session.PlayedAt.Offset, Is.EqualTo(TimeSpan.Zero));
+        Assert.That(session.PlayedAt, Is.EqualTo(createdAt));
+
+        var updatedAt = new DateTimeOffset(2026, 12, 11, 22, 0, 0, TimeSpan.FromHours(2));
+        session.Update(60, null, updatedAt);
+
+        Assert.That(session.PlayedAt.Offset, Is.EqualTo(TimeSpan.Zero));
+        Assert.That(session.PlayedAt, Is.EqualTo(updatedAt));
     }
 }

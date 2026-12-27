@@ -3,25 +3,30 @@ using Domain.Enums;
 
 namespace Application.DTOs;
 
+public static class PasswordLimits
+{
+    public const int MaxLength = 128;
+}
+
 public sealed record RegisterRequest(
     [Required] string DisplayName,
     [Required] string Username,
     [Required, EmailAddress] string Email,
-    [Required, MinLength(8)] string Password);
+    [Required, MinLength(8), MaxLength(PasswordLimits.MaxLength)] string Password);
 
 public sealed record LoginRequest(
     [Required, EmailAddress] string Email,
-    [Required] string Password);
+    [Required, MaxLength(PasswordLimits.MaxLength)] string Password);
 
 public sealed record ConfirmEmailRequest([Required] string Token);
 
 public sealed record ChangePasswordRequest(
-    [Required] string CurrentPassword,
-    [Required, MinLength(8)] string NewPassword);
+    [Required, MaxLength(PasswordLimits.MaxLength)] string CurrentPassword,
+    [Required, MinLength(8), MaxLength(PasswordLimits.MaxLength)] string NewPassword);
 
 public sealed record ChangeEmailRequest(
     [Required, EmailAddress, MaxLength(254)] string NewEmail,
-    [Required] string CurrentPassword);
+    [Required, MaxLength(PasswordLimits.MaxLength)] string CurrentPassword);
 
 public sealed record ConfirmEmailChangeRequest([Required] string Code);
 
@@ -30,7 +35,7 @@ public sealed record ForgotPasswordRequest([Required, EmailAddress] string Email
 public sealed record ResetPasswordRequest(
     [Required, EmailAddress] string Email,
     [Required] string Code,
-    [Required, MinLength(8)] string NewPassword);
+    [Required, MinLength(8), MaxLength(PasswordLimits.MaxLength)] string NewPassword);
 
 public sealed record UpdatePrivacyRequest(
     bool IsProfilePublic,
@@ -41,7 +46,7 @@ public sealed record UpdatePrivacyRequest(
 
 public sealed record ChangeUsernameRequest(
     [Required, MaxLength(31)] string NewUsername,
-    [Required] string CurrentPassword);
+    [Required, MaxLength(PasswordLimits.MaxLength)] string CurrentPassword);
 
 public sealed record DeviceSessionDto(
     Guid Id,
@@ -55,3 +60,6 @@ public sealed record AuthTokenResponse(
     string DisplayName,
     string Username,
     string? AvatarUrl = null);
+
+public sealed record DeleteAccountRequest(
+    [Required, MaxLength(PasswordLimits.MaxLength)] string CurrentPassword);

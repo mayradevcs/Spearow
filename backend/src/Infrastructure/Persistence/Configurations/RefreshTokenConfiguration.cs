@@ -20,5 +20,7 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
             .WithMany()
             .HasForeignKey(r => r.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.Property(x => x.IsRotated).IsConcurrencyToken();
+        builder.Property(x => x.RevokedAt).IsConcurrencyToken();
     }
 }

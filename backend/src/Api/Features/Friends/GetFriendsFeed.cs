@@ -8,17 +8,19 @@ using Microsoft.EntityFrameworkCore;
 namespace Api.Features.Friends;
 
 /// <summary>
-/// Atividades recentes dos amigos aceitos, derivadas do estado atual da estante e das sessões.
+/// Atividades dos amigos aceitos nos últimos 14 dias, derivadas do estado atual da estante e das sessões.
 /// </summary>
 public static class GetFriendsFeed
 {
     private const int MaxItems = 50;
+    private static readonly TimeSpan Window = TimeSpan.FromDays(14);
 
     public const string AddedToWantToPlay = "AddedToWantToPlay";
     public const string LoggedSession = "LoggedSession";
     public const string CompletedGame = "CompletedGame";
 
     public sealed record Activity(
+        Guid Id,
         Guid UserId,
         string DisplayName,
         string Username,
@@ -27,11 +29,22 @@ public static class GetFriendsFeed
         string GameTitle,
         string? CoverUrl,
         string Action,
-        DateTimeOffset OccurredAtUtc);
+        DateTimeOffset OccurredAtUtc,
+        string Platform,
+        int? DurationMinutes,
+        string? CheckpointNote);
 
     public sealed record Response(IReadOnlyList<Activity> Items);
 
-    private sealed record Event(Guid UserId, Guid GameId, string Action, DateTimeOffset OccurredAtUtc);
+    private sealed record Event(
+        Guid Id,
+        Guid UserId,
+        Guid GameId,
+        string Action,
+        DateTimeOffset OccurredAtUtc,
+        string Platform,
+        int? DurationMinutes = null,
+        string? CheckpointNote = null);
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -43,6 +56,7 @@ public static class GetFriendsFeed
     public static async Task<Ok<Response>> HandleAsync(
         ClaimsPrincipal user,
         AppDbContext db,
+        TimeProvider timeProvider,
         CancellationToken ct)
     {
         var userId = EndpointHelpers.GetUserId(user);
@@ -65,35 +79,60 @@ public static class GetFriendsFeed
             return TypedResults.Ok(new Response([]));
         }
 
+        var since = timeProvider.GetUtcNow() - Window;
+
         var sessions = await db.GameSessions
             .AsNoTracking()
-            .Where(s => friendIds.Contains(s.UserId))
+            .Where(s => friendIds.Contains(s.UserId) && s.PlayedAt >= since)
             .OrderByDescending(s => s.PlayedAt)
             .Take(MaxItems)
-            .Select(s => new Event(s.UserId, s.GameId, LoggedSession, s.PlayedAt))
+            .Select(s => new
+            {
+                s.Id,
+                s.UserId,
+                s.GameId,
+                s.PlayedAt,
+                s.DurationMinutes,
+                s.CheckpointNote,
+                // Sessão sem run usa a plataforma em que a pessoa joga o título.
+                Platform = db.UserGames
+                    .Where(ug => ug.UserId == s.UserId && ug.GameId == s.GameId)
+                    .SelectMany(ug => ug.Runs)
+                    .Where(r => r.Id == s.CampaignRunId)
+                    .Select(r => r.Platform)
+                    .FirstOrDefault()
+                    ?? db.UserGames
+                        .Where(ug => ug.UserId == s.UserId && ug.GameId == s.GameId)
+                        .Select(ug => ug.PlayedPlatform ?? ug.Platform)
+                        .FirstOrDefault()
+            })
             .ToListAsync(ct);
 
+        // Ano de conclusão anterior à janela é cadastro de histórico, não novidade.
         var completions = await db.UserGames
             .AsNoTracking()
             .Where(ug => friendIds.Contains(ug.UserId))
             .SelectMany(
-                ug => ug.Runs.Where(r => r.Status == GameStatus.Completed && r.CompletedAtUtc != null),
-                (ug, r) => new { ug.UserId, ug.GameId, r.CompletedAtUtc })
+                ug => ug.Runs.Where(r => r.Status == GameStatus.Completed
+                    && r.CompletedAtUtc >= since
+                    && (r.CompletedYear == null || r.CompletedYear >= since.Year)),
+                (ug, r) => new { r.Id, ug.UserId, ug.GameId, r.CompletedAtUtc, r.Platform })
             .OrderByDescending(x => x.CompletedAtUtc)
             .Take(MaxItems)
             .ToListAsync(ct);
 
         var wantToPlay = await db.UserGames
             .AsNoTracking()
-            .Where(ug => friendIds.Contains(ug.UserId) && ug.Status == GameStatus.WantToPlay)
+            .Where(ug => friendIds.Contains(ug.UserId) && ug.Status == GameStatus.WantToPlay && ug.UpdatedAt >= since)
             .OrderByDescending(ug => ug.UpdatedAt)
             .Take(MaxItems)
-            .Select(ug => new Event(ug.UserId, ug.GameId, AddedToWantToPlay, ug.UpdatedAt))
+            .Select(ug => new { ug.Id, ug.UserId, ug.GameId, ug.UpdatedAt })
             .ToListAsync(ct);
 
         var events = sessions
-            .Concat(completions.Select(x => new Event(x.UserId, x.GameId, CompletedGame, x.CompletedAtUtc!.Value)))
-            .Concat(wantToPlay)
+            .Select(x => new Event(x.Id, x.UserId, x.GameId, LoggedSession, x.PlayedAt, x.Platform ?? string.Empty, x.DurationMinutes, x.CheckpointNote))
+            .Concat(completions.Select(x => new Event(x.Id, x.UserId, x.GameId, CompletedGame, x.CompletedAtUtc!.Value, x.Platform)))
+            .Concat(wantToPlay.Select(x => new Event(x.Id, x.UserId, x.GameId, AddedToWantToPlay, x.UpdatedAt, string.Empty)))
             .OrderByDescending(e => e.OccurredAtUtc)
             .Take(MaxItems)
             .ToList();
@@ -118,6 +157,7 @@ public static class GetFriendsFeed
                 var friend = users[e.UserId];
                 var game = games[e.GameId];
                 return new Activity(
+                    e.Id,
                     friend.Id,
                     friend.DisplayName,
                     friend.Username,
@@ -126,7 +166,10 @@ public static class GetFriendsFeed
                     game.Title,
                     string.IsNullOrWhiteSpace(game.CoverUrl) ? null : game.CoverUrl,
                     e.Action,
-                    e.OccurredAtUtc.ToUniversalTime());
+                    e.OccurredAtUtc.ToUniversalTime(),
+                    e.Platform,
+                    e.DurationMinutes,
+                    e.CheckpointNote);
             })
             .ToList();
 

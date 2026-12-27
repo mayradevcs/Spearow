@@ -140,7 +140,7 @@ public class FriendshipAndProfileVisibilityIntegrationTests
     }
 
     [Test]
-    public async Task ProfileTimelineAndShelf_Return403ForNonFriendsAndPending_And200ForOwnerAndAcceptedFriends()
+    public async Task ProfileActivity_IsOnlyForOwnerAndFriends_AndNonFriendsGetJustTheWishlist()
     {
         var (ownerClient, ownerAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "owner@spearow.app", "owner", "Dono");
         var (viewerClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "viewer@spearow.app", "viewer", "Visitante");
@@ -165,14 +165,16 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(publicViewer!.CanViewFullProfile, Is.False);
         Assert.That(publicViewer.FriendshipStatus, Is.EqualTo("None"));
         Assert.That(publicViewer.TimelineByYear, Is.Null);
-        Assert.That(publicViewer.PlayingNow?.Title, Is.EqualTo("Elden Ring"));
+        // Perfil público mostra o "jogando agora" a qualquer visitante.
+        Assert.That(publicViewer.PlayingNow!.Title, Is.EqualTo("Elden Ring"));
+        Assert.That(publicViewer.TelemetrySummary, Is.Null);
 
-        // Anônimo e não-amigo recebem 403 nos endpoints protegidos
+        // Anônimo e não-amigo: sessões e amigos fechados; da estante só vem a fila (aqui vazia)
         Assert.That((await anonClient.GetAsync("/api/profiles/owner/sessions")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-        Assert.That((await anonClient.GetAsync("/api/profiles/owner/shelf")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(await anonClient.GetStringAsync("/api/profiles/owner/shelf"), Does.Contain("\"items\":[]"));
         Assert.That((await anonClient.GetAsync("/api/profiles/owner/friends")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That((await viewerClient.GetAsync("/api/profiles/owner/sessions")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-        Assert.That((await viewerClient.GetAsync("/api/profiles/owner/shelf")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(await viewerClient.GetStringAsync("/api/profiles/owner/shelf"), Does.Contain("\"items\":[]"));
         Assert.That((await viewerClient.GetAsync("/api/profiles/owner/friends")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
 
         // Dono recebe 200 nos próprios endpoints
@@ -180,7 +182,7 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That((await ownerClient.GetAsync("/api/profiles/owner/shelf")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That((await ownerClient.GetAsync("/api/profiles/owner/friends")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-        // Viewer envia pedido (Pending) -> continua recebendo 403!
+        // Viewer envia pedido (Pending) -> continua sem ver a atividade
         var reqResp = await viewerClient.PostAsync($"/api/friends/requests/{ownerAuth.PlayerId}", null);
         var createdReq = await reqResp.Content.ReadFromJsonAsync<FriendRequestDto>();
 
@@ -188,7 +190,7 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(pendingProfile!.FriendshipStatus, Is.EqualTo("OutgoingPending"));
         Assert.That(pendingProfile.CanViewFullProfile, Is.False);
         Assert.That((await viewerClient.GetAsync("/api/profiles/owner/sessions")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-        Assert.That((await viewerClient.GetAsync("/api/profiles/owner/shelf")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(await viewerClient.GetStringAsync("/api/profiles/owner/shelf"), Does.Contain("\"items\":[]"));
         Assert.That((await viewerClient.GetAsync("/api/profiles/owner/friends")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
 
         // Dono aceita pedido -> viewer passa a receber 200 com dados completos
@@ -219,14 +221,14 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         var unfriendResp = await viewerClient.DeleteAsync($"/api/friends/{ownerAuth.PlayerId}");
         Assert.That(unfriendResp.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         Assert.That((await viewerClient.GetAsync("/api/profiles/owner/sessions")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-        Assert.That((await viewerClient.GetAsync("/api/profiles/owner/shelf")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(await viewerClient.GetStringAsync("/api/profiles/owner/shelf"), Does.Contain("\"items\":[]"));
         Assert.That((await viewerClient.GetAsync("/api/profiles/owner/friends")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
     }
 
     [Test]
     public async Task PublicProfile_ReturnsTargetUserFavoritesArchetypeTelemetryAndFriendsCount_WithoutLeakingPrivateData()
     {
-        var (_, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "target_pub@spearow.app", "target_pub", "Alvo");
+        var (targetClient, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "target_pub@spearow.app", "target_pub", "Alvo");
         var (viewerClient, viewerAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "viewer_pub@spearow.app", "viewer_pub", "Visitante");
 
         using (var scope = _factory.Services.CreateScope())
@@ -281,7 +283,7 @@ public class FriendshipAndProfileVisibilityIntegrationTests
             var ug7 = UserGame.Create(targetAuth.PlayerId, g7.Id, now, GameStatus.Completed, "PS2", 2012, 2001);
             var ug8 = UserGame.Create(targetAuth.PlayerId, g8.Id, now, GameStatus.Completed, "SNES", 2015, 1995);
             var ugPlaying = UserGame.Create(targetAuth.PlayerId, gPlaying.Id, now, GameStatus.Playing, "PC");
-            var ugWant = UserGame.CreateInWantToPlay(targetAuth.PlayerId, gWant.Id, now, "Switch");
+            var ugWant = UserGame.CreateInWantToPlay(targetAuth.PlayerId, gWant.Id, now);
             var ugPaused = UserGame.Create(targetAuth.PlayerId, gPaused.Id, now, GameStatus.Paused, "PS4");
 
             var ugViewer = UserGame.Create(viewerAuth.PlayerId, gViewer.Id, now, GameStatus.Playing, "Xbox One");
@@ -312,27 +314,27 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         // FriendsCount conta apenas Accepted
         Assert.That(dto.FriendsCount, Is.EqualTo(2));
 
-        // TelemetrySummary do alvo
-        Assert.That(dto.TelemetrySummary, Is.Not.Null);
-        Assert.That(dto.TelemetrySummary!.PlayingCount, Is.EqualTo(1));
-        Assert.That(dto.TelemetrySummary.PlayedThisWeekCount, Is.EqualTo(1));
-        Assert.That(dto.TelemetrySummary.WantToPlayCount, Is.EqualTo(1));
-        Assert.That(dto.TelemetrySummary.CompletedCount, Is.EqualTo(8));
-        Assert.That(dto.TelemetrySummary.ReplayedCount, Is.EqualTo(1));
-        Assert.That(dto.TelemetrySummary.AbandonedOrPausedCount, Is.EqualTo(1));
-        Assert.That(dto.TelemetrySummary.FavoriteGenre?.Name, Is.EqualTo("Survival Horror"));
-        Assert.That(dto.TelemetrySummary.MostReplayedFranchise?.Name, Is.EqualTo("Resident Evil"));
-        Assert.That(dto.TelemetrySummary.MostReplayedFranchise?.CampaignsCount, Is.EqualTo(2));
-        Assert.That(dto.TelemetrySummary.PlatformsCount, Is.EqualTo(6));
-        Assert.That(dto.TelemetrySummary.Genres.Count, Is.EqualTo(4));
-        Assert.That(dto.TelemetrySummary.Platforms.Count, Is.EqualTo(4));
+        // Quem não é amigo não recebe telemetria; o dono confere os números do alvo.
+        Assert.That(dto.TelemetrySummary, Is.Null);
+        var own = (await targetClient.GetFromJsonAsync<PublicProfileDto>("/api/profiles/target_pub"))!;
+        Assert.That(own.TelemetrySummary, Is.Not.Null);
+        Assert.That(own.TelemetrySummary!.PlayingCount, Is.EqualTo(1));
+        Assert.That(own.TelemetrySummary.PlayedThisWeekCount, Is.EqualTo(1));
+        Assert.That(own.TelemetrySummary.WantToPlayCount, Is.EqualTo(1));
+        Assert.That(own.TelemetrySummary.CompletedCount, Is.EqualTo(8));
+        Assert.That(own.TelemetrySummary.ReplayedCount, Is.EqualTo(1));
+        Assert.That(own.TelemetrySummary.PausedCount, Is.EqualTo(1));
+        Assert.That(own.TelemetrySummary.FavoriteGenre?.Name, Is.EqualTo("Survival Horror"));
+        Assert.That(own.TelemetrySummary.MostReplayedFranchise?.Name, Is.EqualTo("Resident Evil"));
+        Assert.That(own.TelemetrySummary.MostReplayedFranchise?.CampaignsCount, Is.EqualTo(2));
+        Assert.That(own.TelemetrySummary.PlatformsCount, Is.EqualTo(6));
+        Assert.That(own.TelemetrySummary.Genres.Count, Is.EqualTo(4));
+        Assert.That(own.TelemetrySummary.Platforms.Count, Is.EqualTo(4));
 
-        // Privacidade: não vaza dados do viewer, nem heatmap/wantToPlay/estante/sessões/amigos
+        // Privacidade: não vaza dados do viewer, nem wantToPlay/estante/sessões/amigos
         Assert.That(dto.TimelineByYear, Is.Null);
         Assert.That(rawJson, Does.Not.Contain("Jogo Exclusivo Do Viewer"));
         Assert.That(rawJson, Does.Not.Contain("Silksong"));
         Assert.That(rawJson, Does.Not.Contain("friend1_pub"));
-        Assert.That(rawJson, Does.Not.Contain("activityHeatmap"));
-        Assert.That(rawJson, Does.Not.Contain("dailyActivity"));
     }
 }

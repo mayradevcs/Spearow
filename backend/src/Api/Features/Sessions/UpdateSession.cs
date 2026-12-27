@@ -56,6 +56,11 @@ public static class UpdateSession
 
         try
         {
+            if (request.PlayedAt is { } playedAt)
+            {
+                GameSession.EnsurePlayedAtAllowed(playedAt, timeProvider.GetUtcNow());
+            }
+
             session.Update(request.DurationMinutes, request.CheckpointNote, request.PlayedAt);
         }
         catch (DomainException ex)

@@ -1,6 +1,6 @@
 namespace Application.DTOs;
 
-public sealed record CatalogGameDto(
+public sealed record CatalogListItemDto(
     Guid Id,
     long IgdbId,
     string Title,

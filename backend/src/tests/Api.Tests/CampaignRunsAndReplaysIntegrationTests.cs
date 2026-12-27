@@ -43,7 +43,7 @@ public class CampaignRunsAndReplaysIntegrationTests
         // 1. Cadastrar God of War (2005) zerado no PS2 em 2011 (CompletionTier None -> assume MainStory)
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 551,
                 Title: "God of War",
                 Slug: "god-of-war",
@@ -138,7 +138,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 551, "God of War", "god-of-war", null, 2005,
                 Platform: "PS2", Status: GameStatus.Completed, CompletedYear: 2011));
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
@@ -157,7 +157,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         var viaShelfResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(551, "God of War", "god-of-war", null, 2005, Platform: "PC", Status: GameStatus.Playing));
+            new ShelfPost(551, "God of War", "god-of-war", null, 2005, Platform: "PC", Status: GameStatus.Playing));
         Assert.That(viaShelfResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
 
         var crossXp = (int)Math.Round(firstXp * 0.5m, MidpointRounding.AwayFromZero);
@@ -175,7 +175,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         var addResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 551, "God of War", "god-of-war", null, 2005,
                 Platform: "PS2", Status: GameStatus.Completed, CompletedYear: 2011));
         var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
@@ -188,7 +188,7 @@ public class CampaignRunsAndReplaysIntegrationTests
         var pcRunId = replay!.Run.Id;
 
         var patchResp = await clientA.PatchAsJsonAsync(
-            $"/api/shelf/{created.Id}/runs/{ps2RunId}",
+            $"/api/runs/{ps2RunId}",
             new UpdateCampaignRun.Request(
                 Status: GameStatus.Completed,
                 CompletionTier: CompletionTier.Explorer,
@@ -205,7 +205,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         // IDOR bloqueado para outro usuário
         var idorResp = await clientB.PatchAsJsonAsync(
-            $"/api/shelf/{created.Id}/runs/{ps2RunId}",
+            $"/api/runs/{ps2RunId}",
             new UpdateCampaignRun.Request(CompletionTier: CompletionTier.Platinum));
         Assert.That(idorResp.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
@@ -217,13 +217,13 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(551, "God of War", "god-of-war", null, 2005, Platform: "PS2", Status: GameStatus.Playing));
+            new ShelfPost(551, "God of War", "god-of-war", null, 2005, Platform: "PS2", Status: GameStatus.Playing));
         var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
         var ps2RunId = created!.Runs![0].Id;
 
         var s1Resp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 ShelfEntryId: created.GameId,
                 DurationMinutes: 60,
                 CheckpointNote: "Templo de Pandora no PS2"));
@@ -238,7 +238,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         var s2Resp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 ShelfEntryId: created.GameId,
                 DurationMinutes: 90,
                 CheckpointNote: "Replay no PC 60fps"));
@@ -256,7 +256,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 551,
                 Title: "God of War",
                 Slug: "god-of-war",
@@ -288,13 +288,13 @@ public class CampaignRunsAndReplaysIntegrationTests
     }
 
     [Test]
-    public async Task PatchAndPutRun_KeepsAwardedXp_AndSupportsClearingYear()
+    public async Task PatchRun_KeepsAwardedXp_AndSupportsClearingYear()
     {
         var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 551,
                 Title: "God of War",
                 Slug: "god-of-war",
@@ -350,24 +350,13 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(patchedPs2!.Run.CompletionTier, Is.EqualTo(CompletionTier.Explorer));
         Assert.That(patchedPs2.Progression!.TotalXp, Is.EqualTo(260));
 
-        // 3. Limpar CompletedYear via PATCH (ClearCompletedYear: true) e via PUT (CompletedYear: null)
+        // 3. Limpar CompletedYear via PATCH (ClearCompletedYear: true)
         var clearPatchResp = await client.PatchAsJsonAsync(
             $"/api/runs/{ps2RunId}",
             new UpdateCampaignRun.Request(ClearCompletedYear: true));
         Assert.That(clearPatchResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var clearedPatch = await clearPatchResp.Content.ReadFromJsonAsync<UpdateCampaignRun.Response>();
         Assert.That(clearedPatch!.Run.CompletedYear, Is.Null);
-
-        var putNullYearResp = await client.PutAsJsonAsync(
-            $"/api/runs/{pcRunId}",
-            new UpdateCampaignRun.Request(
-                Platform: "PC",
-                Status: GameStatus.Completed,
-                CompletionTier: CompletionTier.Platinum,
-                CompletedYear: null));
-        Assert.That(putNullYearResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        var putCleared = await putNullYearResp.Content.ReadFromJsonAsync<UpdateCampaignRun.Response>();
-        Assert.That(putCleared!.Run.CompletedYear, Is.Null);
     }
 
     [Test]
@@ -377,7 +366,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 551, "God of War", "god-of-war", null, 2005,
                 Platform: "PS2", Status: GameStatus.Completed, CompletedYear: 2011));
         var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
@@ -413,7 +402,7 @@ public class CampaignRunsAndReplaysIntegrationTests
         {
             var resp = await clientA.PostAsJsonAsync(
                 "/api/shelf",
-                new AddGameToShelf.Request(
+                new ShelfPost(
                     IgdbId: 7000 + i,
                     Title: $"Indie Game {i}",
                     Slug: $"indie-game-{i}",
@@ -429,7 +418,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         var gowResp = await clientA.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 551,
                 Title: "God of War",
                 Slug: "god-of-war",
@@ -443,7 +432,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         await clientA.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 ShelfEntryId: gow.GameId,
                 DurationMinutes: 60,
                 CheckpointNote: "Sessão no PS2"));
@@ -460,7 +449,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         await clientA.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 ShelfEntryId: gow.GameId,
                 DurationMinutes: 90,
                 CheckpointNote: "Sessão no PC"));
@@ -506,7 +495,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 IgdbId: 551,
                 Title: "God of War",
                 Slug: "god-of-war",
@@ -520,7 +509,7 @@ public class CampaignRunsAndReplaysIntegrationTests
 
         await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(
+            new SessionPost(
                 ShelfEntryId: created.GameId,
                 DurationMinutes: 45,
                 CheckpointNote: "Prólogo"));

@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
 using Domain.Enums;
 using Domain.Services;
 
@@ -83,7 +82,7 @@ public sealed record PublicTelemetrySummaryDto(
     int WantToPlayCount,
     int CompletedCount,
     int ReplayedCount,
-    int AbandonedOrPausedCount,
+    int PausedCount,
     TelemetryFavoriteGenreDto? FavoriteGenre,
     TelemetryMostReplayedDto? MostReplayedFranchise,
     int PlatformsCount,
@@ -103,28 +102,6 @@ public sealed record PublicProfileFriendDto(
 public sealed record PublicProfileFriendsResponseDto(
     int TotalFriends,
     IReadOnlyList<PublicProfileFriendDto> Friends);
-
-/// <summary>Item enxuto da estante de amigos para jogos em andamento ou pausados.</summary>
-public sealed record PublicShelfActiveGameDto(
-    Guid GameId,
-    Guid? UserGameId,
-    string Title,
-    string? CoverUrl,
-    GameStatus Status,
-    string? LastCheckpointNote,
-    DateTimeOffset? LastSessionDate,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? TotalMinutes,
-    string Platform,
-    int RunNumber,
-    bool IsReplay);
-
-/// <summary>
-/// <c>Items</c> mistura <see cref="PublicShelfActiveGameDto"/> (jogando/pausado) com o item completo
-/// da estante (demais status).
-/// </summary>
-public sealed record PublicShelfResponseDto(
-    IReadOnlyList<object> Items,
-    PlayerProgressionSummary Progression);
 
 public sealed record PublicPlayingNowDto(
     Guid GameId,
@@ -179,7 +156,9 @@ public sealed record PublicProfileDto(
     bool IsActivityHidden = false,
     bool AcceptsFriendRequests = true,
     bool CanViewFriends = false,
-    bool IsFriendListHidden = false);
+    bool IsFriendListHidden = false,
+    bool IsPrivate = false,
+    int FavoritePlatformCompletedCount = 0);
 
 public sealed record UpdateProfileRequest(
     [Required, MaxLength(60)] string DisplayName,

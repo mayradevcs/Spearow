@@ -6,7 +6,6 @@ using Domain.Enums;
 using Domain.Exceptions;
 using Domain.Services;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,76 +35,14 @@ public static class UpdateCampaignRun
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
-        group.MapPatch("/runs/{runId:guid}", HandleByRunIdPatchAsync)
-            .RequireAuthorization()
-            .RequireRateLimiting("api-write");
-
-        group.MapPut("/runs/{runId:guid}", HandleByRunIdPutAsync)
-            .RequireAuthorization()
-            .RequireRateLimiting("api-write");
-
-        group.MapPatch("/shelf/{userGameId:guid}/runs/{runId:guid}", HandleForUserGameAsync)
+        group.MapPatch("/runs/{runId:guid}", HandleAsync)
             .RequireAuthorization()
             .RequireRateLimiting("api-write");
     }
 
-    public static Task<Results<Ok<Response>, BadRequest<string>, NotFound>> HandleByRunIdPatchAsync(
+    public static async Task<Results<Ok<Response>, BadRequest<string>, NotFound>> HandleAsync(
         Guid runId,
         Request request,
-        ClaimsPrincipal user,
-        AppDbContext db,
-        TimeProvider timeProvider,
-        CancellationToken ct) =>
-        UpdateRunCoreAsync(
-            userGameId: null,
-            runId,
-            request,
-            request.ClearCompletedYear,
-            user,
-            db,
-            timeProvider,
-            ct);
-
-    public static Task<Results<Ok<Response>, BadRequest<string>, NotFound>> HandleByRunIdPutAsync(
-        Guid runId,
-        Request request,
-        ClaimsPrincipal user,
-        AppDbContext db,
-        TimeProvider timeProvider,
-        CancellationToken ct) =>
-        UpdateRunCoreAsync(
-            userGameId: null,
-            runId,
-            request,
-            clearCompletedYear: request.ClearCompletedYear || request.CompletedYear is null,
-            user,
-            db,
-            timeProvider,
-            ct);
-
-    public static Task<Results<Ok<Response>, BadRequest<string>, NotFound>> HandleForUserGameAsync(
-        Guid userGameId,
-        Guid runId,
-        Request request,
-        ClaimsPrincipal user,
-        AppDbContext db,
-        TimeProvider timeProvider,
-        CancellationToken ct) =>
-        UpdateRunCoreAsync(
-            userGameId,
-            runId,
-            request,
-            request.ClearCompletedYear,
-            user,
-            db,
-            timeProvider,
-            ct);
-
-    private static async Task<Results<Ok<Response>, BadRequest<string>, NotFound>> UpdateRunCoreAsync(
-        Guid? userGameId,
-        Guid runId,
-        Request request,
-        bool clearCompletedYear,
         ClaimsPrincipal user,
         AppDbContext db,
         TimeProvider timeProvider,
@@ -113,19 +50,11 @@ public static class UpdateCampaignRun
     {
         var userId = EndpointHelpers.GetUserId(user);
 
-        var userGame = userGameId.HasValue
-            ? await db.UserGames
-                .Include(ug => ug.Runs)
-                .FirstOrDefaultAsync(
-                    ug => ug.UserId == userId && (ug.Id == userGameId.Value || ug.GameId == userGameId.Value),
-                    ct)
-            : await db.UserGames
-                .Include(ug => ug.Runs)
-                .FirstOrDefaultAsync(
-                    ug => ug.UserId == userId && ug.Runs.Any(r => r.Id == runId),
-                    ct);
+        var userGame = await db.UserGames
+            .Include(ug => ug.Runs)
+            .FirstOrDefaultAsync(ug => ug.UserId == userId && ug.Runs.Any(r => r.Id == runId), ct);
 
-        if (userGame is null || userGame.Runs.All(r => r.Id != runId))
+        if (userGame is null)
         {
             return TypedResults.NotFound();
         }
@@ -138,7 +67,7 @@ public static class UpdateCampaignRun
                 return TypedResults.BadRequest("Plataforma é obrigatória.");
             }
 
-            canonicalPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(request.Platform)
+            canonicalPlatform = PlatformNormalizer.NormalizeOptionalUserPlatform(request.Platform)
                 ?? request.Platform.Trim();
         }
 
@@ -163,7 +92,7 @@ public static class UpdateCampaignRun
                 request.CompletedYear,
                 now,
                 canonicalPlatform,
-                clearCompletedYear,
+                request.ClearCompletedYear,
                 gameInfo?.ReleaseYear);
 
             if (updatedRun is null)

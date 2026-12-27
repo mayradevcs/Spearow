@@ -1,22 +1,15 @@
+using Domain.Services;
 using System.Security.Claims;
-using Application.Abstractions;
 using Application.Contracts;
-using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace Api.Features.Games;
 
 public static class GetGameDetails
 {
-    private const string LoggerCategory = "Api.Features.Games.GetGameDetails";
-    private static readonly TimeSpan PlatformSyncCooldown = TimeSpan.FromHours(12);
-    private static readonly TimeSpan PlatformSyncErrorCooldown = TimeSpan.FromMinutes(10);
-
     public sealed record Response(
         Guid Id,
         long IgdbId,
@@ -54,45 +47,18 @@ public static class GetGameDetails
         Guid gameId,
         ClaimsPrincipal user,
         AppDbContext db,
-        IGameCatalogProvider catalogProvider,
-        IGameDurationProvider durationProvider,
         TimeProvider timeProvider,
-        IMemoryCache cache,
-        ILoggerFactory loggerFactory,
+        ICatalogRefresh catalogRefresh,
         CancellationToken ct)
     {
-        var game = await db.Games.FirstOrDefaultAsync(g => g.Id == gameId, ct);
+        var game = await db.Games.AsNoTracking().FirstOrDefaultAsync(g => g.Id == gameId, ct);
         if (game is null)
         {
             return TypedResults.NotFound();
         }
 
         var now = timeProvider.GetUtcNow();
-        var hasChanges = await TrySyncPlatformsAsync(game, catalogProvider, cache, loggerFactory, ct);
-
-        if (game.NeedsDurationSync())
-        {
-            var estimate = await durationProvider.ResolveAsync(
-                game.IgdbId,
-                game.Title,
-                game.ReleaseYear > 0 ? game.ReleaseYear : null,
-                game.Developer,
-                ct);
-
-            game.ApplySyncedDurations(
-                estimate?.MainStoryMinutes,
-                estimate?.ExplorerMinutes,
-                estimate?.CompletionistMinutes,
-                estimate?.Source,
-                now);
-
-            hasChanges = true;
-        }
-
-        if (hasChanges)
-        {
-            await db.SaveChangesAsync(ct);
-        }
+        catalogRefresh.Enqueue(game.Id);
 
         var progress = await LoadUserProgressAsync(user, game.Id, db, ct);
 
@@ -104,7 +70,7 @@ public static class GetGameDetails
             string.IsNullOrWhiteSpace(game.CoverUrl) ? null : game.CoverUrl,
             game.ReleaseYear,
             game.Genres,
-            IgdbPlatformNormalizer.NormalizeLabels(game.OfficialPlatforms),
+            PlatformNormalizer.NormalizeLabels(game.OfficialPlatforms),
             game.Themes,
             game.Summary,
             game.Developer,
@@ -121,68 +87,6 @@ public static class GetGameDetails
             game.FirstReleaseDate,
             game.IsUnreleased(now),
             game.FranchiseName));
-    }
-
-    private static async Task<bool> TrySyncPlatformsAsync(
-        Game game,
-        IGameCatalogProvider catalogProvider,
-        IMemoryCache cache,
-        ILoggerFactory loggerFactory,
-        CancellationToken ct)
-    {
-        if (game.IgdbId <= 0 || game.IgdbId > int.MaxValue)
-        {
-            return false;
-        }
-
-        var cooldownKey = $"{IgdbCatalogService.PlatformSyncCooldownPrefix}{game.IgdbId}";
-        if (cache.TryGetValue(cooldownKey, out _))
-        {
-            return false;
-        }
-
-        try
-        {
-            var fetched = await catalogProvider.GetByIdsAsync([(int)game.IgdbId], ct);
-            var dto = fetched.FirstOrDefault();
-            var updated = false;
-
-            if (dto?.Platforms is { Count: > 0 })
-            {
-                var mergedPlatforms = IgdbPlatformNormalizer.MergeCanonical(
-                    game.OfficialPlatforms,
-                    dto.Platforms);
-
-                if (mergedPlatforms.Count > 0 &&
-                    !game.OfficialPlatforms.SequenceEqual(mergedPlatforms, StringComparer.OrdinalIgnoreCase))
-                {
-                    game.UpdateMetadata(
-                        coverUrl: null,
-                        releaseYear: null,
-                        genres: null,
-                        officialPlatforms: mergedPlatforms,
-                        timeToBeatHastilyMinutes: null,
-                        timeToBeatNormallyMinutes: null,
-                        timeToBeatCompletelyMinutes: null,
-                        summary: null,
-                        developer: null);
-                    updated = true;
-                }
-            }
-
-            cache.Set(cooldownKey, true, PlatformSyncCooldown);
-            return updated;
-        }
-        catch (Exception ex) when (!ct.IsCancellationRequested)
-        {
-            loggerFactory.CreateLogger(LoggerCategory).LogWarning(
-                ex,
-                "Falha ao sincronizar plataformas na IGDB para o jogo {GameId} (IgdbId {IgdbId}).",
-                game.Id,
-                game.IgdbId);
-            cache.Set(cooldownKey, true, PlatformSyncErrorCooldown);
-            return false;
-        }
     }
 
     private static async Task<(

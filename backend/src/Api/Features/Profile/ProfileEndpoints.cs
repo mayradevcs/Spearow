@@ -65,7 +65,7 @@ public static partial class ProfileEndpoints
 
         if (!player.IsProfilePublic && !relation.CanViewFullProfile)
         {
-            return TypedResults.NotFound();
+            return TypedResults.Ok(await BuildPrivateProfileDtoAsync(db, player, relation, ct));
         }
 
         return TypedResults.Ok(await BuildPublicProfileDtoAsync(db, player, relation, viewerId, timeProvider, ct));
@@ -115,7 +115,7 @@ public static partial class ProfileEndpoints
         return TypedResults.Ok(await BuildProfileSessionsResponseAsync(db, player.Id, timeProvider, ct));
     }
 
-    public static async Task<Results<Ok<PublicShelfResponseDto>, NotFound, ProblemHttpResult>> GetPublicShelfByUsernameAsync(
+    public static async Task<Results<Ok<PublicShelfResponseDto>, NotFound>> GetPublicShelfByUsernameAsync(
         string username,
         ClaimsPrincipal user,
         AppDbContext db,
@@ -145,15 +145,9 @@ public static partial class ProfileEndpoints
 
         if (!canView)
         {
-            if (!player.IsProfilePublic)
-            {
-                return TypedResults.NotFound();
-            }
-
-            return TypedResults.Problem(
-                title: "Acesso restrito",
-                detail: "A estante completa é visível apenas para amigos.",
-                statusCode: StatusCodes.Status403Forbidden);
+            return player.IsProfilePublic
+                ? TypedResults.Ok(await BuildPublicWishlistResponseAsync(db, player.Id, timeProvider, ct))
+                : TypedResults.NotFound();
         }
 
         return TypedResults.Ok(await BuildPublicShelfResponseAsync(db, player.Id, timeProvider, ct));

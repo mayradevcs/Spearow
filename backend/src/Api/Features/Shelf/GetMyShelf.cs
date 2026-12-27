@@ -1,5 +1,6 @@
 using Api.Features.Games;
 using Api.Endpoints;
+using Api.Features.Profile;
 using System.Security.Claims;
 using Application.Contracts;
 using Domain.Entities;
@@ -53,7 +54,7 @@ public static class GetMyShelf
         DateTimeOffset? FirstReleaseDate = null,
         bool IsUnreleased = false,
         DateTimeOffset? PauseNoteAt = null,
-        bool NoteFromSlot = false);
+        bool NoteFromSlot = false) : IPublicShelfItem;
 
     public sealed record Response(
         IReadOnlyList<ShelfItemResponse> Items,
@@ -161,7 +162,7 @@ public static class GetMyShelf
                     XpAwarded = r.XpAwarded ?? 0,
                     Dto = new CampaignRunDto(
                         r.Id,
-                        r.Platform,
+                        r.Status == GameStatus.WantToPlay ? string.Empty : r.Platform,
                         r.Status,
                         r.CompletionTier,
                         r.CompletedYear,
@@ -186,16 +187,19 @@ public static class GetMyShelf
                 sessionAggregates.TryGetValue(x.GameId, out var agg);
 
                 var igdbId = x.IgdbId.ToIgdbInt();
-                var normalizedPlatforms = IgdbPlatformNormalizer.NormalizeLabels(x.OfficialPlatforms);
-                var normalizedPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(x.PlayedPlatform)
-                    ?? (string.IsNullOrWhiteSpace(x.PlayedPlatform) ? null : x.PlayedPlatform.Trim());
-                var activePlatform = IgdbPlatformNormalizer.NormalizeUserPlatformOrDefault(x.PlayedPlatform ?? x.Platform);
+                var normalizedPlatforms = PlatformNormalizer.NormalizeLabels(x.OfficialPlatforms);
+                var isQueued = x.Status == GameStatus.WantToPlay;
+                var normalizedPlayedPlatform = isQueued ? null : PlatformNormalizer.NormalizePlayedPlatform(x.PlayedPlatform);
+                var activePlatform = isQueued
+                    ? string.Empty
+                    : PlatformNormalizer.NormalizeUserPlatformOrDefault(x.PlayedPlatform ?? x.Platform);
 
                 var runs = runsByUserGameId.TryGetValue(x.UserGameId, out var userGameRuns)
                     ? userGameRuns
                     : [];
                 var registeredPlatforms = runs
                     .Select(r => r.Platform)
+                    .Where(p => p.Length > 0)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList();
 

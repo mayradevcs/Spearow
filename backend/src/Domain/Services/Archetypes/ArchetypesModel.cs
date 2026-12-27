@@ -27,6 +27,11 @@ public sealed record ArchetypeGameInput(
     string? CoverUrl = null,
     string? Platform = null);
 
+public sealed record ArchetypeProfileInput(
+    IReadOnlyList<ArchetypeGameInput> FavoriteGames,
+    string? FavoriteFranchise,
+    IReadOnlyList<string> Platforms);
+
 public sealed record PlayerArchetypeExampleGame(
     Guid GameId,
     string Title,

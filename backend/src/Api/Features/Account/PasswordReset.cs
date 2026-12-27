@@ -2,7 +2,7 @@ using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
-using Infrastructure.Email;
+using Infrastructure.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +22,8 @@ public static class PasswordReset
     public static async Task<Accepted> RequestAsync(
         ForgotPasswordRequest request,
         AppDbContext db,
-        IEmailSender emailSender,
+        IBackgroundEmail emails,
+        AuthTokenService tokens,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
@@ -30,15 +31,14 @@ public static class PasswordReset
         if (user is not null)
         {
             var code = await AccountSecurity.IssueCodeAsync(
-                db, user.Id, EmailCodePurpose.PasswordReset, timeProvider.GetUtcNow(), ct);
+                db, user.Id, EmailCodePurpose.PasswordReset, tokens, timeProvider.GetUtcNow(), ct);
             if (code is not null)
             {
-                await emailSender.SendAsync(
+                emails.Enqueue(
                     user.Email,
                     "Redefinir sua senha no Spearow",
                     $"Código para criar uma nova senha (válido por 15 minutos): {code}. " +
-                    "Se não foi você, ignore este e-mail.",
-                    ct);
+                    "Se não foi você, ignore este e-mail.");
             }
         }
 
@@ -49,6 +49,7 @@ public static class PasswordReset
         ResetPasswordRequest request,
         AppDbContext db,
         IPasswordHasher<User> hasher,
+        AuthTokenService tokens,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
@@ -61,7 +62,7 @@ public static class PasswordReset
 
         var now = timeProvider.GetUtcNow();
         if (await AccountSecurity.RedeemCodeAsync(
-                db, user.Id, EmailCodePurpose.PasswordReset, request.Code, now, ct) is null)
+                db, user.Id, EmailCodePurpose.PasswordReset, request.Code, tokens, now, ct) is null)
         {
             return TypedResults.BadRequest(invalid);
         }

@@ -8,6 +8,7 @@ using Application.Contracts;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
+using Domain.Services;
 using Infrastructure.Data;
 using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,24 +22,14 @@ public static class LogSession
         [Range(1, int.MaxValue)] int? IgdbId = null,
         string? Title = null,
         string? Slug = null,
-        string? CoverUrl = null,
-        int? ReleaseYear = null,
         [Range(GameSession.MinDurationMinutes, GameSession.MaxDurationMinutes)] int DurationMinutes = 0,
         DateTimeOffset? PlayedAt = null,
         [MaxLength(GameSession.MaxCheckpointLength)] string? CheckpointNote = null,
         Guid? ShelfEntryId = null,
         Guid? GameId = null,
-        IReadOnlyList<string>? Genres = null,
-        IReadOnlyList<string>? Platforms = null,
-        IReadOnlyList<string>? Themes = null,
-        string? Developer = null,
-        int? TimeToBeatHastilyMinutes = null,
-        int? TimeToBeatNormallyMinutes = null,
-        int? TimeToBeatCompletelyMinutes = null,
-        string? Summary = null,
         Guid? CampaignRunId = null,
         int? VersionParent = null,
-        DateTimeOffset? FirstReleaseDate = null);
+        [MaxLength(UserGame.MaxPlayedPlatformLength)] string? Platform = null);
 
     public sealed record Response(
         Guid SessionId,
@@ -71,11 +62,12 @@ public static class LogSession
     {
         var userId = EndpointHelpers.GetUserId(user);
 
-        var playedAt = request.PlayedAt ?? timeProvider.GetUtcNow();
+        var playedAt = (request.PlayedAt ?? timeProvider.GetUtcNow()).ToUniversalTime();
 
         try
         {
-            var canonicalPlatforms = IgdbPlatformNormalizer.NormalizeLabels(request.Platforms);
+            GameSession.EnsurePlayedAtAllowed(playedAt, timeProvider.GetUtcNow());
+
             Game? game = null;
             var targetId = request.ShelfEntryId ?? request.GameId;
 
@@ -114,36 +106,15 @@ public static class LogSession
                     return TypedResults.BadRequest(editionError);
                 }
 
-                var effectivePlatforms = canonicalPlatforms.Count > 0
-                    ? canonicalPlatforms
-                    : IgdbPlatformNormalizer.NormalizeLabels(catalogGame?.Platforms);
-                var effectiveSummary = string.IsNullOrWhiteSpace(catalogGame?.Summary) ? request.Summary : catalogGame.Summary;
-                var effectiveDeveloper = string.IsNullOrWhiteSpace(catalogGame?.Developer) ? request.Developer : catalogGame.Developer;
-                var effectiveThemes = catalogGame?.Themes is { Count: > 0 } ? catalogGame.Themes : request.Themes;
-                var effectiveGenres = catalogGame?.Genres is { Count: > 0 } ? catalogGame.Genres : request.Genres;
-
-                var effectiveFirstReleaseDate = catalogGame?.FirstReleaseDate ?? request.FirstReleaseDate;
                 game = await db.Games.FirstOrDefaultAsync(g => g.IgdbId == request.IgdbId.Value, ct);
                 if (game is null)
                 {
-                    game = Game.Create(
-                        request.IgdbId.Value,
-                        catalogGame?.Title ?? request.Title,
-                        string.IsNullOrWhiteSpace(catalogGame?.Slug) ? request.Slug : catalogGame.Slug,
-                        catalogGame?.CoverUrl ?? request.CoverUrl,
-                        catalogGame?.ReleaseYear ?? request.ReleaseYear,
-                        effectiveGenres,
-                        effectivePlatforms,
-                        timeToBeatHastilyMinutes: catalogGame is null ? request.TimeToBeatHastilyMinutes : catalogGame.TimeToBeatHastilyMinutes,
-                        timeToBeatNormallyMinutes: catalogGame is null ? request.TimeToBeatNormallyMinutes : catalogGame.TimeToBeatNormallyMinutes,
-                        timeToBeatCompletelyMinutes: catalogGame is null ? request.TimeToBeatCompletelyMinutes : catalogGame.TimeToBeatCompletelyMinutes,
-                        summary: effectiveSummary,
-                        developer: effectiveDeveloper,
-                        themes: effectiveThemes,
-                        gameModes: null,
-                        franchiseSlug: catalogGame?.FranchiseSlug,
-                        franchiseName: catalogGame?.FranchiseName,
-                        firstReleaseDate: effectiveFirstReleaseDate);
+                    if (catalogGame is null)
+                    {
+                        return TypedResults.BadRequest(CatalogGameFactory.UnavailableMessage);
+                    }
+
+                    game = CatalogGameFactory.Create(catalogGame);
                     db.Games.Add(game);
                 }
                 else if (catalogGame is not null)
@@ -154,22 +125,7 @@ public static class LogSession
 
             game.EnsureStatusAllowed(GameStatus.Playing, timeProvider.GetUtcNow());
 
-            if (game.NeedsDurationSync())
-            {
-                var estimate = await durationProvider.ResolveAsync(
-                    game.IgdbId,
-                    game.Title,
-                    game.ReleaseYear > 0 ? game.ReleaseYear : null,
-                    game.Developer,
-                    ct);
-
-                game.ApplySyncedDurations(
-                    estimate?.MainStoryMinutes,
-                    estimate?.ExplorerMinutes,
-                    estimate?.CompletionistMinutes,
-                    estimate?.Source,
-                    timeProvider.GetUtcNow());
-            }
+            await GameDurationSync.ApplyIfNeededAsync(game, durationProvider, timeProvider.GetUtcNow(), ct);
 
             var userGame = await db.UserGames
                 .Include(ug => ug.Runs)
@@ -180,7 +136,14 @@ public static class LogSession
                 db.UserGames.Add(userGame);
             }
 
-            userGame.OnSessionRecorded(request.CheckpointNote, playedAt);
+            var hasNewerSession = await db.GameSessions.AnyAsync(
+                s => s.UserId == userId && s.GameId == game.Id && s.PlayedAt > playedAt,
+                ct);
+            userGame.OnSessionRecorded(
+                request.CheckpointNote,
+                playedAt,
+                isLatestSession: !hasNewerSession,
+                platform: PlatformNormalizer.NormalizePlayedPlatform(request.Platform));
 
             var targetRunId = request.CampaignRunId.HasValue && userGame.Runs.Any(r => r.Id == request.CampaignRunId.Value)
                 ? request.CampaignRunId.Value

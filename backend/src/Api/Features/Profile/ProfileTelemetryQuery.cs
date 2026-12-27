@@ -1,7 +1,7 @@
+using Domain.Services;
 using Application.DTOs;
 using Domain.Enums;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Profile;
@@ -53,14 +53,14 @@ internal static class ProfileTelemetryQuery
             .Select(s => new { s.GameId, s.DurationMinutes, s.PlayedAt })
             .ToListAsync(ct);
 
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = ProductCalendar.DayOf(timeProvider.GetUtcNow());
         var weekCutoff = today.AddDays(-6);
 
         var totalSessions = sessions.Count;
         var playingCount = userGames.Count(x => x.Status == GameStatus.Playing);
         var wantToPlayCount = userGames.Count(x => x.Status == GameStatus.WantToPlay);
         var completedCount = userGames.Count(x => x.Status == GameStatus.Completed);
-        var abandonedOrPausedCount = userGames.Count(x => x.Status is GameStatus.Paused or GameStatus.Dropped);
+        var pausedCount = userGames.Count(x => x.Status == GameStatus.Paused);
 
         var replayedCount = userGames.Count(ug =>
         {
@@ -74,7 +74,7 @@ internal static class ProfileTelemetryQuery
         });
 
         var playedThisWeekCount = sessions
-            .Where(s => DateOnly.FromDateTime(s.PlayedAt.UtcDateTime) >= weekCutoff)
+            .Where(s => ProductCalendar.DayOf(s.PlayedAt) >= weekCutoff)
             .Select(s => s.GameId)
             .Distinct()
             .Count();
@@ -97,7 +97,7 @@ internal static class ProfileTelemetryQuery
             eligible,
             minutesByGameId,
             x => x.GameId,
-            x => IgdbPlatformNormalizer.NormalizeUserPlatformOrDefault(x.PlayedPlatform ?? x.Platform));
+            x => PlatformNormalizer.NormalizeUserPlatformOrDefault(x.PlayedPlatform ?? x.Platform));
 
         var topGenres = allGenres.Take(4).ToList();
         var topPlatforms = allPlatforms.Take(4).ToList();
@@ -125,7 +125,7 @@ internal static class ProfileTelemetryQuery
             wantToPlayCount,
             completedCount,
             replayedCount,
-            abandonedOrPausedCount,
+            pausedCount,
             favoriteGenre,
             mostReplayedFranchise,
             allPlatforms.Count,

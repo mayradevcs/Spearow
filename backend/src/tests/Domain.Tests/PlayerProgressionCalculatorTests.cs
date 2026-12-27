@@ -33,7 +33,7 @@ public class PlayerProgressionCalculatorTests
                     new CompletedRunInput("PC", GameStatus.Playing, CompletionTier.None),
                     new CompletedRunInput("PS5", GameStatus.WantToPlay, CompletionTier.None),
                     new CompletedRunInput("Switch", GameStatus.Paused, CompletionTier.None),
-                    new CompletedRunInput("Xbox", GameStatus.Dropped, CompletionTier.None)
+                    new CompletedRunInput("Xbox", GameStatus.Paused, CompletionTier.None)
                 ])
         ]);
 
@@ -139,7 +139,6 @@ public class PlayerProgressionCalculatorTests
         Assert.That(result.TotalUniqueCompletedGames, Is.EqualTo(1));
     }
 
-    [TestCase(1,  "Noob",              0,   0,  0,  0,  "Casual",            5,   2, 1,  0)]
     [TestCase(2,  "Casual",            5,   2,  1,  0,  "Tryhard",           15,  3, 1,  0)]
     [TestCase(3,  "Tryhard",           15,  3,  1,  0,  "Cria de Lan House", 30,  4, 2,  0)]
     [TestCase(4,  "Cria de Lan House", 30,  4,  2,  0,  "Parte do Sofá",     50,  5, 2,  1)]
@@ -149,7 +148,7 @@ public class PlayerProgressionCalculatorTests
     [TestCase(8,  "Chad Gamer",        140, 8,  4, 10,  "Viciado",           180, 9, 4, 15)]
     [TestCase(9,  "Viciado",           180, 9,  4, 15,  "Sem Família",       230, 10, 5, 22)]
     [TestCase(10, "Sem Família",       230, 10, 5, 22,  "Fearow",            300, 12, 6, 30)]
-    public void AllRanks_FromNoobToSemFamilia_MatchExactThresholdsAndNextRank(
+    public void AllRanks_FromCasualToSemFamilia_MatchExactThresholdsAndNextRank(
         int expectedTier,
         string expectedTitle,
         int runs,

@@ -120,7 +120,6 @@ internal static class ArchetypeMatchers
                     GameStatus.Playing => "jogando-agora",
                     GameStatus.Completed => "finalizados",
                     GameStatus.Paused => "pausados",
-                    GameStatus.Dropped => "abandonados",
                     _ => "quero-jogar"
                 }))
             .ToList();

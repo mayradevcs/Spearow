@@ -19,5 +19,7 @@ public sealed class EmailCodeConfiguration : IEntityTypeConfiguration<EmailCode>
             .WithMany()
             .HasForeignKey(c => c.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+        builder.Property(x => x.FailedAttempts).IsConcurrencyToken();
+        builder.Property(x => x.ConsumedAt).IsConcurrencyToken();
     }
 }

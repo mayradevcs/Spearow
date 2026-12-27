@@ -1,3 +1,4 @@
+using Domain.Services;
 using Api.Features.Games;
 using Application.Contracts;
 using Domain.Entities;
@@ -9,7 +10,7 @@ public static partial class AddGameToShelf
 {
     private static Response BuildResponse(Game game, UserGame userGame, DateTimeOffset now)
     {
-        var normalizedGamePlatforms = IgdbPlatformNormalizer.NormalizeLabels(game.OfficialPlatforms);
+        var normalizedGamePlatforms = PlatformNormalizer.NormalizeLabels(game.OfficialPlatforms);
         var orderedRuns = userGame.Runs
             .OrderBy(r => r.CreatedAtUtc)
             .ThenBy(r => r.Id)

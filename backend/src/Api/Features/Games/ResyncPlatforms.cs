@@ -1,3 +1,4 @@
+using Domain.Services;
 using Application.Contracts;
 using Infrastructure.Data;
 using Infrastructure.ExternalApis.Igdb;
@@ -40,7 +41,7 @@ public static class ResyncPlatforms
                 continue;
             }
 
-            var merged = IgdbPlatformNormalizer.MergeCanonical(game.OfficialPlatforms, dto.Platforms);
+            var merged = PlatformNormalizer.MergeCanonical(game.OfficialPlatforms, dto.Platforms);
             if (merged.Count == 0 ||
                 game.OfficialPlatforms.SequenceEqual(merged, StringComparer.OrdinalIgnoreCase))
             {

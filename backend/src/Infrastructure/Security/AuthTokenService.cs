@@ -1,9 +1,9 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using Domain.Entities;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Infrastructure.Security;
@@ -35,7 +35,17 @@ public sealed class AuthTokenService(IConfiguration configuration, TimeProvider 
         return (secret, issuer, audience);
     }
 
-    public string IssueJwtAccessToken(User user)
+    public const string SessionIdClaim = "session_id";
+
+    /// <summary>HMAC com chave derivada do segredo do servidor: um dump do banco não revela o código.</summary>
+    public string ComputeEmailCodeHash(Guid userId, string code)
+    {
+        var (secret, _, _) = ResolveJwtSettings(configuration);
+        var key = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), "spearow:email-code"u8);
+        return Convert.ToHexStringLower(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes($"{userId}:{code}")));
+    }
+
+    public string IssueJwtAccessToken(User user, Guid sessionId)
     {
         var (secret, issuer, audience) = ResolveJwtSettings(configuration);
 
@@ -43,20 +53,23 @@ public sealed class AuthTokenService(IConfiguration configuration, TimeProvider 
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
         var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        var token = new JwtSecurityToken(
-            issuer: issuer,
-            audience: audience,
-            claims:
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = issuer,
+            Audience = audience,
+            Subject = new ClaimsIdentity(
             [
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim("scope", "spearow.api")
-            ],
-            notBefore: now,
-            expires: now.AddMinutes(15),
-            signingCredentials: creds);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
+                // Nomes curtos do JWT; o JwtBearer os devolve como NameIdentifier e Name.
+                new Claim("nameid", user.Id.ToString()),
+                new Claim("unique_name", user.Username),
+                new Claim("scope", "spearow.api"),
+                new Claim(SessionIdClaim, sessionId.ToString())
+            ]),
+            IssuedAt = now,
+            NotBefore = now,
+            Expires = now.AddMinutes(15),
+            SigningCredentials = creds
+        });
     }
 
     public static string GenerateRandomTokenBase64Url(int byteLength)

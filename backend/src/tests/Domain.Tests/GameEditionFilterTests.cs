@@ -56,7 +56,7 @@ public class GameEditionFilterTests
     }
 
     [Test]
-    public void Game_Create_AcceptsMainAndRemake_AndRejectsCommercialEditionsAndDisallowedTypes()
+    public void Game_Create_AcceptsMainAndRemake_AndRejectsNoCampaignCommercialEditionsAndDisallowedTypes()
     {
         var mainGame = Game.Create(101, "God of War", "url", 2005, ["Ação & Combate"], ["PS2"], true, igdbGameType: 0);
         var remake = Game.Create(102, "Final Fantasy VII Remake", "url", 2020, ["RPG"], ["PS4", "PS5"], true, igdbGameType: 8);
@@ -65,12 +65,15 @@ public class GameEditionFilterTests
         Assert.That(remake.Title, Is.EqualTo("Final Fantasy VII Remake"));
 
         Assert.Throws<DomainException>(() =>
+            Game.Create(200, "Valorant", "url", 2020, ["Shooter"], ["PC"], hasSinglePlayerCampaign: false, igdbGameType: 0));
+
+        Assert.Throws<DomainException>(() =>
             Game.Create(201, "The Legend of Zelda: Breath of the Wild - Limited Edition", "url", 2017, ["Aventura"], ["Switch"], true, igdbGameType: 0));
 
         Assert.Throws<DomainException>(() =>
             Game.Create(202, "Elden Ring", "url", 2022, ["RPG"], ["PC"], true, igdbGameType: 0, versionParentId: 119133));
 
-        foreach (var disallowedType in new[] { 3, 4, 5, 9, 10, 11, 13, 14 })
+        foreach (var disallowedType in new[] { 1, 3, 4, 5, 9, 10, 11, 13, 14 })
         {
             Assert.Throws<DomainException>(() =>
                 Game.Create(200 + disallowedType, "Invalid Entry", "url", 2022, ["RPG"], ["PC"], true, igdbGameType: disallowedType));
@@ -97,7 +100,7 @@ public class GameEditionFilterTests
         Assert.That(futureGame.IsUnreleased(now), Is.True);
         Assert.DoesNotThrow(() => futureGame.EnsureStatusAllowed(GameStatus.WantToPlay, now));
 
-        foreach (var blocked in new[] { GameStatus.Playing, GameStatus.Paused, GameStatus.Completed, GameStatus.Dropped })
+        foreach (var blocked in new[] { GameStatus.Playing, GameStatus.Paused, GameStatus.Completed })
         {
             Assert.Throws<DomainException>(() => futureGame.EnsureStatusAllowed(blocked, now));
         }

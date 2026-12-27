@@ -1,7 +1,11 @@
 using Api.Endpoints;
 using System.Security.Claims;
+using Application.DTOs;
+using Domain.Entities;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Profile;
@@ -11,13 +15,15 @@ public static class DeleteAccount
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
         group.MapDelete("/account", HandleAsync)
-            .RequireRateLimiting("api-write");
+            .RequireRateLimiting("auth-strict");
     }
 
-    public static async Task<Results<NoContent, NotFound>> HandleAsync(
+    public static async Task<Results<NoContent, NotFound, BadRequest<string>>> HandleAsync(
+        [FromBody] DeleteAccountRequest request,
         ClaimsPrincipal user,
         HttpResponse httpResponse,
         AppDbContext db,
+        IPasswordHasher<User> hasher,
         IHostEnvironment environment,
         CancellationToken ct)
     {
@@ -27,6 +33,11 @@ public static class DeleteAccount
         if (player is null)
         {
             return TypedResults.NotFound();
+        }
+
+        if (hasher.VerifyHashedPassword(player, player.PasswordHash, request.CurrentPassword) == PasswordVerificationResult.Failed)
+        {
+            return TypedResults.BadRequest("Senha atual incorreta.");
         }
 
         var sessions = await db.GameSessions.Where(s => s.UserId == userId).ToListAsync(ct);

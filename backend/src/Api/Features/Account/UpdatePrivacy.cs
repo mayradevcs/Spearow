@@ -15,12 +15,17 @@ public static class UpdatePrivacy
             .RequireRateLimiting("api-write");
     }
 
-    public static async Task<Results<NoContent, NotFound>> HandleAsync(
+    public static async Task<Results<NoContent, NotFound, BadRequest<string>>> HandleAsync(
         UpdatePrivacyRequest request,
         ClaimsPrincipal principal,
         AppDbContext db,
         CancellationToken ct)
     {
+        if (!Enum.IsDefined(request.FriendListVisibility))
+        {
+            return TypedResults.BadRequest("Visibilidade da lista de amigos inválida.");
+        }
+
         var userId = EndpointHelpers.GetUserId(principal);
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (user is null)

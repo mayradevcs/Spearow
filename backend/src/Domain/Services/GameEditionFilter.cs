@@ -18,8 +18,18 @@ public static class GameEditionFilter
         $"(?:(?:^|[\\s:\\-\\u2013\\u2014/]){CommercialSuffixCore}|\\({CommercialSuffixCore}\\)|\\[{CommercialSuffixCore}\\])$",
         RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    public const string MultiplayerOnlyRejectionMessage =
+        "O Spearow é de campanhas: jogos só multiplayer não entram.";
+
+    public const int IgdbSinglePlayerMode = 1;
+    public const int IgdbCooperativeMode = 3;
+
     public static bool IsAllowedIgdbGameType(int gameType) =>
         gameType is 0 or 8;
+
+    /// <summary>Campanha é jogada sozinho ou em cooperativo; só competitivo/online fica de fora.</summary>
+    public static bool HasCampaignMode(IReadOnlyList<int> igdbGameModes) =>
+        igdbGameModes.Contains(IgdbSinglePlayerMode) || igdbGameModes.Contains(IgdbCooperativeMode);
 
     public static bool IsCommercialEditionTitle(string? title)
     {

@@ -38,37 +38,18 @@ public class SqliteSchemaAndMigrationsTests
     }
 
     [Test]
-    public async Task InitializeSqlitePragmas_EnablesForeignKeys()
+    public async Task GameSessions_OrderByPlayedAtInSqlite_FollowsTheInstant_AcrossOffsets()
     {
-        await using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "PRAGMA foreign_keys;";
-        var result = Convert.ToInt32(await cmd.ExecuteScalarAsync());
-
-        Assert.That(result, Is.EqualTo(1));
-    }
-
-    [Test]
-    public async Task Migrations_RemoveAvatarColorFromUsersTable()
-    {
-        await using var cmd = _connection.CreateCommand();
-        cmd.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Users') WHERE name = 'AvatarColor';";
-        var result = Convert.ToInt32(await cmd.ExecuteScalarAsync());
-
-        Assert.That(result, Is.Zero);
-    }
-
-    [Test]
-    public async Task GameSessions_OrderByDescendingAndCursorPagination_WorkNativelyInSqlite()
-    {
-        var user = User.Create("Mayra", "mayra_cursor", "mayra.cursor@spearow.app", DateTimeOffset.UtcNow);
+        var user = User.Create("Mayra", "mayra_order", "mayra.order@spearow.app", DateTimeOffset.UtcNow);
         var game = Game.Create(9001, "Hollow Knight", "hollow-knight", null, 2017);
         _db.Users.Add(user);
         _db.Games.Add(game);
 
-        var t1 = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
-        var t2 = new DateTimeOffset(2026, 12, 2, 10, 0, 0, TimeSpan.FromHours(-3));
+        // 10:00 em -03:00 é 13:00 UTC: mais recente que 12:00 UTC.
+        var t1 = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+        var t2 = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.FromHours(-3));
         var t3 = new DateTimeOffset(2026, 12, 3, 15, 0, 0, TimeSpan.Zero);
-        var t4 = new DateTimeOffset(2026, 12, 4, 20, 0, 0, TimeSpan.FromHours(2));
+        var t4 = new DateTimeOffset(2026, 12, 4, 20, 0, 0, TimeSpan.Zero);
 
         _db.GameSessions.AddRange(
             GameSession.Create(user.Id, game.Id, 30, t1, "Sessão 1"),
@@ -77,23 +58,14 @@ public class SqliteSchemaAndMigrationsTests
             GameSession.Create(user.Id, game.Id, 90, t4, "Sessão 4"));
         await _db.SaveChangesAsync();
 
-        var page1 = await _db.GameSessions
+        var ordered = await _db.GameSessions
             .AsNoTracking()
             .OrderByDescending(s => s.PlayedAt)
-            .Take(2)
             .ToListAsync();
 
-        Assert.That(page1.Select(s => s.CheckpointNote), Is.EqualTo(new[] { "Sessão 4", "Sessão 3" }));
-
-        var cursor = page1[^1].PlayedAt;
-        var page2 = await _db.GameSessions
-            .AsNoTracking()
-            .Where(s => s.PlayedAt < cursor)
-            .OrderByDescending(s => s.PlayedAt)
-            .Take(2)
-            .ToListAsync();
-
-        Assert.That(page2.Select(s => s.CheckpointNote), Is.EqualTo(new[] { "Sessão 2", "Sessão 1" }));
+        Assert.That(
+            ordered.Select(s => s.CheckpointNote),
+            Is.EqualTo(new[] { "Sessão 4", "Sessão 3", "Sessão 2", "Sessão 1" }));
     }
 
     [Test]

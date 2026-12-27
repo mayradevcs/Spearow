@@ -14,17 +14,25 @@ public sealed partial class IgdbCatalogService(
     TimeProvider? timeProvider = null,
     ILogger<IgdbCatalogService>? logger = null) : IGameCatalogProvider
 {
-    private const string SearchCacheKeyPrefix = "igdb:search:v16:";
-    private const string DiscoverCacheKey = "igdb:discover:by_genre:v12";
-    private const string ByIdCacheKeyPrefix = "igdb:by_id:v8:";
+    private const string SearchCacheKeyPrefix = "igdb:search:v17:";
+    private const string DiscoverCacheKey = "igdb:discover:by_genre:v13";
+    private const string ByIdCacheKeyPrefix = "igdb:by_id:v9:";
+    private const string UpcomingCacheKey = "igdb:upcoming:v4";
+    private const int UpcomingWindowMonths = 6;
+    private const int BigSeriesRatingCount = 300;
+    private const int BigSeriesMinHypes = 20;
+    private const int BigStudioRatingCount = 500;
+    private const int BigStudioMinHypes = 50;
+    private const int UpcomingSureHypes = 150;
+    private const int ExactDayDateFormat = 0;
     public const string PlatformSyncCooldownPrefix = "igdb:platform_sync:v1:";
     public static readonly TimeSpan SearchCacheDuration = TimeSpan.FromMinutes(20);
 
     private const string SearchGameFields =
-        "id, name, slug, summary, first_release_date, aggregated_rating, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type";
+        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type, game_modes, artworks.image_id, artworks.width, artworks.height, artworks.artwork_type, screenshots.image_id";
 
     private const string GameFields =
-        "id, name, slug, summary, first_release_date, aggregated_rating, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type";
+        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type, game_modes, artworks.image_id, artworks.width, artworks.height, artworks.artwork_type, screenshots.image_id";
 
     private static readonly (string Slug, string Name, string Tagline, int GenreId)[] DiscoveryGenres =
     [
@@ -104,7 +112,7 @@ public sealed partial class IgdbCatalogService(
         cache.Set(
             cacheKey,
             results,
-            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = SearchCacheDuration });
+            new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = SearchCacheDuration, Size = 1 });
         return results;
     }
 
@@ -122,7 +130,7 @@ public sealed partial class IgdbCatalogService(
         {
             sb.AppendLine($"query games \"{genre.Slug}\" {{");
             sb.AppendLine($"  fields {GameFields};");
-            sb.AppendLine($"  where version_parent = null & game_type = (0, 8) & cover != null & genres = ({genre.GenreId}) & game_modes = (1) & total_rating_count >= 120;");
+            sb.AppendLine($"  where version_parent = null & game_type = (0, 8) & cover != null & genres = ({genre.GenreId}) & game_modes = (1,3) & total_rating_count >= 120;");
             sb.AppendLine("  sort total_rating_count desc;");
             sb.AppendLine("  limit 10;");
             sb.AppendLine("};");
@@ -175,11 +183,116 @@ public sealed partial class IgdbCatalogService(
 
         if (sections.Count > 0)
         {
-            cache.Set(DiscoverCacheKey, (IReadOnlyList<GenreDiscoverySectionDto>)sections, TimeSpan.FromHours(4));
+            cache.Set(DiscoverCacheKey, (IReadOnlyList<GenreDiscoverySectionDto>)sections, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(4), Size = 1 });
         }
 
         return sections;
     }
+
+    public async Task<IReadOnlyList<CatalogGameDto>> GetUpcomingAsync(CancellationToken ct)
+    {
+        if (cache.TryGetValue(UpcomingCacheKey, out IReadOnlyList<CatalogGameDto>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var token = await GetAccessTokenAsync(ct);
+        var now = _timeProvider.GetUtcNow();
+        var body =
+            $"fields {GameFields}, hypes, release_dates.date, release_dates.date_format;\n" +
+            $"where first_release_date > {now.ToUnixTimeSeconds()} & first_release_date < {now.AddMonths(UpcomingWindowMonths).ToUnixTimeSeconds()}" +
+            $" & hypes >= {BigSeriesMinHypes} & version_parent = null & game_type = (0, 8) & cover != null;\n" +
+            "sort hypes desc;\n" +
+            "limit 100;";
+
+        var items = await PostIgdbAsync<List<IgdbGamePayload>>("games", body, token, ct) ?? [];
+        // Com só o mês ou o trimestre anunciado, o IGDB grava um dia qualquer do período.
+        var dated = items
+            .Where(IsCatalogEligiblePayload)
+            .Where(item => item.ReleaseDates?.Any(r => r.Date == item.FirstReleaseDate && r.DateFormat == ExactDayDateFormat) == true)
+            .ToList();
+        var known = await GetKnownNamesAsync(dated.Where(item => item.Hypes < UpcomingSureHypes).ToList(), token, ct);
+
+        IReadOnlyList<CatalogGameDto> results = dated
+            .Where(item => item.Hypes >= UpcomingSureHypes
+                || SeriesKeys(item).Any(known.Series.Contains)
+                || (item.Hypes >= BigStudioMinHypes && DeveloperIds(item).Any(known.Studios.Contains)))
+            .OrderBy(item => item.FirstReleaseDate)
+            .Select(item => MapGamePayload(item, now, null))
+            .ToList();
+
+        if (results.Count > 0)
+        {
+            cache.Set(UpcomingCacheKey, results, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(6), Size = 1 });
+        }
+
+        return results;
+    }
+
+    /// <summary>Quais séries e estúdios desses jogos já tiveram um título muito avaliado, numa consulta só.</summary>
+    private async Task<(HashSet<(bool IsFranchise, int Id)> Series, HashSet<int> Studios)> GetKnownNamesAsync(
+        IReadOnlyList<IgdbGamePayload> games,
+        string token,
+        CancellationToken ct)
+    {
+        var series = games.SelectMany(SeriesKeys).Distinct().ToList();
+        var franchiseIds = string.Join(',', series.Where(k => k.IsFranchise).Select(k => k.Id));
+        var collectionIds = string.Join(',', series.Where(k => !k.IsFranchise).Select(k => k.Id));
+        var studioIds = string.Join(',', games.SelectMany(DeveloperIds).Distinct());
+
+        var clauses = new List<string>();
+        if (franchiseIds.Length > 0)
+        {
+            clauses.Add($"franchises = ({franchiseIds}) | franchise = ({franchiseIds})");
+        }
+        if (collectionIds.Length > 0)
+        {
+            clauses.Add($"collections = ({collectionIds})");
+        }
+        if (studioIds.Length > 0)
+        {
+            clauses.Add($"involved_companies.company = ({studioIds})");
+        }
+        if (clauses.Count == 0)
+        {
+            return ([], []);
+        }
+
+        var body =
+            "fields franchises, franchise, collections, involved_companies.company, involved_companies.developer, total_rating_count;\n" +
+            $"where total_rating_count >= {BigSeriesRatingCount} & ({string.Join(" | ", clauses)});\n" +
+            "sort total_rating_count desc;\n" +
+            "limit 500;";
+        var hits = await PostIgdbAsync<List<IgdbKnownGamePayload>>("games", body, token, ct) ?? [];
+
+        var bigSeries = hits
+            .SelectMany(hit => (hit.Franchises ?? [])
+                .Concat(hit.Franchise is { } main ? [main] : [])
+                .Select(id => (IsFranchise: true, Id: id))
+                .Concat((hit.Collections ?? []).Select(id => (IsFranchise: false, Id: id))))
+            .ToHashSet();
+        var bigStudios = hits
+            .Where(hit => hit.TotalRatingCount >= BigStudioRatingCount)
+            .SelectMany(hit => hit.InvolvedCompanies ?? [])
+            .Where(company => company.Developer)
+            .Select(company => company.Company)
+            .ToHashSet();
+
+        return (bigSeries, bigStudios);
+    }
+
+    private static IEnumerable<int> DeveloperIds(IgdbGamePayload item) =>
+        (item.InvolvedCompanies ?? [])
+            .Where(c => c.Developer == true)
+            .Select(c => c.Company?.Id ?? 0)
+            .Where(id => id > 0);
+
+    private static IEnumerable<(bool IsFranchise, int Id)> SeriesKeys(IgdbGamePayload item) =>
+        (item.Franchises ?? [])
+            .Append(item.Franchise)
+            .Select(f => (IsFranchise: true, Id: f?.Id ?? 0))
+            .Concat((item.Collections ?? []).Select(c => (IsFranchise: false, Id: c.Id ?? 0)))
+            .Where(key => key.Id > 0);
 
     public async Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(
         IEnumerable<int> igdbIds,
@@ -241,7 +354,7 @@ public sealed partial class IgdbCatalogService(
                 {
                     var mapped = MapGamePayload(item, nowUtc, childPlatforms.GetValueOrDefault(item.Id));
                     resultsById[item.Id] = mapped;
-                    cache.Set($"{ByIdCacheKeyPrefix}{item.Id}", mapped, TimeSpan.FromHours(6));
+                    cache.Set($"{ByIdCacheKeyPrefix}{item.Id}", mapped, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(6), Size = 1 });
                 }
             }
         }

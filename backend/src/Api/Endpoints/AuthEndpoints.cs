@@ -17,6 +17,7 @@ public static class AuthEndpoints
     internal const string RefreshCookieName = "spearow_refresh";
     private static readonly TimeSpan RefreshTokenLifetime = TimeSpan.FromDays(14);
     private static readonly TimeSpan EmailVerificationLifetime = TimeSpan.FromHours(24);
+    private static string? _dummyHash;
 
     public static void MapAuthEndpoints(this WebApplication app)
     {
@@ -38,11 +39,10 @@ public static class AuthEndpoints
             var normalizedEmail = request.Email.Trim().ToLowerInvariant();
             var normalizedUsername = User.NormalizeUsername(request.Username);
 
-            if (await db.Users.AnyAsync(
-                u => u.NormalizedEmail == normalizedEmail || u.NormalizedUsername == normalizedUsername,
-                ct))
+            // Username é público; já o e-mail não pode ser confirmado por quem não é o dono.
+            if (await db.Users.AnyAsync(u => u.NormalizedUsername == normalizedUsername, ct))
             {
-                return TypedResults.Conflict("E-mail ou username já cadastrado.");
+                return TypedResults.Conflict("Este username já está em uso.");
             }
 
             try
@@ -50,6 +50,17 @@ public static class AuthEndpoints
                 var now = timeProvider.GetUtcNow().ToUniversalTime();
                 var user = User.Create(request.DisplayName, request.Username, request.Email, now);
                 user.SetPasswordHash(hasher.HashPassword(user, request.Password));
+
+                if (await db.Users.AnyAsync(u => u.NormalizedEmail == normalizedEmail, ct))
+                {
+                    await emailSender.SendAsync(
+                        user.Email,
+                        "Você já tem uma conta no Spearow",
+                        "Alguém tentou criar uma conta com este e-mail. Se foi você, entre normalmente " +
+                        "ou use \"Esqueci minha senha\". Se não foi, ignore este aviso.",
+                        ct);
+                    return TypedResults.Created();
+                }
 
                 var rawToken = AuthTokenService.GenerateRandomTokenBase64Url(32);
                 var verification = EmailVerificationToken.Create(
@@ -116,15 +127,23 @@ public static class AuthEndpoints
             AppDbContext db,
             IPasswordHasher<User> hasher,
             AuthTokenService tokenService,
-            IEmailSender emailSender,
-            ILoggerFactory loggerFactory,
+            IBackgroundEmail emails,
+            LoginThrottle throttle,
             TimeProvider timeProvider,
             CancellationToken ct) =>
         {
             var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+            if (!throttle.TryAcquire(normalizedEmail))
+            {
+                return TypedResults.StatusCode(StatusCodes.Status429TooManyRequests);
+            }
+
             var user = await db.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, ct);
             if (user is null || string.IsNullOrWhiteSpace(user.PasswordHash))
             {
+                // Mesmo custo de uma conta existente, para o tempo de resposta não revelar o cadastro.
+                _dummyHash ??= hasher.HashPassword(null!, Guid.NewGuid().ToString());
+                hasher.VerifyHashedPassword(null!, _dummyHash, request.Password);
                 return TypedResults.Unauthorized();
             }
 
@@ -158,10 +177,9 @@ public static class AuthEndpoints
                 user,
                 httpResponse.HttpContext,
                 db,
-                emailSender,
+                emails,
                 timeProvider.GetUtcNow(),
                 secureCookies,
-                loggerFactory.CreateLogger(nameof(NewDeviceAlert)),
                 ct);
 
             return TypedResults.Ok(response);
@@ -203,17 +221,25 @@ public static class AuthEndpoints
 
             existing.MarkRotated();
 
-            var response = await IssueSessionAsync(
-                user,
-                existing.FamilyId,
-                now,
-                db,
-                tokenService,
-                httpResponse,
-                secureCookies,
-                ct);
-
-            return TypedResults.Ok(response);
+            try
+            {
+                return TypedResults.Ok(await IssueSessionAsync(
+                    user,
+                    existing.FamilyId,
+                    now,
+                    db,
+                    tokenService,
+                    httpResponse,
+                    secureCookies,
+                    ct));
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Outra requisição girou este token primeiro: é reuso, e nada daqui foi gravado.
+                db.ChangeTracker.Clear();
+                await RevokeTokenFamilyAsync(db, existing.FamilyId, now, ct);
+                return TypedResults.Unauthorized();
+            }
         });
 
         auth.MapPost("/logout", async (
@@ -270,7 +296,7 @@ public static class AuthEndpoints
             rawRefresh,
             BuildRefreshCookieOptions(secureCookies, expiresAt));
 
-        var jwt = tokenService.IssueJwtAccessToken(user);
+        var jwt = tokenService.IssueJwtAccessToken(user, familyId);
         return new AuthTokenResponse(
             jwt,
             user.Id,
@@ -285,16 +311,9 @@ public static class AuthEndpoints
         DateTimeOffset now,
         CancellationToken ct)
     {
-        var familyTokens = await db.RefreshTokens
+        await db.RefreshTokens
             .Where(t => t.FamilyId == familyId && t.RevokedAt == null)
-            .ToListAsync(ct);
-
-        foreach (var token in familyTokens)
-        {
-            token.Revoke(now);
-        }
-
-        await db.SaveChangesAsync(ct);
+            .ExecuteUpdateAsync(set => set.SetProperty(t => t.RevokedAt, now), ct);
     }
 
     private static CookieOptions BuildRefreshCookieOptions(bool secure, DateTimeOffset? expiresAt = null) => new()

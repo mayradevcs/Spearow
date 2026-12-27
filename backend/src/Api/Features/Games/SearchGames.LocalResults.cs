@@ -59,7 +59,7 @@ public static partial class SearchGames
                 string.IsNullOrWhiteSpace(g.CoverUrl) ? null : g.CoverUrl,
                 g.ReleaseYear == 0 ? null : g.ReleaseYear,
                 g.Genres,
-                IgdbPlatformNormalizer.NormalizeLabels(g.OfficialPlatforms),
+                PlatformNormalizer.NormalizeLabels(g.OfficialPlatforms),
                 null,
                 null,
                 null,

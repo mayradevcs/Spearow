@@ -1,6 +1,6 @@
 using Domain.Entities;
+using Domain.Services;
 using Infrastructure.Data;
-using Infrastructure.Email;
 using Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,16 +15,14 @@ public static class NewDeviceAlert
     private const string CookieName = "spearow_device";
     private const int MaxAlertsPerDay = 3;
     private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(365);
-    private static readonly TimeSpan BrasiliaOffset = TimeSpan.FromHours(-3);
 
     public static async Task HandleLoginAsync(
         User user,
         HttpContext http,
         AppDbContext db,
-        IEmailSender emailSender,
+        IBackgroundEmail emails,
         DateTimeOffset now,
         bool secureCookies,
-        ILogger logger,
         CancellationToken ct)
     {
         if (!http.Request.Cookies.TryGetValue(CookieName, out var deviceId) || string.IsNullOrWhiteSpace(deviceId))
@@ -60,22 +58,13 @@ public static class NewDeviceAlert
             return;
         }
 
-        try
-        {
-            await emailSender.SendAsync(
-                user.Email,
-                "Novo acesso à sua conta do Spearow",
-                $"Sua conta foi acessada por um dispositivo novo ({Describe(http.Request.Headers.UserAgent.ToString())}) " +
-                $"em {now.ToOffset(BrasiliaOffset):dd/MM/yyyy 'às' HH:mm} (horário de Brasília). " +
-                "Se foi você, não precisa fazer nada. Se não foi, altere sua senha em Configurações: " +
-                "isso desconecta os outros dispositivos.",
-                ct);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
-        {
-            // O aviso é acessório: falha no provedor não pode impedir o login.
-            logger.LogWarning(ex, "Falha ao enviar aviso de novo dispositivo.");
-        }
+        emails.Enqueue(
+            user.Email,
+            "Novo acesso à sua conta do Spearow",
+            $"Sua conta foi acessada por um dispositivo novo ({Describe(http.Request.Headers.UserAgent.ToString())}) " +
+            $"em {ProductCalendar.ToLocal(now):dd/MM/yyyy 'às' HH:mm} (horário de Brasília). " +
+            "Se foi você, não precisa fazer nada. Se não foi, altere sua senha em Configurações: " +
+            "isso desconecta os outros dispositivos.");
     }
 
     private static string Describe(string userAgent)

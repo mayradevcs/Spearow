@@ -2,30 +2,40 @@ using System.Security.Claims;
 using Application.Analytics;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Api.Endpoints;
 
 public static class AnalyticsEndpoints
 {
+    private const string CatalogCacheKey = "analytics:catalog";
+    private static readonly TimeSpan CatalogCacheDuration = TimeSpan.FromMinutes(5);
+
     public static void MapAnalyticsEndpoint(this RouteGroupBuilder api)
     {
         api.MapGet("/analytics", async (
             ClaimsPrincipal user,
             AppDbContext db,
+            IMemoryCache cache,
             TimeProvider timeProvider,
             CancellationToken ct) =>
         {
             var userId = EndpointHelpers.GetUserId(user);
-            var catalog = await db.Games
-                .AsNoTracking()
-                .Select(g => new AnalyticsCalculator.AnalyticsCatalogGameProjection(
-                    g.Id,
-                    g.Title,
-                    g.CoverUrl,
-                    g.ReleaseYear,
-                    g.Genres,
-                    g.OfficialPlatforms))
-                .ToListAsync(ct);
+            var catalog = await cache.GetOrCreateAsync(CatalogCacheKey, async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = CatalogCacheDuration;
+                entry.Size = 1;
+                return await db.Games
+                    .AsNoTracking()
+                    .Select(g => new AnalyticsCalculator.AnalyticsCatalogGameProjection(
+                        g.Id,
+                        g.Title,
+                        g.CoverUrl,
+                        g.ReleaseYear,
+                        g.Genres,
+                        g.OfficialPlatforms))
+                    .ToListAsync(ct);
+            });
 
             var userGames = await db.UserGames
                 .AsNoTracking()
@@ -56,7 +66,7 @@ public static class AnalyticsEndpoints
                 .ToListAsync(ct);
 
             return TypedResults.Ok(
-                AnalyticsCalculator.ComputeFromProjections(userGames, sessions, catalog, timeProvider));
+                AnalyticsCalculator.ComputeFromProjections(userGames, sessions, catalog!, timeProvider));
         }).RequireRateLimiting("api-read");
     }
 

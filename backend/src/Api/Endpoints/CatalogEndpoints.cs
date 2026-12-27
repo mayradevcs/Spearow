@@ -18,7 +18,7 @@ public static class CatalogEndpoints
             .RequireRateLimiting("api-read");
     }
 
-    private static async Task<Ok<List<CatalogGameDto>>> HandleAsync(
+    private static async Task<Ok<List<CatalogListItemDto>>> HandleAsync(
         AppDbContext db,
         TimeProvider timeProvider,
         HttpResponse httpResponse,
@@ -58,7 +58,7 @@ public static class CatalogEndpoints
             .ToListAsync(ct);
 
         var dtos = games
-            .Select(g => new CatalogGameDto(
+            .Select(g => new CatalogListItemDto(
                 g.Id,
                 g.IgdbId,
                 g.Title,

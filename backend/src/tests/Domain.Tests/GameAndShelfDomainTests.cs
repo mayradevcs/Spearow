@@ -1,5 +1,4 @@
 using Domain.Entities;
-using Domain.Exceptions;
 using NUnit.Framework;
 
 namespace Domain.Tests;
@@ -42,19 +41,6 @@ public class GameAndShelfDomainTests
         Assert.That(
             Game.GetAvailableShelfPlatforms(consoleOnly.OfficialPlatforms),
             Is.EqualTo(new[] { "PS2", "PSP", "DS", "Retrô", "PC", "Portátil", "Emulador" }));
-    }
-
-    [Test]
-    public void Game_Create_RejectsNonCampaignOrDlcOrBundle()
-    {
-        Assert.Throws<DomainException>(() =>
-            Game.Create(1, "Valorant", "url", 2020, ["Shooter"], ["PC"], false, 0, null));
-
-        Assert.Throws<DomainException>(() =>
-            Game.Create(2, "Shadow of the Erdtree", "url", 2024, ["RPG"], ["PC"], true, 1, null));
-
-        Assert.Throws<DomainException>(() =>
-            Game.Create(3, "Edition Bundle", "url", 2024, ["RPG"], ["PC"], true, 3, 100));
     }
 
     [Test]

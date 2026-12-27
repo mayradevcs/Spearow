@@ -1,3 +1,4 @@
+using Domain.Services;
 using Api.Endpoints;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
@@ -5,7 +6,6 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -30,6 +30,35 @@ public static class UpdateShelfStatus
         int? CompletionYear = null,
         string? PlayedPlatform = null,
         CompletionTier CompletionTier = Domain.Enums.CompletionTier.None);
+
+    internal sealed record GameInfo(
+        Guid Id,
+        string Title,
+        int? ReleaseYear,
+        DateTimeOffset? FirstReleaseDate,
+        int? MainStoryMinutes,
+        int? ExplorerMinutes,
+        int? CompletionistMinutes);
+
+    /// <summary>Regra de mudança de status, compartilhada com a edição em massa.</summary>
+    internal static void Apply(UserGame userGame, GameInfo? gameInfo, Request request, DateTimeOffset now)
+    {
+        Game.EnsureStatusAllowed(gameInfo?.FirstReleaseDate, request.Status, now);
+
+        var rawPlayedPlatform = request.PlayedPlatform ?? request.Platform;
+        var normalizedPlayedPlatform = PlatformNormalizer.NormalizePlayedPlatform(rawPlayedPlatform);
+
+        userGame.ChangeStatus(
+            request.Status,
+            now,
+            request.CompletionYear,
+            normalizedPlayedPlatform,
+            gameInfo?.ReleaseYear,
+            request.CheckpointNote,
+            normalizedPlayedPlatform,
+            request.CompletionTier);
+        userGame.AwardRunXp(gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes);
+    }
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -59,29 +88,13 @@ public static class UpdateShelfStatus
 
         try
         {
-            var now = timeProvider.GetUtcNow();
             var gameInfo = await db.Games
                 .AsNoTracking()
                 .Where(g => g.Id == userGame.GameId)
-                .Select(g => new { g.ReleaseYear, g.FirstReleaseDate, g.MainStoryMinutes, g.ExplorerMinutes, g.CompletionistMinutes })
+                .Select(g => new GameInfo(g.Id, g.Title, g.ReleaseYear, g.FirstReleaseDate, g.MainStoryMinutes, g.ExplorerMinutes, g.CompletionistMinutes))
                 .FirstOrDefaultAsync(ct);
 
-            Game.EnsureStatusAllowed(gameInfo?.FirstReleaseDate, request.Status, now);
-
-            var rawPlayedPlatform = request.PlayedPlatform ?? request.Platform;
-            var normalizedPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawPlayedPlatform)
-                ?? (string.IsNullOrWhiteSpace(rawPlayedPlatform) ? null : rawPlayedPlatform.Trim());
-
-            userGame.ChangeStatus(
-                request.Status,
-                now,
-                request.CompletionYear,
-                normalizedPlayedPlatform,
-                gameInfo?.ReleaseYear,
-                request.CheckpointNote,
-                normalizedPlayedPlatform,
-                request.CompletionTier);
-            userGame.AwardRunXp(gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes);
+            Apply(userGame, gameInfo, request, timeProvider.GetUtcNow());
             await db.SaveChangesAsync(ct);
 
             return TypedResults.Ok(new Response(

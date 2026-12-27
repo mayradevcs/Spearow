@@ -10,12 +10,18 @@ using Api.Features.Sessions;
 using Api.Features.Shelf;
 using Application.Contracts;
 using Infrastructure.Data;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 var hasTwitchCredentials = builder.Services.AddSpearowServices(
     builder.Configuration,
     builder.Environment);
 builder.Services.AddAuthAndCors(builder.Configuration, builder.Environment);
+builder.Services.AddProblemDetails();
+builder.Services.AddOutputCache();
+// O maior corpo legítimo é o perfil com avatar em data URL (~500 KB).
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 1_000_000);
 
 var app = builder.Build();
 
@@ -39,10 +45,30 @@ if (args.Contains(ResyncPlatforms.CommandName))
 }
 
 app.UseForwardedHeaders();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = exception => exception switch
+    {
+        BadHttpRequestException badRequest => badRequest.StatusCode,
+        UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
+        // Duas requisições criando o mesmo registro ao mesmo tempo (índice único ou chave primária).
+        DbUpdateException { InnerException: SqliteException { SqliteExtendedErrorCode: 2067 or 1555 } } =>
+            StatusCodes.Status409Conflict,
+        _ => StatusCodes.Status500InternalServerError
+    }
+});
+app.Use((context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers.XFrameOptions = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    return next(context);
+});
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+app.UseOutputCache();
 
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
@@ -65,12 +91,13 @@ api.MapCatalogEndpoint();
 GetMyShelf.MapEndpoint(api);
 AddGameToShelf.MapEndpoint(api);
 UpdateShelfStatus.MapEndpoint(api);
+UpdateShelfStatusBatch.MapEndpoint(api);
 CompleteShelfGame.MapEndpoint(api);
 RegisterReplay.MapEndpoint(api);
 UpdateCampaignRun.MapEndpoint(api);
 DeleteCampaignRun.MapEndpoint(api);
-BulkManageShelf.MapEndpoint(api);
 GetGameDetails.MapEndpoint(api);
+GetUpcomingGames.MapEndpoint(api);
 GetCatalogFranchises.MapEndpoint(app.MapGroup("/api"));
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
@@ -91,9 +118,11 @@ DeleteSession.MapEndpoint(api);
 api.MapAnalyticsEndpoint();
 ProfileEndpoints.MapEndpoints(api);
 CompleteOnboarding.MapEndpoint(api);
-api.MapCommunityEndpoints();
+GetFriends.MapEndpoint(api);
+RemoveFriend.MapEndpoint(api);
 FriendRequestEndpoints.MapEndpoints(api);
 GetFriendsFeed.MapEndpoint(api);
+GetCommunityHighlights.MapEndpoint(api);
 NotificationEndpoints.MapEndpoints(api);
 
 app.Run();

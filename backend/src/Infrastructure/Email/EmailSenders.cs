@@ -37,8 +37,15 @@ public sealed class ResendEmailSender(
         SendAsync(
             toEmail,
             "Confirme seu e-mail no Spearow",
-            $"Use este token para confirmar seu e-mail (válido por 24h): {rawToken}",
+            $"Confirme seu e-mail pelo link (válido por 24h): {BuildConfirmationLink(rawToken)}",
             ct);
+
+    private string BuildConfirmationLink(string rawToken)
+    {
+        var publicUrl = configuration["APP_PUBLIC_URL"]
+                        ?? throw new InvalidOperationException("APP_PUBLIC_URL não configurada.");
+        return $"{publicUrl.TrimEnd('/')}/confirm-email?token={Uri.EscapeDataString(rawToken)}";
+    }
 
     public async Task SendAsync(string toEmail, string subject, string text, CancellationToken ct = default)
     {

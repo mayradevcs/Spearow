@@ -1,6 +1,6 @@
+using Domain.Services;
 using Application.Contracts;
 using Domain.Entities;
-using Infrastructure.ExternalApis.Igdb;
 
 namespace Api.Features.Games;
 
@@ -11,13 +11,13 @@ internal static class CatalogGameSync
     /// </summary>
     public static void ApplyCatalog(this Game game, CatalogGameDto catalogGame, bool mergePlatforms)
     {
-        var platforms = IgdbPlatformNormalizer.NormalizeLabels(catalogGame.Platforms);
+        var platforms = PlatformNormalizer.NormalizeLabels(catalogGame.Platforms);
 
         game.UpdateMetadata(
             catalogGame.CoverUrl,
             catalogGame.ReleaseYear,
             catalogGame.Genres,
-            mergePlatforms ? IgdbPlatformNormalizer.MergeCanonical(game.OfficialPlatforms, platforms) : platforms,
+            mergePlatforms ? PlatformNormalizer.MergeCanonical(game.OfficialPlatforms, platforms) : platforms,
             catalogGame.TimeToBeatHastilyMinutes,
             catalogGame.TimeToBeatNormallyMinutes,
             catalogGame.TimeToBeatCompletelyMinutes,

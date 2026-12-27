@@ -6,6 +6,8 @@ namespace Infrastructure.ExternalApis.Igdb;
 
 public sealed partial class IgdbCatalogService
 {
+    private const string CooperativeModeName = "Cooperativo";
+
     private static readonly Dictionary<string, string> GenreDisplayNames = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Role-playing (RPG)"] = "RPG",
@@ -68,7 +70,7 @@ public sealed partial class IgdbCatalogService
             .ToList();
 
         var basePlatforms = ExtractCanonicalPlatforms(item.Platforms);
-        var platforms = IgdbPlatformNormalizer.MergeCanonical(basePlatforms, extraPlatforms);
+        var platforms = PlatformNormalizer.MergeCanonical(basePlatforms, extraPlatforms);
 
         var developer = item.InvolvedCompanies?
             .FirstOrDefault(ic => ic.Developer == true && !string.IsNullOrWhiteSpace(ic.Company?.Name))
@@ -112,10 +114,6 @@ public sealed partial class IgdbCatalogService
             ? franchiseName
             : collection.Name.Trim();
 
-        int? criticRating = item.AggregatedRating.HasValue
-            ? (int)Math.Round(item.AggregatedRating.Value, MidpointRounding.AwayFromZero)
-            : null;
-
         DateTimeOffset? firstReleaseDate = item.FirstReleaseDate.HasValue
             ? DateTimeOffset.FromUnixTimeSeconds(item.FirstReleaseDate.Value)
             : null;
@@ -137,7 +135,7 @@ public sealed partial class IgdbCatalogService
             Summary: summary,
             Developer: developer,
             Themes: themes,
-            GameModes: [],
+            GameModes: MapGameModes(item.GameModes),
             MainStoryMinutes: null,
             ExplorerMinutes: null,
             CompletionistMinutes: null,
@@ -148,8 +146,9 @@ public sealed partial class IgdbCatalogService
             FranchiseName: franchiseName,
             FirstReleaseDate: firstReleaseDate,
             IsUnreleased: isUnreleased,
-            CriticRating: criticRating,
-            CollectionName: collectionName);
+            CollectionName: collectionName,
+            BannerUrl: MapBannerUrl(item),
+            IsMultiplayerOnly: IsMultiplayerOnly(item));
     }
 
     private static bool IsCatalogEligiblePayload(IgdbGamePayload item)
@@ -169,8 +168,45 @@ public sealed partial class IgdbCatalogService
             return false;
         }
 
+        if (IsMultiplayerOnly(item))
+        {
+            return false;
+        }
+
         return !GameEditionFilter.IsCommercialEditionTitle(item.Name);
     }
+
+    // Sem a informação na IGDB, o jogo passa.
+    private static bool IsMultiplayerOnly(IgdbGamePayload item) =>
+        item.GameModes is { Count: > 0 } modes && !GameEditionFilter.HasCampaignMode(modes);
+
+    private static List<string> MapGameModes(IReadOnlyList<int>? modes) =>
+        modes?.Contains(GameEditionFilter.IgdbCooperativeMode) == true ? [CooperativeModeName] : [];
+
+    // Banner: arte promocional deitada (sem logo, depois com logo); sem ela, captura de tela.
+    private static string? MapBannerUrl(IgdbGamePayload item)
+    {
+        var artwork = (item.Artworks ?? [])
+            .Where(art => art.Width is not { } width || art.Height is not { } height || width * 10 >= height * 13)
+            .Select(art => (art.ImageId, Rank: BannerRank(art.ArtworkType)))
+            .Where(art => art.Rank is not null)
+            .OrderBy(art => art.Rank)
+            .Select(art => art.ImageId);
+
+        var imageId = artwork.Concat((item.Screenshots ?? []).Select(image => image.ImageId))
+            .FirstOrDefault(id => !string.IsNullOrWhiteSpace(id));
+
+        return imageId is null ? null : $"https://images.igdb.com/igdb/image/upload/t_screenshot_big/{imageId}.jpg";
+    }
+
+    // Tipos de arte da IGDB; logos, ícones, capas e infográficos ficam de fora.
+    private static int? BannerRank(int? artworkType) => artworkType switch
+    {
+        2 => 0, // key art sem logo
+        3 => 1, // key art com logo
+        1 or null => 2, // arte genérica
+        _ => null
+    };
 
     private static List<CatalogGameDto> DeduplicateSearchResults(IEnumerable<CatalogGameDto> candidates)
     {

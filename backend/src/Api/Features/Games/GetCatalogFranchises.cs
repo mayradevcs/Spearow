@@ -17,6 +17,7 @@ public static class GetCatalogFranchises
     public static void MapEndpoint(IEndpointRouteBuilder publicApi)
     {
         publicApi.MapGet("/catalog/franchises", HandleAsync)
+            .CacheOutput(policy => policy.SetVaryByQuery("q").Expire(TimeSpan.FromMinutes(1)))
             .RequireRateLimiting("api-read");
     }
 

@@ -9,6 +9,7 @@ namespace Api.Features.Games;
 public static partial class SearchGames
 {
     private const int MinSearchLength = 2;
+    private const int MaxSearchLength = 80;
     private const string LoggerCategory = "Api.Features.Games.SearchGames";
 
     public sealed record Response(IReadOnlyList<CatalogGameDto> Items);
@@ -32,6 +33,11 @@ public static partial class SearchGames
         if (term.Length < MinSearchLength)
         {
             return TypedResults.BadRequest("A busca deve ter pelo menos 2 caracteres.");
+        }
+
+        if (term.Length > MaxSearchLength)
+        {
+            return TypedResults.BadRequest($"A busca deve ter no máximo {MaxSearchLength} caracteres.");
         }
 
         var parsedQuery = IgdbSearchQueryParser.Parse(term);

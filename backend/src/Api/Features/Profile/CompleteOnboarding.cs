@@ -1,4 +1,6 @@
+using Domain.Services;
 using Api.Endpoints;
+using Api.Features.Games;
 using System.Security.Claims;
 using System.Text.Json;
 using Api.Features.Shelf;
@@ -354,24 +356,12 @@ public static class CompleteOnboarding
             return (null, editionError);
         }
 
-        var officialPlatforms = IgdbPlatformNormalizer.NormalizeLabels(
-            catalogGame?.Platforms ?? seed.OfficialPlatforms ?? seed.Platforms);
-        var title = catalogGame?.Title ?? seed.Title;
-        var slug = catalogGame?.Slug ?? seed.Slug;
-        var created = Game.Create(
-            seed.IgdbId,
-            title,
-            string.IsNullOrWhiteSpace(slug) ? title : slug.Trim(),
-            catalogGame?.CoverUrl ?? seed.CoverUrl,
-            catalogGame?.ReleaseYear ?? seed.ReleaseYear,
-            catalogGame?.Genres ?? seed.Genres,
-            officialPlatforms,
-            summary: catalogGame?.Summary,
-            developer: catalogGame?.Developer,
-            themes: catalogGame?.Themes,
-            franchiseSlug: catalogGame?.FranchiseSlug ?? seed.FranchiseSlug,
-            franchiseName: catalogGame?.FranchiseName ?? seed.FranchiseName,
-            firstReleaseDate: catalogGame?.FirstReleaseDate ?? seed.FirstReleaseDate);
+        if (catalogGame is null)
+        {
+            return (null, CatalogGameFactory.UnavailableMessage);
+        }
+
+        var created = CatalogGameFactory.Create(catalogGame);
         db.Games.Add(created);
         return (created, null);
     }
@@ -422,8 +412,7 @@ public static class CompleteOnboarding
             game.OfficialPlatforms.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p))
         }.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p));
 
-        var canonicalPlayedPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(rawCandidate)
-            ?? (string.IsNullOrWhiteSpace(rawCandidate) ? null : rawCandidate.Trim());
+        var canonicalPlayedPlatform = PlatformNormalizer.NormalizePlayedPlatform(rawCandidate);
         var canonicalPlatform = canonicalPlayedPlatform ?? "PC";
 
         return (canonicalPlatform, canonicalPlayedPlatform);

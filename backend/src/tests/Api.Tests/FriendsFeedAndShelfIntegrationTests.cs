@@ -65,6 +65,30 @@ public class FriendsFeedAndShelfIntegrationTests
                 ("Quero Este", GetFriendsFeed.AddedToWantToPlay)
             }));
         Assert.That(items[0].Username, Is.EqualTo("lucas"));
+        var session = items.First(i => i.Action == GetFriendsFeed.LoggedSession && i.GameTitle == "Jogando Este");
+        Assert.That(
+            (session.DurationMinutes, session.CheckpointNote, session.Platform),
+            Is.EqualTo((30, "Cheguei na torre", "PS5")));
+    }
+
+    [Test]
+    public async Task Feed_IgnoresActivitiesOlderThanTwoWeeks()
+    {
+        var lucas = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
+        var mayra = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+        var game = await AddGameAsync(lucas, 7005, "Jogo Antigo", GameStatus.Playing);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.GameSessions.Add(GameSession.Create(
+                DatabaseSeeder.SecondaryPlayerId, game.GameId, 30, DateTimeOffset.UtcNow.AddDays(-15)));
+            await db.SaveChangesAsync();
+        }
+
+        var feed = await mayra.GetFromJsonAsync<GetFriendsFeed.Response>("/api/friends/feed");
+
+        Assert.That(feed!.Items.Where(i => i.GameId == game.GameId), Is.Empty);
     }
 
     [Test]
@@ -73,7 +97,18 @@ public class FriendsFeedAndShelfIntegrationTests
         var anonymous = await _factory.CreateClient().GetAsync("/api/friends/feed");
         Assert.That(anonymous.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
 
-        var stranger = _factory.CreateAuthenticatedClient(Guid.CreateVersion7(), "ninguem");
+        var ghost = _factory.CreateAuthenticatedClient(Guid.CreateVersion7(), "ninguem");
+        Assert.That((await ghost.GetAsync("/api/friends/feed")).StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+
+        var loner = User.Create("Sem Amigos", "semamigos", "semamigos@spearow.app", DateTimeOffset.UtcNow);
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            db.Users.Add(loner);
+            await db.SaveChangesAsync();
+        }
+
+        var stranger = _factory.CreateAuthenticatedClient(loner.Id, "semamigos");
         var feed = await stranger.GetFromJsonAsync<GetFriendsFeed.Response>("/api/friends/feed");
         Assert.That(feed!.Items, Is.Empty);
     }
@@ -144,7 +179,7 @@ public class FriendsFeedAndShelfIntegrationTests
     {
         var response = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(
+            new ShelfPost(
                 igdbId, title, $"jogo-{igdbId}", null, 2020,
                 Platform: "PS5", Status: status));
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
@@ -155,7 +190,7 @@ public class FriendsFeedAndShelfIntegrationTests
     {
         var response = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(ShelfEntryId: gameId, DurationMinutes: minutes, CheckpointNote: note));
+            new SessionPost(ShelfEntryId: gameId, DurationMinutes: minutes, CheckpointNote: note));
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
     }
 

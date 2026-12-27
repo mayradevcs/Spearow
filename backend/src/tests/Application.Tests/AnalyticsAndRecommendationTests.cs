@@ -10,7 +10,7 @@ namespace Application.Tests;
 public class AnalyticsAndRecommendationTests
 {
     [Test]
-    public void AnalyticsCalculator_ComputesTimeWeightedDistribution_AndCatalogRecommendation()
+    public void AnalyticsCalculator_AggregatesSessions_AndRecommendsCandidateByDominantGenreAffinity()
     {
         var userId = Guid.CreateVersion7();
         var today = new DateTimeOffset(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
@@ -20,6 +20,8 @@ public class AnalyticsAndRecommendationTests
         var g2 = Game.Create(2, "Clair Obscur", "clair-obscur", "url2", 2025, ["RPG"], ["PC"]);
         var g3 = Game.Create(3, "Blasphemous", "blasphemous", "url3", 2019, ["Metroidvania"], ["PC"]);
 
+        var g4 = Game.Create(4, "Doom Eternal", "doom-eternal", "url4", 2020, ["Shooter"], ["PC"]);
+
         var ug1 = UserGame.Create(userId, g1.Id, today, GameStatus.Playing, platform: "PC");
         var ug2 = UserGame.Create(userId, g2.Id, today, GameStatus.Playing, platform: "PC");
         var s1 = GameSession.Create(userId, g1.Id, 180, today.AddDays(-1), "Cidade das Lágrimas");
@@ -28,7 +30,7 @@ public class AnalyticsAndRecommendationTests
         var result = Compute(
             [(ug1, g1), (ug2, g2)],
             [s1, s2],
-            [g1, g2, g3],
+            [g1, g2, g4, g3],
             timeProvider);
 
         Assert.That(result.TotalMinutes, Is.EqualTo(240));
@@ -58,9 +60,9 @@ public class AnalyticsAndRecommendationTests
         var ug1 = UserGame.Create(userId, g1.Id, now, GameStatus.Completed, platform: "PC", completionYear: 2026, gameReleaseYear: 2011);
         var ug2 = UserGame.Create(userId, g2.Id, now, GameStatus.Playing, platform: "PC");
         var ug3 = UserGame.Create(userId, g3.Id, now, GameStatus.Completed, platform: "Emulador", completionYear: 2026, gameReleaseYear: 1984);
-        var ug4 = UserGame.CreateInWantToPlay(userId, g4.Id, now, "Emulador");
-        var ug5 = UserGame.CreateInWantToPlay(userId, g5.Id, now, "Switch");
-        ug5.ChangeStatus(GameStatus.Dropped, now);
+        var ug4 = UserGame.CreateInWantToPlay(userId, g4.Id, now);
+        var ug5 = UserGame.CreateInWantToPlay(userId, g5.Id, now);
+        ug5.ChangeStatus(GameStatus.Paused, now, platform: "Switch");
 
         // Minutos altos no emulador não devem pesar na distribuição (conta jogos, não tempo)
         var longSession = GameSession.Create(userId, g3.Id, 500, now.AddDays(-1), "Muito tempo no emulador");
@@ -96,9 +98,9 @@ public class AnalyticsAndRecommendationTests
         var timeProvider = new FixedTimeProvider(today);
 
         var g1 = Game.Create(10, "Grand Theft Auto: San Andreas", "gta-sa", "url-gta", 2004, ["Shooter"], ["PC"]);
-        var ug1 = UserGame.CreateInWantToPlay(userId, g1.Id, today, "PC");
+        var ug1 = UserGame.CreateInWantToPlay(userId, g1.Id, today);
         var session = GameSession.Create(userId, g1.Id, 90, today, "Missão em Los Santos");
-        ug1.OnSessionRecorded("Missão em Los Santos", today);
+        ug1.OnSessionRecorded("Missão em Los Santos", today, platform: "PC");
 
         var result = Compute(
             [(ug1, g1)],

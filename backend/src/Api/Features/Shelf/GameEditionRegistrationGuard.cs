@@ -66,6 +66,11 @@ internal static class GameEditionRegistrationGuard
             return GameEditionFilter.DisallowedGameTypeRejectionMessage;
         }
 
+        if (catalogGame.IsMultiplayerOnly)
+        {
+            return GameEditionFilter.MultiplayerOnlyRejectionMessage;
+        }
+
         return GameEditionFilter.IsCommercialEditionTitle(catalogGame.Title)
             ? GameEditionFilter.SpecialEditionRejectionMessage
             : null;

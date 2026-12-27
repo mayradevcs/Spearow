@@ -18,7 +18,7 @@ public sealed class UserGame
     public Guid GameId { get; private set; }
     public GameStatus Status { get; private set; }
     public CompletionTier CompletionTier { get; private set; }
-    public string Platform { get; private set; } = "PC";
+    public string Platform { get; private set; } = string.Empty;
     public string? PlayedPlatform { get; private set; }
     public int? CompletionYear { get; private set; }
     public string? LastCheckpointNote { get; private set; }
@@ -60,8 +60,9 @@ public sealed class UserGame
             throw new DomainException("Status de jogo inválido.");
         }
 
-        var cleanPlayedPlatform = NormalizePlayedPlatform(playedPlatform);
-        var cleanPlatform = NormalizePlatform(platform ?? cleanPlayedPlatform);
+        var isQueued = initialStatus == GameStatus.WantToPlay;
+        var cleanPlayedPlatform = isQueued ? null : NormalizePlayedPlatform(playedPlatform);
+        var cleanPlatform = isQueued ? string.Empty : NormalizePlatform(platform ?? cleanPlayedPlatform);
         var validatedYear = ValidateCompletionYear(initialStatus, completionYear, gameReleaseYear, now.Year);
         var cleanNote = NormalizeCheckpointNote(checkpointNote);
 
@@ -82,9 +83,8 @@ public sealed class UserGame
     public static UserGame CreateInWantToPlay(
         Guid userId,
         Guid gameId,
-        DateTimeOffset now,
-        string? platform = null) =>
-        Create(userId, gameId, now, GameStatus.WantToPlay, platform);
+        DateTimeOffset now) =>
+        Create(userId, gameId, now, GameStatus.WantToPlay);
 
     public CampaignRun AddRun(
         string platform,
@@ -192,23 +192,47 @@ public sealed class UserGame
         }
     }
 
-    public void OnSessionRecorded(string? checkpointNote, DateTimeOffset playedAt)
+    /// <param name="isLatestSession">
+    /// Falso em sessão retroativa: ela não substitui a última nota nem volta a data da estante.
+    /// </param>
+    /// <param name="platform">Só é usada quando o jogo ainda não tem plataforma (saindo de "Quero Jogar").</param>
+    public void OnSessionRecorded(
+        string? checkpointNote,
+        DateTimeOffset playedAt,
+        bool isLatestSession = true,
+        string? platform = null)
     {
+        var activeRun = GetActiveRun();
+        if (activeRun is not null && activeRun.Platform.Length == 0 && !string.IsNullOrWhiteSpace(platform))
+        {
+            activeRun.UpdatePlatform(platform);
+            Platform = activeRun.Platform;
+            PlayedPlatform = NormalizePlayedPlatform(activeRun.Platform);
+        }
+
+        activeRun?.PromoteToPlaying();
+
         if (Status is GameStatus.WantToPlay or GameStatus.Paused)
         {
             Status = GameStatus.Playing;
         }
 
-        GetActiveRun()?.PromoteToPlaying();
+        if (!isLatestSession)
+        {
+            return;
+        }
 
         var cleanNote = NormalizeCheckpointNote(checkpointNote);
-        if (cleanNote is not null)
+        if (cleanNote is not null && !(PauseNoteAt > playedAt))
         {
             LastCheckpointNote = cleanNote;
             PauseNoteAt = null;
         }
 
-        UpdatedAt = playedAt;
+        if (playedAt > UpdatedAt)
+        {
+            UpdatedAt = playedAt;
+        }
     }
 
     public void SyncLastCheckpointNote(string? checkpointNote, DateTimeOffset updatedAt)
@@ -255,6 +279,13 @@ public sealed class UserGame
             nextPlatform = NormalizePlatform(platform);
             nextPlayedPlatform = NormalizePlayedPlatform(platform);
             platformChanged = !string.Equals(Platform, nextPlatform, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (newStatus == GameStatus.WantToPlay)
+        {
+            nextPlatform = string.Empty;
+            nextPlayedPlatform = null;
+            platformChanged = false;
         }
 
         var validatedYear = ValidateCompletionYear(newStatus, completionYear, gameReleaseYear, now.Year);
@@ -318,9 +349,7 @@ public sealed class UserGame
         Platform = run.Platform;
         if (!preservePlayedPlatform)
         {
-            PlayedPlatform = run.Platform.Length <= MaxPlayedPlatformLength
-                ? run.Platform
-                : run.Platform[..MaxPlayedPlatformLength];
+            PlayedPlatform = ToPlayedPlatform(run.Platform);
         }
 
         Status = run.Status;
@@ -338,9 +367,7 @@ public sealed class UserGame
             Platform = activeRun.Platform;
             if (PlayedPlatform is not null)
             {
-                PlayedPlatform = activeRun.Platform.Length <= MaxPlayedPlatformLength
-                    ? activeRun.Platform
-                    : activeRun.Platform[..MaxPlayedPlatformLength];
+                PlayedPlatform = ToPlayedPlatform(activeRun.Platform);
             }
 
             Status = activeRun.Status;
@@ -364,9 +391,13 @@ public sealed class UserGame
 
     private static string NormalizePlatform(string? platform)
     {
-        var cleanPlatform = string.IsNullOrWhiteSpace(platform) ? "PC" : platform.Trim();
-        return cleanPlatform.Length > 60 ? cleanPlatform[..60] : cleanPlatform;
+        return CampaignRun.NormalizePlatform(platform);
     }
+
+    private static string? ToPlayedPlatform(string platform) =>
+        platform.Length == 0 ? null
+        : platform.Length <= MaxPlayedPlatformLength ? platform
+        : platform[..MaxPlayedPlatformLength];
 
     private static string? NormalizePlayedPlatform(string? playedPlatform)
     {

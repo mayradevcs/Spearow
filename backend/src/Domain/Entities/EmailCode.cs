@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Domain.Enums;
 
 namespace Domain.Entities;
@@ -44,7 +46,9 @@ public sealed class EmailCode
             return false;
         }
 
-        if (codeHashSha256 != CodeHashSha256)
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(codeHashSha256),
+                Encoding.UTF8.GetBytes(CodeHashSha256)))
         {
             FailedAttempts++;
             return false;

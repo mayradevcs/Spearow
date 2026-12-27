@@ -37,80 +37,38 @@ public class AccountAndBulkShelfIntegrationTests
     }
 
     [Test]
-    public async Task Profile_ReturnsCreatedAtUtcAndLastLoginAtUtc_AfterLogin()
+    public async Task ShelfStatusBatch_MovesMoreGamesThanTheWriteLimit_InOneRequest()
     {
-        var (client, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "conta@spearow.app", "contateste");
+        var (client, auth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "lote@spearow.app", "lotetester");
 
-        var profile = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
-        Assert.That(profile, Is.Not.Null);
-        Assert.That(profile!.CreatedAtUtc, Is.Not.EqualTo(default(DateTimeOffset)));
-        Assert.That(profile.LastLoginAtUtc, Is.Not.Null);
-    }
-
-    [Test]
-    public async Task BulkManageShelf_MovesStatusAndRemovesGamesWithSessions()
-    {
-        var (client, auth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "bulk@spearow.app", "bulktester");
-
-        Guid game1Id;
-        Guid game2Id;
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var g1 = Game.Create(8801, "Game One", "game-one", null, 2020);
-            var g2 = Game.Create(8802, "Game Two", "game-two", null, 2021);
-            db.Games.AddRange(g1, g2);
-
             var now = DateTimeOffset.UtcNow;
-            db.UserGames.AddRange(
-                UserGame.CreateInWantToPlay(auth.PlayerId, g1.Id, now, "PC"),
-                UserGame.CreateInWantToPlay(auth.PlayerId, g2.Id, now, "PS5"));
-            db.GameSessions.Add(GameSession.Create(auth.PlayerId, g1.Id, 60, now, "Boss 1"));
+            for (var i = 0; i < 40; i++)
+            {
+                var game = Game.Create(9100 + i, $"Lote {i}", $"lote-{i}", null, 2020);
+                db.Games.Add(game);
+                db.UserGames.Add(UserGame.Create(auth.PlayerId, game.Id, now, GameStatus.Playing, "PC"));
+            }
             await db.SaveChangesAsync();
-            game1Id = g1.Id;
-            game2Id = g2.Id;
         }
 
-        // Move em massa para Paused
-        var moveResp = await client.PostAsJsonAsync("/api/shelf/bulk", new
+        List<Guid> gameIds;
+        using (var scope = _factory.Services.CreateScope())
         {
-            gameIds = new[] { game1Id, game2Id },
-            action = "move-status",
-            status = GameStatus.Paused
-        });
-        Assert.That(moveResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            gameIds = await db.UserGames.Where(ug => ug.UserId == auth.PlayerId).Select(ug => ug.GameId).ToListAsync();
+        }
+
+        var response = await client.PostAsJsonAsync("/api/shelf/status", new { gameIds, status = GameStatus.Paused });
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var statuses = await db.UserGames
-                .Where(ug => ug.UserId == auth.PlayerId)
-                .Select(ug => ug.Status)
-                .ToListAsync();
-            Assert.That(statuses, Is.All.EqualTo(GameStatus.Paused));
-        }
-
-        // Remove game1 em massa (apaga UserGame + GameSession de game1, mantém game2)
-        var removeResp = await client.PostAsJsonAsync("/api/shelf/bulk", new
-        {
-            gameIds = new[] { game1Id },
-            action = "remove"
-        });
-        Assert.That(removeResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var remainingGames = await db.UserGames
-                .Where(ug => ug.UserId == auth.PlayerId)
-                .Select(ug => ug.GameId)
-                .ToListAsync();
-            Assert.That(remainingGames, Is.EqualTo(new[] { game2Id }));
-
-            var remainingSessions = await db.GameSessions
-                .Where(s => s.UserId == auth.PlayerId)
-                .CountAsync();
-            Assert.That(remainingSessions, Is.EqualTo(0));
+            var statuses = await db.UserGames.Where(ug => ug.UserId == auth.PlayerId).Select(ug => ug.Status).ToListAsync();
+            Assert.That(statuses, Has.Count.EqualTo(40).And.All.EqualTo(GameStatus.Paused));
         }
     }
 
@@ -129,7 +87,7 @@ public class AccountAndBulkShelfIntegrationTests
             db.Games.Add(game);
 
             var now = DateTimeOffset.UtcNow;
-            db.UserGames.Add(UserGame.CreateInWantToPlay(auth.PlayerId, game.Id, now, "PC"));
+            db.UserGames.Add(UserGame.CreateInWantToPlay(auth.PlayerId, game.Id, now));
             db.GameSessions.Add(GameSession.Create(auth.PlayerId, game.Id, 90, now, "Cidade das Lágrimas"));
             var friendship = Friendship.CreatePending(auth.PlayerId, otherUser.Id, now);
             db.Friendships.Add(friendship);
@@ -137,7 +95,16 @@ public class AccountAndBulkShelfIntegrationTests
             await db.SaveChangesAsync();
         }
 
-        var deleteResp = await client.DeleteAsync("/api/account");
+        var wrongResp = await client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/account")
+        {
+            Content = JsonContent.Create(new DeleteAccountRequest("senha-errada"))
+        });
+        Assert.That(wrongResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+
+        var deleteResp = await client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/account")
+        {
+            Content = JsonContent.Create(new DeleteAccountRequest("SenhaForte!2026"))
+        });
         Assert.That(deleteResp.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
 
         using (var scope = _factory.Services.CreateScope())

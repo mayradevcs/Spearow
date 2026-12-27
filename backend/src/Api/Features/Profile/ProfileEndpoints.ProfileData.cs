@@ -1,10 +1,11 @@
+using Api.Features.Friends;
+using Api.Features.Games;
 using Api.Features.Shelf;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Services;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Profile;
@@ -79,6 +80,8 @@ public static partial class ProfileEndpoints
         var telemetrySummary = await ProfileTelemetryQuery.ComputeForUserAsync(db, player.Id, timeProvider, ct);
         // Só o próprio jogador enxerga a atividade quando ela está escondida.
         var isActivityHidden = !player.ShowActivityToFriends && viewerId != player.Id;
+        // Perfil público mostra a vitrine e o "jogando agora"; sessões, linha do tempo e telemetria são de amigos.
+        var canSeeActivity = relation.CanViewFullProfile && !isActivityHidden;
 
         return new PublicProfileDto(
             player.Id,
@@ -96,14 +99,14 @@ public static partial class ProfileEndpoints
             agg.Archetypes,
             agg.Favorites,
             player.OwnedPlatforms,
-            relation.CanViewFullProfile && !isActivityHidden ? agg.TimelineByYear : null,
+            canSeeActivity ? agg.TimelineByYear : null,
             progression,
             isActivityHidden ? null : playingNow,
             relation.FriendshipStatus,
             relation.FriendshipId,
             relation.CanViewFullProfile,
             friendsCount,
-            isActivityHidden ? null : telemetrySummary,
+            canSeeActivity ? telemetrySummary : null,
             isActivityHidden,
             player.AllowFriendRequests,
             ProfileVisibility.CanViewFriends(
@@ -111,7 +114,69 @@ public static partial class ProfileEndpoints
                 viewerId == player.Id,
                 player.IsProfilePublic,
                 relation.CanViewFullProfile),
-            player.FriendListVisibility == FriendListVisibility.Nobody && viewerId != player.Id);
+            player.FriendListVisibility == FriendListVisibility.Nobody && viewerId != player.Id,
+            FavoritePlatformCompletedCount: await CountCompletedOnPlatformAsync(db, player, ct));
+    }
+
+    /// <summary>Perfil privado para quem não é amigo: só o que aparece no cabeçalho.</summary>
+    private static async Task<PublicProfileDto> BuildPrivateProfileDtoAsync(
+        AppDbContext db,
+        User player,
+        ViewerFriendshipRelation relation,
+        CancellationToken ct)
+    {
+        var totalGamesCount = await db.UserGames
+            .AsNoTracking()
+            .CountAsync(ug => ug.UserId == player.Id, ct);
+        var lastSessionAtUtc = player.ShowActivityToFriends
+            ? await db.GameSessions
+                .AsNoTracking()
+                .Where(s => s.UserId == player.Id)
+                .MaxAsync(s => (DateTimeOffset?)s.PlayedAt, ct)
+            : null;
+
+        return new PublicProfileDto(
+            player.Id,
+            player.DisplayName,
+            player.Username,
+            player.Bio,
+            player.FavoritePlatform,
+            FavoriteGenre: null,
+            player.AvatarUrl,
+            player.GamerTitle,
+            player.BannerStyle,
+            player.CreatedAtUtc.ToUniversalTime(),
+            totalGamesCount,
+            lastSessionAtUtc?.ToUniversalTime(),
+            OwnedPlatforms: player.OwnedPlatforms,
+            FriendshipStatus: relation.FriendshipStatus,
+            FriendshipId: relation.FriendshipId,
+            FriendsCount: await CountAcceptedFriendsAsync(db, player.Id, ct),
+            AcceptsFriendRequests: player.AllowFriendRequests,
+            IsPrivate: true,
+            FavoritePlatformCompletedCount: await CountCompletedOnPlatformAsync(db, player, ct));
+    }
+
+    private static async Task<int> CountCompletedOnPlatformAsync(
+        AppDbContext db,
+        User player,
+        CancellationToken ct)
+    {
+        var platform = player.FavoritePlatform?.Trim();
+        if (string.IsNullOrEmpty(platform))
+        {
+            return 0;
+        }
+
+        return await db.CampaignRuns
+            .AsNoTracking()
+            .Where(r => r.Status == GameStatus.Completed && r.Platform == platform)
+            .Join(
+                db.UserGames.AsNoTracking().Where(ug => ug.UserId == player.Id),
+                r => r.UserGameId,
+                ug => ug.Id,
+                (r, ug) => r.Id)
+            .CountAsync(ct);
     }
 
     private static Task<int> CountAcceptedFriendsAsync(
@@ -140,7 +205,7 @@ public static partial class ProfileEndpoints
             .ToLookup(s => s.GameId);
 
         var items = shelf.Items
-            .Select(object (item) =>
+            .Select(IPublicShelfItem (item) =>
             {
                 if (item.Status is not (GameStatus.Playing or GameStatus.Paused))
                 {
@@ -171,6 +236,71 @@ public static partial class ProfileEndpoints
             .ToList();
 
         return new PublicShelfResponseDto(items, shelf.Progression);
+    }
+
+    /// <summary>
+    /// A parte pública da estante: só a fila. Sessões e runs não são lidas; o que não está listado
+    /// aqui não sai para quem não é amigo.
+    /// </summary>
+    private static async Task<PublicShelfResponseDto> BuildPublicWishlistResponseAsync(
+        AppDbContext db,
+        Guid userId,
+        TimeProvider timeProvider,
+        CancellationToken ct)
+    {
+        var rows = await db.UserGames
+            .AsNoTracking()
+            .Where(ug => ug.UserId == userId && ug.Status == GameStatus.WantToPlay)
+            .Join(
+                db.Games.AsNoTracking(),
+                ug => ug.GameId,
+                g => g.Id,
+                (ug, g) => new { Entry = ug, Game = g })
+            .ToListAsync(ct);
+
+        var now = timeProvider.GetUtcNow();
+        var items = rows
+            .OrderByDescending(x => x.Entry.UpdatedAt)
+            .Select(IPublicShelfItem (x) =>
+            {
+                var officialPlatforms = PlatformNormalizer.NormalizeLabels(x.Game.OfficialPlatforms);
+
+                return new GetMyShelf.ShelfItemResponse(
+                    x.Game.Id,
+                    x.Game.IgdbId.ToIgdbInt(),
+                    x.Game.Title,
+                    x.Game.Slug,
+                    string.IsNullOrWhiteSpace(x.Game.CoverUrl) ? null : x.Game.CoverUrl,
+                    x.Entry.Status,
+                    LastCheckpointNote: null,
+                    x.Entry.UpdatedAt,
+                    ReleaseYear: x.Game.ReleaseYear,
+                    Genres: x.Game.Genres,
+                    Platform: string.Empty,
+                    OfficialPlatforms: officialPlatforms,
+                    TimeToBeatHastilyMinutes: x.Game.TimeToBeatHastilyMinutes,
+                    TimeToBeatNormallyMinutes: x.Game.TimeToBeatNormallyMinutes,
+                    TimeToBeatCompletelyMinutes: x.Game.TimeToBeatCompletelyMinutes,
+                    Summary: x.Game.Summary,
+                    Developer: x.Game.Developer,
+                    Themes: x.Game.Themes,
+                    PlayedPlatform: null,
+                    Platforms: officialPlatforms,
+                    MainStoryMinutes: x.Game.MainStoryMinutes,
+                    ExplorerMinutes: x.Game.ExplorerMinutes,
+                    CompletionistMinutes: x.Game.CompletionistMinutes,
+                    DurationSource: x.Game.DurationSource,
+                    UserGameId: x.Entry.Id,
+                    RegisteredPlatforms: [],
+                    FranchiseSlug: x.Game.FranchiseSlug,
+                    FranchiseName: x.Game.FranchiseName,
+                    FirstReleaseDate: x.Game.FirstReleaseDate,
+                    IsUnreleased: x.Game.IsUnreleased(now));
+            })
+            .ToList();
+
+        var progression = await PlayerProgressionQuery.ComputeForUserAsync(db, userId, ct);
+        return new PublicShelfResponseDto(items, progression);
     }
 
     private static async Task<PublicProfileFriendsResponseDto> BuildPublicFriendsResponseAsync(
@@ -226,28 +356,16 @@ public static partial class ProfileEndpoints
             .ToDictionary(x => x.UserId, x => x.Title);
 
         var viewerRelations = viewerId.HasValue
-            ? (await db.Friendships
-                .AsNoTracking()
-                .Where(f =>
-                    (f.RequesterId == viewerId.Value && friendIds.Contains(f.AddresseeId)) ||
-                    (f.AddresseeId == viewerId.Value && friendIds.Contains(f.RequesterId)))
-                .Select(f => new { f.Id, f.RequesterId, f.AddresseeId, f.Status })
-                .ToListAsync(ct))
-                .DistinctBy(f => f.RequesterId == viewerId.Value ? f.AddresseeId : f.RequesterId)
-                .ToDictionary(
-                    f => f.RequesterId == viewerId.Value ? f.AddresseeId : f.RequesterId,
-                    f =>
-                    {
-                        if (f.Status == FriendshipStatus.Accepted)
-                        {
-                            return (Status: FriendshipRelationStatus.Accepted, Id: (Guid?)f.Id);
-                        }
-
-                        return f.RequesterId == viewerId.Value
-                            ? (Status: FriendshipRelationStatus.OutgoingPending, Id: (Guid?)f.Id)
-                            : (Status: FriendshipRelationStatus.IncomingPending, Id: (Guid?)f.Id);
-                    })
-            : new Dictionary<Guid, (string Status, Guid? Id)>();
+            ? FriendRelations.ByOtherUser(
+                await db.Friendships
+                    .AsNoTracking()
+                    .Where(f =>
+                        (f.RequesterId == viewerId.Value && friendIds.Contains(f.AddresseeId)) ||
+                        (f.AddresseeId == viewerId.Value && friendIds.Contains(f.RequesterId)))
+                    .Select(f => new FriendshipLink(f.Id, f.RequesterId, f.AddresseeId, f.Status))
+                    .ToListAsync(ct),
+                viewerId.Value)
+            : [];
 
         // Quem não quer aparecer só é listado para si mesmo e para os próprios amigos.
         var visibleUsers = friendUsers.Where(u =>
@@ -384,7 +502,7 @@ public static partial class ProfileEndpoints
             return null;
         }
 
-        var normalizedPlatform = IgdbPlatformNormalizer.NormalizeUserPlatformOrDefault(
+        var normalizedPlatform = PlatformNormalizer.NormalizeUserPlatformOrDefault(
             latest.entry.PlayedPlatform ?? latest.entry.Platform);
 
         return new PublicPlayingNowDto(
@@ -402,7 +520,7 @@ public static partial class ProfileEndpoints
         TimeProvider timeProvider,
         CancellationToken ct)
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = ProductCalendar.DayOf(timeProvider.GetUtcNow());
 
         var userGamesByGameId = (await db.UserGames
             .AsNoTracking()
@@ -443,7 +561,7 @@ public static partial class ProfileEndpoints
             .Select(s =>
             {
                 userGamesByGameId.TryGetValue(s.GameId, out var ug);
-                var platform = IgdbPlatformNormalizer.NormalizeUserPlatformOrDefault(ug?.PlayedPlatform ?? ug?.Platform);
+                var platform = PlatformNormalizer.NormalizeUserPlatformOrDefault(ug?.PlayedPlatform ?? ug?.Platform);
 
                 return new ProfileSessionTimelineItemDto(
                     s.Id,
@@ -454,7 +572,7 @@ public static partial class ProfileEndpoints
                     platform,
                     s.DurationMinutes,
                     s.CheckpointNote,
-                    DateOnly.FromDateTime(s.PlayedAt.UtcDateTime),
+                    ProductCalendar.DayOf(s.PlayedAt),
                     s.PlayedAt.ToUniversalTime());
             })
             .ToList();

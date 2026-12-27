@@ -1,4 +1,5 @@
 using Api.Endpoints;
+using Api.Features.Games;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Application.Abstractions;
@@ -7,6 +8,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
+using Microsoft.Data.Sqlite;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,29 +19,14 @@ public static partial class AddGameToShelf
     public sealed record Request(
         [Range(1, int.MaxValue)] int IgdbId,
         [Required] string Title,
-        [Required] string Slug,
-        string? CoverUrl,
-        int? ReleaseYear,
-        IReadOnlyList<string>? Genres = null,
-        IReadOnlyList<string>? OfficialPlatforms = null,
-        int? TimeToBeatHastilyMinutes = null,
-        int? TimeToBeatNormallyMinutes = null,
-        int? TimeToBeatCompletelyMinutes = null,
-        string? Summary = null,
-        string? Developer = null,
         string? Platform = null,
         GameStatus Status = GameStatus.WantToPlay,
         int? CompletionYear = null,
         [MaxLength(UserGame.MaxCheckpointLength)] string? CheckpointNote = null,
-        IReadOnlyList<string>? Themes = null,
         [MaxLength(UserGame.MaxPlayedPlatformLength)] string? PlayedPlatform = null,
-        IReadOnlyList<string>? Platforms = null,
         int? CompletedYear = null,
         CompletionTier? CompletionTier = null,
-        int? VersionParent = null,
-        string? FranchiseSlug = null,
-        string? FranchiseName = null,
-        DateTimeOffset? FirstReleaseDate = null);
+        int? VersionParent = null);
 
     public sealed record Response(
         Guid Id,
@@ -112,6 +99,10 @@ public static partial class AddGameToShelf
         {
             var (game, now, canonicalUserPlatform, canonicalPlayedPlatform, effectiveCompletedYear) =
                 await PrepareGameAsync(request, catalogGame, db, catalogProvider, durationProvider, timeProvider, ct);
+            if (game is null)
+            {
+                return TypedResults.BadRequest(CatalogGameFactory.UnavailableMessage);
+            }
 
             var existingUserGame = await db.UserGames
                 .Include(ug => ug.Runs)
@@ -158,7 +149,7 @@ public static partial class AddGameToShelf
             {
                 await db.SaveChangesAsync(ct);
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteErrorCode: 19 })
             {
                 return TypedResults.Conflict("Este jogo foi adicionado à estante por outra requisição. Tente novamente.");
             }

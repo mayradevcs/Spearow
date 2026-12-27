@@ -73,6 +73,7 @@ internal static class AccountSecurity
         AppDbContext db,
         Guid userId,
         EmailCodePurpose purpose,
+        AuthTokenService tokens,
         DateTimeOffset now,
         CancellationToken ct,
         string? newEmail = null)
@@ -92,7 +93,7 @@ internal static class AccountSecurity
         await ConsumeCodesAsync(db, userId, purpose, now, ct);
 
         var code = RandomNumberGenerator.GetInt32(1_000_000).ToString("D6");
-        db.EmailCodes.Add(EmailCode.Create(userId, purpose, Hash(userId, code), now, newEmail));
+        db.EmailCodes.Add(EmailCode.Create(userId, purpose, tokens.ComputeEmailCodeHash(userId, code), now, newEmail));
         await db.SaveChangesAsync(ct);
         return code;
     }
@@ -103,6 +104,7 @@ internal static class AccountSecurity
         Guid userId,
         EmailCodePurpose purpose,
         string code,
+        AuthTokenService tokens,
         DateTimeOffset now,
         CancellationToken ct)
     {
@@ -113,11 +115,18 @@ internal static class AccountSecurity
             return null;
         }
 
-        var accepted = entity.TryConsume(Hash(userId, code.Trim()), now);
-        await db.SaveChangesAsync(ct);
+        var accepted = entity.TryConsume(tokens.ComputeEmailCodeHash(userId, code.Trim()), now);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Outra tentativa mexeu no código ao mesmo tempo: só uma conta por vez.
+            db.ChangeTracker.Clear();
+            return null;
+        }
+
         return accepted ? entity : null;
     }
-
-    private static string Hash(Guid userId, string code) =>
-        AuthTokenService.ComputeSha256Hex($"{userId}:{code}");
 }

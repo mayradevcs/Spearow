@@ -137,14 +137,13 @@ public static partial class SearchGames
             FirstReleaseDate = effectiveFirstReleaseDate,
             IsUnreleased = ResolveIsUnreleased(effectiveFirstReleaseDate, local.IsUnreleased || external.IsUnreleased, now),
             Genres = local.Genres is { Count: > 0 } ? local.Genres : external.Genres,
-            Platforms = IgdbPlatformNormalizer.MergeCanonical(local.Platforms, external.Platforms),
+            Platforms = PlatformNormalizer.MergeCanonical(local.Platforms, external.Platforms),
             Summary = string.IsNullOrWhiteSpace(local.Summary) ? external.Summary : local.Summary,
             Developer = string.IsNullOrWhiteSpace(local.Developer) ? external.Developer : local.Developer,
             Themes = local.Themes is { Count: > 0 } ? local.Themes : external.Themes,
             GameType = local.GameType ?? external.GameType,
             FranchiseSlug = string.IsNullOrWhiteSpace(local.FranchiseSlug) ? external.FranchiseSlug : local.FranchiseSlug,
             FranchiseName = string.IsNullOrWhiteSpace(local.FranchiseName) ? external.FranchiseName : local.FranchiseName,
-            CriticRating = local.CriticRating ?? external.CriticRating,
             CollectionName = string.IsNullOrWhiteSpace(local.CollectionName) ? external.CollectionName : local.CollectionName
         };
     }

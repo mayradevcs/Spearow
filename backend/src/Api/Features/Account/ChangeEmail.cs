@@ -5,6 +5,7 @@ using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
 using Infrastructure.Email;
+using Infrastructure.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,7 @@ public static class ChangeEmail
         AppDbContext db,
         IPasswordHasher<User> hasher,
         IEmailSender emailSender,
+        AuthTokenService tokens,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
@@ -58,7 +60,7 @@ public static class ChangeEmail
         }
 
         var code = await AccountSecurity.IssueCodeAsync(
-            db, userId, EmailCodePurpose.EmailChange, timeProvider.GetUtcNow(), ct, newEmail);
+            db, userId, EmailCodePurpose.EmailChange, tokens, timeProvider.GetUtcNow(), ct, newEmail);
         if (code is null)
         {
             return TypedResults.BadRequest("Aguarde um pouco antes de pedir outro código.");
@@ -83,6 +85,7 @@ public static class ChangeEmail
         ConfirmEmailChangeRequest request,
         ClaimsPrincipal principal,
         AppDbContext db,
+        AuthTokenService tokens,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
@@ -94,7 +97,7 @@ public static class ChangeEmail
         }
 
         var redeemed = await AccountSecurity.RedeemCodeAsync(
-            db, userId, EmailCodePurpose.EmailChange, request.Code, timeProvider.GetUtcNow(), ct);
+            db, userId, EmailCodePurpose.EmailChange, request.Code, tokens, timeProvider.GetUtcNow(), ct);
         if (redeemed?.NewEmail is not { } newEmail)
         {
             return TypedResults.BadRequest("Código inválido ou expirado.");

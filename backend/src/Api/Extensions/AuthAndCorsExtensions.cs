@@ -36,6 +36,10 @@ public static class AuthAndCorsExtensions
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromSeconds(30)
                 };
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = AccessTokenValidation.RejectRevokedAsync
+                };
             });
 
         services.AddAuthorizationBuilder()
@@ -45,6 +49,8 @@ public static class AuthAndCorsExtensions
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+            // Em produção são dois proxies privados: o Nginx master da VPS e o do compose.
+            options.ForwardLimit = 2;
             foreach (var network in PrivateProxyNetworks)
             {
                 options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));

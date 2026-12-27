@@ -72,6 +72,7 @@ public class AuthSecurityIntegrationTests
 
         var setCookie = loginResp.Headers.GetValues("Set-Cookie").First();
         Assert.That(setCookie, Does.Contain("HttpOnly").IgnoreCase);
+        Assert.That(setCookie, Does.Contain("Secure").IgnoreCase);
         Assert.That(setCookie, Does.Contain("SameSite=Strict").IgnoreCase);
     }
 

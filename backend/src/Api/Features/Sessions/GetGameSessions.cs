@@ -1,6 +1,6 @@
 using Api.Endpoints;
 using System.Security.Claims;
-using Application.Abstractions;
+using Api.Features.Games;
 using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -44,8 +44,7 @@ public static class GetGameSessions
         Guid gameId,
         ClaimsPrincipal user,
         AppDbContext db,
-        IGameDurationProvider durationProvider,
-        TimeProvider timeProvider,
+        ICatalogRefresh catalogRefresh,
         CancellationToken ct)
     {
         var userId = EndpointHelpers.GetUserId(user);
@@ -68,8 +67,7 @@ public static class GetGameSessions
                     g.MainStoryMinutes,
                     g.ExplorerMinutes,
                     g.CompletionistMinutes,
-                    g.DurationSource,
-                    g.DurationSyncedAtUtc
+                    g.DurationSource
                 })
             .FirstOrDefaultAsync(ct);
 
@@ -78,41 +76,7 @@ public static class GetGameSessions
             return TypedResults.NotFound();
         }
 
-        var mainStoryMinutes = campaign.MainStoryMinutes;
-        var explorerMinutes = campaign.ExplorerMinutes;
-        var completionistMinutes = campaign.CompletionistMinutes;
-        var durationSource = campaign.DurationSource;
-
-        var needsSync = campaign.DurationSyncedAtUtc is null ||
-            (string.Equals(campaign.DurationSource, "igdb", StringComparison.OrdinalIgnoreCase) &&
-             campaign.MainStoryMinutes is null);
-
-        if (needsSync)
-        {
-            var trackedGame = await db.Games.FirstOrDefaultAsync(g => g.Id == campaign.GameId, ct);
-            if (trackedGame is not null && trackedGame.NeedsDurationSync())
-            {
-                var estimate = await durationProvider.ResolveAsync(
-                    trackedGame.IgdbId,
-                    trackedGame.Title,
-                    trackedGame.ReleaseYear > 0 ? trackedGame.ReleaseYear : null,
-                    trackedGame.Developer,
-                    ct);
-
-                trackedGame.ApplySyncedDurations(
-                    estimate?.MainStoryMinutes,
-                    estimate?.ExplorerMinutes,
-                    estimate?.CompletionistMinutes,
-                    estimate?.Source,
-                    timeProvider.GetUtcNow());
-
-                await db.SaveChangesAsync(ct);
-                mainStoryMinutes = trackedGame.MainStoryMinutes;
-                explorerMinutes = trackedGame.ExplorerMinutes;
-                completionistMinutes = trackedGame.CompletionistMinutes;
-                durationSource = trackedGame.DurationSource;
-            }
-        }
+        catalogRefresh.Enqueue(campaign.GameId);
 
         var rawSessions = await db.GameSessions
             .AsNoTracking()
@@ -135,15 +99,15 @@ public static class GetGameSessions
             campaign.GameId,
             campaign.Title,
             campaign.CoverUrl,
-            string.IsNullOrWhiteSpace(campaign.Platform) ? "PC" : campaign.Platform,
+            campaign.Status == GameStatus.WantToPlay ? string.Empty : campaign.Platform,
             campaign.Status,
             campaign.LastCheckpointNote,
             ordered.Sum(s => s.DurationMinutes),
             ordered.Count,
             ordered,
-            mainStoryMinutes,
-            explorerMinutes,
-            completionistMinutes,
-            durationSource));
+            campaign.MainStoryMinutes,
+            campaign.ExplorerMinutes,
+            campaign.CompletionistMinutes,
+            campaign.DurationSource));
     }
 }

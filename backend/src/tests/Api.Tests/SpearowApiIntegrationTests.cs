@@ -41,9 +41,11 @@ public class SpearowApiIntegrationTests
 
         var health = await client.GetAsync("/health");
         Assert.That(health.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await health.Content.ReadAsStringAsync(), Does.Contain("healthy"));
 
         var openApi = await client.GetAsync("/openapi/v1.json");
         Assert.That(openApi.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await openApi.Content.ReadAsStringAsync(), Does.Contain("/api/shelf"));
     }
 
     [Test]
@@ -58,12 +60,12 @@ public class SpearowApiIntegrationTests
 
         client = _factory.CreateAuthenticatedClient(userA, "mayra");
 
-        var catalog = await client.GetFromJsonAsync<List<CatalogGameDto>>("/api/catalog");
+        var catalog = await client.GetFromJsonAsync<List<CatalogListItemDto>>("/api/catalog");
         Assert.That(catalog, Is.Not.Null.And.Count.GreaterThanOrEqualTo(5));
 
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(215206, "Silent Hill 2", "silent-hill-2", null, 2024));
+            new ShelfPost(215206, "Silent Hill 2", "silent-hill-2", null, 2024));
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
@@ -86,7 +88,7 @@ public class SpearowApiIntegrationTests
         Assert.That(initial, Is.Not.Null);
         Assert.That(initial!.Username, Is.EqualTo("mayra"));
         Assert.That(initial.Archetypes, Is.Not.Null);
-        Assert.That(initial.Archetypes!.MinimumCompletedRunsRequired, Is.EqualTo(8));
+        Assert.That(initial.Archetypes!.MinimumCompletedRunsRequired, Is.EqualTo(3));
 
         const string sampleDataUrl =
             "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8XQAAAAASUVORK5CYII=";
@@ -128,5 +130,15 @@ public class SpearowApiIntegrationTests
                 FavoritePlatform: "PC",
                 AvatarUrl: "javascript:alert(1)"));
         Assert.That(invalidResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+
+        // Foto só por envio de arquivo: link externo é recusado
+        var linkResp = await client.PutAsJsonAsync(
+            "/api/profile",
+            new UpdateProfileRequest(
+                DisplayName: "Mayra HUD",
+                Bio: "Teste",
+                FavoritePlatform: "PC",
+                AvatarUrl: "https://example.com/avatar.png"));
+        Assert.That(linkResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 }

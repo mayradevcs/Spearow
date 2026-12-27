@@ -1,3 +1,4 @@
+using Domain.Services;
 using System.Net;
 using System.Text;
 using Infrastructure.ExternalApis.Igdb;
@@ -98,6 +99,7 @@ public class IgdbCatalogServiceTests
         Assert.That(first[0].Games[0].TimeToBeatNormallyMinutes, Is.Null);
         Assert.That(first[0].Games[0].MainStoryMinutes, Is.Null);
         Assert.That(cached.Count, Is.EqualTo(2));
+        Assert.That(handler.LastMultiQueryBody, Does.Contain("version_parent = null & game_type = (0, 8)"));
     }
 
     [Test]
@@ -122,26 +124,6 @@ public class IgdbCatalogServiceTests
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("where version_parent = null & game_type = (0, 8) & cover != null;"));
         Assert.That(handler.LastClientIdHeader, Is.EqualTo("my-client-id"));
         Assert.That(handler.LastAuthorizationHeader, Is.EqualTo("Bearer fake-twitch-token"));
-    }
-
-    [Test]
-    public async Task DiscoverByGenreAsync_FiltersByVersionParentAndAllowedGameTypes()
-    {
-        var handler = new FakeIgdbHttpMessageHandler();
-        using var httpClient = new HttpClient(handler);
-        using var cache = new MemoryCache(new MemoryCacheOptions());
-        var options = Options.Create(new IgdbOptions
-        {
-            ClientId = "test-client-id",
-            ClientSecret = "test-client-secret"
-        });
-
-        var service = new IgdbCatalogService(httpClient, cache, options);
-        await service.DiscoverByGenreAsync(CancellationToken.None);
-
-        Assert.That(handler.LastMultiQueryBody, Does.Contain("version_parent"));
-        Assert.That(handler.LastMultiQueryBody, Does.Contain("game_type"));
-        Assert.That(handler.LastMultiQueryBody, Does.Contain("version_parent = null & game_type = (0, 8)"));
     }
 
     [Test]
@@ -322,43 +304,43 @@ public class IgdbCatalogServiceTests
     }
 
     [Test]
-    public void IgdbPlatformNormalizer_MapsCanonicalIds_IncludingMobile_DiscardsUnsupportedPlatforms_DeduplicatesAndOrders()
+    public void PlatformNormalizer_MapsCanonicalIds_IncludingMobile_DiscardsUnsupportedPlatforms_DeduplicatesAndOrders()
     {
-        var result = IgdbPlatformNormalizer.NormalizeFromIds([170, 39, 34, 3, 137, 130, 7, 37, 6, 48, 167]);
+        var result = IgdbPlatformIds.Normalize([170, 39, 34, 3, 137, 130, 7, 37, 6, 48, 167]);
 
         Assert.That(result, Is.EqualTo(new[] { "PC", "PS5", "PS4", "PS1", "Switch", "3DS", "Mobile" }));
 
-        var onlyUnsupported = IgdbPlatformNormalizer.NormalizeFromIds([3, 170]);
+        var onlyUnsupported = IgdbPlatformIds.Normalize([3, 170]);
         Assert.That(onlyUnsupported, Is.Empty);
 
-        var mobileOnly = IgdbPlatformNormalizer.NormalizeFromIds([34, 39]);
+        var mobileOnly = IgdbPlatformIds.Normalize([34, 39]);
         Assert.That(mobileOnly, Is.EqualTo(new[] { "Mobile" }));
 
-        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("Portátil"), Is.EqualTo("Portátil"));
-        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("Portatil"), Is.EqualTo("Portátil"));
-        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("Emulador"), Is.EqualTo("Emulador"));
-        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("Android"), Is.EqualTo("Mobile"));
-        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("iOS"), Is.EqualTo("Mobile"));
-        Assert.That(IgdbPlatformNormalizer.NormalizeLabel("Portátil"), Is.Null);
-        Assert.That(IgdbPlatformNormalizer.NormalizeLabel("Emulador"), Is.Null);
+        Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("Portátil"), Is.EqualTo("Portátil"));
+        Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("Portatil"), Is.EqualTo("Portátil"));
+        Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("Emulador"), Is.EqualTo("Emulador"));
+        Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("Android"), Is.EqualTo("Mobile"));
+        Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("iOS"), Is.EqualTo("Mobile"));
+        Assert.That(PlatformNormalizer.NormalizeLabel("Portátil"), Is.Null);
+        Assert.That(PlatformNormalizer.NormalizeLabel("Emulador"), Is.Null);
     }
 
     [Test]
-    public void IgdbPlatformNormalizer_PreservesClassicConsolesForRuns_AndMapsXboxModern()
+    public void PlatformNormalizer_PreservesClassicConsolesForRuns_AndMapsXboxModern()
     {
-        var retroOnly = IgdbPlatformNormalizer.NormalizeFromIds([19, 24, 29, 59]);
+        var retroOnly = IgdbPlatformIds.Normalize([19, 24, 29, 59]);
         Assert.That(retroOnly, Is.EqualTo(new[] { "SNES", "GBA", "Mega Drive", "Atari 2600" }));
 
-        var mixed = IgdbPlatformNormalizer.NormalizeFromIds([19, 6, 24, 167, 29, 169, 49, 12]);
+        var mixed = IgdbPlatformIds.Normalize([19, 6, 24, 167, 29, 169, 49, 12]);
         Assert.That(mixed, Is.EqualTo(new[] { "PC", "PS5", "Xbox Series", "Xbox One", "Xbox 360", "SNES", "GBA", "Mega Drive" }));
 
-        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("Retrô"), Is.EqualTo("Retrô"));
-        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("Retro"), Is.EqualTo("Retrô"));
-        Assert.That(IgdbPlatformNormalizer.NormalizeOptionalUserPlatform("PS1"), Is.EqualTo("PS1"));
+        Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("Retrô"), Is.EqualTo("Retrô"));
+        Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("Retro"), Is.EqualTo("Retrô"));
+        Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("PS1"), Is.EqualTo("PS1"));
     }
 
     [Test]
-    public async Task SearchAsync_FiltersUnsupportedPlatforms_MapsPlayStationToPs1AndSwitch_AndReturnsEmptyWhenNoneMatch()
+    public async Task SearchAsync_FiltersUnsupportedPlatforms_MapsPlayStationToPs1AndSwitch_AndCollapsesMobileStores()
     {
         var handler = new FakeIgdbHttpMessageHandler(customGamesJson: """
             [
@@ -929,7 +911,7 @@ public class IgdbCatalogServiceTests
     }
 
     [Test]
-    public async Task SearchAsync_MapsAggregatedRatingAndFranchiseFallbacks_AndReturnsNullWhenAbsent()
+    public async Task SearchAsync_MapsFranchiseFallbacks_AndNeverRequestsRatings()
     {
         const string gamesJson = """
             [
@@ -974,17 +956,15 @@ public class IgdbCatalogServiceTests
         Assert.That(results, Has.Count.EqualTo(2));
 
         var massEffect = results.Single(g => g.IgdbId == 73);
-        Assert.That(massEffect.CriticRating, Is.EqualTo(89));
         Assert.That(massEffect.FranchiseName, Is.EqualTo("Mass Effect"));
         Assert.That(massEffect.CollectionName, Is.EqualTo("Mass Effect"));
         Assert.That(massEffect.Developer, Is.EqualTo("BioWare"));
 
         var undertale = results.Single(g => g.IgdbId == 12517);
-        Assert.That(undertale.CriticRating, Is.Null);
         Assert.That(undertale.FranchiseName, Is.Null);
         Assert.That(undertale.CollectionName, Is.Null);
 
-        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("aggregated_rating"));
+        Assert.That(handler.LastPrimaryGamesBody, Does.Not.Contain("rating"));
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("franchises.name"));
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("franchise.name"));
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("collections.name"));

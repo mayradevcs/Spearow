@@ -39,7 +39,7 @@ public class UserOnboardingAndProfileIntegrationTests
     }
 
     [Test]
-    public async Task Register_SetsCreatedAtUtcInUtc_AndLeavesOnboardingCompletedAtUtcNull()
+    public async Task Register_SetsCreatedAtUtcInUtc_TracksLastLogin_AndLeavesOnboardingPending()
     {
         var before = DateTimeOffset.UtcNow;
         var (client, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "novo_onb@spearow.app", "novoonb");
@@ -50,6 +50,7 @@ public class UserOnboardingAndProfileIntegrationTests
         Assert.That(profile!.CreatedAtUtc, Is.GreaterThanOrEqualTo(before.AddSeconds(-2)));
         Assert.That(profile.CreatedAtUtc, Is.LessThanOrEqualTo(after.AddSeconds(2)));
         Assert.That(profile.CreatedAtUtc.Offset, Is.EqualTo(TimeSpan.Zero));
+        Assert.That(profile.LastLoginAtUtc, Is.Not.Null);
         Assert.That(profile.OnboardingCompletedAtUtc, Is.Null);
         Assert.That(profile.IsProfilePublic, Is.True);
     }
@@ -217,7 +218,7 @@ public class UserOnboardingAndProfileIntegrationTests
                 UserGame.Create(auth.PlayerId, games[1].Id, now, GameStatus.Playing, "PC"),
                 UserGame.Create(auth.PlayerId, games[2].Id, now, GameStatus.Paused, "Switch"),
                 UserGame.Create(auth.PlayerId, games[3].Id, now, GameStatus.Completed, "PS5"),
-                UserGame.Create(auth.PlayerId, games[4].Id, now, GameStatus.Dropped, "PC"));
+                UserGame.Create(auth.PlayerId, games[4].Id, now, GameStatus.Paused, "PC"));
 
             db.GameSessions.AddRange(
                 GameSession.Create(auth.PlayerId, games[1].Id, 60, session1At, "Sessão antiga"),
@@ -268,19 +269,28 @@ public class UserOnboardingAndProfileIntegrationTests
             Assert.That(root.GetProperty("totalGamesCount").GetInt32(), Is.EqualTo(1));
         }
 
-        // Tornando perfil privado -> 404 idêntico a usuário inexistente
+        // Tornando perfil privado -> visitante recebe só o cabeçalho
         var makePrivate = await authClient.PutAsJsonAsync("/api/account/privacy",
             new UpdatePrivacyRequest(false, true, true, true, FriendListVisibility.Friends));
         Assert.That(makePrivate.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
 
         var privateResp = await anonClient.GetAsync("/api/profiles/pubpriv");
         var missingResp = await anonClient.GetAsync("/api/profiles/usuario_que_nao_existe");
-        Assert.That(privateResp.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(privateResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var hidden = (await privateResp.Content.ReadFromJsonAsync<PublicProfileDto>())!;
+        Assert.That(hidden.IsPrivate, Is.True);
+        Assert.That(hidden.TotalGamesCount, Is.EqualTo(1));
+        Assert.That(
+            new object?[] { hidden.Archetypes, hidden.Favorites, hidden.Progression, hidden.PlayingNow, hidden.TelemetrySummary, hidden.TimelineByYear },
+            Is.All.Null);
+        Assert.That((await anonClient.GetAsync("/api/profiles/pubpriv/shelf")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That((await anonClient.GetAsync("/api/profiles/pubpriv/sessions")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That((await anonClient.GetAsync("/api/profiles/pubpriv/friends")).StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         Assert.That(missingResp.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
     [Test]
-    public async Task CompleteOnboarding_SavesFavoritesAndWantToPlay_VisibleToAcceptedFriendAndBlockedForNonFriend()
+    public async Task CompleteOnboarding_SavesFavoritesAndWantToPlay_WishlistIsPublic_AndPlayingOnlyForFriends()
     {
         var (targetClient, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "lucas_onb@spearow.app", "lucas_onb");
         var (friendClient, friendAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "friend_onb@spearow.app", "friend_onb");
@@ -373,7 +383,6 @@ public class UserOnboardingAndProfileIntegrationTests
             Assert.That(publicProfile.Favorites?.FavoriteFranchise?.Slug, Is.EqualTo("resident-evil"));
             Assert.That(publicProfile.Favorites?.FavoriteFranchise?.Name, Is.EqualTo("Resident Evil"));
             Assert.That(publicProfile.Favorites?.GuiltyPleasure?.Title, Is.EqualTo("Resident Evil 6"));
-            Assert.That(publicProfile.TelemetrySummary?.WantToPlayCount, Is.EqualTo(2));
         }
 
         // 2. GET /api/profiles/{username}/shelf retorna os 2 jogos em WantToPlay + 1 Playing para amigo Accepted
@@ -392,9 +401,9 @@ public class UserOnboardingAndProfileIntegrationTests
             friendShelf.Items.Count(item => item.Status == GameStatus.Playing && item.Title == "Pokémon FireRed Version"),
             Is.EqualTo(1));
 
-        // 3. Não-amigo recebe 403 Forbidden na estante/Quero Jogar
-        var strangerShelfResp = await strangerClient.GetAsync("/api/profiles/lucas_onb/shelf");
-        Assert.That(strangerShelfResp.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        // 3. Não-amigo vê só a fila "Quero Jogar"
+        var strangerShelf = await strangerClient.GetFromJsonAsync<GetMyShelf.Response>("/api/profiles/lucas_onb/shelf");
+        Assert.That(strangerShelf!.Items.Select(i => i.Title), Is.EquivalentTo(new[] { "Hollow Knight", "Chrono Trigger" }));
     }
 
     [Test]

@@ -57,7 +57,8 @@ public sealed partial class IgdbCatalogService
                 tokenPayload.AccessToken,
                 new MemoryCacheEntryOptions
                 {
-                    AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(ttlSeconds)
+                    AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(ttlSeconds),
+                    Size = 1
                 });
             return tokenPayload.AccessToken;
         }

@@ -28,8 +28,9 @@ public sealed record CatalogGameDto(
     string? FranchiseName = null,
     DateTimeOffset? FirstReleaseDate = null,
     bool IsUnreleased = false,
-    int? CriticRating = null,
-    string? CollectionName = null);
+    string? CollectionName = null,
+    string? BannerUrl = null,
+    bool IsMultiplayerOnly = false);
 
 public sealed record GenreDiscoverySectionDto(
     string Slug,
@@ -43,4 +44,8 @@ public interface IGameCatalogProvider
     Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct);
     Task<IReadOnlyList<GenreDiscoverySectionDto>> DiscoverByGenreAsync(CancellationToken ct);
     Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(IEnumerable<int> igdbIds, CancellationToken ct);
+
+    /// <summary>Lançamentos aguardados dos próximos 6 meses, em ordem de data. Catálogo sem essa informação não devolve nada.</summary>
+    Task<IReadOnlyList<CatalogGameDto>> GetUpcomingAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<CatalogGameDto>>([]);
 }

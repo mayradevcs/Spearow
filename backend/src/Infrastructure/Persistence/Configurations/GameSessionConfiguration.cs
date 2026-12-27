@@ -19,6 +19,7 @@ public sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSess
 
         builder.HasIndex(gs => gs.PlayedAt).IsDescending();
         builder.HasIndex(gs => new { gs.UserId, gs.PlayedAt }).IsDescending(false, true);
+        builder.HasIndex(gs => new { gs.UserId, gs.GameId, gs.PlayedAt });
         builder.HasIndex(gs => gs.CampaignRunId);
 
         builder.HasOne<User>()

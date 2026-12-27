@@ -1,3 +1,4 @@
+using Domain.Services;
 using Api.Endpoints;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
@@ -6,7 +7,6 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -59,7 +59,7 @@ public static class RegisterReplay
             return TypedResults.BadRequest("Plataforma é obrigatória.");
         }
 
-        var canonicalPlatform = IgdbPlatformNormalizer.NormalizeOptionalUserPlatform(request.Platform)
+        var canonicalPlatform = PlatformNormalizer.NormalizeOptionalUserPlatform(request.Platform)
             ?? request.Platform.Trim();
 
         var userGame = await db.UserGames

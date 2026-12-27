@@ -1,3 +1,4 @@
+using Domain.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.ExternalApis.Igdb;
@@ -81,7 +82,7 @@ public sealed partial class IgdbCatalogService
 
         return result.ToDictionary(
             kvp => kvp.Key,
-            kvp => IgdbPlatformNormalizer.MergeCanonical(kvp.Value));
+            kvp => PlatformNormalizer.MergeCanonical(kvp.Value));
     }
 
     private static void AddPlatforms(
@@ -113,15 +114,15 @@ public sealed partial class IgdbCatalogService
         {
             if (platform.Id > 0)
             {
-                foreach (var canonical in IgdbPlatformNormalizer.NormalizeFromIds([platform.Id]))
+                foreach (var canonical in IgdbPlatformIds.Normalize([platform.Id]))
                 {
                     collected.Add(canonical);
                 }
             }
             else
             {
-                var label = IgdbPlatformNormalizer.NormalizeLabel(platform.Abbreviation)
-                    ?? IgdbPlatformNormalizer.NormalizeLabel(platform.Name);
+                var label = PlatformNormalizer.NormalizeLabel(platform.Abbreviation)
+                    ?? PlatformNormalizer.NormalizeLabel(platform.Name);
                 if (label is not null)
                 {
                     collected.Add(label);
@@ -129,6 +130,6 @@ public sealed partial class IgdbCatalogService
             }
         }
 
-        return IgdbPlatformNormalizer.MergeCanonical(collected);
+        return PlatformNormalizer.MergeCanonical(collected);
     }
 }

@@ -15,7 +15,7 @@ namespace Infrastructure.Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("Domain.Entities.CampaignRun", b =>
                 {
@@ -115,6 +115,7 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<long?>("ConsumedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
                     b.Property<long>("CreatedAtUtc")
@@ -124,6 +125,7 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("FailedAttempts")
+                        .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("NewEmail")
@@ -340,6 +342,8 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "PlayedAt")
                         .IsDescending(false, true);
 
+                    b.HasIndex("UserId", "GameId", "PlayedAt");
+
                     b.ToTable("GameSessions", t =>
                         {
                             t.HasCheckConstraint("CK_GameSessions_DurationMinutes", "\"DurationMinutes\" >= 15 AND \"DurationMinutes\" <= 1440");
@@ -415,12 +419,14 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsRotated")
+                        .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
                     b.Property<long?>("IssuedAtUtc")
                         .HasColumnType("INTEGER");
 
                     b.Property<long?>("RevokedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("TokenHashSha256")

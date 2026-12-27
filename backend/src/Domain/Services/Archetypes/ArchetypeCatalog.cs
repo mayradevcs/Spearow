@@ -44,9 +44,6 @@ internal static class ArchetypeCatalog
     {
         "Horror",
         "Terror",
-        "Survival",
-        "Sobrevivência",
-        "Sobrevivencia",
         "Survival Horror",
         "Terror de Sobrevivência"
     };
@@ -108,11 +105,12 @@ internal static class ArchetypeCatalog
         new(StringComparer.Ordinal)
         {
             // Épico
-            ["sadico"] = ("epico", "Épico", 0),
-            ["hunter_100"] = ("epico", "Épico", 0),
+                        ["hunter_100"] = ("epico", "Épico", 0),
             ["profissional"] = ("epico", "Épico", 0),
+            ["zerador"] = ("epico", "Épico", 0),
 
             // Raro
+            ["sadico"] = ("raro", "Raro", 1),
             ["horror_fan"] = ("raro", "Raro", 1),
             ["franchise_fan"] = ("raro", "Raro", 1),
             ["garimpeiro"] = ("raro", "Raro", 1),
@@ -130,7 +128,6 @@ internal static class ArchetypeCatalog
 
             // Comum
             ["so_a_historia"] = ("comum", "Comum", 3),
-            ["zerador"] = ("comum", "Comum", 3),
             ["ninguem_vence"] = ("comum", "Comum", 3),
             ["enjoado"] = ("comum", "Comum", 3),
         };
@@ -140,7 +137,8 @@ internal static class ArchetypeCatalog
         "epico" => 0,
         "raro" => 1,
         "incomum" => 2,
-        _ => 3
+        "comum" => 3,
+        _ => 4
     };
 
     public static PlayerArchetypeTag CreateTag(
@@ -160,4 +158,12 @@ internal static class ArchetypeCatalog
             Reason: reason,
             ExampleGames: exampleGames);
     }
+
+    public static PlayerArchetypeTag CreateInitialTag(
+        string code,
+        string label,
+        double score,
+        string reason,
+        IReadOnlyList<PlayerArchetypeExampleGame>? exampleGames = null) =>
+        new(code, label, "inicial", "Inicial", score, reason, exampleGames);
 }

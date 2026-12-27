@@ -185,7 +185,9 @@ public class AccountSettingsIntegrationTests
         }
 
         var shelf = await SendAsync<object?>(client, HttpMethod.Get, "/api/profiles/reservada/shelf", null, viewer);
-        Assert.That(shelf.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        // Atividade escondida: nem amigo vê o que está sendo jogado, só a fila.
+        Assert.That(shelf.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await shelf.Content.ReadAsStringAsync(), Does.Contain("\"items\":[]"));
 
         var profile = await SendAsync<object?>(client, HttpMethod.Get, "/api/profiles/reservada", null, viewer);
         var dto = await profile.Content.ReadFromJsonAsync<PublicProfileDto>();

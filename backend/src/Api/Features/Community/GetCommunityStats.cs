@@ -15,6 +15,7 @@ public static class GetCommunityStats
     public static void MapEndpoint(IEndpointRouteBuilder routes)
     {
         routes.MapGet("/community/stats", HandleAsync)
+            .CacheOutput(policy => policy.Expire(TimeSpan.FromMinutes(1)))
             .RequireRateLimiting("api-read");
     }
 

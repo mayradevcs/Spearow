@@ -4,6 +4,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
+using Application.Contracts;
+using Api.Features.Account;
+using Api.Features.Games;
 using Application.DTOs;
 using Infrastructure.Data;
 using Infrastructure.Email;
@@ -12,6 +15,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 using NUnit.Framework;
 
@@ -55,6 +59,12 @@ internal static class ApiTestHost
                     if (descriptor is not null) services.Remove(descriptor);
 
                     services.AddDbContext<AppDbContext>(opt => opt.UseSqlite(connection));
+                    var catalog = new SimulatedCatalog();
+                    services.RemoveAll<IGameCatalogProvider>();
+                    services.AddSingleton<IGameCatalogProvider>(catalog);
+                    services.AddSingleton<IStartupFilter>(catalog);
+                    services.AddSingleton<IBackgroundEmail, InlineEmail>();
+                    services.AddSingleton<ICatalogRefresh, InlineCatalogRefresh>();
                     if (emailSender is not null) services.AddSingleton(emailSender);
                     configureServices?.Invoke(services);
                 });
@@ -109,6 +119,24 @@ internal static class ApiTestHost
             new AuthenticationHeaderValue("Bearer", auth.AccessToken);
         return (client, auth);
     }
+}
+
+/// <summary>Entrega na hora o que a API mandaria para a fila, para o teste poder conferir.</summary>
+internal sealed class InlineEmail(IServiceScopeFactory scopeFactory) : IBackgroundEmail
+{
+    public void Enqueue(string toEmail, string subject, string text)
+    {
+        using var scope = scopeFactory.CreateScope();
+        scope.ServiceProvider.GetRequiredService<IEmailSender>()
+            .SendAsync(toEmail, subject, text).GetAwaiter().GetResult();
+    }
+}
+
+/// <summary>Atualiza o jogo na hora: a conexão única do SQLite em memória não aceita o worker em paralelo.</summary>
+internal sealed class InlineCatalogRefresh(CatalogRefreshQueue queue) : ICatalogRefresh
+{
+    public void Enqueue(Guid gameId) =>
+        queue.RefreshAsync(gameId, CancellationToken.None).GetAwaiter().GetResult();
 }
 
 internal sealed class CapturingEmailSender : IEmailSender

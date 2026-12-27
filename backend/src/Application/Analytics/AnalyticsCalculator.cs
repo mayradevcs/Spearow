@@ -1,3 +1,4 @@
+using Domain.Services;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
@@ -101,7 +102,7 @@ public static class AnalyticsCalculator
                     platform,
                     s.DurationMinutes,
                     s.CheckpointNote,
-                    DateOnly.FromDateTime(s.PlayedAt.UtcDateTime),
+                    ProductCalendar.DayOf(s.PlayedAt),
                     s.PlayedAt);
             })
             .ToList();
@@ -114,7 +115,6 @@ public static class AnalyticsCalculator
         GameStatus.WantToPlay => ShelfStatus.QueroJogar,
         GameStatus.Playing => ShelfStatus.JogandoAgora,
         GameStatus.Completed => ShelfStatus.Finalizados,
-        GameStatus.Dropped => ShelfStatus.Abandonados,
         GameStatus.Paused => ShelfStatus.Pausados,
         _ => ShelfStatus.QueroJogar
     };
@@ -125,7 +125,7 @@ public static class AnalyticsCalculator
         IReadOnlyList<AnalyticsCatalogGameProjection> catalog,
         TimeProvider timeProvider)
     {
-        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
+        var today = ProductCalendar.DayOf(timeProvider.GetUtcNow());
         var yesterday = today.AddDays(-1);
 
         var counts = new Dictionary<string, int>
@@ -133,8 +133,7 @@ public static class AnalyticsCalculator
             ["jogando-agora"] = shelf.Count(e => e.Status == ShelfStatus.JogandoAgora),
             ["pausados"] = shelf.Count(e => e.Status == ShelfStatus.Pausados),
             ["quero-jogar"] = shelf.Count(e => e.Status == ShelfStatus.QueroJogar),
-            ["finalizados"] = shelf.Count(e => e.Status == ShelfStatus.Finalizados),
-            ["abandonados"] = shelf.Count(e => e.Status == ShelfStatus.Abandonados)
+            ["finalizados"] = shelf.Count(e => e.Status == ShelfStatus.Finalizados)
         };
 
         var totalGames = shelf.Count;
@@ -155,7 +154,8 @@ public static class AnalyticsCalculator
             .ToDictionary(g => g.Key, g => g.Sum(x => x.MinutesPlayed ?? 0));
 
         var genreDistribution = BuildStatusDistribution(shelf, minutesByGame, e => e.PrimaryGenre);
-        var platformDistribution = BuildStatusDistribution(shelf, minutesByGame, e => e.Platform);
+        var platformDistribution = BuildStatusDistribution(
+            shelf.Where(e => e.Platform.Length > 0).ToList(), minutesByGame, e => e.Platform);
         var dominantGenre = genreDistribution.FirstOrDefault()?.Name;
 
         var sessionRhythm = BuildSessionRhythm(timedLogs, today, yesterday);

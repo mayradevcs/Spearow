@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
+using Api.Endpoints;
+using Api.Features.Account;
+using Api.Features.Games;
 using Application.Abstractions;
 using Application.Contracts;
 using Domain.Entities;
@@ -19,6 +22,7 @@ public static class ServiceCollectionExtensions
 {
     private const string DefaultDevConnectionString = "Data Source=spearow.db";
     private static readonly TimeSpan ExternalHttpTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan IgdbTotalTimeout = TimeSpan.FromSeconds(25);
     private static readonly TimeSpan PooledConnectionLifetime = TimeSpan.FromMinutes(5);
 
     public static bool AddSpearowServices(
@@ -29,7 +33,8 @@ public static class ServiceCollectionExtensions
         var isDevOrTesting = IsDevOrTesting(environment);
 
         services.AddSingleton(TimeProvider.System);
-        services.AddMemoryCache();
+        // Cada entrada vale 1: o teto impede que termos de busca cresçam sem fim na memória.
+        services.AddMemoryCache(options => options.SizeLimit = 5_000);
         services.AddValidation();
 
         if (isDevOrTesting)
@@ -47,6 +52,14 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<AuthTokenService>();
+        services.AddHostedService<ExpiredCredentialCleanup>();
+        services.AddSingleton<CatalogRefreshQueue>();
+        services.AddSingleton<ICatalogRefresh>(sp => sp.GetRequiredService<CatalogRefreshQueue>());
+        services.AddHostedService(sp => sp.GetRequiredService<CatalogRefreshQueue>());
+        services.AddSingleton<LoginThrottle>();
+        services.AddSingleton<BackgroundEmailQueue>();
+        services.AddSingleton<IBackgroundEmail>(sp => sp.GetRequiredService<BackgroundEmailQueue>());
+        services.AddHostedService(sp => sp.GetRequiredService<BackgroundEmailQueue>());
 
         RegisterEmailSender(services, configuration, environment, isDevOrTesting);
 
@@ -71,6 +84,19 @@ public static class ServiceCollectionExtensions
         }
 
         return DefaultDevConnectionString;
+    }
+
+    // Novas tentativas e circuit breaker; o limitador fica por dentro para contar cada tentativa.
+    private static void AddIgdbResilience(this IHttpClientBuilder builder)
+    {
+        builder.AddStandardResilienceHandler(options =>
+        {
+            options.Retry.MaxRetryAttempts = 2;
+            options.AttemptTimeout.Timeout = ExternalHttpTimeout;
+            options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(30);
+            options.TotalRequestTimeout.Timeout = IgdbTotalTimeout;
+        });
+        builder.AddHttpMessageHandler(() => new IgdbRateLimitHandler());
     }
 
     private static bool RegisterGameCatalog(
@@ -104,9 +130,10 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpClient<IgdbCatalogService>(client =>
             {
-                client.Timeout = ExternalHttpTimeout;
+                client.Timeout = IgdbTotalTimeout;
             })
-            .ConfigurePrimaryHttpMessageHandler(() => CreateSocketsHttpHandler(forceIpv4: true));
+            .ConfigurePrimaryHttpMessageHandler(() => CreateSocketsHttpHandler(forceIpv4: true))
+            .AddIgdbResilience();
 
         var hasTwitchCredentials =
             !string.IsNullOrWhiteSpace(twitchClientId) &&
@@ -139,9 +166,10 @@ public static class ServiceCollectionExtensions
 
         services.AddHttpClient<IgdbTimeToBeatProvider>(client =>
             {
-                client.Timeout = ExternalHttpTimeout;
+                client.Timeout = IgdbTotalTimeout;
             })
-            .ConfigurePrimaryHttpMessageHandler(() => CreateSocketsHttpHandler(forceIpv4: false));
+            .ConfigurePrimaryHttpMessageHandler(() => CreateSocketsHttpHandler(forceIpv4: false))
+            .AddIgdbResilience();
 
         services.AddScoped<CompositeGameDurationProvider>();
         services.AddScoped<IGameDurationProvider>(sp => sp.GetRequiredService<CompositeGameDurationProvider>());
@@ -167,6 +195,12 @@ public static class ServiceCollectionExtensions
         {
             throw new InvalidOperationException(
                 "Resend:ApiKey (ou variável de ambiente RESEND_API_KEY) é obrigatória em produção.");
+        }
+
+        if (string.IsNullOrWhiteSpace(configuration["APP_PUBLIC_URL"]))
+        {
+            throw new InvalidOperationException(
+                "APP_PUBLIC_URL é obrigatória em produção (usada nos links enviados por e-mail).");
         }
 
         services.AddHttpClient<IEmailSender, ResendEmailSender>(client =>

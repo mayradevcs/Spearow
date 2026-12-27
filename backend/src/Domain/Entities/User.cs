@@ -13,8 +13,10 @@ public sealed partial class User
     private const int MaxPlatformLength = 40;
     private const int MaxGamerTitleLength = 36;
     private const int MaxBannerStyleLength = 24;
-    private const int MaxAvatarHttpUrlLength = 2048;
     private const int MaxAvatarDataUrlLength = 500_000;
+
+    private static readonly string InvalidUsernameMessage =
+        $"Use de 3 a {MaxUsernameLength} caracteres: letras sem acento, números, ponto, hífen ou sublinhado.";
 
     private static readonly HashSet<string> AllowedBannerStyles = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -95,6 +97,11 @@ public sealed partial class User
         if (cleanHandle.Length > MaxUsernameLength)
         {
             throw new DomainException($"Username deve ter no máximo {MaxUsernameLength} caracteres.");
+        }
+
+        if (!UsernamePattern().IsMatch(cleanHandle))
+        {
+            throw new DomainException(InvalidUsernameMessage);
         }
 
         if (string.IsNullOrWhiteSpace(cleanEmail))
@@ -353,14 +360,7 @@ public sealed partial class User
             return trimmed;
         }
 
-        if (trimmed.Length <= MaxAvatarHttpUrlLength &&
-            Uri.TryCreate(trimmed, UriKind.Absolute, out var uri) &&
-            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
-        {
-            return trimmed;
-        }
-
-        throw new DomainException("Formato de foto de perfil inválido. Use PNG, JPG, WEBP, GIF ou URL http(s).");
+        throw new DomainException("Formato de foto de perfil inválido. Envie um arquivo PNG, JPG, WEBP ou GIF.");
     }
 
     public void SetPasswordHash(string passwordHash) => PasswordHash = passwordHash;
@@ -391,8 +391,7 @@ public sealed partial class User
 
         if (!UsernamePattern().IsMatch(handle))
         {
-            throw new DomainException(
-                $"Use de 3 a {MaxUsernameLength} caracteres: letras sem acento, números, ponto, hífen ou sublinhado.");
+            throw new DomainException(InvalidUsernameMessage);
         }
 
         if (UsernameChangeAvailableAtUtc is { } availableAt && now < availableAt)

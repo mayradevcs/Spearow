@@ -274,6 +274,8 @@ public class HybridDurationCatalogTests
         Assert.That(spiderManDiscover.CompletionistMinutes, Is.EqualTo(1920));
         Assert.That(spiderManDiscover.DurationSource, Is.EqualTo("seed"));
         Assert.That(spiderManDiscover.TimeToBeatHastilyMinutes, Is.Null);
+        Assert.That(spiderManDiscover.TimeToBeatNormallyMinutes, Is.Null);
+        Assert.That(spiderManDiscover.TimeToBeatCompletelyMinutes, Is.Null);
     }
 
     [Test]
@@ -303,7 +305,7 @@ public class HybridDurationCatalogTests
         // Lazy sync via AddGameToShelf
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(185258, "Alan Wake 2", "alan-wake-2", null, 2023, Developer: "Remedy Entertainment"));
+            new ShelfPost(185258, "Alan Wake 2", "alan-wake-2", null, 2023, Developer: "Remedy Entertainment"));
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
 
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
@@ -350,7 +352,7 @@ public class HybridDurationCatalogTests
         Assert.That(updated.DurationSource, Is.EqualTo("manual"));
 
         // Verify catalog reflects manual update
-        var catalog = await client.GetFromJsonAsync<List<Application.DTOs.CatalogGameDto>>("/api/catalog");
+        var catalog = await client.GetFromJsonAsync<List<Application.DTOs.CatalogListItemDto>>("/api/catalog");
         var catalogItem = catalog!.Single(c => c.Id == added.GameId);
         Assert.That(catalogItem.MainStoryMinutes, Is.EqualTo(1200));
         Assert.That(catalogItem.DurationSource, Is.EqualTo("manual"));
@@ -358,7 +360,7 @@ public class HybridDurationCatalogTests
         // Verify LogSession also triggers lazy sync even when no duration exists (DurationSyncedAtUtc != null)
         var sessionResp = await client.PostAsJsonAsync(
             "/api/sessions",
-            new LogSession.Request(IgdbId: 777888, Title: "Unlisted Test Game", Slug: "unlisted-test-game", DurationMinutes: 60));
+            new SessionPost(IgdbId: 777888, Title: "Unlisted Test Game", Slug: "unlisted-test-game", DurationMinutes: 60));
         Assert.That(sessionResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
 
         using (var verifyScope = factory.Services.CreateScope())
@@ -420,7 +422,7 @@ public class HybridDurationCatalogTests
         var authClient = factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
         var addResp = await authClient.PostAsJsonAsync(
             "/api/shelf",
-            new AddGameToShelf.Request(19560, "Marvel's Spider-Man", "marvels-spider-man", null, 2018));
+            new ShelfPost(19560, "Marvel's Spider-Man", "marvels-spider-man", null, 2018));
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
         Assert.That(added, Is.Not.Null);
@@ -456,7 +458,10 @@ public class HybridDurationCatalogTests
             ReleaseYear: 2018,
             Genres: ["Aventura"],
             Platforms: ["PS4"],
-            Developer: "Insomniac Games");
+            Developer: "Insomniac Games",
+            TimeToBeatHastilyMinutes: 500,
+            TimeToBeatNormallyMinutes: 1000,
+            TimeToBeatCompletelyMinutes: 2000);
 
         public Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<CatalogGameDto>>([SpiderMan]);

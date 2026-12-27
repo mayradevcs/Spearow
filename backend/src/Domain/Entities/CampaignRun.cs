@@ -12,7 +12,8 @@ public sealed class CampaignRun
 
     public Guid Id { get; private set; }
     public Guid UserGameId { get; private set; }
-    public string Platform { get; private set; } = "PC";
+    /// <summary>Vazia em "Quero Jogar": a plataforma só é escolhida quando o jogo sai da fila.</summary>
+    public string Platform { get; private set; } = string.Empty;
     public GameStatus Status { get; private set; }
     public CompletionTier CompletionTier { get; private set; }
     public int? CompletedYear { get; private set; }
@@ -48,7 +49,7 @@ public sealed class CampaignRun
             throw new DomainException("Nível de conclusão inválido.");
         }
 
-        var cleanPlatform = NormalizePlatform(platform);
+        var cleanPlatform = status == GameStatus.WantToPlay ? string.Empty : NormalizePlatform(platform);
         ValidateCompletedYear(completedYear, createdAtUtc.Year);
 
         CompletionTier effectiveTier;
@@ -104,6 +105,15 @@ public sealed class CampaignRun
         ValidateCompletedYear(completedYear, now.Year);
 
         var nextStatus = status ?? Status;
+        if (nextStatus == GameStatus.WantToPlay)
+        {
+            Platform = string.Empty;
+        }
+        else
+        {
+            NormalizePlatform(Platform);
+        }
+
         if (nextStatus == GameStatus.Completed)
         {
             if (completionTier.HasValue)
@@ -160,6 +170,8 @@ public sealed class CampaignRun
 
     public void PromoteToPlaying()
     {
+        NormalizePlatform(Platform);
+
         if (Status is GameStatus.WantToPlay or GameStatus.Paused)
         {
             Status = GameStatus.Playing;
@@ -189,10 +201,9 @@ public sealed class CampaignRun
             return;
         }
 
-        var maxYear = referenceYear + 1;
-        if (completedYear.Value < MinCompletedYear || completedYear.Value > maxYear)
+        if (completedYear.Value < MinCompletedYear || completedYear.Value > referenceYear)
         {
-            throw new DomainException($"Ano de conclusão deve estar entre {MinCompletedYear} e {maxYear}.");
+            throw new DomainException($"Ano de conclusão deve estar entre {MinCompletedYear} e {referenceYear}.");
         }
     }
 }
