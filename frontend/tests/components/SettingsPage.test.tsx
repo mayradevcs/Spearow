@@ -105,7 +105,8 @@ describe("SettingsPage (/configuracoes)", () => {
     const calls: string[] = [];
     renderSettings({
       fetchImpl: async (input, init) => {
-        calls.push(`${init?.method} ${String(input)}`);
+        // A página consulta as duas etapas ao abrir; aqui interessa só o que é enviado.
+        if (init?.method !== "GET") calls.push(`${init?.method} ${String(input)}`);
         return new Response(null, { status: 204 });
       },
     });

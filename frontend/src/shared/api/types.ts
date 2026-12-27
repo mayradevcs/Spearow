@@ -128,6 +128,8 @@ export interface WarningDto {
 
 export interface PlayerProfileDto extends PlayerSummaryDto {
   role?: UserRole;
+  /** O cargo está suspenso até ativar as duas etapas. */
+  twoFactorRequired?: boolean;
   silencedUntilUtc?: string | null;
   /** Advertências ainda não lidas. */
   warnings?: WarningDto[] | null;
@@ -542,6 +544,7 @@ export interface AuthTokenResponseDto {
 export interface LoginRequestDto {
   email: string;
   password: string;
+  twoFactorCode?: string;
 }
 
 export interface RegisterRequestDto {

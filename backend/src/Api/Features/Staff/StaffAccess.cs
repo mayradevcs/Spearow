@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Api.Endpoints;
 using Domain.Enums;
+using Domain.Services;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,7 +11,18 @@ public sealed record StaffActor(Guid Id, string Username, string PasswordHash, U
 
 public static class StaffAccess
 {
-    /// <summary>Quem está pedindo. Equipe silenciada ou bloqueada vale como jogador enquanto durar.</summary>
+    /// <summary>Dono, admin e moderador só usam o cargo com as duas etapas ativas.</summary>
+    public static async Task<bool> MissingTwoFactorAsync(
+        AppDbContext db,
+        Guid userId,
+        UserRole role,
+        CancellationToken ct) =>
+        StaffRules.RequiresTwoFactor(role)
+        && !await db.UserTwoFactors.AnyAsync(t => t.UserId == userId && t.EnabledAtUtc != null, ct);
+
+    /// <summary>
+    /// Quem está pedindo. Equipe punida ou sem as duas etapas obrigatórias vale como jogador enquanto durar.
+    /// </summary>
     public static async Task<StaffActor?> ActorAsync(
         AppDbContext db,
         ClaimsPrincipal principal,
@@ -27,7 +39,9 @@ public static class StaffAccess
             return null;
         }
 
-        return await Restrictions.CurrentAsync(db, userId, now, ct) is null ? user : user with { Role = UserRole.Player };
+        var suspended = await Restrictions.CurrentAsync(db, userId, now, ct) is not null
+            || await MissingTwoFactorAsync(db, userId, user.Role, ct);
+        return suspended ? user with { Role = UserRole.Player } : user;
     }
 
     /// <summary>Barra a rota para quem não tem o cargo mínimo. O cargo vem do banco, não do token.</summary>

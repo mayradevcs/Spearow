@@ -19,6 +19,10 @@ export function LoginForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  // Senha conferida: falta o código das duas etapas.
+  const [askingCode, setAskingCode] = useState(false);
+  const [usingRecovery, setUsingRecovery] = useState(false);
+  const [code, setCode] = useState("");
   const [errorState, setErrorState] = useState<{
     kind: "unconfirmed" | "error";
     message: string;
@@ -30,11 +34,19 @@ export function LoginForm({
     setSubmitting(true);
 
     try {
-      await login({ email: email.trim(), password });
+      await login({
+        email: email.trim(),
+        password,
+        twoFactorCode: askingCode ? code.trim() : undefined,
+      });
       onSuccess?.();
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.status === 403) {
+        if (err.status === 428) {
+          setAskingCode(true);
+        } else if (err.status === 422) {
+          setErrorState({ kind: "error", message: "Código inválido." });
+        } else if (err.status === 403) {
           setErrorState({
             kind: "unconfirmed",
             message:
@@ -72,6 +84,86 @@ export function LoginForm({
       setSubmitting(false);
     }
   };
+
+  const resetCode = (recovery: boolean) => {
+    setUsingRecovery(recovery);
+    setCode("");
+    setErrorState(null);
+  };
+
+  const submitButton = (
+    <button
+      type="submit"
+      disabled={submitting}
+      className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#38BDF8]/30 hud-glow-cyan disabled:cursor-not-allowed disabled:opacity-60"
+    >
+      {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+      {submitting ? "Entrando..." : "Entrar"}
+    </button>
+  );
+
+  const errorAlert = errorState?.kind === "error" && (
+    <div
+      role="alert"
+      className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-3 text-sm text-rose-200"
+    >
+      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+      <span>{errorState.message}</span>
+    </div>
+  );
+
+  const secondaryLinkClass =
+    "text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-200";
+
+  if (askingCode) {
+    return (
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <p className="text-sm text-zinc-400">
+          {usingRecovery
+            ? "Digite um dos códigos que você guardou."
+            : "Digite o código do seu aplicativo autenticador."}
+        </p>
+        {errorAlert}
+        <div className="space-y-1.5">
+          <label
+            htmlFor="login-code"
+            className="font-hud-mono block text-[11px] font-medium uppercase tracking-wider text-zinc-400"
+          >
+            {usingRecovery ? "Código de recuperação" : "Código de 6 dígitos"}
+          </label>
+          <input
+            // A chave recria o campo na troca, para o foco voltar a ele.
+            key={usingRecovery ? "recovery" : "app"}
+            id="login-code"
+            autoFocus
+            required
+            inputMode={usingRecovery ? "text" : "numeric"}
+            autoComplete="one-time-code"
+            maxLength={usingRecovery ? 32 : 6}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 focus:border-[#38BDF8]/60 focus:outline-none"
+          />
+        </div>
+        {submitButton}
+        <div className="flex flex-wrap justify-between gap-3">
+          <button type="button" className={secondaryLinkClass} onClick={() => resetCode(!usingRecovery)}>
+            {usingRecovery ? "Usar o aplicativo" : "Sem o celular? Usar código de recuperação"}
+          </button>
+          <button
+            type="button"
+            className={secondaryLinkClass}
+            onClick={() => {
+              setAskingCode(false);
+              resetCode(false);
+            }}
+          >
+            Voltar
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -115,15 +207,7 @@ export function LoginForm({
         </div>
       )}
 
-      {errorState?.kind === "error" && (
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-3 text-sm text-rose-200"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-          <span>{errorState.message}</span>
-        </div>
-      )}
+      {errorAlert}
 
       <div className="space-y-1.5">
         <label
@@ -170,14 +254,7 @@ export function LoginForm({
         </Link>
       </div>
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#38BDF8]/30 hud-glow-cyan disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-        {submitting ? "Entrando..." : "Entrar"}
-      </button>
+      {submitButton}
 
       {onSwitchToRegister && (
         <p className="text-center text-xs text-zinc-400">

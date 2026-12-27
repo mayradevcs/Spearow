@@ -18,13 +18,38 @@ export interface DeviceSession {
   isCurrent: boolean;
 }
 
+export interface TwoFactorStatus {
+  enabled: boolean;
+  recoveryCodesLeft: number;
+}
+
+export interface TwoFactorSetup {
+  secret: string;
+  qrCodeDataUrl: string;
+}
+
+interface RecoveryCodes {
+  codes: string[];
+}
+
 const SESSIONS_KEY = ["account-sessions"] as const;
+const TWO_FACTOR_KEY = ["account-two-factor"] as const;
+const TWO_FACTOR_URL = "/api/account/two-factor";
 
 export function useDeviceSessionsQuery() {
   const { apiClient } = useAuth();
   return useQuery({
     queryKey: SESSIONS_KEY,
     queryFn: () => apiClient.get<DeviceSession[]>("/api/account/sessions"),
+    retry: false,
+  });
+}
+
+export function useTwoFactorQuery() {
+  const { apiClient } = useAuth();
+  return useQuery({
+    queryKey: TWO_FACTOR_KEY,
+    queryFn: () => apiClient.get<TwoFactorStatus>(TWO_FACTOR_URL),
     retry: false,
   });
 }
@@ -36,8 +61,33 @@ export function useAccountMutations() {
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile });
   const refreshSessions = () =>
     queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
+  // O perfil diz se o cargo está suspenso por falta das duas etapas.
+  const refreshTwoFactor = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: TWO_FACTOR_KEY }),
+      refreshProfile(),
+    ]);
 
   return {
+    setupTwoFactor: (currentPassword: string) =>
+      apiClient.post<TwoFactorSetup>(`${TWO_FACTOR_URL}/setup`, { currentPassword }),
+    enableTwoFactor: async (code: string) => {
+      const result = await apiClient.post<RecoveryCodes>(`${TWO_FACTOR_URL}/enable`, { code });
+      await Promise.all([refreshTwoFactor(), refreshSessions()]);
+      return result;
+    },
+    disableTwoFactor: async (currentPassword: string, code: string) => {
+      await apiClient.post<void>(`${TWO_FACTOR_URL}/disable`, { currentPassword, code });
+      await refreshTwoFactor();
+    },
+    renewRecoveryCodes: async (currentPassword: string, code: string) => {
+      const result = await apiClient.post<RecoveryCodes>(`${TWO_FACTOR_URL}/recovery-codes`, {
+        currentPassword,
+        code,
+      });
+      await refreshTwoFactor();
+      return result;
+    },
     changePassword: async (currentPassword: string, newPassword: string) => {
       await apiClient.put<void>("/api/account/password", {
         currentPassword,

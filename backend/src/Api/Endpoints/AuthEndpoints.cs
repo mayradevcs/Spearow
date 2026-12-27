@@ -154,6 +154,7 @@ public static class AuthEndpoints
             AuthTokenService tokenService,
             IBackgroundEmail emails,
             LoginThrottle throttle,
+            TwoFactorService twoFactor,
             TimeProvider timeProvider,
             CancellationToken ct) =>
         {
@@ -187,6 +188,22 @@ public static class AuthEndpoints
             if (await Restrictions.IsBlockedAsync(db, user.Id, timeProvider.GetUtcNow(), ct))
             {
                 return TypedResults.StatusCode(StatusCodes.Status423Locked);
+            }
+
+            // 428: a senha está certa e falta o código. 422: o código não serve.
+            var secondFactor = await db.UserTwoFactors
+                .FirstOrDefaultAsync(t => t.UserId == user.Id && t.EnabledAtUtc != null, ct);
+            if (secondFactor is not null)
+            {
+                if (string.IsNullOrWhiteSpace(request.TwoFactorCode))
+                {
+                    return TypedResults.StatusCode(StatusCodes.Status428PreconditionRequired);
+                }
+
+                if (!twoFactor.TryRedeem(secondFactor, request.TwoFactorCode))
+                {
+                    return TypedResults.StatusCode(StatusCodes.Status422UnprocessableEntity);
+                }
             }
 
             if (httpResponse.HttpContext.Connection.RemoteIpAddress is { } ip)

@@ -7,6 +7,9 @@ public static class StaffRules
 {
     public static readonly int[] SilenceDays = [1, 7, 30];
 
+    /// <summary>Quem mexe com outras pessoas precisa das duas etapas; contribuidor só sugere.</summary>
+    public static bool RequiresTwoFactor(UserRole role) => role >= UserRole.Moderator;
+
     public static UserRole MinimumFor(SanctionKind kind) => kind switch
     {
         SanctionKind.Warning or SanctionKind.Silence => UserRole.Moderator,

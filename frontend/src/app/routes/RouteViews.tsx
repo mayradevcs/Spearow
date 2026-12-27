@@ -23,6 +23,8 @@ import {
 import { StaffProfileBox } from "../../features/staff/components/StaffProfileBox";
 import { StaffPage } from "../../features/staff/StaffPage";
 import { hasRole } from "../../shared/lib/roles";
+import { useMyRole } from "../../shared/api/useMyRole";
+import { TwoFactorNotice } from "../../features/staff/components/TwoFactorNotice";
 import { ROUTES } from "./paths";
 
 export function HomeOrLandingRoute() {
@@ -190,8 +192,9 @@ export function StaffRoute() {
     return <ProfileLoadError onRetry={() => void profileQuery.refetch()} />;
   }
   if (!profileQuery.data) return null;
-  const { role = "Player" } = profileQuery.data;
+  const { role = "Player", twoFactorRequired } = profileQuery.data;
   if (!hasRole(role, "Moderator")) return <Navigate to={ROUTES.HOME} replace />;
+  if (twoFactorRequired) return <TwoFactorNotice />;
 
   return <StaffPage role={role} />;
 }
@@ -199,7 +202,7 @@ export function StaffRoute() {
 export function PublicProfileRoute() {
   const { username = "" } = useParams();
   const { isAuthenticated, player: sessionPlayer } = useAuth();
-  const { profileQuery } = useProfileQuery();
+  const myRole = useMyRole();
   const normalizedUsername = username.trim().toLowerCase();
 
   if (
@@ -215,7 +218,7 @@ export function PublicProfileRoute() {
       key={normalizedUsername}
       username={username}
       moderationSlot={
-        hasRole(profileQuery.data?.role, "Moderator") && (
+        hasRole(myRole, "Moderator") && (
           <StaffProfileBox username={normalizedUsername} />
         )
       }

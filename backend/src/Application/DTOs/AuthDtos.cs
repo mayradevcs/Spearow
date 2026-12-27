@@ -9,6 +9,11 @@ public static class PasswordLimits
     public const int MaxLength = 128;
 }
 
+public static class TwoFactorLimits
+{
+    public const int MaxCodeLength = 32;
+}
+
 public sealed record RegisterRequest(
     [Required, MaxLength(User.MaxDisplayNameLength)] string DisplayName,
     // +1 pelo "@" que a normalização tira.
@@ -18,7 +23,8 @@ public sealed record RegisterRequest(
 
 public sealed record LoginRequest(
     [Required, EmailAddress] string Email,
-    [Required, MaxLength(PasswordLimits.MaxLength)] string Password);
+    [Required, MaxLength(PasswordLimits.MaxLength)] string Password,
+    [MaxLength(TwoFactorLimits.MaxCodeLength)] string? TwoFactorCode = null);
 
 public sealed record ConfirmEmailRequest([Required] string Token);
 
@@ -65,3 +71,19 @@ public sealed record AuthTokenResponse(
 
 public sealed record DeleteAccountRequest(
     [Required, MaxLength(PasswordLimits.MaxLength)] string CurrentPassword);
+
+public sealed record TwoFactorPasswordRequest(
+    [Required, MaxLength(PasswordLimits.MaxLength)] string CurrentPassword);
+
+public sealed record EnableTwoFactorRequest(
+    [Required, MaxLength(TwoFactorLimits.MaxCodeLength)] string Code);
+
+public sealed record TwoFactorConfirmationRequest(
+    [Required, MaxLength(PasswordLimits.MaxLength)] string CurrentPassword,
+    [Required, MaxLength(TwoFactorLimits.MaxCodeLength)] string Code);
+
+public sealed record TwoFactorStatusDto(bool Enabled, int RecoveryCodesLeft);
+
+public sealed record TwoFactorSetupDto(string Secret, string QrCodeDataUrl);
+
+public sealed record RecoveryCodesDto(IReadOnlyList<string> Codes);

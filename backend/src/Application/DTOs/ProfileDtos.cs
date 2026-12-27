@@ -62,7 +62,8 @@ public sealed record PlayerProfileDto(
     DateTimeOffset? UsernameChangeAvailableAtUtc = null,
     string Role = "Player",
     DateTimeOffset? SilencedUntilUtc = null,
-    IReadOnlyList<WarningDto>? Warnings = null);
+    IReadOnlyList<WarningDto>? Warnings = null,
+    bool TwoFactorRequired = false);
 
 public sealed record TelemetryRankingItemDto(
     string Name,

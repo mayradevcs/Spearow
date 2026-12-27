@@ -52,6 +52,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
         services.AddScoped<AuthTokenService>();
+        services.AddScoped<TwoFactorService>();
         services.AddHostedService<ExpiredCredentialCleanup>();
         services.AddSingleton<CatalogRefreshQueue>();
         services.AddSingleton<ICatalogRefresh>(sp => sp.GetRequiredService<CatalogRefreshQueue>());

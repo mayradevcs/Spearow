@@ -125,6 +125,7 @@ if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 }
 Api.Features.Profile.DeleteAccount.MapEndpoint(api);
 ChangePassword.MapEndpoint(api);
+TwoFactor.MapEndpoint(api);
 ChangeEmail.MapEndpoint(api);
 DeviceSessions.MapEndpoint(api);
 UpdatePrivacy.MapEndpoint(api);

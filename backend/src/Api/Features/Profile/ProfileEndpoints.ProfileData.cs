@@ -68,7 +68,8 @@ public static partial class ProfileEndpoints
             // Punida, a pessoa não vê o painel: o cargo fica suspenso.
             current is null ? player.Role.ToString() : nameof(UserRole.Player),
             current?.Kind == SanctionKind.Silence ? current.EndsAtUtc : null,
-            warnings);
+            warnings,
+            current is null && await StaffAccess.MissingTwoFactorAsync(db, player.Id, player.Role, ct));
     }
 
     private static async Task<PublicProfileDto> BuildPublicProfileDtoAsync(

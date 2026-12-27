@@ -54,6 +54,43 @@ describe("Fluxo completo de Autenticação", () => {
     expect(alert).not.toHaveTextContent(/senha inválida|senha incorreta/i);
   });
 
+  test("Login com HTTP 428 pede o código e o envia junto de e-mail e senha", async () => {
+    const bodies: string[] = [];
+    const mockFetch: FetchLike = async (_input, init) => {
+      bodies.push(String(init?.body));
+      return new Response("", { status: bodies.length === 1 ? 428 : 422 });
+    };
+
+    const { container } = renderWithAuth(
+      ["/login"],
+      mockFetch,
+      <Routes>
+        <Route path="/login" element={<AuthPage initialMode="login" />} />
+      </Routes>
+    );
+
+    fireEvent.change(screen.getByLabelText("E-mail"), {
+      target: { value: "mayra@exemplo.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Senha"), {
+      target: { value: "SenhaSegura123" },
+    });
+    fireEvent.submit(container.querySelector("form")!);
+
+    fireEvent.change(await screen.findByLabelText("Código de 6 dígitos"), {
+      target: { value: "123456" },
+    });
+    fireEvent.submit(container.querySelector("form")!);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Código inválido.");
+    expect(bodies[0]).not.toContain("twoFactorCode");
+    expect(JSON.parse(bodies[1])).toEqual({
+      email: "mayra@exemplo.com",
+      password: "SenhaSegura123",
+      twoFactorCode: "123456",
+    });
+  });
+
   test("Cadastro (HTTP 201) não autentica automaticamente e instrui usuário a checar o e-mail", async () => {
     const mockFetch: FetchLike = async () =>
       new Response("", { status: 201, statusText: "Created" });

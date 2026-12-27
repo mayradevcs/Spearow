@@ -8,6 +8,7 @@ using Application.Contracts;
 using Api.Features.Account;
 using Api.Features.Games;
 using Application.DTOs;
+using Domain.Entities;
 using Infrastructure.Data;
 using Infrastructure.Email;
 using Microsoft.AspNetCore.Hosting;
@@ -70,6 +71,17 @@ internal static class ApiTestHost
                     configureServices?.Invoke(services);
                 });
             });
+
+    /// <summary>A equipe só exerce o cargo com as duas etapas ativas.</summary>
+    public static async Task EnableTwoFactorAsync(this AppDbContext db, Guid userId)
+    {
+        if (await db.UserTwoFactors.AnyAsync(t => t.UserId == userId)) return;
+
+        var twoFactor = UserTwoFactor.Create(userId, "segredo-de-teste");
+        twoFactor.Enable([], DateTimeOffset.UtcNow);
+        db.UserTwoFactors.Add(twoFactor);
+        await db.SaveChangesAsync();
+    }
 
     public static HttpClient CreateAuthenticatedClient(
         this WebApplicationFactory<Program> factory,

@@ -13,5 +13,6 @@ export function useMyRole(): UserRole {
     enabled: isAuthenticated,
     retry: false,
   });
-  return (isAuthenticated && data?.role) || "Player";
+  if (!isAuthenticated || data?.twoFactorRequired) return "Player";
+  return data?.role ?? "Player";
 }

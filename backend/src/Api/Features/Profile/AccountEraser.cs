@@ -22,6 +22,7 @@ public static class AccountEraser
         db.EmailVerificationTokens.RemoveRange(await db.EmailVerificationTokens
             .Where(et => et.UserId == userId).ToListAsync(ct));
         db.EmailCodes.RemoveRange(await db.EmailCodes.Where(c => c.UserId == userId).ToListAsync(ct));
+        db.UserTwoFactors.RemoveRange(await db.UserTwoFactors.Where(t => t.UserId == userId).ToListAsync(ct));
         db.KnownDevices.RemoveRange(await db.KnownDevices.Where(d => d.UserId == userId).ToListAsync(ct));
         db.UserSignals.RemoveRange(await db.UserSignals.Where(s => s.UserId == userId).ToListAsync(ct));
         db.StaffNotes.RemoveRange(await db.StaffNotes.Where(n => n.UserId == userId).ToListAsync(ct));

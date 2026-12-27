@@ -57,6 +57,7 @@ public class ModerationIntegrationTests
         if (role != UserRole.Player) user.ChangeRole(role);
         db.Users.Add(user);
         await db.SaveChangesAsync();
+        if (role >= UserRole.Moderator) await db.EnableTwoFactorAsync(user.Id);
         return _factory.CreateAuthenticatedClient(user.Id, username);
     }
 
@@ -64,8 +65,9 @@ public class ModerationIntegrationTests
     {
         var client = _factory.CreateClient();
         using var scope = _factory.Services.CreateScope();
-        var owner = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users
-            .SingleAsync(u => u.Role == UserRole.Owner);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var owner = await db.Users.SingleAsync(u => u.Role == UserRole.Owner);
+        await db.EnableTwoFactorAsync(owner.Id);
         return _factory.CreateAuthenticatedClient(owner.Id, owner.Username);
     }
 
@@ -222,6 +224,11 @@ public class ModerationIntegrationTests
         Assert.That((await Role("Moderator", "errada-errada")).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That((await Role("Owner", OwnerPassword)).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That((await Role("Moderator", OwnerPassword)).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.EnableTwoFactorAsync(await db.Users.Where(u => u.Username == "jogadora").Select(u => u.Id).SingleAsync());
+        }
         Assert.That((await player.GetAsync("/api/staff/people")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 

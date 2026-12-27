@@ -55,6 +55,7 @@ public class SuggestionIntegrationTests
         if (role != UserRole.Player) user.ChangeRole(role);
         db.Users.Add(user);
         await db.SaveChangesAsync();
+        if (role >= UserRole.Moderator) await db.EnableTwoFactorAsync(user.Id);
         return _factory.CreateAuthenticatedClient(user.Id, username);
     }
 
@@ -62,8 +63,9 @@ public class SuggestionIntegrationTests
     {
         _factory.CreateClient().Dispose();
         using var scope = _factory.Services.CreateScope();
-        var owner = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users
-            .SingleAsync(u => u.Role == UserRole.Owner);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var owner = await db.Users.SingleAsync(u => u.Role == UserRole.Owner);
+        await db.EnableTwoFactorAsync(owner.Id);
         return _factory.CreateAuthenticatedClient(owner.Id, owner.Username);
     }
 

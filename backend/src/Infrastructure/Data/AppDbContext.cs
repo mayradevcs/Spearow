@@ -47,6 +47,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
     public DbSet<EmailCode> EmailCodes => Set<EmailCode>();
     public DbSet<KnownDevice> KnownDevices => Set<KnownDevice>();
+    public DbSet<UserTwoFactor> UserTwoFactors => Set<UserTwoFactor>();
     public DbSet<Sanction> Sanctions => Set<Sanction>();
     public DbSet<StaffNote> StaffNotes => Set<StaffNote>();
     public DbSet<SignupBlock> SignupBlocks => Set<SignupBlock>();

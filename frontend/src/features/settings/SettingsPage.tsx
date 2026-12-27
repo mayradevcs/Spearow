@@ -9,6 +9,8 @@ import { DeleteAccountDialog } from "./components/DeleteAccountDialog";
 import { DeviceSessionsList } from "./components/DeviceSessionsList";
 import { ExportDataButton } from "./components/ExportDataButton";
 import { PrivacyToggles } from "./components/PrivacyToggles";
+import { TwoFactorSettings } from "./components/TwoFactorSettings";
+import { hasRole } from "../../shared/lib/roles";
 
 interface SettingsPageProps {
   player: PlayerProfileDto;
@@ -92,6 +94,10 @@ export function SettingsPage({
 
           <SettingsSection title="Senha">
             <ChangePasswordForm />
+          </SettingsSection>
+
+          <SettingsSection title="Duas etapas">
+            <TwoFactorSettings required={hasRole(player.role, "Moderator")} />
           </SettingsSection>
 
           <SettingsSection title="Sua conta">
