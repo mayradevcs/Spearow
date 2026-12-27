@@ -1,2 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="Services\blocked-words.txt" LogicalName="Domain.blocked-words.txt" />
+  </ItemGroup>
 </Project>

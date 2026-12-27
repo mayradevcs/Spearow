@@ -1,4 +1,4 @@
-import type { CommunityTopGameDto } from "../api/highlightsApi";
+import type { CommunityTopGameDto } from "../../../shared/api/highlightsApi";
 
 /** "Ana e Bia jogando agora", "Ana, Bia e mais 3 jogando agora" ou só a contagem, se ninguém puder ser nomeado. */
 function PlayingNow({ count, names }: { count: number; names: string[] }) {

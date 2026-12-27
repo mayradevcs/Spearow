@@ -51,7 +51,7 @@ public sealed partial class Game
             }
         }
 
-        if (officialPlatforms is not null)
+        if (officialPlatforms is not null && !PlatformsLocked)
         {
             var cleanPlatforms = NormalizePlatforms(officialPlatforms);
             if (cleanPlatforms.Count > 0)

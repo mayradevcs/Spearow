@@ -48,4 +48,8 @@ public interface IGameCatalogProvider
     /// <summary>Lançamentos aguardados dos próximos 6 meses, em ordem de data. Catálogo sem essa informação não devolve nada.</summary>
     Task<IReadOnlyList<CatalogGameDto>> GetUpcomingAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<CatalogGameDto>>([]);
+
+    /// <summary>Lançados há pouco que mais gente está jogando, do mais jogado ao menos. Sem essa informação, nada.</summary>
+    Task<IReadOnlyList<CatalogGameDto>> GetTrendingAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<CatalogGameDto>>([]);
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Bell, Check, CheckCheck, X } from "lucide-react";
-import { buildProfilePath } from "../../../app/routes/paths";
+import { buildProfilePath, ROUTES } from "../../../app/routes/paths";
 import type { NotificationItemDto } from "../../../shared/api/types";
 import {
   formatRelativeTimePtBr,
@@ -12,7 +12,19 @@ import {
   useNotificationsQuery,
 } from "../api/notificationsApi";
 
+/** Avisos em que a frase se basta: não começam com o nome de quem fez. */
+const STANDALONE = ["Warning", "SuggestionsWaiting", "SuggestionApproved", "SuggestionRejected"];
+
+/** Onde o aviso da equipe leva. */
+const STAFF_LINKS: Record<string, string> = {
+  SuggestionsWaiting: `${ROUTES.STAFF}?aba=aprovacoes`,
+  StaffNoteAdded: `${ROUTES.STAFF}?aba=pessoas&filtro=noted`,
+  Report: `${ROUTES.STAFF}?aba=pessoas&filtro=noted`,
+  SanctionByStaff: `${ROUTES.STAFF}?aba=pessoas&filtro=punished`,
+};
+
 function getNotificationMessage(item: NotificationItemDto): string {
+  if (item.message) return item.message;
   if (item.type === "FriendRequestAccepted") {
     return "aceitou seu pedido de amizade.";
   }
@@ -144,13 +156,21 @@ export function NotificationsBell() {
                   Nenhuma notificação
                 </p>
                 <p className="mt-1 text-xs text-zinc-500">
-                  Pedidos de amizade e confirmações aparecerão aqui.
+                  Pedidos de amizade e avisos aparecerão aqui.
                 </p>
               </div>
             ) : (
               items.map((item) => {
                 const isBusy = busyId === item.id;
                 const profilePath = buildProfilePath(item.actorUsername);
+                const standalone = STANDALONE.includes(item.type);
+                const staffLink = STAFF_LINKS[item.type];
+                const openItem = () => {
+                  setOpen(false);
+                  if (!item.isRead && !item.canRespond) {
+                    void runAction(() => markAsRead(item.id));
+                  }
+                };
 
                 return (
                   <div
@@ -161,42 +181,45 @@ export function NotificationsBell() {
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
-                      <Link
-                        to={profilePath}
-                        onClick={() => setOpen(false)}
-                        className="font-hud-mono flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-white/10 bg-[#0B0F17] text-[11px] font-bold text-[#7DD3FC] hover:border-[#38BDF8]/50"
-                      >
-                        {item.actorAvatarUrl ? (
-                          <img
-                            src={item.actorAvatarUrl}
-                            alt={item.actorDisplayName}
-                            className="h-full w-full rounded-sm object-cover"
-                          />
-                        ) : (
-                          getAvatarInitials(item.actorDisplayName)
-                        )}
-                      </Link>
+                      {!standalone && (
+                        <Link
+                          to={profilePath}
+                          onClick={() => setOpen(false)}
+                          className="font-hud-mono flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-white/10 bg-[#0B0F17] text-[11px] font-bold text-[#7DD3FC] hover:border-[#38BDF8]/50"
+                        >
+                          {item.actorAvatarUrl ? (
+                            <img
+                              src={item.actorAvatarUrl}
+                              alt={item.actorDisplayName}
+                              className="h-full w-full rounded-sm object-cover"
+                            />
+                          ) : (
+                            getAvatarInitials(item.actorDisplayName)
+                          )}
+                        </Link>
+                      )}
 
                       <div className="min-w-0 flex-1">
                         <p className="text-xs leading-relaxed text-zinc-300">
-                          <Link
-                            to={profilePath}
-                            onClick={() => {
-                              setOpen(false);
-                              if (!item.isRead && !item.canRespond) {
-                                void runAction(() => markAsRead(item.id));
-                              }
-                            }}
-                            className="font-semibold text-zinc-100 hover:text-[#38BDF8]"
-                          >
-                            {item.actorDisplayName}
-                          </Link>{" "}
-                          {getNotificationMessage(item)}
+                          {!standalone && (
+                            <>
+                              <Link to={profilePath} onClick={openItem} className="font-semibold text-zinc-100 hover:text-[#38BDF8]">
+                                {item.actorDisplayName}
+                              </Link>{" "}
+                            </>
+                          )}
+                          {staffLink ? (
+                            <Link to={staffLink} onClick={openItem} className="hover:text-[#38BDF8]">
+                              {getNotificationMessage(item)}
+                            </Link>
+                          ) : (
+                            getNotificationMessage(item)
+                          )}
                         </p>
 
                         <div className="mt-1 flex items-center justify-between gap-2">
                           <span className="font-hud-mono text-[10px] text-zinc-500">
-                            @{item.actorUsername} ·{" "}
+                            {!standalone && `@${item.actorUsername} · `}
                             {formatRelativeTimePtBr(item.createdAtUtc)}
                           </span>
 

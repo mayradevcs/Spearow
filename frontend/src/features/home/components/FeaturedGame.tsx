@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
 import type { CatalogGameDto, ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
-import type { CommunityHighlightsDto } from "../api/highlightsApi";
+import type { CommunityHighlightsDto, FeaturedGameDto } from "../../../shared/api/highlightsApi";
 import gtaArt from "../../../assets/gta6-arte.webp";
 
-/** Destaque fixo até existir a central de admin. */
-export const FEATURED_TITLE = "Grand Theft Auto VI";
 const LIST_NAMES: Record<ShelfStatusSlug, string> = {
   "jogando-agora": "Jogando",
   pausados: "Pausado",
@@ -14,6 +12,7 @@ const LIST_NAMES: Record<ShelfStatusSlug, string> = {
 };
 
 export interface FeaturedGameProps {
+  game: FeaturedGameDto;
   shelf: ShelfEntryDto[];
   numbers?: CommunityHighlightsDto["featured"];
   onOpen: (entry: ShelfEntryDto) => void;
@@ -26,10 +25,10 @@ export interface FeaturedGameProps {
   }) => Promise<void>;
 }
 
-export function FeaturedGame({ shelf, numbers, onOpen, onSearchIgdb, onAddToShelf }: FeaturedGameProps) {
+export function FeaturedGame({ game: { igdbId, title, artUrl }, shelf, numbers, onOpen, onSearchIgdb, onAddToShelf }: FeaturedGameProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
-  const onShelf = shelf.find((e) => e.title === FEATURED_TITLE);
+  const onShelf = shelf.find((e) => e.title === title);
   // Contagem zero não aparece: "0 zeraram" passaria a impressão de site vazio.
   const counts = [
     { total: numbers?.playingNow ?? 0, label: "jogando agora", color: "text-[#34D399]" },
@@ -41,7 +40,7 @@ export function FeaturedGame({ shelf, numbers, onOpen, onSearchIgdb, onAddToShel
     setIsAdding(true);
     setHasFailed(false);
     try {
-      const game = (await onSearchIgdb(FEATURED_TITLE)).find((g) => g.title === FEATURED_TITLE);
+      const game = (await onSearchIgdb(title)).find((g) => (igdbId ? g.igdbId === igdbId : g.title === title));
       if (!game) throw new Error("Destaque não encontrado no catálogo.");
       await onAddToShelf({ gameId: game.id, game, platform: "", status: "quero-jogar" });
     } catch {
@@ -55,9 +54,9 @@ export function FeaturedGame({ shelf, numbers, onOpen, onSearchIgdb, onAddToShel
     // A arte se dissolve no fundo da página e o texto fica na parte que some.
     <section aria-labelledby="featured-game" className="relative mx-[calc(50%-50vw)] -mt-4 sm:-mt-6">
       <img
-        src={gtaArt}
-        alt="Jason e Lucia em Vice City, arte oficial de Grand Theft Auto VI"
-        className="h-[300px] w-full select-none object-cover object-[62%_top] sm:h-[420px] xl:h-[540px] 2xl:h-[640px] [mask-image:linear-gradient(to_bottom,black_35%,rgb(0_0_0/0.7)_55%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_83%,transparent_95%)]"
+        src={artUrl ?? gtaArt}
+        alt={artUrl ? `Arte de ${title}` : "Jason e Lucia em Vice City, arte oficial de Grand Theft Auto VI"}
+        className={`h-[300px] w-full select-none object-cover ${artUrl ? "object-top" : "object-[62%_top]"} sm:h-[420px] xl:h-[540px] 2xl:h-[640px] [mask-image:linear-gradient(to_bottom,black_35%,rgb(0_0_0/0.7)_55%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_83%,transparent_95%)]`}
       />
       <div className="relative -mt-6 flex flex-col items-center gap-3 px-4 text-center sm:-mt-10">
         <p className="font-hud-mono text-xs uppercase tracking-wider text-[#D8B4FE]">Jogo do momento</p>
@@ -65,7 +64,7 @@ export function FeaturedGame({ shelf, numbers, onOpen, onSearchIgdb, onAddToShel
           <span className="comet" />
         </div>
         <h1 id="featured-game" className="text-3xl font-bold text-white sm:text-4xl">
-          {FEATURED_TITLE}
+          {title}
         </h1>
         {counts.length > 0 && (
           <ul className="font-hud-mono flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-zinc-400">

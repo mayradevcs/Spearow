@@ -1,21 +1,26 @@
 using System.Text.RegularExpressions;
 using Domain.Enums;
 using Domain.Exceptions;
+using Domain.Services;
 
 namespace Domain.Entities;
 
 public sealed partial class User
 {
     public const int MaxDisplayNameLength = 60;
-    public const int MaxUsernameLength = 30;
+    public const int MaxUsernameLength = 20;
     public const int UsernameChangeCooldownMonths = 6;
-    private const int MaxBioLength = 280;
-    private const int MaxPlatformLength = 40;
-    private const int MaxGamerTitleLength = 36;
+    public const int MaxBioLength = 280;
     private const int MaxBannerStyleLength = 24;
 
     private static readonly string InvalidUsernameMessage =
-        $"Use de 3 a {MaxUsernameLength} caracteres: letras sem acento, números, ponto, hífen ou sublinhado.";
+        $"Use de 3 a {MaxUsernameLength} caracteres: letras sem acento, números, ponto ou hífen.";
+
+    private const string BlockedWordMessage = "tem uma palavra que não é aceita no Spearow.";
+
+    // Nomes que se passariam pelo site ou pela equipe.
+    private static readonly HashSet<string> ReservedUsernames =
+        ["admin", "suporte", "spearow", "moderador", "contribuidor", "colaborador"];
 
     private static readonly HashSet<string> AllowedBannerStyles = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -32,10 +37,13 @@ public sealed partial class User
     private User() { }
 
     // Exige ao menos uma letra ou número para "." e ".." não virarem rota.
-    [GeneratedRegex("^(?=.*[a-z0-9])[a-z0-9._-]{3,30}$")]
+    [GeneratedRegex("^(?=.*[a-z0-9])[a-z0-9.-]{3,20}$")]
     private static partial Regex UsernamePattern();
 
     public Guid Id { get; private set; }
+    public UserRole Role { get; private set; }
+    /// <summary>HMAC do último IP que entrou; usado só se a conta for banida.</summary>
+    public string? LastIpHash { get; private set; }
     public string DisplayName { get; private set; } = string.Empty;
     public string Username { get; private set; } = string.Empty;
     public string NormalizedUsername { get; private set; } = string.Empty;
@@ -46,7 +54,6 @@ public sealed partial class User
     public string? Bio { get; private set; }
     public string? FavoritePlatform { get; private set; }
     public string? AvatarUrl { get; private set; }
-    public string? GamerTitle { get; private set; }
     public string BannerStyle { get; private set; } = "ambient";
     public Guid? FavoriteGameId { get; private set; }
     public string? FavoriteFranchiseSlug { get; private set; }
@@ -68,19 +75,9 @@ public sealed partial class User
 
     public static User Create(string displayName, string username, string email, DateTimeOffset createdAtUtc)
     {
-        var cleanDisplay = displayName?.Trim() ?? string.Empty;
         var cleanHandle = NormalizeUsername(username);
         var cleanEmail = email?.Trim().ToLowerInvariant() ?? string.Empty;
-
-        if (string.IsNullOrWhiteSpace(cleanDisplay))
-        {
-            throw new DomainException("Nome de exibição é obrigatório.");
-        }
-
-        if (cleanDisplay.Length > MaxDisplayNameLength)
-        {
-            throw new DomainException($"Nome de exibição deve ter no máximo {MaxDisplayNameLength} caracteres.");
-        }
+        var cleanDisplay = NormalizeDisplayName(displayName);
 
         if (string.IsNullOrWhiteSpace(cleanHandle))
         {
@@ -92,40 +89,47 @@ public sealed partial class User
             throw new DomainException($"Username deve ter no máximo {MaxUsernameLength} caracteres.");
         }
 
-        if (!UsernamePattern().IsMatch(cleanHandle))
-        {
-            throw new DomainException(InvalidUsernameMessage);
-        }
+        EnsureUsernameAllowed(cleanHandle);
 
         if (string.IsNullOrWhiteSpace(cleanEmail))
         {
             throw new DomainException("E-mail é obrigatório.");
         }
 
-        var effectiveCreatedAtUtc = createdAtUtc.ToUniversalTime();
+        return Build(cleanDisplay, cleanHandle, cleanEmail, createdAtUtc);
+    }
 
-        return new User
+    /// <summary>A conta do Dono, criada pelo próprio site: é a única que pode usar o nome reservado.</summary>
+    public static User CreateOwner(string email, DateTimeOffset createdAtUtc)
+    {
+        var owner = Build("Spearow", "spearow", email.Trim().ToLowerInvariant(), createdAtUtc);
+        owner.Role = UserRole.Owner;
+        owner.EmailConfirmed = true;
+        owner.OnboardingCompletedAtUtc = owner.CreatedAtUtc;
+        return owner;
+    }
+
+    private static User Build(string displayName, string username, string email, DateTimeOffset createdAtUtc) =>
+        new()
         {
             Id = Guid.CreateVersion7(),
-            DisplayName = cleanDisplay,
-            Username = cleanHandle,
-            NormalizedUsername = cleanHandle,
-            Email = cleanEmail,
-            NormalizedEmail = cleanEmail,
+            DisplayName = displayName,
+            Username = username,
+            NormalizedUsername = username,
+            Email = email,
+            NormalizedEmail = email,
             EmailConfirmed = false,
             AvatarUrl = null,
-            GamerTitle = null,
             BannerStyle = "ambient",
             IsProfilePublic = true,
             IsListedInDiscover = true,
             ShowActivityToFriends = true,
             AllowFriendRequests = true,
-            CreatedAtUtc = effectiveCreatedAtUtc,
+            CreatedAtUtc = createdAtUtc.ToUniversalTime(),
             UpdatedAtUtc = null,
             LastLoginAtUtc = null,
             OnboardingCompletedAtUtc = null
         };
-    }
 
     /// <summary>
     /// Atualiza dados editáveis do perfil. O Username só muda por <see cref="ChangeUsername"/>.
@@ -136,30 +140,15 @@ public sealed partial class User
         string? favoritePlatform,
         string? avatarUrl = null,
         bool? isProfilePublic = null,
-        string? gamerTitle = null,
         string? bannerStyle = null,
         IEnumerable<string>? ownedPlatforms = null,
         DateTimeOffset? updatedAtUtc = null)
     {
-        var cleanDisplay = displayName?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(cleanDisplay))
-        {
-            throw new DomainException("Nome de exibição é obrigatório.");
-        }
-
-        if (cleanDisplay.Length > MaxDisplayNameLength)
-        {
-            throw new DomainException($"Nome de exibição deve ter no máximo {MaxDisplayNameLength} caracteres.");
-        }
-
+        var cleanDisplay = NormalizeDisplayName(displayName);
         var cleanBio = NormalizeBio(bio);
         var cleanPlatform = NormalizeFavoritePlatform(favoritePlatform);
 
-        var cleanGamerTitle = string.IsNullOrWhiteSpace(gamerTitle) ? null : gamerTitle.Trim();
-        if (cleanGamerTitle is not null && cleanGamerTitle.Length > MaxGamerTitleLength)
-        {
-            throw new DomainException($"Título de jogador deve ter no máximo {MaxGamerTitleLength} caracteres.");
-        }
+        var cleanOwnedPlatforms = ownedPlatforms is null ? null : NormalizeOwnedPlatforms(ownedPlatforms);
 
         var cleanBannerStyle = string.IsNullOrWhiteSpace(bannerStyle)
             ? BannerStyle
@@ -175,16 +164,15 @@ public sealed partial class User
         Bio = cleanBio;
         FavoritePlatform = cleanPlatform;
         AvatarUrl = cleanAvatarUrl;
-        GamerTitle = cleanGamerTitle;
         BannerStyle = cleanBannerStyle;
         if (isProfilePublic.HasValue)
         {
             IsProfilePublic = isProfilePublic.Value;
         }
 
-        if (ownedPlatforms is not null)
+        if (cleanOwnedPlatforms is not null)
         {
-            OwnedPlatforms = NormalizeOwnedPlatforms(ownedPlatforms);
+            OwnedPlatforms = cleanOwnedPlatforms;
         }
 
         if (updatedAtUtc.HasValue)
@@ -228,18 +216,7 @@ public sealed partial class User
 
         if (displayName is not null)
         {
-            var cleanDisplay = displayName.Trim();
-            if (string.IsNullOrWhiteSpace(cleanDisplay))
-            {
-                throw new DomainException("Nome de exibição é obrigatório.");
-            }
-
-            if (cleanDisplay.Length > MaxDisplayNameLength)
-            {
-                throw new DomainException($"Nome de exibição deve ter no máximo {MaxDisplayNameLength} caracteres.");
-            }
-
-            DisplayName = cleanDisplay;
+            DisplayName = NormalizeDisplayName(displayName);
         }
 
         if (bio is not null)
@@ -275,36 +252,111 @@ public sealed partial class User
         UpdatedAtUtc = utcNow;
     }
 
+    private static string NormalizeDisplayName(string? displayName)
+    {
+        var clean = ProfileTextRules.CleanDisplayName(displayName);
+        if (clean.Length == 0)
+        {
+            throw new DomainException("Nome de exibição é obrigatório.");
+        }
+
+        if (clean.Length > MaxDisplayNameLength)
+        {
+            throw new DomainException($"Nome de exibição deve ter no máximo {MaxDisplayNameLength} caracteres.");
+        }
+
+        if (!ProfileTextRules.IsAllowedDisplayName(clean))
+        {
+            throw new DomainException(
+                "Nome de exibição aceita letras, números, espaço, ponto e hífen, sem emoji e sem símbolos.");
+        }
+
+        EnsureNoBlockedWord(clean, "Nome", "O nome de exibição");
+
+        return clean;
+    }
+
     private static string? NormalizeBio(string? bio)
     {
-        var cleanBio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim();
-        if (cleanBio is not null && cleanBio.Length > MaxBioLength)
+        var clean = ProfileTextRules.CleanBio(bio);
+        if (clean.Length == 0)
+        {
+            return null;
+        }
+
+        if (clean.Length > MaxBioLength)
         {
             throw new DomainException($"Descrição deve ter no máximo {MaxBioLength} caracteres.");
         }
 
-        return cleanBio;
-    }
-
-    private static string? NormalizeFavoritePlatform(string? favoritePlatform)
-    {
-        var cleanPlatform = string.IsNullOrWhiteSpace(favoritePlatform) ? null : favoritePlatform.Trim();
-        if (cleanPlatform is not null && cleanPlatform.Length > MaxPlatformLength)
+        if (!ProfileTextRules.IsAllowedBio(clean))
         {
-            throw new DomainException($"Plataforma deve ter no máximo {MaxPlatformLength} caracteres.");
+            throw new DomainException("A descrição tem letras de um alfabeto ou caracteres que o Spearow não aceita.");
         }
 
-        return cleanPlatform;
+        EnsureNoBlockedWord(clean, "Bio", "A descrição");
+
+        return clean;
     }
+
+    private static string? NormalizeFavoritePlatform(string? favoritePlatform) =>
+        string.IsNullOrWhiteSpace(favoritePlatform)
+            ? null
+            : PlatformNormalizer.NormalizeOptionalUserPlatform(favoritePlatform)
+              ?? throw new DomainException("Escolha uma plataforma da lista.");
 
     private static List<string> NormalizeOwnedPlatforms(IEnumerable<string> ownedPlatforms) =>
         ownedPlatforms
             .Where(p => !string.IsNullOrWhiteSpace(p))
-            .Select(p => p.Trim())
-            .Where(p => p.Length <= MaxPlatformLength)
+            // Só a lista do site: o que vier de fora é ignorado.
+            .Select(PlatformNormalizer.NormalizeOptionalUserPlatform)
+            .OfType<string>()
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(20)
             .ToList();
+
+    private static void EnsureNoBlockedWord(string text, string field, string subject)
+    {
+        if (BlockedWords.Find(text) is { } word)
+        {
+            throw new DomainException($"{subject} {BlockedWordMessage}", new RefusedText(field, text, word));
+        }
+    }
+
+    /// <summary>Por que um campo ("Username", "Nome" ou "Bio") não aceitaria o texto; nulo se aceitaria.</summary>
+    public static string? ProblemWith(string field, string text)
+    {
+        try
+        {
+            if (field == "Username") EnsureUsernameAllowed(NormalizeUsername(text));
+            else if (field == "Bio") NormalizeBio(text);
+            else NormalizeDisplayName(text);
+            return null;
+        }
+        catch (DomainException ex) when (ex.Refused is not null)
+        {
+            return $"tem “{ex.Refused.Word}”.";
+        }
+        catch (DomainException ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    private static void EnsureUsernameAllowed(string handle)
+    {
+        if (!UsernamePattern().IsMatch(handle))
+        {
+            throw new DomainException(InvalidUsernameMessage);
+        }
+
+        if (ReservedUsernames.Contains(handle))
+        {
+            throw new DomainException("Este username é reservado.");
+        }
+
+        EnsureNoBlockedWord(handle, "Username", "O username");
+    }
 
     private static (string? Slug, string? Name) NormalizeFranchiseShowcase(
         string? favoriteFranchiseSlug,
@@ -353,6 +405,26 @@ public sealed partial class User
     }
 
     public void SetPasswordHash(string passwordHash) => PasswordHash = passwordHash;
+    public void RecordIp(string ipHash) => LastIpHash = ipHash;
+
+    /// <summary>A equipe muda o cargo; o de Dono só nasce na criação da conta.</summary>
+    public void ChangeRole(UserRole role)
+    {
+        if (Role == UserRole.Owner || role == UserRole.Owner)
+        {
+            throw new DomainException("O cargo de Dono não muda pelo site.");
+        }
+
+        Role = role;
+    }
+
+    /// <summary>A equipe tira um conteúdo ofensivo sem precisar punir.</summary>
+    public void ClearByStaff(bool bio, bool avatar, bool displayName)
+    {
+        if (bio) Bio = null;
+        if (avatar) AvatarUrl = null;
+        if (displayName) DisplayName = Username;
+    }
     public void ConfirmEmail() => EmailConfirmed = true;
 
     public void UpdatePrivacy(
@@ -378,10 +450,7 @@ public sealed partial class User
             throw new DomainException("Este já é o seu username.");
         }
 
-        if (!UsernamePattern().IsMatch(handle))
-        {
-            throw new DomainException(InvalidUsernameMessage);
-        }
+        EnsureUsernameAllowed(handle);
 
         if (UsernameChangeAvailableAtUtc is { } availableAt && now < availableAt)
         {

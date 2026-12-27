@@ -30,6 +30,9 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:?Defina RESEND_API_KEY}
       RESEND_FROM: ${RESEND_FROM:?Defina RESEND_FROM com um domínio verificado no Resend}
       CatalogSeed__CsvPath: /app/seed/hltb-seed.csv
+      # Só para criar a conta do Dono na primeira subida; depois pode sair do .env.
+      Owner__Email: ${Owner__Email:-}
+      Owner__Password: ${Owner__Password:-}
     volumes:
       - spearow-data:/app/data
       - ./seed:/app/seed:ro

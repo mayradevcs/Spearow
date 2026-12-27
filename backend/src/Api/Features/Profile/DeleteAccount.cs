@@ -42,36 +42,7 @@ public static class DeleteAccount
             return TypedResults.BadRequest("Senha atual incorreta.");
         }
 
-        var sessions = await db.GameSessions.Where(s => s.UserId == userId).ToListAsync(ct);
-        db.GameSessions.RemoveRange(sessions);
-
-        var userGames = await db.UserGames.Where(ug => ug.UserId == userId).ToListAsync(ct);
-        db.UserGames.RemoveRange(userGames);
-
-        var friendships = await db.Friendships
-            .Where(f => f.RequesterId == userId || f.AddresseeId == userId)
-            .ToListAsync(ct);
-        db.Friendships.RemoveRange(friendships);
-
-        var notifications = await db.Notifications
-            .Where(n => n.RecipientUserId == userId || n.ActorUserId == userId)
-            .ToListAsync(ct);
-        db.Notifications.RemoveRange(notifications);
-
-        var refreshTokens = await db.RefreshTokens.Where(rt => rt.UserId == userId).ToListAsync(ct);
-        db.RefreshTokens.RemoveRange(refreshTokens);
-
-        var verificationTokens = await db.EmailVerificationTokens
-            .Where(et => et.UserId == userId)
-            .ToListAsync(ct);
-        db.EmailVerificationTokens.RemoveRange(verificationTokens);
-
-        var emailCodes = await db.EmailCodes.Where(c => c.UserId == userId).ToListAsync(ct);
-        db.EmailCodes.RemoveRange(emailCodes);
-
-        db.Users.Remove(player);
-        await db.SaveChangesAsync(ct);
-        media.DeleteAvatar(userId);
+        await AccountEraser.EraseAsync(db, media, player, ct);
 
         httpResponse.Cookies.Delete(AuthEndpoints.RefreshCookieName, new CookieOptions
         {

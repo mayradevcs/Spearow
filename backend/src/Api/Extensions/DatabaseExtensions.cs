@@ -26,18 +26,28 @@ public static class DatabaseExtensions
             await db.InitializeSqlitePragmasAsync(ct);
         }
 
+        await BlockedTermsStore.InitializeAsync(db, ct);
+
         if (!isTesting || !string.IsNullOrWhiteSpace(configuration["CatalogSeed:CsvPath"]))
         {
             var seedImporter = scope.ServiceProvider.GetRequiredService<DurationCatalogSeedImporter>();
             await seedImporter.ImportAsync(app.Environment.ContentRootPath);
         }
 
-        if (!isDevelopment && !isTesting)
+        if (isDevelopment || isTesting)
         {
-            return;
+            await DatabaseSeeder.SeedAsync(db);
         }
 
-        await DatabaseSeeder.SeedAsync(db);
+        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
+        await OwnerAccount.EnsureAsync(
+            db,
+            configuration["Owner:Email"],
+            configuration["Owner:Password"],
+            hasher.HashPassword,
+            scope.ServiceProvider.GetRequiredService<TimeProvider>(),
+            app.Logger,
+            ct);
 
         if (!isDevelopment)
         {
@@ -48,7 +58,6 @@ public static class DatabaseExtensions
         if (!string.IsNullOrWhiteSpace(devSeedPassword))
         {
             var devSeedEmail = configuration["SPEAROW_DEV_SEED_EMAIL"];
-            var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
             await DatabaseSeeder.EnsureDevSeedPasswordAsync(
                 db,
                 user => hasher.HashPassword(user, devSeedPassword),

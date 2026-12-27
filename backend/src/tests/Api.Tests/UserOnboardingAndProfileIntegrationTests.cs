@@ -292,9 +292,9 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task CompleteOnboarding_SavesFavoritesAndWantToPlay_WishlistIsPublic_AndPlayingOnlyForFriends()
     {
-        var (targetClient, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "lucas_onb@spearow.app", "lucas_onb");
-        var (friendClient, friendAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "friend_onb@spearow.app", "friend_onb");
-        var (strangerClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "stranger_onb@spearow.app", "stranger_onb");
+        var (targetClient, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "lucas_onb@spearow.app", "lucas.onb");
+        var (friendClient, friendAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "friend_onb@spearow.app", "friend.onb");
+        var (strangerClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "stranger_onb@spearow.app", "stranger.onb");
 
         // Amigo possui favoritos próprios diferentes para garantir que nunca haja vazamento do viewer
         using (var scope = _factory.Services.CreateScope())
@@ -377,7 +377,7 @@ public class UserOnboardingAndProfileIntegrationTests
         // 1. GET /api/profiles/{username} retorna os 3 favoritos do alvo para amigo e não-amigo (nunca do viewer)
         foreach (var viewerClient in new[] { friendClient, strangerClient })
         {
-            var publicProfile = await viewerClient.GetFromJsonAsync<PublicProfileDto>("/api/profiles/lucas_onb");
+            var publicProfile = await viewerClient.GetFromJsonAsync<PublicProfileDto>("/api/profiles/lucas.onb");
             Assert.That(publicProfile, Is.Not.Null);
             Assert.That(publicProfile!.Favorites?.FavoriteGame?.Title, Is.EqualTo("Resident Evil 4"));
             Assert.That(publicProfile.Favorites?.FavoriteFranchise?.Slug, Is.EqualTo("resident-evil"));
@@ -386,7 +386,7 @@ public class UserOnboardingAndProfileIntegrationTests
         }
 
         // 2. GET /api/profiles/{username}/shelf retorna os 2 jogos em WantToPlay + 1 Playing para amigo Accepted
-        var friendShelfResp = await friendClient.GetAsync("/api/profiles/lucas_onb/shelf");
+        var friendShelfResp = await friendClient.GetAsync("/api/profiles/lucas.onb/shelf");
         Assert.That(friendShelfResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var friendShelf = await friendShelfResp.Content.ReadFromJsonAsync<GetMyShelf.Response>();
         Assert.That(friendShelf, Is.Not.Null);
@@ -402,16 +402,16 @@ public class UserOnboardingAndProfileIntegrationTests
             Is.EqualTo(1));
 
         // 3. Não-amigo vê só a fila "Quero Jogar"
-        var strangerShelf = await strangerClient.GetFromJsonAsync<GetMyShelf.Response>("/api/profiles/lucas_onb/shelf");
+        var strangerShelf = await strangerClient.GetFromJsonAsync<GetMyShelf.Response>("/api/profiles/lucas.onb/shelf");
         Assert.That(strangerShelf!.Items.Select(i => i.Title), Is.EquivalentTo(new[] { "Hollow Knight", "Chrono Trigger" }));
     }
 
     [Test]
     public async Task CompleteOnboarding_DeduplicatesWantToPlay_WhenGameAlreadyOnShelf_AndReturnsEmptyShelfForAcceptedFriend()
     {
-        var (targetClient, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "dedup_onb@spearow.app", "dedup_onb");
-        var (friendClient, friendAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "dedup_friend@spearow.app", "dedup_friend");
-        var (emptyTargetClient, emptyTargetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "empty_onb@spearow.app", "empty_onb");
+        var (targetClient, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "dedup_onb@spearow.app", "dedup.onb");
+        var (friendClient, friendAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "dedup_friend@spearow.app", "dedup.friend");
+        var (emptyTargetClient, emptyTargetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "empty_onb@spearow.app", "empty.onb");
 
         Guid existingGameId;
         using (var scope = _factory.Services.CreateScope())
@@ -463,7 +463,7 @@ public class UserOnboardingAndProfileIntegrationTests
         });
         Assert.That(resp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-        var shelfResp = await friendClient.GetFromJsonAsync<GetMyShelf.Response>("/api/profiles/dedup_onb/shelf");
+        var shelfResp = await friendClient.GetFromJsonAsync<GetMyShelf.Response>("/api/profiles/dedup.onb/shelf");
         Assert.That(shelfResp, Is.Not.Null);
         Assert.That(shelfResp!.Items.Count, Is.EqualTo(2));
         Assert.That(shelfResp.Items.Count(i => i.Title == "Elden Ring" && i.Status == GameStatus.Playing), Is.EqualTo(1));
@@ -473,7 +473,7 @@ public class UserOnboardingAndProfileIntegrationTests
         var emptyCompleteResp = await emptyTargetClient.PostAsJsonAsync("/api/me/onboarding/complete", new { });
         Assert.That(emptyCompleteResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-        var emptyShelfResp = await friendClient.GetAsync("/api/profiles/empty_onb/shelf");
+        var emptyShelfResp = await friendClient.GetAsync("/api/profiles/empty.onb/shelf");
         Assert.That(emptyShelfResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var emptyShelf = await emptyShelfResp.Content.ReadFromJsonAsync<GetMyShelf.Response>();
         Assert.That(emptyShelf, Is.Not.Null);
@@ -483,8 +483,8 @@ public class UserOnboardingAndProfileIntegrationTests
     [Test]
     public async Task CompleteOnboarding_WantToPlayGame_CanBeCompletedViaPostShelfCompleteEndpoint()
     {
-        var (targetClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "onb_complete@spearow.app", "onb_complete");
-        var (otherClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "onb_other@spearow.app", "onb_other");
+        var (targetClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "onb_complete@spearow.app", "onb.complete");
+        var (otherClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "onb_other@spearow.app", "onb.other");
 
         var onboardingResp = await targetClient.PostAsJsonAsync("/api/me/onboarding/complete", new
         {

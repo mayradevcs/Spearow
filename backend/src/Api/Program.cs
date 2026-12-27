@@ -1,3 +1,4 @@
+using Api.Features.Staff;
 using Api.Endpoints;
 using Api.Extensions;
 using Api.Features.Account;
@@ -143,6 +144,14 @@ FriendRequestEndpoints.MapEndpoints(api);
 GetFriendsFeed.MapEndpoint(api);
 GetCommunityHighlights.MapEndpoint(api);
 NotificationEndpoints.MapEndpoints(api);
+PeopleEndpoints.MapEndpoints(api);
+ModerationEndpoints.MapEndpoints(api);
+MyWarnings.MapEndpoint(api);
+WordEndpoints.MapEndpoints(api);
+SuggestionEndpoints.MapEndpoints(api);
+CorrectGame.MapEndpoint(api);
+HighlightEndpoints.MapEndpoints(api);
+Api.Features.Profile.ReportPlayer.MapEndpoint(api);
 
 app.Run();
 

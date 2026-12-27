@@ -46,6 +46,7 @@ public static class NotificationEndpoints
                 {
                     n.Id,
                     n.Type,
+                    n.Message,
                     n.ReferenceId,
                     n.ActorUserId,
                     ActorDisplayName = actor.DisplayName,
@@ -78,17 +79,24 @@ public static class NotificationEndpoints
                 .ToHashSet();
 
         var items = rawItems
-            .Select(n => new NotificationItemDto(
-                n.Id,
-                n.Type.ToString(),
-                n.ReferenceId,
-                n.ActorUserId,
-                n.ActorDisplayName,
-                n.ActorUsername,
-                n.ActorAvatarUrl,
-                n.IsRead,
-                n.CreatedAtUtc.ToUniversalTime(),
-                n.Type == NotificationType.FriendRequestReceived && pendingRequestIds.Contains(n.ReferenceId)))
+            .Select(n =>
+            {
+                // Quem recebe o aviso não vê qual pessoa da equipe o advertiu ou decidiu a sugestão.
+                var anonymous = n.Type is NotificationType.Warning
+                    or NotificationType.SuggestionApproved or NotificationType.SuggestionRejected;
+                return new NotificationItemDto(
+                    n.Id,
+                    n.Type.ToString(),
+                    n.ReferenceId,
+                    anonymous ? Guid.Empty : n.ActorUserId,
+                    anonymous ? "Equipe Spearow" : n.ActorDisplayName,
+                    anonymous ? string.Empty : n.ActorUsername,
+                    anonymous ? null : n.ActorAvatarUrl,
+                    n.IsRead,
+                    n.CreatedAtUtc.ToUniversalTime(),
+                    n.Type == NotificationType.FriendRequestReceived && pendingRequestIds.Contains(n.ReferenceId),
+                    n.Message);
+            })
             .ToList();
 
         return TypedResults.Ok(new NotificationsResponseDto(unreadCount, items));

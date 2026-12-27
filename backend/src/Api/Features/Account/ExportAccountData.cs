@@ -91,7 +91,6 @@ public static class ExportAccountData
                 user.Email,
                 user.Bio,
                 user.AvatarUrl,
-                user.GamerTitle,
                 user.BannerStyle,
                 user.FavoritePlatform,
                 user.OwnedPlatforms,

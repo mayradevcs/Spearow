@@ -69,7 +69,8 @@ public static partial class SearchGames
             return TypedResults.Ok(new Response([]));
         }
 
-        var enrichedMerged = await LocalDurationEnricher.EnrichAsync(merged, db, ct);
+        var enrichedMerged = await StaffEdits.ApplyAsync(
+            await LocalDurationEnricher.EnrichAsync(merged, db, ct), db, ct);
         var withRunsMerged = await EnrichUserRunsAsync(enrichedMerged, user, db, ct);
 
         return TypedResults.Ok(new Response(withRunsMerged));

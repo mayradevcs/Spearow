@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Domain.Entities;
 using Domain.Enums;
 
 namespace Application.DTOs;
@@ -9,8 +10,9 @@ public static class PasswordLimits
 }
 
 public sealed record RegisterRequest(
-    [Required] string DisplayName,
-    [Required] string Username,
+    [Required, MaxLength(User.MaxDisplayNameLength)] string DisplayName,
+    // +1 pelo "@" que a normalização tira.
+    [Required, MaxLength(User.MaxUsernameLength + 1)] string Username,
     [Required, EmailAddress] string Email,
     [Required, MinLength(8), MaxLength(PasswordLimits.MaxLength)] string Password);
 
@@ -45,7 +47,7 @@ public sealed record UpdatePrivacyRequest(
     FriendListVisibility FriendListVisibility);
 
 public sealed record ChangeUsernameRequest(
-    [Required, MaxLength(31)] string NewUsername,
+    [Required, MaxLength(User.MaxUsernameLength + 1)] string NewUsername,
     [Required, MaxLength(PasswordLimits.MaxLength)] string CurrentPassword);
 
 public sealed record DeviceSessionDto(

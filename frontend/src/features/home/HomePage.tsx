@@ -1,13 +1,13 @@
 import { Link } from "react-router";
 import { Play } from "lucide-react";
 import { ROUTES } from "../../app/routes/paths";
+import { DEFAULT_FEATURED, useCommunityHighlightsQuery } from "../../shared/api/highlightsApi";
 import type { FriendActivityDto, ShelfEntryDto, ShelfStatusSlug } from "../../shared/api/types";
 import { GameDossierModal, type GameDossierModalProps } from "../catalog";
 import { useUpcomingGamesQuery } from "../games";
 import { Checkpoint, ShelfCardCoverButton, ShelfModals, useShelfActions } from "../shelf";
-import { useCommunityHighlightsQuery } from "./api/highlightsApi";
 import { CommunityTopGames } from "./components/CommunityTopGames";
-import { FEATURED_TITLE, FeaturedGame, type FeaturedGameProps } from "./components/FeaturedGame";
+import { FeaturedGame, type FeaturedGameProps } from "./components/FeaturedGame";
 import { FriendsActivity } from "./components/FriendsActivity";
 import { HomeEmptyOnboarding } from "./components/HomeEmptyOnboarding";
 import { Roulette } from "./components/Roulette";
@@ -49,7 +49,7 @@ export function HomePage({
   const actions = useShelfActions({ shelfProp, onCompleteGame, onMoveStatus });
   const shelf = actions.effectiveShelf;
   const { viewedGame, viewGame, viewCatalogGame, closeViewer } = useGameViewer(shelf);
-  const { data: highlights } = useCommunityHighlightsQuery(FEATURED_TITLE);
+  const { data: highlights, isPending: isHighlightPending } = useCommunityHighlightsQuery();
   const { data: upcoming = [] } = useUpcomingGamesQuery();
   const playing = shelf
     .filter((e) => e.status === "jogando-agora")
@@ -78,7 +78,12 @@ export function HomePage({
 
   return (
     <div className="pb-10 [&_button:not(:disabled)]:cursor-pointer">
-      <FeaturedGame shelf={shelf} numbers={highlights?.featured} onOpen={open} onSearchIgdb={onSearchIgdb} onAddToShelf={onAddToShelf} />
+      {/* Espera saber qual é o destaque, para não mostrar um jogo e trocar por outro. */}
+      {isHighlightPending ? (
+        <div className="h-[420px] xl:h-[620px]" />
+      ) : (
+        <FeaturedGame game={highlights?.game ?? DEFAULT_FEATURED} shelf={shelf} numbers={highlights?.featured} onOpen={open} onSearchIgdb={onSearchIgdb} onAddToShelf={onAddToShelf} />
+      )}
 
       {/* Em telas grandes, Amigos vai para o lado; a coluna principal mantém o tamanho. */}
       <div className="mx-auto mt-12 grid max-w-4xl gap-12 2xl:max-w-[84rem] 2xl:grid-cols-[minmax(0,56rem)_minmax(0,1fr)] 2xl:items-start">

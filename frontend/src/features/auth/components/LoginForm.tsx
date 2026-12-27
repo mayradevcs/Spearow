@@ -45,6 +45,11 @@ export function LoginForm({
             kind: "error",
             message: "E-mail ou senha inválidos.",
           });
+        } else if (err.status === 423) {
+          setErrorState({
+            kind: "error",
+            message: "Sua conta está bloqueada pela moderação.",
+          });
         } else if (err.status === 429) {
           setErrorState({
             kind: "error",

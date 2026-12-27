@@ -1,4 +1,5 @@
 using Api.Features.Account;
+using Api.Features.Staff;
 using Application.Abstractions;
 using Application.DTOs;
 using Domain.Entities;
@@ -30,8 +31,10 @@ public static class AuthEndpoints
 
         auth.MapPost("/register", async Task<Results<Created, BadRequest<string>, Conflict<string>>> (
             RegisterRequest request,
+            HttpRequest httpRequest,
             AppDbContext db,
             IPasswordHasher<User> hasher,
+            AuthTokenService tokenService,
             IEmailSender emailSender,
             TimeProvider timeProvider,
             CancellationToken ct) =>
@@ -39,10 +42,20 @@ public static class AuthEndpoints
             var normalizedEmail = request.Email.Trim().ToLowerInvariant();
             var normalizedUsername = User.NormalizeUsername(request.Username);
 
+            if (await SignupGuard.IsRefusedAsync(db, httpRequest.HttpContext, tokenService, normalizedEmail, timeProvider.GetUtcNow(), ct))
+            {
+                return TypedResults.BadRequest("Não foi possível criar a conta.");
+            }
+
             // Username é público; já o e-mail não pode ser confirmado por quem não é o dono.
             if (await db.Users.AnyAsync(u => u.NormalizedUsername == normalizedUsername, ct))
             {
                 return TypedResults.Conflict("Este username já está em uso.");
+            }
+
+            if (await GameTitleUsernames.IsGameTitleAsync(db, normalizedUsername, ct))
+            {
+                return TypedResults.BadRequest(GameTitleUsernames.Message);
             }
 
             try
@@ -70,6 +83,12 @@ public static class AuthEndpoints
 
                 db.Users.Add(user);
                 db.EmailVerificationTokens.Add(verification);
+
+                // Quem apagou a conta para fugir de uma punição volta com ela.
+                var emailHash = Restrictions.EmailHash(normalizedEmail);
+                var carried = await db.Sanctions.Where(s => s.UserId == null && s.EmailHash == emailHash).ToListAsync(ct);
+                carried.ForEach(s => s.Attach(user.Id));
+
                 await db.SaveChangesAsync(ct);
 
                 try
@@ -79,10 +98,16 @@ public static class AuthEndpoints
                 catch
                 {
                     // Sem reenvio disponível: desfaz o cadastro para o e-mail não ficar preso.
+                    carried.ForEach(s => s.Detach(emailHash));
                     db.EmailVerificationTokens.Remove(verification);
                     db.Users.Remove(user);
                     await db.SaveChangesAsync(CancellationToken.None);
                     throw;
+                }
+
+                if (httpRequest.HttpContext.Connection.RemoteIpAddress is { } ip)
+                {
+                    await AbuseWatch.SignupAsync(db, user.Id, tokenService.ComputeIpHash(ip.ToString()), now, ct);
                 }
 
                 return TypedResults.Created();
@@ -158,6 +183,17 @@ public static class AuthEndpoints
                 return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
             }
 
+            // 403 já quer dizer "confirme o e-mail"; bloqueio usa 423.
+            if (await Restrictions.IsBlockedAsync(db, user.Id, timeProvider.GetUtcNow(), ct))
+            {
+                return TypedResults.StatusCode(StatusCodes.Status423Locked);
+            }
+
+            if (httpResponse.HttpContext.Connection.RemoteIpAddress is { } ip)
+            {
+                user.RecordIp(tokenService.ComputeIpHash(ip.ToString()));
+            }
+
             if (verify == PasswordVerificationResult.SuccessRehashNeeded)
             {
                 user.SetPasswordHash(hasher.HashPassword(user, request.Password));
@@ -216,6 +252,12 @@ public static class AuthEndpoints
             var user = await db.Users.FirstOrDefaultAsync(u => u.Id == existing.UserId, ct);
             if (user is null)
             {
+                return TypedResults.Unauthorized();
+            }
+
+            if (await Restrictions.IsBlockedAsync(db, user.Id, now, ct))
+            {
+                await RevokeTokenFamilyAsync(db, existing.FamilyId, now, ct);
                 return TypedResults.Unauthorized();
             }
 

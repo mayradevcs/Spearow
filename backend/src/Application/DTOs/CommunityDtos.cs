@@ -51,7 +51,8 @@ public sealed record NotificationItemDto(
     string? ActorAvatarUrl,
     bool IsRead,
     DateTimeOffset CreatedAtUtc,
-    bool CanRespond);
+    bool CanRespond,
+    string? Message = null);
 
 public sealed record NotificationsResponseDto(
     int UnreadCount,

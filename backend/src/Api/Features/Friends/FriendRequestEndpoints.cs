@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Api.Endpoints;
 using Application.DTOs;
+using Api.Features.Staff;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
@@ -105,6 +106,11 @@ public static class FriendRequestEndpoints
         CancellationToken ct)
     {
         var userId = EndpointHelpers.GetUserId(user);
+        if (await Restrictions.SilencedUntilAsync(db, userId, timeProvider.GetUtcNow(), ct) is { } until)
+        {
+            return TypedResults.BadRequest(Restrictions.SilencedMessage(until));
+        }
+
         if (targetUserId == userId)
         {
             return TypedResults.BadRequest("Um jogador não pode adicionar a si mesmo como amigo.");
@@ -157,6 +163,7 @@ public static class FriendRequestEndpoints
             db.Friendships.Add(friendship);
             db.Notifications.Add(notification);
             await db.SaveChangesAsync(ct);
+            await AbuseWatch.FriendRequestSentAsync(db, userId, nowUtc, ct);
 
             var dto = new FriendRequestDto(
                 friendship.Id,
@@ -240,6 +247,7 @@ public static class FriendRequestEndpoints
         Guid requestId,
         ClaimsPrincipal user,
         AppDbContext db,
+        TimeProvider timeProvider,
         CancellationToken ct)
     {
         var userId = EndpointHelpers.GetUserId(user);
@@ -270,6 +278,11 @@ public static class FriendRequestEndpoints
         db.Notifications.RemoveRange(relatedNotifications);
         db.Friendships.Remove(friendship);
         await db.SaveChangesAsync(ct);
+        // Só conta quando quem recebeu recusa; cancelar o próprio pedido não é recusa.
+        if (friendship.AddresseeId == userId)
+        {
+            await AbuseWatch.FriendRequestRefusedAsync(db, friendship.RequesterId, timeProvider.GetUtcNow(), ct);
+        }
 
         return TypedResults.NoContent();
     }

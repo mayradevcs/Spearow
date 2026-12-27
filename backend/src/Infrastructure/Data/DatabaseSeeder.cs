@@ -173,7 +173,12 @@ public static class DatabaseSeeder
 
         if (user is null && normalizedEmail is not null)
         {
-            var usernameBase = normalizedEmail.Split('@')[0];
+            // O começo do e-mail nem sempre vale como username ("may+dev", "nome_sobrenome").
+            var allowed = new string(normalizedEmail.Split('@')[0]
+                .Where(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-')
+                .Take(User.MaxUsernameLength)
+                .ToArray());
+            var usernameBase = allowed.Length >= 3 ? allowed : "dev.seed";
             var now = timeProvider.GetUtcNow();
             user = User.Create(usernameBase, usernameBase, normalizedEmail, now);
             user.ConfirmEmail();

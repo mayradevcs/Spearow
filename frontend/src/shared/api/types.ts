@@ -1,3 +1,5 @@
+import type { UserRole } from "../lib/roles";
+
 export type ShelfStatusSlug =
   | "jogando-agora"
   | "pausados"
@@ -118,7 +120,17 @@ export interface CatalogFranchiseDto {
 
 export type FriendListVisibility = "Everyone" | "Friends" | "Nobody";
 
+export interface WarningDto {
+  id: string;
+  reason: string;
+  createdAtUtc: string;
+}
+
 export interface PlayerProfileDto extends PlayerSummaryDto {
+  role?: UserRole;
+  silencedUntilUtc?: string | null;
+  /** Advertências ainda não lidas. */
+  warnings?: WarningDto[] | null;
   email: string;
   emailConfirmed: boolean;
   bio: string | null;
@@ -228,6 +240,9 @@ export interface ProfileSessionsResponseDto {
 }
 
 export interface PublicProfileDto extends PlayerSummaryDto {
+  silencedUntilUtc?: string | null;
+  /** O Dono não pode ser denunciado. */
+  canBeReported?: boolean;
   bio: string | null;
   favoritePlatform: string | null;
   favoriteGenre: string | null;
@@ -583,7 +598,14 @@ export interface FriendRequestDto {
 
 export type NotificationType =
   | "FriendRequestReceived"
-  | "FriendRequestAccepted";
+  | "FriendRequestAccepted"
+  | "Warning"
+  | "StaffNoteAdded"
+  | "SanctionByStaff"
+  | "SuggestionsWaiting"
+  | "SuggestionApproved"
+  | "SuggestionRejected"
+  | "Report";
 
 export interface NotificationItemDto {
   id: string;
@@ -596,6 +618,8 @@ export interface NotificationItemDto {
   isRead: boolean;
   createdAtUtc: string;
   canRespond: boolean;
+  /** Frase pronta dos avisos da equipe. */
+  message?: string | null;
 }
 
 export interface NotificationsResponseDto {

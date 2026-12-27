@@ -100,7 +100,6 @@ public class SpearowApiIntegrationTests
                 Bio: "Zerando RPGs clássicos sem pressa.",
                 FavoritePlatform: "Switch",
                 AvatarUrl: sampleDataUrl,
-                GamerTitle: "Exploradora de RPGs",
                 BannerStyle: "cyber-grid"));
 
         Assert.That(updateResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -114,14 +113,12 @@ public class SpearowApiIntegrationTests
         Assert.That(updated.AvatarUrl, Does.StartWith("/api/media/avatars/"));
         var photo = await client.GetAsync(updated.AvatarUrl);
         Assert.That(photo.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/webp"));
-        Assert.That(updated.GamerTitle, Is.EqualTo("Exploradora de RPGs"));
         Assert.That(updated.BannerStyle, Is.EqualTo("cyber-grid"));
 
         var reloaded = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
         Assert.That(reloaded!.DisplayName, Is.EqualTo("Mayra HUD"));
         Assert.That(reloaded.Username, Is.EqualTo("mayra"));
         Assert.That(reloaded.AvatarUrl, Is.EqualTo(updated.AvatarUrl));
-        Assert.That(reloaded.GamerTitle, Is.EqualTo("Exploradora de RPGs"));
         Assert.That(reloaded.BannerStyle, Is.EqualTo("cyber-grid"));
 
         // Rejeita esquema perigoso em AvatarUrl

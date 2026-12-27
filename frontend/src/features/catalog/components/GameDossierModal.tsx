@@ -1,14 +1,17 @@
 import { Fragment, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "react-router";
-import { Users, X } from "lucide-react";
+import { Pencil, Users, X } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
+import { useMyRole } from "../../../shared/api/useMyRole";
 import type { CatalogGameDto, ShelfEntryDto } from "../../../shared/api/types";
 import { formatUnreleasedTag, SHELF_STATUS_LABELS } from "../../../shared/constants/shelfStatus";
+import { hasRole } from "../../../shared/lib/roles";
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { canRemoveFromBacklog, useRemoveFromBacklog } from "../hooks/useRemoveFromBacklog";
 import { isCooperative, type GameDossierAddPayload } from "../lib/dossierHelpers";
 import { AddToShelfForm } from "./AddToShelfForm";
+import { CorrectGameForm } from "./CorrectGameForm";
 import { useGameDossierForm } from "./useGameDossierForm";
 
 export interface GameDossierModalProps {
@@ -37,6 +40,8 @@ function Dossier({
   const removeFromBacklog = useRemoveFromBacklog();
   const [removal, setRemoval] = useState<"idle" | "busy" | "failed">("idle");
   const [readAll, setReadAll] = useState(false);
+  const role = useMyRole();
+  const [correcting, setCorrecting] = useState(false);
 
   const remove = async (entry: ShelfEntryDto) => {
     setRemoval("busy");
@@ -87,6 +92,11 @@ function Dossier({
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-slate-200">
                   {/* No celular não há coluna da capa, então o ano fica aqui. */}
                   <span className="sm:hidden">{[release, game.developer].filter(Boolean).join(" · ")}</span>
+                  {hasRole(role, "Contributor") && game.igdbId > 0 && !correcting && (
+                    <button type="button" onClick={() => setCorrecting(true)} className="inline-flex items-center gap-1 text-[#C4B5FD] sm:hidden">
+                      <Pencil className="h-3.5 w-3.5" /> Corrigir
+                    </button>
+                  )}
                   {isCooperative(game) && (
                     <span className="inline-flex items-center gap-1 text-[#7DD3FC]">
                       <Users className="h-3.5 w-3.5" /> Campanha cooperativa
@@ -99,6 +109,9 @@ function Dossier({
               </Dialog.Close>
             </div>
 
+            {correcting ? (
+              <CorrectGameForm game={game} direct={role === "Owner"} onBack={() => setCorrecting(false)} onClose={onClose} />
+            ) : (
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-[170px_1fr] sm:px-6">
               <div className="space-y-3 max-sm:hidden">
                 <div className="aspect-[3/4] w-full overflow-hidden rounded-lg border border-white/10">
@@ -118,6 +131,11 @@ function Dossier({
                     ) : null
                   )}
                 </dl>
+                {hasRole(role, "Contributor") && game.igdbId > 0 && (
+                  <button type="button" onClick={() => setCorrecting(true)} className="font-hud-mono inline-flex items-center gap-1.5 text-xs text-[#C4B5FD] hover:text-white">
+                    <Pencil className="h-3.5 w-3.5" /> Corrigir este jogo
+                  </button>
+                )}
               </div>
 
               <div className="flex min-w-0 flex-col gap-3">
@@ -231,6 +249,7 @@ function Dossier({
                 )}
               </div>
             </div>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

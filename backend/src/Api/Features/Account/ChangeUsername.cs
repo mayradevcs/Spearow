@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Api.Endpoints;
+using Api.Features.Staff;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Exceptions;
@@ -40,16 +41,31 @@ public static class ChangeUsername
             return TypedResults.BadRequest("Senha atual incorreta.");
         }
 
+        if (await Restrictions.SilencedUntilAsync(db, userId, timeProvider.GetUtcNow(), ct) is { } until)
+        {
+            return TypedResults.BadRequest(Restrictions.SilencedMessage(until));
+        }
+
         var handle = User.NormalizeUsername(request.NewUsername);
         if (await db.Users.AnyAsync(u => u.NormalizedUsername == handle && u.Id != userId, ct))
         {
             return TypedResults.Conflict(Taken);
         }
 
+        if (await GameTitleUsernames.IsGameTitleAsync(db, handle, ct))
+        {
+            return TypedResults.BadRequest(GameTitleUsernames.Message);
+        }
+
         try
         {
             user.ChangeUsername(handle, timeProvider.GetUtcNow());
             await db.SaveChangesAsync(ct);
+        }
+        catch (DomainException ex) when (ex.Refused is not null)
+        {
+            await SystemNotes.RefusedTextAsync(db, userId, ex.Refused, timeProvider.GetUtcNow(), ct);
+            return TypedResults.BadRequest(ex.Message);
         }
         catch (DomainException ex)
         {

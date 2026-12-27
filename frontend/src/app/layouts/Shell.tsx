@@ -15,6 +15,7 @@ interface ShellProps {
   onLogout?: () => void | Promise<void>;
   onOpenCommandPalette?: () => void;
   notificationsSlot?: ReactNode;
+  showStaffPanel?: boolean;
   children: ReactNode;
 }
 
@@ -27,6 +28,7 @@ export function Shell({
   onLogout,
   onOpenCommandPalette,
   notificationsSlot,
+  showStaffPanel,
   children,
 }: ShellProps) {
   const isLoggedIn = Boolean(isAuthenticated && player !== null);
@@ -123,7 +125,7 @@ export function Shell({
 
                 {notificationsSlot}
 
-                <UserMenu player={player} onLogout={onLogout} />
+                <UserMenu player={player} onLogout={onLogout} showStaffPanel={showStaffPanel} />
               </>
             ) : (
               <>

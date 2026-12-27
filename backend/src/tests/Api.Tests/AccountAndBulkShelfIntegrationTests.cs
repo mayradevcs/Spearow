@@ -80,7 +80,7 @@ public class AccountAndBulkShelfIntegrationTests
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var otherUser = User.Create("Amigo", "amigo_outro", "amigo@spearow.app", DateTimeOffset.UtcNow);
+            var otherUser = User.Create("Amigo", "amigo.outro", "amigo@spearow.app", DateTimeOffset.UtcNow);
             otherUser.SetPasswordHash("hash");
             var game = Game.Create(8803, "Hollow Knight Test", "hk-test", null, 2017);
             db.Users.Add(otherUser);

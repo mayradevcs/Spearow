@@ -47,6 +47,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<EmailVerificationToken> EmailVerificationTokens => Set<EmailVerificationToken>();
     public DbSet<EmailCode> EmailCodes => Set<EmailCode>();
     public DbSet<KnownDevice> KnownDevices => Set<KnownDevice>();
+    public DbSet<Sanction> Sanctions => Set<Sanction>();
+    public DbSet<StaffNote> StaffNotes => Set<StaffNote>();
+    public DbSet<SignupBlock> SignupBlocks => Set<SignupBlock>();
+    public DbSet<ModerationLogEntry> ModerationLog => Set<ModerationLogEntry>();
+    public DbSet<BlockedTerm> BlockedTerms => Set<BlockedTerm>();
+    public DbSet<GameSuggestion> GameSuggestions => Set<GameSuggestion>();
+    public DbSet<HomeHighlight> HomeHighlights => Set<HomeHighlight>();
+    public DbSet<UserSignal> UserSignals => Set<UserSignal>();
 
     public async Task InitializeSqlitePragmasAsync(CancellationToken ct = default)
     {

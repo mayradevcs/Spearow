@@ -10,6 +10,7 @@ export const ROUTES = {
   FEED: "/feed",
   PRIVACY: "/privacidade",
   SETTINGS: "/configuracoes",
+  STAFF: "/painel",
   LOGIN: "/login",
   REGISTER: "/register",
   CONFIRM_EMAIL: "/confirm-email",

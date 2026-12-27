@@ -14,6 +14,8 @@ services:
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:-}
       SPEAROW_DEV_SEED_EMAIL: ${SPEAROW_DEV_SEED_EMAIL:-}
       SPEAROW_DEV_SEED_PASSWORD: ${SPEAROW_DEV_SEED_PASSWORD:-}
+      Owner__Email: ${Owner__Email:-}
+      Owner__Password: ${Owner__Password:-}
     volumes:
       - ./data:/app/data
     ports:

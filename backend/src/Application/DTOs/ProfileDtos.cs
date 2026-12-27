@@ -44,7 +44,6 @@ public sealed record PlayerProfileDto(
     string? FavoriteGenre,
     DateTimeOffset CreatedAtUtc,
     string? AvatarUrl = null,
-    string? GamerTitle = null,
     string BannerStyle = "ambient",
     DateTimeOffset? UpdatedAtUtc = null,
     DateTimeOffset? LastLoginAtUtc = null,
@@ -60,7 +59,10 @@ public sealed record PlayerProfileDto(
     bool ShowActivityToFriends = true,
     bool AllowFriendRequests = true,
     FriendListVisibility FriendListVisibility = FriendListVisibility.Friends,
-    DateTimeOffset? UsernameChangeAvailableAtUtc = null);
+    DateTimeOffset? UsernameChangeAvailableAtUtc = null,
+    string Role = "Player",
+    DateTimeOffset? SilencedUntilUtc = null,
+    IReadOnlyList<WarningDto>? Warnings = null);
 
 public sealed record TelemetryRankingItemDto(
     string Name,
@@ -138,7 +140,6 @@ public sealed record PublicProfileDto(
     string? FavoritePlatform,
     string? FavoriteGenre,
     string? AvatarUrl,
-    string? GamerTitle,
     string BannerStyle,
     DateTimeOffset CreatedAtUtc,
     int TotalGamesCount,
@@ -159,14 +160,15 @@ public sealed record PublicProfileDto(
     bool CanViewFriends = false,
     bool IsFriendListHidden = false,
     bool IsPrivate = false,
-    int FavoritePlatformCompletedCount = 0);
+    int FavoritePlatformCompletedCount = 0,
+    DateTimeOffset? SilencedUntilUtc = null,
+    bool CanBeReported = true);
 
 public sealed record UpdateProfileRequest(
     [Required, MaxLength(60)] string DisplayName,
     [MaxLength(280)] string? Bio,
     [MaxLength(40)] string? FavoritePlatform,
     string? AvatarUrl = null,
-    [MaxLength(36)] string? GamerTitle = null,
     [MaxLength(24)] string? BannerStyle = null,
     IReadOnlyList<string>? OwnedPlatforms = null);
 

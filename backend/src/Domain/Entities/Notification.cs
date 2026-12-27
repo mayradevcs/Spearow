@@ -4,6 +4,8 @@ namespace Domain.Entities;
 
 public sealed class Notification
 {
+    public const int MaxMessageLength = 400;
+
     private Notification() { }
 
     public Guid Id { get; private set; }
@@ -11,6 +13,8 @@ public sealed class Notification
     public Guid ActorUserId { get; private set; }
     public NotificationType Type { get; private set; }
     public Guid ReferenceId { get; private set; }
+    /// <summary>Frase pronta dos avisos da equipe; pedidos de amizade não usam.</summary>
+    public string? Message { get; private set; }
     public bool IsRead { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
@@ -19,7 +23,8 @@ public sealed class Notification
         Guid actorUserId,
         NotificationType type,
         Guid referenceId,
-        DateTimeOffset createdAtUtc) =>
+        DateTimeOffset createdAtUtc,
+        string? message = null) =>
         new()
         {
             Id = Guid.CreateVersion7(),
@@ -27,6 +32,7 @@ public sealed class Notification
             ActorUserId = actorUserId,
             Type = type,
             ReferenceId = referenceId,
+            Message = message is { Length: > MaxMessageLength } ? message[..MaxMessageLength] : message,
             IsRead = false,
             CreatedAtUtc = createdAtUtc.ToUniversalTime()
         };

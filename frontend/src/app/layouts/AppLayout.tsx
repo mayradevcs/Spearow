@@ -15,6 +15,8 @@ import {
   useShelfMutations,
   useShelfQuery,
 } from "../../features/shelf/hooks/useShelfWorkspace";
+import { WarningDialog } from "../../features/staff/components/WarningDialog";
+import { hasRole } from "../../shared/lib/roles";
 import { Shell } from "./Shell";
 
 function AppLayoutShell() {
@@ -51,6 +53,7 @@ function AppLayoutShell() {
         onOpenLogin={() => openAuthModal("login")}
         onOpenRegister={() => openAuthModal("register")}
         onLogout={logout}
+        showStaffPanel={hasRole(profileQuery.data?.role, "Moderator")}
         notificationsSlot={isAuthenticated ? <NotificationsBell /> : undefined}
         onOpenCommandPalette={
           isAuthenticated ? () => setCommandPaletteOpen(true) : undefined
@@ -101,6 +104,12 @@ function AppLayoutShell() {
       )}
 
       <AuthModal />
+      {isAuthenticated && profileQuery.data?.warnings?.[0] && (
+        <WarningDialog
+          key={profileQuery.data.warnings[0].id}
+          warning={profileQuery.data.warnings[0]}
+        />
+      )}
     </>
   );
 }

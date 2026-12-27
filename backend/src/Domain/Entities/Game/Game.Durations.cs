@@ -32,6 +32,27 @@ public sealed partial class Game
         }
     }
 
+    /// <summary>Completa só o que está vazio, sem tocar no que já foi gravado.</summary>
+    public void FillMissingDurations(
+        int? mainStoryMinutes,
+        int? explorerMinutes,
+        int? completionistMinutes,
+        string? source,
+        DateTimeOffset syncedAtUtc)
+    {
+        if (string.Equals(DurationSource, "manual", StringComparison.OrdinalIgnoreCase)
+            || (mainStoryMinutes ?? explorerMinutes ?? completionistMinutes) is null)
+        {
+            return;
+        }
+
+        MainStoryMinutes ??= NormalizeDuration(mainStoryMinutes);
+        ExplorerMinutes ??= NormalizeDuration(explorerMinutes);
+        CompletionistMinutes ??= NormalizeDuration(completionistMinutes);
+        DurationSource ??= NormalizeOptionalText(source?.ToLowerInvariant(), 16) ?? "igdb";
+        DurationSyncedAtUtc ??= syncedAtUtc;
+    }
+
     public void SetManualDurations(
         int? mainStoryMinutes,
         int? explorerMinutes,

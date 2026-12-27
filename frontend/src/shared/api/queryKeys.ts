@@ -15,6 +15,7 @@ export const QUERY_KEYS = {
     ["public-profile-shelf", username.toLowerCase()] as const,
   publicProfileFriends: (username: string) =>
     ["public-profile-friends", username.toLowerCase()] as const,
+  staff: ["staff"] as const,
   feed: ["feed"] as const,
   /** Começa com "feed" para ser invalidado junto com ele. */
   friendsFeed: ["feed", "friends"] as const,

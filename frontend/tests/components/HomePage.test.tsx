@@ -84,11 +84,14 @@ function renderHome(props: Partial<HomePageProps> = {}) {
   );
 }
 
+const featuredButton = async () =>
+  within(await screen.findByRole("region", { name: gta.title })).getByRole("button", { name: "Quero jogar" });
+
 describe("HomePage (/)", () => {
   test("adiciona o destaque à estante com o jogo vindo da busca", async () => {
     const onAddToShelf = mock(async () => {});
     renderHome({ onAddToShelf });
-    fireEvent.click(screen.getByRole("button", { name: "Quero jogar" }));
+    fireEvent.click(await featuredButton());
     await waitFor(() =>
       expect(onAddToShelf).toHaveBeenCalledWith({ gameId: "gta6", game: gta, platform: "", status: "quero-jogar" })
     );
@@ -96,7 +99,7 @@ describe("HomePage (/)", () => {
 
   test("avisa quando a busca não encontra o destaque", async () => {
     renderHome({ onSearchIgdb: async () => [] });
-    fireEvent.click(screen.getByRole("button", { name: "Quero jogar" }));
+    fireEvent.click(await featuredButton());
     expect(await screen.findByText(/Não foi possível adicionar agora/)).toBeInTheDocument();
   });
 

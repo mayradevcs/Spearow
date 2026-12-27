@@ -16,7 +16,7 @@ namespace Api.Tests;
 [TestFixture]
 public sealed class CommunityHighlightsIntegrationTests
 {
-    private const string Url = "/api/community/highlights?featured=Jogo%20Comum";
+    private const string Url = "/api/community/highlights";
 
     private SqliteConnection _connection = null!;
     private WebApplicationFactory<Program> _factory = null!;
@@ -54,9 +54,18 @@ public sealed class CommunityHighlightsIntegrationTests
         var solo = await AddGameAsync(_mayra, 8002, "Jogo Solo", GameStatus.Playing);
         await LogSessionAsync(_mayra, solo.GameId);
 
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var common = await db.Games.SingleAsync(g => g.IgdbId == 8001);
+            db.HomeHighlights.Add(Domain.Entities.HomeHighlight.Create(common.Id, "/api/media/banners/x.webp"));
+            await db.SaveChangesAsync();
+        }
+
         var result = await _mayra.GetFromJsonAsync<GetCommunityHighlights.Response>(Url);
 
         var top = result!.TopGames.Single();
+        Assert.That(result.Game.Title, Is.EqualTo("Jogo Comum"));
         Assert.That(top.Title, Is.EqualTo("Jogo Comum"));
         Assert.That((top.PlayerCount, top.PlayingNowCount), Is.EqualTo((2, 2)));
         Assert.That(top.PlayingNowNames, Has.Count.EqualTo(2));

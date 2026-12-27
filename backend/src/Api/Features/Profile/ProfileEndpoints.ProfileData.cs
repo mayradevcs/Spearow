@@ -1,3 +1,4 @@
+using Api.Features.Staff;
 using Api.Features.Friends;
 using Api.Features.Games;
 using Api.Features.Shelf;
@@ -28,6 +29,13 @@ public static partial class ProfileEndpoints
     {
         var agg = await ComputeProfileAggregatesAsync(db, player, includeTimeline: true, timeProvider, ct);
         var friendsCount = await CountAcceptedFriendsAsync(db, player.Id, ct);
+        var now = timeProvider.GetUtcNow();
+        var current = await Restrictions.CurrentAsync(db, player.Id, now, ct);
+        var warnings = await db.Sanctions.AsNoTracking()
+            .Where(s => s.UserId == player.Id && s.Kind == SanctionKind.Warning && s.SeenAtUtc == null)
+            .OrderBy(s => s.CreatedAtUtc)
+            .Select(s => new WarningDto(s.Id, s.Reason, s.CreatedAtUtc))
+            .ToListAsync(ct);
 
         return new PlayerProfileDto(
             player.Id,
@@ -41,7 +49,6 @@ public static partial class ProfileEndpoints
             agg.DominantGenre,
             player.CreatedAtUtc.ToUniversalTime(),
             player.AvatarUrl,
-            player.GamerTitle,
             player.BannerStyle,
             player.UpdatedAtUtc?.ToUniversalTime(),
             player.LastLoginAtUtc?.ToUniversalTime(),
@@ -57,7 +64,11 @@ public static partial class ProfileEndpoints
             player.ShowActivityToFriends,
             player.AllowFriendRequests,
             player.FriendListVisibility,
-            player.UsernameChangeAvailableAtUtc?.ToUniversalTime());
+            player.UsernameChangeAvailableAtUtc?.ToUniversalTime(),
+            // Punida, a pessoa não vê o painel: o cargo fica suspenso.
+            current is null ? player.Role.ToString() : nameof(UserRole.Player),
+            current?.Kind == SanctionKind.Silence ? current.EndsAtUtc : null,
+            warnings);
     }
 
     private static async Task<PublicProfileDto> BuildPublicProfileDtoAsync(
@@ -91,7 +102,6 @@ public static partial class ProfileEndpoints
             player.FavoritePlatform,
             agg.DominantGenre,
             player.AvatarUrl,
-            player.GamerTitle,
             player.BannerStyle,
             player.CreatedAtUtc.ToUniversalTime(),
             agg.TotalGamesCount,
@@ -115,7 +125,9 @@ public static partial class ProfileEndpoints
                 player.IsProfilePublic,
                 relation.CanViewFullProfile),
             player.FriendListVisibility == FriendListVisibility.Nobody && viewerId != player.Id,
-            FavoritePlatformCompletedCount: await CountCompletedOnPlatformAsync(db, player, ct));
+            FavoritePlatformCompletedCount: await CountCompletedOnPlatformAsync(db, player, ct),
+            SilencedUntilUtc: await Restrictions.SilencedUntilAsync(db, player.Id, timeProvider.GetUtcNow(), ct),
+            CanBeReported: player.Role != UserRole.Owner);
     }
 
     /// <summary>Perfil privado para quem não é amigo: só o que aparece no cabeçalho.</summary>
@@ -123,6 +135,7 @@ public static partial class ProfileEndpoints
         AppDbContext db,
         User player,
         ViewerFriendshipRelation relation,
+        TimeProvider timeProvider,
         CancellationToken ct)
     {
         var totalGamesCount = await db.UserGames
@@ -143,7 +156,6 @@ public static partial class ProfileEndpoints
             player.FavoritePlatform,
             FavoriteGenre: null,
             player.AvatarUrl,
-            player.GamerTitle,
             player.BannerStyle,
             player.CreatedAtUtc.ToUniversalTime(),
             totalGamesCount,
@@ -154,7 +166,9 @@ public static partial class ProfileEndpoints
             FriendsCount: await CountAcceptedFriendsAsync(db, player.Id, ct),
             AcceptsFriendRequests: player.AllowFriendRequests,
             IsPrivate: true,
-            FavoritePlatformCompletedCount: await CountCompletedOnPlatformAsync(db, player, ct));
+            FavoritePlatformCompletedCount: await CountCompletedOnPlatformAsync(db, player, ct),
+            SilencedUntilUtc: await Restrictions.SilencedUntilAsync(db, player.Id, timeProvider.GetUtcNow(), ct),
+            CanBeReported: player.Role != UserRole.Owner);
     }
 
     private static async Task<int> CountCompletedOnPlatformAsync(

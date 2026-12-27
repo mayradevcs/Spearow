@@ -1,4 +1,5 @@
 using Api.Endpoints;
+using Api.Features.Staff;
 using System.Security.Claims;
 using Domain.Enums;
 using Infrastructure.Data;
@@ -68,9 +69,11 @@ public static class GetFriendsFeed
             .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
             .ToListAsync(ct);
 
+        // Quem está silenciado some do feed enquanto durar.
+        var silenced = Restrictions.SilencedIds(db, timeProvider.GetUtcNow());
         friendIds = await db.Users
             .AsNoTracking()
-            .Where(u => friendIds.Contains(u.Id) && u.ShowActivityToFriends)
+            .Where(u => friendIds.Contains(u.Id) && u.ShowActivityToFriends && !silenced.Contains(u.Id))
             .Select(u => u.Id)
             .ToListAsync(ct);
 

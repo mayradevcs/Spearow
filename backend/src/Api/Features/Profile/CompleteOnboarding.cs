@@ -1,5 +1,6 @@
 using Domain.Services;
 using Api.Endpoints;
+using Api.Features.Staff;
 using Api.Features.Games;
 using System.Security.Claims;
 using System.Text.Json;
@@ -97,6 +98,11 @@ public static class CompleteOnboarding
         }
 
         var now = timeProvider.GetUtcNow();
+        if ((request.DisplayName is not null || request.Bio is not null)
+            && await Restrictions.SilencedUntilAsync(db, userId, now, ct) is { } until)
+        {
+            return TypedResults.BadRequest(Restrictions.SilencedMessage(until));
+        }
 
         if (request.WantToPlayGames?.Count > MaxWantToPlayGames ||
             request.WantToPlayGameIds?.Count > MaxWantToPlayGames)
@@ -255,6 +261,11 @@ public static class CompleteOnboarding
                 request.FavoriteFranchiseName,
                 guiltyPleasureGame?.Id);
             await db.SaveChangesAsync(ct);
+        }
+        catch (DomainException ex) when (ex.Refused is not null)
+        {
+            await SystemNotes.RefusedTextAsync(db, userId, ex.Refused, timeProvider.GetUtcNow(), ct);
+            return TypedResults.BadRequest(ex.Message);
         }
         catch (DomainException ex)
         {

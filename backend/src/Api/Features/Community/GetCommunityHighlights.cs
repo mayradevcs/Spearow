@@ -1,3 +1,5 @@
+using Api.Features.Games;
+using Api.Features.Staff;
 using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -26,7 +28,12 @@ public static class GetCommunityHighlights
 
     public sealed record FeaturedNumbers(int PlayingNow, int Completed, int WantToPlay);
 
-    public sealed record Response(IReadOnlyList<TopGame> TopGames, FeaturedNumbers Featured);
+    /// <summary>Sem arte, o site usa a que vem com ele.</summary>
+    public sealed record FeaturedGame(int IgdbId, string Title, string? ArtUrl);
+
+    public sealed record Response(IReadOnlyList<TopGame> TopGames, FeaturedGame Game, FeaturedNumbers Featured);
+
+    private static readonly FeaturedGame DefaultGame = new(0, "Grand Theft Auto VI", null);
 
     private sealed record Player(Guid UserId, Guid GameId, DateTimeOffset At);
 
@@ -38,7 +45,6 @@ public static class GetCommunityHighlights
     }
 
     public static async Task<Ok<Response>> HandleAsync(
-        string? featured,
         AppDbContext db,
         TimeProvider timeProvider,
         CancellationToken ct)
@@ -62,14 +68,16 @@ public static class GetCommunityHighlights
             .Take(TopCount)
             .ToList();
 
-        var featuredTitle = featured?.Trim();
-        var featuredIds = string.IsNullOrEmpty(featuredTitle)
-            ? []
-            : await db.Games
-                .AsNoTracking()
-                .Where(g => g.Title == featuredTitle)
-                .Select(g => g.Id)
-                .ToListAsync(ct);
+        var chosen = await db.HomeHighlights
+            .AsNoTracking()
+            .Join(db.Games.AsNoTracking(), h => h.GameId, g => g.Id, (h, g) => new { g.Id, g.IgdbId, g.Title, h.ArtUrl })
+            .FirstOrDefaultAsync(ct);
+        var featured = chosen is null
+            ? DefaultGame
+            : new FeaturedGame(chosen.IgdbId.ToIgdbInt(), chosen.Title, chosen.ArtUrl);
+        List<Guid> featuredIds = chosen is null
+            ? await db.Games.AsNoTracking().Where(g => g.Title == DefaultGame.Title).Select(g => g.Id).ToListAsync(ct)
+            : [chosen.Id];
 
         var topIds = top.Select(t => t.GameId).ToList();
         var playingNow = await LoadPlayingNowAsync(db, [.. topIds, .. featuredIds], now - PlayingNowWindow, ct);
@@ -84,7 +92,8 @@ public static class GetCommunityHighlights
         var playerIds = playingNow.Where(p => topIds.Contains(p.GameId)).Select(p => p.UserId).Distinct().ToList();
         var names = await db.Users
             .AsNoTracking()
-            .Where(u => playerIds.Contains(u.Id) && u.IsProfilePublic && u.ShowActivityToFriends)
+            .Where(u => playerIds.Contains(u.Id) && u.IsProfilePublic && u.ShowActivityToFriends
+                && !Restrictions.SilencedIds(db, now).Contains(u.Id))
             .Select(u => new { u.Id, u.DisplayName })
             .ToDictionaryAsync(u => u.Id, u => u.DisplayName, ct);
 
@@ -105,7 +114,7 @@ public static class GetCommunityHighlights
 
         var featuredNumbers = await CountFeaturedAsync(db, featuredIds, playingNow, ct);
 
-        return TypedResults.Ok(new Response(topGames, featuredNumbers));
+        return TypedResults.Ok(new Response(topGames, featured, featuredNumbers));
     }
 
     /// <summary>Quem está na lista Jogando e mexeu no jogo ou registrou jogatina dentro do prazo.</summary>

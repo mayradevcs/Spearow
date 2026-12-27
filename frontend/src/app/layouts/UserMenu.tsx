@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { ChevronDown, LogOut, Settings, User } from "lucide-react";
+import { ChevronDown, LogOut, Settings, Shield, User } from "lucide-react";
 import type { PlayerSummaryDto } from "../../shared/api/types";
 import { getAvatarInitials } from "../../shared/lib/formatters";
 import { ROUTES } from "../routes/paths";
@@ -8,12 +8,13 @@ import { ROUTES } from "../routes/paths";
 interface UserMenuProps {
   player: PlayerSummaryDto;
   onLogout?: () => void | Promise<void>;
+  showStaffPanel?: boolean;
 }
 
 const itemClass =
   "flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left font-hud-mono text-xs text-zinc-300 transition-colors hover:bg-white/[0.05] hover:text-white";
 
-export function UserMenu({ player, onLogout }: UserMenuProps) {
+export function UserMenu({ player, onLogout, showStaffPanel }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
@@ -70,6 +71,12 @@ export function UserMenu({ player, onLogout }: UserMenuProps) {
             <User className="h-3.5 w-3.5" />
             Meu perfil
           </Link>
+          {showStaffPanel && (
+            <Link to={ROUTES.STAFF} onClick={close} className={itemClass}>
+              <Shield className="h-3.5 w-3.5" />
+              Painel
+            </Link>
+          )}
           <Link to={ROUTES.SETTINGS} onClick={close} className={itemClass}>
             <Settings className="h-3.5 w-3.5" />
             Configurações

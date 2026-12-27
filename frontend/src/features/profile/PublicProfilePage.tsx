@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { motion } from "motion/react";
 import { ArrowLeft, Lock } from "lucide-react";
@@ -23,14 +23,16 @@ import {
 import { ProfileTelemetryCard } from "./components/ProfileTelemetryCard";
 import { PublicProfileFriendsView } from "./components/PublicProfileFriendsView";
 import { PublicProfileShelfView } from "./components/PublicProfileShelfView";
+import { ReportPlayer } from "./components/ReportPlayer";
 import { ProfileWantToPlayBox } from "./components/ProfileWantToPlayBox";
 import { RestrictedAccessPanel } from "./components/RestrictedAccessPanel";
 
 export interface PublicProfilePageProps {
   username: string;
+  moderationSlot?: ReactNode;
 }
 
-export function PublicProfilePage({ username }: PublicProfilePageProps) {
+export function PublicProfilePage({ username, moderationSlot }: PublicProfilePageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { player: sessionPlayer } = useAuth();
   const profileQuery = usePublicProfileQuery(username);
@@ -158,6 +160,7 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
       className="profile-hud-bg relative -mx-4 -my-8 min-h-[calc(100vh-5rem)] px-4 py-8 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12"
     >
       <div className="relative z-10 space-y-6">
+        {moderationSlot}
         <ProfileHeaderCard
           player={profile}
           progression={profile.progression}
@@ -300,6 +303,8 @@ export function PublicProfilePage({ username }: PublicProfilePageProps) {
             ))}
           </>
         )}
+
+        {sessionPlayer && profile.canBeReported !== false && <ReportPlayer username={profile.username} />}
       </div>
     </motion.div>
   );

@@ -36,7 +36,8 @@ public static class DiscoverGames
             return TypedResults.Ok(new Response(sections));
         }
 
-        var enrichedGames = await LocalDurationEnricher.EnrichAsync(distinctGames, db, ct);
+        var enrichedGames = await StaffEdits.ApplyAsync(
+            await LocalDurationEnricher.EnrichAsync(distinctGames, db, ct), db, ct);
         var resolvedByIgdbId = enrichedGames.ToDictionary(g => g.IgdbId);
 
         var enrichedSections = sections

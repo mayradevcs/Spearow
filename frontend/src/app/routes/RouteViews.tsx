@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { useAuth } from "../AuthContext";
 import { useWorkspaceUi } from "../providers/WorkspaceUiContext";
 import { CatalogPage } from "../../features/catalog/CatalogPage";
@@ -20,6 +20,10 @@ import {
   useShelfMutations,
   useShelfQuery,
 } from "../../features/shelf/hooks/useShelfWorkspace";
+import { StaffProfileBox } from "../../features/staff/components/StaffProfileBox";
+import { StaffPage } from "../../features/staff/StaffPage";
+import { hasRole } from "../../shared/lib/roles";
+import { ROUTES } from "./paths";
 
 export function HomeOrLandingRoute() {
   const { isAuthenticated, isInitializing, openAuthModal } = useAuth();
@@ -179,9 +183,23 @@ export function SettingsRoute() {
   );
 }
 
+export function StaffRoute() {
+  const { profileQuery } = useProfileQuery();
+
+  if (profileQuery.isError) {
+    return <ProfileLoadError onRetry={() => void profileQuery.refetch()} />;
+  }
+  if (!profileQuery.data) return null;
+  const { role = "Player" } = profileQuery.data;
+  if (!hasRole(role, "Moderator")) return <Navigate to={ROUTES.HOME} replace />;
+
+  return <StaffPage role={role} />;
+}
+
 export function PublicProfileRoute() {
   const { username = "" } = useParams();
   const { isAuthenticated, player: sessionPlayer } = useAuth();
+  const { profileQuery } = useProfileQuery();
   const normalizedUsername = username.trim().toLowerCase();
 
   if (
@@ -192,5 +210,15 @@ export function PublicProfileRoute() {
     return <ProfileRoute />;
   }
 
-  return <PublicProfilePage key={normalizedUsername} username={username} />;
+  return (
+    <PublicProfilePage
+      key={normalizedUsername}
+      username={username}
+      moderationSlot={
+        hasRole(profileQuery.data?.role, "Moderator") && (
+          <StaffProfileBox username={normalizedUsername} />
+        )
+      }
+    />
+  );
 }

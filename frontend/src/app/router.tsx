@@ -17,6 +17,7 @@ import {
   PublicProfileRoute,
   SettingsRoute,
   ShelfRoute,
+  StaffRoute,
 } from "./routes/RouteViews";
 
 export function AppRouter() {
@@ -44,6 +45,10 @@ export function AppRouter() {
           element={<RequireAuth returnTo={ROUTES.SETTINGS} requirePlayer />}
         >
           <Route path={ROUTES.SETTINGS} element={<SettingsRoute />} />
+        </Route>
+
+        <Route element={<RequireAuth returnTo={ROUTES.STAFF} requirePlayer />}>
+          <Route path={ROUTES.STAFF} element={<StaffRoute />} />
         </Route>
 
         <Route path={ROUTES.PUBLIC_PROFILE} element={<PublicProfileRoute />} />

@@ -1,6 +1,6 @@
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { CheckCircle2, SquarePen } from "lucide-react";
+import { CheckCircle2, SquarePen, MicOff } from "lucide-react";
 import type {
   AnalyticsDto,
   PlayerProfileDto,
@@ -9,7 +9,7 @@ import type {
   PublicProfileDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
-import { getAvatarInitials } from "../../../shared/lib/formatters";
+import { getAvatarInitials, formatAccountDateTimePtBr } from "../../../shared/lib/formatters";
 import {
   ProfileEditModal,
   type UpdateProfilePayload,
@@ -99,6 +99,14 @@ export function ProfileHeaderCard({
   return (
     <>
       <section className="relative">
+        {player.silencedUntilUtc && (
+          <p className="font-hud-mono mb-4 flex flex-wrap items-center gap-3 border-l-4 border-amber-400 pl-3 text-sm text-zinc-300">
+            <span className="hud-cut-sm inline-flex items-center gap-1.5 bg-amber-400 px-3 py-1 font-bold uppercase tracking-wider text-[#1A1200]">
+              <MicOff className="h-4 w-4" /> Silenciado
+            </span>
+            pela moderação até {formatAccountDateTimePtBr(player.silencedUntilUtc)}
+          </p>
+        )}
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 flex-1 items-start gap-5 sm:items-center sm:gap-6">
             <div className="relative shrink-0">

@@ -12,7 +12,7 @@ namespace Api.Features.Account;
 /// </summary>
 public static class NewDeviceAlert
 {
-    private const string CookieName = "spearow_device";
+    private const string CookieName = Staff.SignupGuard.DeviceCookie;
     private const int MaxAlertsPerDay = 3;
     private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(365);
 

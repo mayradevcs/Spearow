@@ -1,28 +1,10 @@
 import { useState, type ChangeEvent, type DragEvent } from "react";
 import { Trash2, Upload } from "lucide-react";
 import { getAvatarInitials } from "../../../shared/lib/formatters";
+import { shrinkImage } from "../../../shared/lib/shrinkImage";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const AVATAR_SIZE = 256;
-
-/** Recorta o centro e reduz no navegador: a foto é guardada pequena, sem os metadados do arquivo. */
-async function shrinkToAvatar(file: File) {
-  const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = Math.min(AVATAR_SIZE, side);
-  const context = canvas.getContext("2d")!;
-  context.imageSmoothingQuality = "high";
-  context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const webp = canvas.toDataURL("image/webp", 0.85);
-  if (webp.startsWith("data:image/webp")) return webp;
-  // Navegador que não grava WebP devolve PNG, bem maior: usa JPEG com fundo no lugar da transparência.
-  context.globalCompositeOperation = "destination-over";
-  context.fillStyle = "#111622";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.85);
-}
 
 export interface ProfileAppearanceFieldsProps {
   displayName: string;
@@ -50,7 +32,7 @@ export function ProfileAppearanceFields({
       return;
     }
     try {
-      onChangeAvatarUrl(await shrinkToAvatar(file));
+      onChangeAvatarUrl(await shrinkImage(file, AVATAR_SIZE, AVATAR_SIZE));
     } catch {
       onError("Não foi possível ler o arquivo de imagem.");
     }

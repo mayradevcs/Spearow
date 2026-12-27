@@ -145,11 +145,17 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             id="register-username"
             type="text"
             required
+            minLength={3}
+            maxLength={20}
+            aria-describedby="register-username-ajuda"
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="seu_usuario"
+            onChange={(e) => setUsername(e.target.value.toLowerCase())}
+            placeholder="seu.usuario"
             className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
           />
+          <p id="register-username-ajuda" className="text-[11px] leading-4 text-zinc-500">
+            3 a 20: letras sem acento, números, ponto e hífen.
+          </p>
         </div>
       </div>
 

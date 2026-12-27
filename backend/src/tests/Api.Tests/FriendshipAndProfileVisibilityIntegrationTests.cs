@@ -40,9 +40,9 @@ public class FriendshipAndProfileVisibilityIntegrationTests
     [Test]
     public async Task FriendRequestFlow_BlocksSelfAndDuplicates_AndManagesNotifications()
     {
-        var (clientA, authA) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "alice_req@spearow.app", "alice_req", "Alice");
-        var (clientB, authB) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "bob_req@spearow.app", "bob_req", "Bob");
-        var (clientC, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "carol_req@spearow.app", "carol_req", "Carol");
+        var (clientA, authA) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "alice_req@spearow.app", "alice.req", "Alice");
+        var (clientB, authB) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "bob_req@spearow.app", "bob.req", "Bob");
+        var (clientC, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "carol_req@spearow.app", "carol.req", "Carol");
 
         // Bloqueia auto-amizade
         var selfReq = await clientA.PostAsync($"/api/friends/requests/{authA.PlayerId}", null);
@@ -228,19 +228,19 @@ public class FriendshipAndProfileVisibilityIntegrationTests
     [Test]
     public async Task PublicProfile_ReturnsTargetUserFavoritesArchetypeTelemetryAndFriendsCount_WithoutLeakingPrivateData()
     {
-        var (targetClient, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "target_pub@spearow.app", "target_pub", "Alvo");
-        var (viewerClient, viewerAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "viewer_pub@spearow.app", "viewer_pub", "Visitante");
+        var (targetClient, targetAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "target_pub@spearow.app", "target.pub", "Alvo");
+        var (viewerClient, viewerAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "viewer_pub@spearow.app", "viewer.pub", "Visitante");
 
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var now = DateTimeOffset.UtcNow;
 
-            var friend1 = Domain.Entities.User.Create("Amigo Um", "friend1_pub", "friend1_pub@spearow.app", now);
+            var friend1 = Domain.Entities.User.Create("Amigo Um", "friend1.pub", "friend1_pub@spearow.app", now);
             friend1.ConfirmEmail();
-            var friend2 = Domain.Entities.User.Create("Amigo Dois", "friend2_pub", "friend2_pub@spearow.app", now);
+            var friend2 = Domain.Entities.User.Create("Amigo Dois", "friend2.pub", "friend2_pub@spearow.app", now);
             friend2.ConfirmEmail();
-            var pendingUser = Domain.Entities.User.Create("Pendente", "pending_pub", "pending_pub@spearow.app", now);
+            var pendingUser = Domain.Entities.User.Create("Pendente", "pending.pub", "pending_pub@spearow.app", now);
             pendingUser.ConfirmEmail();
             db.Users.AddRange(friend1, friend2, pendingUser);
 
@@ -294,7 +294,7 @@ public class FriendshipAndProfileVisibilityIntegrationTests
             await db.SaveChangesAsync();
         }
 
-        var response = await viewerClient.GetAsync("/api/profiles/target_pub");
+        var response = await viewerClient.GetAsync("/api/profiles/target.pub");
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         var rawJson = await response.Content.ReadAsStringAsync();
@@ -316,7 +316,7 @@ public class FriendshipAndProfileVisibilityIntegrationTests
 
         // Quem não é amigo não recebe telemetria; o dono confere os números do alvo.
         Assert.That(dto.TelemetrySummary, Is.Null);
-        var own = (await targetClient.GetFromJsonAsync<PublicProfileDto>("/api/profiles/target_pub"))!;
+        var own = (await targetClient.GetFromJsonAsync<PublicProfileDto>("/api/profiles/target.pub"))!;
         Assert.That(own.TelemetrySummary, Is.Not.Null);
         Assert.That(own.TelemetrySummary!.PlayingCount, Is.EqualTo(1));
         Assert.That(own.TelemetrySummary.PlayedThisWeekCount, Is.EqualTo(1));
@@ -335,6 +335,6 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(dto.TimelineByYear, Is.Null);
         Assert.That(rawJson, Does.Not.Contain("Jogo Exclusivo Do Viewer"));
         Assert.That(rawJson, Does.Not.Contain("Silksong"));
-        Assert.That(rawJson, Does.Not.Contain("friend1_pub"));
+        Assert.That(rawJson, Does.Not.Contain("friend1.pub"));
     }
 }

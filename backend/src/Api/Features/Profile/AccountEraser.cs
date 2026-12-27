@@ -1,0 +1,42 @@
+using Api.Features.Staff;
+using Domain.Entities;
+using Infrastructure.Data;
+using Infrastructure.Media;
+using Microsoft.EntityFrameworkCore;
+
+namespace Api.Features.Profile;
+
+/// <summary>Apaga a conta e o que é dela. Punições ficam, presas só ao hash do e-mail.</summary>
+public static class AccountEraser
+{
+    public static async Task EraseAsync(AppDbContext db, MediaStore media, User player, CancellationToken ct)
+    {
+        var userId = player.Id;
+        db.GameSessions.RemoveRange(await db.GameSessions.Where(s => s.UserId == userId).ToListAsync(ct));
+        db.UserGames.RemoveRange(await db.UserGames.Where(ug => ug.UserId == userId).ToListAsync(ct));
+        db.Friendships.RemoveRange(await db.Friendships
+            .Where(f => f.RequesterId == userId || f.AddresseeId == userId).ToListAsync(ct));
+        db.Notifications.RemoveRange(await db.Notifications
+            .Where(n => n.RecipientUserId == userId || n.ActorUserId == userId).ToListAsync(ct));
+        db.RefreshTokens.RemoveRange(await db.RefreshTokens.Where(rt => rt.UserId == userId).ToListAsync(ct));
+        db.EmailVerificationTokens.RemoveRange(await db.EmailVerificationTokens
+            .Where(et => et.UserId == userId).ToListAsync(ct));
+        db.EmailCodes.RemoveRange(await db.EmailCodes.Where(c => c.UserId == userId).ToListAsync(ct));
+        db.KnownDevices.RemoveRange(await db.KnownDevices.Where(d => d.UserId == userId).ToListAsync(ct));
+        db.UserSignals.RemoveRange(await db.UserSignals.Where(s => s.UserId == userId).ToListAsync(ct));
+        db.StaffNotes.RemoveRange(await db.StaffNotes.Where(n => n.UserId == userId).ToListAsync(ct));
+        // O que já foi decidido fica no histórico do jogo.
+        db.GameSuggestions.RemoveRange(await db.GameSuggestions
+            .Where(s => s.AuthorId == userId && s.Status == SuggestionStatus.Pending).ToListAsync(ct));
+
+        var emailHash = Restrictions.EmailHash(player.NormalizedEmail);
+        foreach (var sanction in await db.Sanctions.Where(s => s.UserId == userId).ToListAsync(ct))
+        {
+            sanction.Detach(emailHash);
+        }
+
+        db.Users.Remove(player);
+        await db.SaveChangesAsync(ct);
+        media.DeleteAvatar(userId);
+    }
+}

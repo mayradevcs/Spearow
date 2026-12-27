@@ -52,10 +52,13 @@ export function ChangeUsernameForm({
             label="Novo username"
             autoComplete="off"
             minLength={3}
-            maxLength={30}
+            maxLength={20}
             value={newUsername}
-            onChange={setNewUsername}
+            onChange={(value) => setNewUsername(value.toLowerCase())}
           />
+          <p className="text-xs text-zinc-400">
+            3 a 20 caracteres: letras sem acento, números, ponto e hífen.
+          </p>
           <TextField
             label="Senha atual para trocar o username"
             type="password"

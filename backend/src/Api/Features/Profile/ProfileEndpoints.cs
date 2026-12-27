@@ -1,3 +1,4 @@
+using Api.Features.Staff;
 using Api.Endpoints;
 using System.Security.Claims;
 using Application.DTOs;
@@ -66,7 +67,7 @@ public static partial class ProfileEndpoints
 
         if (!player.IsProfilePublic && !relation.CanViewFullProfile)
         {
-            return TypedResults.Ok(await BuildPrivateProfileDtoAsync(db, player, relation, ct));
+            return TypedResults.Ok(await BuildPrivateProfileDtoAsync(db, player, relation, timeProvider, ct));
         }
 
         return TypedResults.Ok(await BuildPublicProfileDtoAsync(db, player, relation, viewerId, timeProvider, ct));
@@ -245,21 +246,34 @@ public static partial class ProfileEndpoints
                 avatarUrl = MediaStore.AvatarUrl(userId, timeProvider.GetUtcNow().ToUnixTimeMilliseconds());
             }
 
+            var before = (player.DisplayName, player.Bio, player.AvatarUrl);
+            var silencedUntil = await Restrictions.SilencedUntilAsync(db, userId, timeProvider.GetUtcNow(), ct);
             player.UpdateProfile(
                 request.DisplayName,
                 request.Bio,
                 request.FavoritePlatform,
                 avatarUrl,
                 isProfilePublic: null,
-                request.GamerTitle,
                 request.BannerStyle,
                 request.OwnedPlatforms,
                 timeProvider.GetUtcNow());
+
+            // Silenciado ainda ajusta plataformas e banner, mas não nome, bio nem foto.
+            if (silencedUntil is { } until && before != (player.DisplayName, player.Bio, player.AvatarUrl))
+            {
+                return TypedResults.BadRequest(Restrictions.SilencedMessage(until));
+            }
+
             await db.SaveChangesAsync(ct);
 
             // O arquivo só muda depois que o perfil foi aceito e salvo.
             if (upload is not null) await media.WriteAvatarAsync(userId, upload, ct);
             else if (player.AvatarUrl is null) media.DeleteAvatar(userId);
+        }
+        catch (DomainException ex) when (ex.Refused is not null)
+        {
+            await SystemNotes.RefusedTextAsync(db, userId, ex.Refused, timeProvider.GetUtcNow(), ct);
+            return TypedResults.BadRequest(ex.Message);
         }
         catch (DomainException ex)
         {

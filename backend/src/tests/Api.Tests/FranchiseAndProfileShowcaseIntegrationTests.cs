@@ -184,7 +184,7 @@ public class FranchiseAndProfileShowcaseIntegrationTests
 
         var profile = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
         Assert.That(profile, Is.Not.Null);
-        Assert.That(profile!.OwnedPlatforms, Is.EqualTo(new[] { "PC", "PS2", "R36S", "Emulador" }));
+        Assert.That(profile!.OwnedPlatforms, Is.EqualTo(new[] { "PC", "PS2", "Emulador" }));
         Assert.That(profile.Favorites?.FavoriteGame?.Title, Is.EqualTo("Chrono Trigger"));
         Assert.That(profile.Favorites?.FavoriteFranchise?.Slug, Is.EqualTo("chrono"));
         Assert.That(profile.Favorites?.GuiltyPleasure?.Title, Is.EqualTo("Sonic 06"));
