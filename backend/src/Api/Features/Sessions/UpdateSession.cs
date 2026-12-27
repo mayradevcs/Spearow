@@ -76,7 +76,8 @@ public static class UpdateSession
                 s.Id,
                 s.PlayedAt,
                 s.DurationMinutes,
-                s.CheckpointNote
+                s.CheckpointNote,
+                s.DlcId
             })
             .ToListAsync(ct);
 
@@ -86,7 +87,8 @@ public static class UpdateSession
                 session.Id,
                 session.PlayedAt,
                 session.DurationMinutes,
-                session.CheckpointNote
+                session.CheckpointNote,
+                session.DlcId
             })
             .ToList();
 
@@ -94,6 +96,7 @@ public static class UpdateSession
         var sessionCount = allSessions.Count;
         var maxPlayedAt = allSessions.Max(s => s.PlayedAt);
         var latestNonEmptyNote = allSessions
+            .Where(s => s.DlcId == null)
             .OrderByDescending(s => s.PlayedAt)
             .ThenByDescending(s => s.Id)
             .Select(s => s.CheckpointNote)
@@ -102,7 +105,7 @@ public static class UpdateSession
         var userGame = await db.UserGames
             .FirstOrDefaultAsync(ug => ug.UserId == userId && ug.GameId == session.GameId, ct);
 
-        if (userGame is not null)
+        if (userGame is not null && session.DlcId is null)
         {
             var preservePausedFarewell =
                 userGame.Status == GameStatus.Paused &&

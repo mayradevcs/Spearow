@@ -63,7 +63,9 @@ public static partial class SearchGames
             rawExternalResults = [];
         }
 
-        var merged = MergeResults(localResults, rawExternalResults, parsedQuery.HasRemakeIntent, now);
+        var merged = MergeResults(
+            await DlcFilter.ApplyAsync(localResults, db, ct),
+            await DlcFilter.ApplyAsync(rawExternalResults, db, ct), parsedQuery.HasRemakeIntent, now);
         if (merged.Count == 0)
         {
             return TypedResults.Ok(new Response([]));

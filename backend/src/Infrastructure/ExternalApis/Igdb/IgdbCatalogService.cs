@@ -31,10 +31,10 @@ public sealed partial class IgdbCatalogService(
     public static readonly TimeSpan SearchCacheDuration = TimeSpan.FromMinutes(20);
 
     private const string SearchGameFields =
-        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type, game_status, game_modes, artworks.image_id, artworks.width, artworks.height, artworks.artwork_type, screenshots.image_id";
+        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, parent_game, game_type, game_status, game_modes, artworks.image_id, artworks.width, artworks.height, artworks.artwork_type, screenshots.image_id";
 
     private const string GameFields =
-        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type, game_status, game_modes, artworks.image_id, artworks.width, artworks.height, artworks.artwork_type, screenshots.image_id";
+        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, parent_game, game_type, game_status, game_modes, artworks.image_id, artworks.width, artworks.height, artworks.artwork_type, screenshots.image_id";
 
     private static readonly (string Slug, string Name, string Tagline, int GenreId)[] DiscoveryGenres =
     [
@@ -74,8 +74,19 @@ public sealed partial class IgdbCatalogService(
             $"limit {SearchCandidateLimit};";
 
         var items = await PostIgdbAsync<List<IgdbGamePayload>>("games", body, token, ct) ?? [];
+        // A IGDB responde 500 a "tipo OU id" junto de search: as exceções vêm à parte, só quando o nome bate.
+        var exceptionIds = GameEditionFilter.AllowedIdsMatching(parsed.CleanedTerm);
+        if (exceptionIds.Count > 0)
+        {
+            var byId =
+                $"fields {SearchGameFields}, total_rating_count;\n" +
+                $"where id = ({string.Join(',', exceptionIds)});";
+            items.AddRange(await PostIgdbAsync<List<IgdbGamePayload>>("games", byId, token, ct) ?? []);
+        }
+
         // A busca da IGDB não considera popularidade e traz jogos de fãs na frente dos clássicos.
         var validItems = items
+            .DistinctBy(item => item.Id)
             .Where(IsCatalogEligiblePayload)
             .OrderByDescending(item => item.TotalRatingCount)
             .Take(SearchResultLimit)
@@ -348,7 +359,7 @@ public sealed partial class IgdbCatalogService(
 
                 var eligibleBaseIds = validItems
                     .Where(i => i.VersionParent is null &&
-                                (!i.GameType.HasValue || GameEditionFilter.IsAllowedIgdbGameType(i.GameType.Value)))
+                                (!i.GameType.HasValue || GameEditionFilter.IsAllowedIgdbGameType(i.GameType.Value, i.Id)))
                     .Select(i => i.Id)
                     .Distinct()
                     .ToList();

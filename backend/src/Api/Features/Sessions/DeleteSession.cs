@@ -53,13 +53,15 @@ public static class DeleteSession
                 s.Id,
                 s.PlayedAt,
                 s.DurationMinutes,
-                s.CheckpointNote
+                s.CheckpointNote,
+                s.DlcId
             })
             .ToListAsync(ct);
 
         var totalMinutes = remainingSessions.Sum(s => s.DurationMinutes);
         var sessionCount = remainingSessions.Count;
         var latestNonEmptyNote = remainingSessions
+            .Where(s => s.DlcId == null)
             .OrderByDescending(s => s.PlayedAt)
             .ThenByDescending(s => s.Id)
             .Select(s => s.CheckpointNote)
@@ -68,7 +70,7 @@ public static class DeleteSession
         var userGame = await db.UserGames
             .FirstOrDefaultAsync(ug => ug.UserId == userId && ug.GameId == gameId, ct);
 
-        if (userGame is not null &&
+        if (userGame is not null && session.DlcId is null &&
             (userGame.Status != GameStatus.Paused || userGame.LastCheckpointNote == deletedNote))
         {
             userGame.SyncLastCheckpointNote(latestNonEmptyNote, timeProvider.GetUtcNow());

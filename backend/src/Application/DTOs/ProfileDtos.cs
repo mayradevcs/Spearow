@@ -125,7 +125,9 @@ public sealed record ProfileSessionTimelineItemDto(
     int? MinutesPlayed,
     string? Note,
     DateOnly SessionDate,
-    DateTimeOffset PlayedAtUtc);
+    DateTimeOffset PlayedAtUtc,
+    string? DlcName = null,
+    string? DlcCoverUrl = null);
 
 public sealed record ProfileSessionsResponseDto(
     DateOnly TodayDate,

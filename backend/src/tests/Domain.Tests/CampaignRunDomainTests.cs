@@ -81,6 +81,21 @@ public class CampaignRunDomainTests
     }
 
     [Test]
+    public void UserGame_AwardRunXp_IsHalfWhenAnotherVersionWasAlreadyCompleted()
+    {
+        var remaster = UserGame.Create(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateTimeOffset.UtcNow,
+            GameStatus.Completed,
+            platform: "PC");
+
+        remaster.AwardRunXp(600, 900, 1200, completedInAnotherVersion: true);
+
+        Assert.That(remaster.Runs[0].XpAwarded, Is.EqualTo(70));
+    }
+
+    [Test]
     public void UserGame_AwardRunXp_KeepsGrantedValueAfterStatusToggleAndRunRemoval()
     {
         var userGame = UserGame.Create(

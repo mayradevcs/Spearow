@@ -91,7 +91,9 @@ public static class RegisterReplay
                 gameInfo?.ReleaseYear);
 
             db.CampaignRuns.Add(run);
-            userGame.AwardRunXp(gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes);
+            userGame.AwardRunXp(
+                gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes,
+                await VersionXp.CompletedInAnotherVersionAsync(db, userGame, ct));
             await db.SaveChangesAsync(ct);
 
             var orderedRuns = userGame.Runs

@@ -551,6 +551,11 @@ public static partial class ProfileEndpoints
             .DistinctBy(x => x.GameId)
             .ToDictionary(x => x.GameId);
 
+        var dlcs = await db.Dlcs.AsNoTracking()
+            .Where(d => db.GameSessions.Any(s => s.UserId == userId && s.DlcId == d.Id))
+            .Select(d => new { d.Id, d.Name, d.CoverUrl })
+            .ToDictionaryAsync(d => d.Id, ct);
+
         var rawSessions = await db.GameSessions
             .AsNoTracking()
             .Where(s => s.UserId == userId)
@@ -566,7 +571,8 @@ public static partial class ProfileEndpoints
                     CoverUrl = string.IsNullOrWhiteSpace(g.CoverUrl) ? null : g.CoverUrl,
                     s.DurationMinutes,
                     s.CheckpointNote,
-                    s.PlayedAt
+                    s.PlayedAt,
+                    s.DlcId
                 })
             .ToListAsync(ct);
 
@@ -578,6 +584,8 @@ public static partial class ProfileEndpoints
                 userGamesByGameId.TryGetValue(s.GameId, out var ug);
                 var platform = PlatformNormalizer.NormalizeUserPlatformOrDefault(ug?.PlayedPlatform ?? ug?.Platform);
 
+                var dlc = s.DlcId is { } dlcId ? dlcs.GetValueOrDefault(dlcId) : null;
+
                 return new ProfileSessionTimelineItemDto(
                     s.Id,
                     ug?.Id ?? s.GameId,
@@ -588,7 +596,9 @@ public static partial class ProfileEndpoints
                     s.DurationMinutes,
                     s.CheckpointNote,
                     ProductCalendar.DayOf(s.PlayedAt),
-                    s.PlayedAt.ToUniversalTime());
+                    s.PlayedAt.ToUniversalTime(),
+                    dlc?.Name,
+                    dlc?.CoverUrl);
             })
             .ToList();
 

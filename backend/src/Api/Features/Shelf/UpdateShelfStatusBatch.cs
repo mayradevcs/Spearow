@@ -60,7 +60,8 @@ public static class UpdateShelfStatusBatch
 
             try
             {
-                UpdateShelfStatus.Apply(userGame, game, new UpdateShelfStatus.Request(request.Status, Platform: platform), now);
+                await UpdateShelfStatus.ApplyAsync(
+                    userGame, game, new UpdateShelfStatus.Request(request.Status, Platform: platform), now, db, ct);
             }
             catch (DomainException ex)
             {

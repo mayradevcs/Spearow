@@ -34,6 +34,13 @@ public static class DatabaseExtensions
             await seedImporter.ImportAsync(app.Environment.ContentRootPath);
         }
 
+        // Nos testes a tabela começa vazia: cada um cria as DLCs de que precisa.
+        if (!isTesting)
+        {
+            var dlcImporter = scope.ServiceProvider.GetRequiredService<DlcCatalogSeedImporter>();
+            await dlcImporter.ImportAsync(Path.Combine(AppContext.BaseDirectory, "Data", "dlc-catalog.json"), ct);
+        }
+
         if (isDevelopment || isTesting)
         {
             await DatabaseSeeder.SeedAsync(db);

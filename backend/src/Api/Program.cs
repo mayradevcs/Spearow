@@ -109,6 +109,7 @@ var api = app.MapGroup("/api")
 api.MapCatalogEndpoint();
 
 GetMyShelf.MapEndpoint(api);
+DlcMarks.MapEndpoint(api);
 AddGameToShelf.MapEndpoint(api);
 UpdateShelfStatus.MapEndpoint(api);
 UpdateShelfStatusBatch.MapEndpoint(api);
@@ -117,6 +118,7 @@ RegisterReplay.MapEndpoint(api);
 UpdateCampaignRun.MapEndpoint(api);
 DeleteCampaignRun.MapEndpoint(api);
 GetGameDetails.MapEndpoint(api);
+GetGameDlcs.MapEndpoint(api);
 GetUpcomingGames.MapEndpoint(api);
 GetCatalogFranchises.MapEndpoint(app.MapGroup("/api"));
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))

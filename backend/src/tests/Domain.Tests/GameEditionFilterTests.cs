@@ -20,6 +20,8 @@ public class GameEditionFilterTests
     [TestCase("The Witcher 3: Wild Hunt - Game of the Year Edition")]
     [TestCase("Final Fantasy XVI - Day One Edition")]
     [TestCase("Metaphor: ReFantazio Steelbook Edition")]
+    [TestCase("The Legend of Zelda: Breath of the Wild - Nintendo Switch 2 Edition")]
+    [TestCase("Xenoblade Chronicles 3: Nintendo Switch 2 Edition")]
     public void IsCommercialEditionTitle_RejectsCommercialEditionSuffixes(string title)
     {
         Assert.That(GameEditionFilter.IsCommercialEditionTitle(title), Is.True);
@@ -33,6 +35,7 @@ public class GameEditionFilterTests
     [TestCase("Super Smash Bros. Ultimate")]
     [TestCase("Hollow Knight")]
     [TestCase("Silent Hill 2")]
+    [TestCase("Kirby and the Forgotten Land: Nintendo Switch 2 Edition + Star-Crossed World")]
     public void IsCommercialEditionTitle_PreservesBaseGamesRemakesAndRemasters(string title)
     {
         Assert.That(GameEditionFilter.IsCommercialEditionTitle(title), Is.False);
@@ -52,7 +55,7 @@ public class GameEditionFilterTests
     [TestCase(14, false)]
     public void IsAllowedIgdbGameType_AllowsCampaignTypesOnly(int gameType, bool expected)
     {
-        Assert.That(GameEditionFilter.IsAllowedIgdbGameType(gameType), Is.EqualTo(expected));
+        Assert.That(GameEditionFilter.IsAllowedIgdbGameType(gameType, igdbId: 1), Is.EqualTo(expected));
     }
 
     [Test]

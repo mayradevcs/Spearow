@@ -45,7 +45,8 @@ public static class ExportAccountData
                 s.CampaignRunId,
                 s.DurationMinutes,
                 s.PlayedAt,
-                s.CheckpointNote
+                s.CheckpointNote,
+                Dlc = db.Dlcs.Where(d => d.Id == s.DlcId).Select(d => d.Name).FirstOrDefault()
             })
             .ToListAsync(ct);
 
@@ -112,6 +113,7 @@ public static class ExportAccountData
                 user.FriendListVisibility
             },
             Shelf = shelf.Items,
+            Dlcs = await DlcMarks.LoadAsync(db, userId, ct),
             Sessions = sessions.OrderByDescending(s => s.PlayedAt),
             Friendships = friendships.Select(f => new
             {

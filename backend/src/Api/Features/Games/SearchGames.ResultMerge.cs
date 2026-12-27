@@ -104,7 +104,7 @@ public static partial class SearchGames
             return false;
         }
 
-        if (item.GameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(item.GameType.Value))
+        if (item.GameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(item.GameType.Value, item.IgdbId))
         {
             return false;
         }

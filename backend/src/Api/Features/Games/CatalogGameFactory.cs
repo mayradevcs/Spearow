@@ -14,8 +14,9 @@ internal static class CatalogGameFactory
     public const string UnavailableMessage =
         "Não foi possível confirmar este jogo no catálogo. Tente novamente em instantes.";
 
-    public static Game Create(CatalogGameDto catalog) =>
-        Game.Create(
+    public static Game Create(CatalogGameDto catalog)
+    {
+        var game = Game.Create(
             catalog.IgdbId,
             catalog.Title,
             catalog.Slug,
@@ -34,4 +35,7 @@ internal static class CatalogGameFactory
             franchiseName: catalog.FranchiseName,
             firstReleaseDate: catalog.FirstReleaseDate,
             bannerUrl: catalog.BannerUrl);
+        game.LinkOriginal(catalog.OriginalIgdbId);
+        return game;
+    }
 }

@@ -41,7 +41,13 @@ public static class UpdateShelfStatus
         int? CompletionistMinutes);
 
     /// <summary>Regra de mudança de status, compartilhada com a edição em massa.</summary>
-    internal static void Apply(UserGame userGame, GameInfo? gameInfo, Request request, DateTimeOffset now)
+    internal static async Task ApplyAsync(
+        UserGame userGame,
+        GameInfo? gameInfo,
+        Request request,
+        DateTimeOffset now,
+        AppDbContext db,
+        CancellationToken ct)
     {
         Game.EnsureStatusAllowed(gameInfo?.FirstReleaseDate, request.Status, now);
 
@@ -57,7 +63,9 @@ public static class UpdateShelfStatus
             request.CheckpointNote,
             normalizedPlayedPlatform,
             request.CompletionTier);
-        userGame.AwardRunXp(gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes);
+        userGame.AwardRunXp(
+            gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes,
+            await VersionXp.CompletedInAnotherVersionAsync(db, userGame, ct));
     }
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
@@ -94,7 +102,7 @@ public static class UpdateShelfStatus
                 .Select(g => new GameInfo(g.Id, g.Title, g.ReleaseYear, g.FirstReleaseDate, g.MainStoryMinutes, g.ExplorerMinutes, g.CompletionistMinutes))
                 .FirstOrDefaultAsync(ct);
 
-            Apply(userGame, gameInfo, request, timeProvider.GetUtcNow());
+            await ApplyAsync(userGame, gameInfo, request, timeProvider.GetUtcNow(), db, ct);
             await db.SaveChangesAsync(ct);
 
             return TypedResults.Ok(new Response(

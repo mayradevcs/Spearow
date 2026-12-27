@@ -76,6 +76,49 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("CampaignRuns", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Dlc", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("AlsoInIgdbIds")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CoverUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("IgdbId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsHidden")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ParentIgdbId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ReleaseYear")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IgdbId")
+                        .IsUnique();
+
+                    b.HasIndex("ParentIgdbId");
+
+                    b.ToTable("Dlcs", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.DurationCatalogEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -283,6 +326,9 @@ namespace Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("OriginalIgdbId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("PlatformsLocked")
                         .HasColumnType("INTEGER");
 
@@ -336,6 +382,9 @@ namespace Infrastructure.Persistence.Migrations
                         .HasMaxLength(140)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("DlcId")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("INTEGER");
 
@@ -351,6 +400,8 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CampaignRunId");
+
+                    b.HasIndex("DlcId");
 
                     b.HasIndex("GameId");
 
@@ -558,6 +609,42 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("RefreshTokens");
+                });
+
+            modelBuilder.Entity("Domain.Entities.RunDlc", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CampaignRunId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("CompletedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CompletedYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CreatedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("DlcId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("XpAwarded")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DlcId");
+
+                    b.HasIndex("CampaignRunId", "DlcId")
+                        .IsUnique();
+
+                    b.ToTable("RunDlcs", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Sanction", b =>
@@ -946,6 +1033,11 @@ namespace Infrastructure.Persistence.Migrations
                         .HasForeignKey("CampaignRunId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("Domain.Entities.Dlc", null)
+                        .WithMany()
+                        .HasForeignKey("DlcId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Domain.Entities.Game", null)
                         .WithMany()
                         .HasForeignKey("GameId")
@@ -989,6 +1081,21 @@ namespace Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.RunDlc", b =>
+                {
+                    b.HasOne("Domain.Entities.CampaignRun", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignRunId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Dlc", null)
+                        .WithMany()
+                        .HasForeignKey("DlcId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

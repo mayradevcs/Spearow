@@ -100,7 +100,9 @@ public static class UpdateCampaignRun
                 return TypedResults.NotFound();
             }
 
-            userGame.AwardRunXp(gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes);
+            userGame.AwardRunXp(
+                gameInfo?.MainStoryMinutes, gameInfo?.ExplorerMinutes, gameInfo?.CompletionistMinutes,
+                await VersionXp.CompletedInAnotherVersionAsync(db, userGame, ct));
             await db.SaveChangesAsync(ct);
 
             var minutesByRunId = (await db.GameSessions

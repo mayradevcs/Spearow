@@ -16,7 +16,8 @@ public static class GetGameSessions
         int DurationMinutes,
         DateTimeOffset PlayedAt,
         string? CheckpointNote,
-        Guid? CampaignRunId = null);
+        Guid? CampaignRunId = null,
+        long? DlcIgdbId = null);
 
     public sealed record Response(
         Guid GameId,
@@ -87,7 +88,8 @@ public static class GetGameSessions
                 s.DurationMinutes,
                 s.PlayedAt,
                 s.CheckpointNote,
-                s.CampaignRunId))
+                s.CampaignRunId,
+                db.Dlcs.Where(d => d.Id == s.DlcId).Select(d => (long?)d.IgdbId).FirstOrDefault()))
             .ToListAsync(ct);
 
         var ordered = rawSessions

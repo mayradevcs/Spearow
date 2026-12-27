@@ -142,6 +142,8 @@ public sealed partial class IgdbCatalogService
             DurationSource: null,
             VersionParentId: item.VersionParent,
             GameType: item.GameType,
+            // Remaster (9) e expandida (10) são o mesmo jogo para o XP; remake (8) não.
+            OriginalIgdbId: item.GameType is 9 or 10 ? item.ParentGame : null,
             FranchiseSlug: franchiseSlug,
             FranchiseName: franchiseName,
             FirstReleaseDate: firstReleaseDate,
@@ -163,7 +165,7 @@ public sealed partial class IgdbCatalogService
             return false;
         }
 
-        if (item.GameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(item.GameType.Value))
+        if (item.GameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(item.GameType.Value, item.Id))
         {
             return false;
         }

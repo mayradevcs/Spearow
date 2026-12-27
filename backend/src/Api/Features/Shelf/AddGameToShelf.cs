@@ -88,6 +88,7 @@ public static partial class AddGameToShelf
             request.Title,
             request.VersionParent,
             catalogProvider,
+            db,
             ct,
             loggerFactory.CreateLogger("Api.Features.Shelf.AddGameToShelf"));
         if (editionError is not null)
@@ -143,7 +144,9 @@ public static partial class AddGameToShelf
                 db.UserGames.Add(userGame);
             }
 
-            userGame.AwardRunXp(game.MainStoryMinutes, game.ExplorerMinutes, game.CompletionistMinutes);
+            userGame.AwardRunXp(
+                game.MainStoryMinutes, game.ExplorerMinutes, game.CompletionistMinutes,
+                await VersionXp.CompletedInAnotherVersionAsync(db, userGame, ct));
 
             try
             {

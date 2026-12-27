@@ -1,3 +1,4 @@
+using Domain.Enums;
 using Domain.Services;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,15 @@ internal static class PlayerProgressionQuery
             userGames.Select(ug => new GameProgressionInput(
                 ug.GameId,
                 ug.Genres,
-                runsByUserGameId.TryGetValue(ug.UserGameId, out var runs) ? runs : [])));
+                runsByUserGameId.TryGetValue(ug.UserGameId, out var runs) ? runs : [])),
+            await DlcXpAsync(db, userId, ct));
+
     }
+
+    internal static Task<int> DlcXpAsync(AppDbContext db, Guid userId, CancellationToken ct) =>
+        db.RunDlcs
+            .Where(m => m.Status == GameStatus.Completed
+                && db.CampaignRuns.Any(r => r.Id == m.CampaignRunId
+                    && db.UserGames.Any(u => u.Id == r.UserGameId && u.UserId == userId)))
+            .SumAsync(m => m.XpAwarded ?? 0, ct);
 }

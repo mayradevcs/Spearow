@@ -32,6 +32,11 @@ public sealed class GameSessionConfiguration : IEntityTypeConfiguration<GameSess
             .HasForeignKey(gs => gs.GameId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasOne<Dlc>()
+            .WithMany()
+            .HasForeignKey(gs => gs.DlcId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasOne<CampaignRun>()
             .WithMany()
             .HasForeignKey(gs => gs.CampaignRunId)

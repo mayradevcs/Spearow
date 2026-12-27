@@ -29,5 +29,6 @@ internal static class CatalogGameSync
             franchiseName: catalogGame.FranchiseName,
             firstReleaseDate: catalogGame.FirstReleaseDate,
             bannerUrl: catalogGame.BannerUrl);
+        game.LinkOriginal(catalogGame.OriginalIgdbId);
     }
 }

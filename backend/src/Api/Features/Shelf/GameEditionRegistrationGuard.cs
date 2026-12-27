@@ -1,5 +1,8 @@
 using Application.Contracts;
+using Domain.Entities;
 using Domain.Services;
+using Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Shelf;
 
@@ -10,10 +13,12 @@ internal static class GameEditionRegistrationGuard
         string? title,
         int? versionParentId,
         IGameCatalogProvider catalogProvider,
+        AppDbContext db,
         CancellationToken ct,
         ILogger? logger = null)
     {
-        var requestError = Validate(title, versionParentId, catalogGame: null);
+        var dlc = await db.Dlcs.AsNoTracking().FirstOrDefaultAsync(d => d.IgdbId == igdbId, ct);
+        var requestError = Validate(title, versionParentId, catalogGame: null, dlc);
         if (requestError is not null)
         {
             return (requestError, null);
@@ -41,11 +46,16 @@ internal static class GameEditionRegistrationGuard
         }
 
         var catalogGame = catalogMatches.FirstOrDefault();
-        return (Validate(title, versionParentId, catalogGame), catalogGame);
+        return (Validate(title, versionParentId, catalogGame, dlc), catalogGame);
     }
 
-    public static string? Validate(string? title, int? versionParentId, CatalogGameDto? catalogGame)
+    public static string? Validate(string? title, int? versionParentId, CatalogGameDto? catalogGame, Dlc? dlc)
     {
+        if (!Dlc.ShowsAsGame(dlc, catalogGame?.GameType))
+        {
+            return Dlc.NotAGameMessage;
+        }
+
         if (versionParentId is > 0 || GameEditionFilter.IsCommercialEditionTitle(title))
         {
             return GameEditionFilter.SpecialEditionRejectionMessage;
@@ -61,7 +71,7 @@ internal static class GameEditionRegistrationGuard
             return GameEditionFilter.SpecialEditionRejectionMessage;
         }
 
-        if (catalogGame.GameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(catalogGame.GameType.Value))
+        if (catalogGame.GameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(catalogGame.GameType.Value, catalogGame.IgdbId))
         {
             return GameEditionFilter.DisallowedGameTypeRejectionMessage;
         }

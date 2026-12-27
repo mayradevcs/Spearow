@@ -36,7 +36,7 @@ public sealed partial class Game
             throw new DomainException(GameEditionFilter.SpecialEditionRejectionMessage);
         }
 
-        if (!GameEditionFilter.IsAllowedIgdbGameType(igdbGameType))
+        if (!GameEditionFilter.IsAllowedIgdbGameType(igdbGameType, igdbId))
         {
             throw new DomainException(GameEditionFilter.DisallowedGameTypeRejectionMessage);
         }
@@ -115,7 +115,7 @@ public sealed partial class Game
             throw new DomainException(GameEditionFilter.SpecialEditionRejectionMessage);
         }
 
-        if (igdbGameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(igdbGameType.Value))
+        if (igdbGameType.HasValue && !GameEditionFilter.IsAllowedIgdbGameType(igdbGameType.Value, igdbId))
         {
             throw new DomainException(GameEditionFilter.DisallowedGameTypeRejectionMessage);
         }

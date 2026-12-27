@@ -172,7 +172,7 @@ public static class CompleteOnboarding
 
                     if (playingGame is not null)
                     {
-                        AddShelfEntryIfMissing(
+                        await AddShelfEntryIfMissingAsync(
                             userId,
                             playingGame,
                             GameStatus.Playing,
@@ -181,7 +181,7 @@ public static class CompleteOnboarding
                             player,
                             now,
                             existingShelfGameIds,
-                            db);
+                            db, ct);
                     }
                 }
 
@@ -203,7 +203,7 @@ public static class CompleteOnboarding
 
                         if (wantGame is not null)
                         {
-                            AddShelfEntryIfMissing(
+                            await AddShelfEntryIfMissingAsync(
                                 userId,
                                 wantGame,
                                 GameStatus.WantToPlay,
@@ -212,7 +212,7 @@ public static class CompleteOnboarding
                                 player,
                                 now,
                                 existingShelfGameIds,
-                                db);
+                                db, ct);
                         }
                     }
                 }
@@ -235,7 +235,7 @@ public static class CompleteOnboarding
 
                         if (wantGame is not null)
                         {
-                            AddShelfEntryIfMissing(
+                            await AddShelfEntryIfMissingAsync(
                                 userId,
                                 wantGame,
                                 GameStatus.WantToPlay,
@@ -244,7 +244,7 @@ public static class CompleteOnboarding
                                 player,
                                 now,
                                 existingShelfGameIds,
-                                db);
+                                db, ct);
                         }
                     }
                 }
@@ -361,7 +361,8 @@ public static class CompleteOnboarding
         }
 
         var catalogGame = catalogById.GetValueOrDefault(seed.IgdbId);
-        var editionError = GameEditionRegistrationGuard.Validate(seed.Title, versionParentId: null, catalogGame);
+        var dlc = await db.Dlcs.AsNoTracking().FirstOrDefaultAsync(d => d.IgdbId == seed.IgdbId, ct);
+        var editionError = GameEditionRegistrationGuard.Validate(seed.Title, versionParentId: null, catalogGame, dlc);
         if (editionError is not null)
         {
             return (null, editionError);
@@ -377,7 +378,7 @@ public static class CompleteOnboarding
         return (created, null);
     }
 
-    private static void AddShelfEntryIfMissing(
+    private static async Task AddShelfEntryIfMissingAsync(
         Guid userId,
         Game game,
         GameStatus status,
@@ -386,7 +387,8 @@ public static class CompleteOnboarding
         User player,
         DateTimeOffset now,
         HashSet<Guid> existingShelfGameIds,
-        AppDbContext db)
+        AppDbContext db,
+        CancellationToken ct)
     {
         if (!existingShelfGameIds.Add(game.Id))
         {
@@ -404,7 +406,9 @@ public static class CompleteOnboarding
             canonicalPlatform,
             gameReleaseYear: game.ReleaseYear,
             playedPlatform: canonicalPlayedPlatform);
-        userGame.AwardRunXp(game.MainStoryMinutes, game.ExplorerMinutes, game.CompletionistMinutes);
+        userGame.AwardRunXp(
+            game.MainStoryMinutes, game.ExplorerMinutes, game.CompletionistMinutes,
+            await VersionXp.CompletedInAnotherVersionAsync(db, userGame, ct));
         db.UserGames.Add(userGame);
     }
 

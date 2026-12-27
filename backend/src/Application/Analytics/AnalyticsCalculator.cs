@@ -38,7 +38,9 @@ public static class AnalyticsCalculator
         int? MinutesPlayed,
         string? Note,
         DateOnly SessionDate,
-        DateTimeOffset SortTimestamp);
+        DateTimeOffset SortTimestamp,
+        string? DlcName,
+        string? DlcCoverUrl);
 
     public sealed record AnalyticsUserGameProjection(
         Guid UserGameId,
@@ -54,7 +56,9 @@ public static class AnalyticsCalculator
         Guid GameId,
         int DurationMinutes,
         string? CheckpointNote,
-        DateTimeOffset PlayedAt);
+        DateTimeOffset PlayedAt,
+        string? DlcName = null,
+        string? DlcCoverUrl = null);
 
     public sealed record AnalyticsCatalogGameProjection(
         Guid Id,
@@ -103,7 +107,9 @@ public static class AnalyticsCalculator
                     s.DurationMinutes,
                     s.CheckpointNote,
                     ProductCalendar.DayOf(s.PlayedAt),
-                    s.PlayedAt);
+                    s.PlayedAt,
+                    s.DlcName,
+                    s.DlcCoverUrl);
             })
             .ToList();
 
@@ -171,7 +177,9 @@ public static class AnalyticsCalculator
                 x.Platform,
                 x.MinutesPlayed,
                 x.Note,
-                x.SessionDate))
+                x.SessionDate,
+                x.DlcName,
+                x.DlcCoverUrl))
             .ToList();
 
         var recommendation = BuildRecommendation(shelf, catalog, genreDistribution);

@@ -29,7 +29,8 @@ public static class LogSession
         Guid? GameId = null,
         Guid? CampaignRunId = null,
         int? VersionParent = null,
-        [MaxLength(UserGame.MaxPlayedPlatformLength)] string? Platform = null);
+        [MaxLength(UserGame.MaxPlayedPlatformLength)] string? Platform = null,
+        long? DlcIgdbId = null);
 
     public sealed record Response(
         Guid SessionId,
@@ -99,6 +100,7 @@ public static class LogSession
                     request.Title,
                     request.VersionParent,
                     catalogProvider,
+                    db,
                     ct,
                     loggerFactory.CreateLogger("Api.Features.Sessions.LogSession"));
                 if (editionError is not null)
@@ -136,18 +138,46 @@ public static class LogSession
                 db.UserGames.Add(userGame);
             }
 
-            var hasNewerSession = await db.GameSessions.AnyAsync(
-                s => s.UserId == userId && s.GameId == game.Id && s.PlayedAt > playedAt,
-                ct);
-            userGame.OnSessionRecorded(
-                request.CheckpointNote,
-                playedAt,
-                isLatestSession: !hasNewerSession,
-                platform: PlatformNormalizer.NormalizePlayedPlatform(request.Platform));
+            var targetRun = userGame.Runs.FirstOrDefault(r => r.Id == request.CampaignRunId)
+                ?? userGame.GetActiveRun();
+            var targetRunId = targetRun?.Id;
 
-            var targetRunId = request.CampaignRunId.HasValue && userGame.Runs.Any(r => r.Id == request.CampaignRunId.Value)
-                ? request.CampaignRunId.Value
-                : userGame.GetActiveRun()?.Id;
+            // Sessão de DLC não mexe no jogo base: nem status, nem nota do card.
+            Guid? dlcId = null;
+            if (request.DlcIgdbId is { } dlcIgdbId)
+            {
+                var dlc = await DlcMarks.FindForGameAsync(db, dlcIgdbId, game.Id, ct);
+                if (dlc is null || targetRun is null)
+                {
+                    return TypedResults.BadRequest("Esta DLC não pertence a este jogo.");
+                }
+
+                var mark = await db.RunDlcs.FirstOrDefaultAsync(
+                    m => m.CampaignRunId == targetRun.Id && m.DlcId == dlc.Id,
+                    ct);
+                if (mark is null)
+                {
+                    mark = RunDlc.Create(targetRun, dlc.Id, playedAt);
+                    db.RunDlcs.Add(mark);
+                }
+
+                mark.OnSessionRecorded(targetRun, playedAt);
+                dlcId = dlc.Id;
+            }
+            else
+            {
+                var hasNewerSession = await db.GameSessions.AnyAsync(
+                    s => s.UserId == userId && s.GameId == game.Id && s.DlcId == null && s.PlayedAt > playedAt,
+                    ct);
+                userGame.OnSessionRecorded(
+                    request.CheckpointNote,
+                    playedAt,
+                    isLatestSession: !hasNewerSession,
+                    platform: PlatformNormalizer.NormalizePlayedPlatform(request.Platform));
+                // A primeira sessão pode ter criado a plataforma da run ativa.
+                targetRunId = userGame.Runs.FirstOrDefault(r => r.Id == request.CampaignRunId)?.Id
+                    ?? userGame.GetActiveRun()?.Id;
+            }
 
             var session = GameSession.Create(
                 userId,
@@ -155,7 +185,8 @@ public static class LogSession
                 request.DurationMinutes,
                 playedAt,
                 request.CheckpointNote,
-                targetRunId);
+                targetRunId,
+                dlcId);
             db.GameSessions.Add(session);
 
             await db.SaveChangesAsync(ct);

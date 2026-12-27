@@ -30,7 +30,8 @@ public sealed record CatalogGameDto(
     bool IsUnreleased = false,
     string? CollectionName = null,
     string? BannerUrl = null,
-    bool IsMultiplayerOnly = false);
+    bool IsMultiplayerOnly = false,
+    int? OriginalIgdbId = null);
 
 public sealed record GenreDiscoverySectionDto(
     string Slug,

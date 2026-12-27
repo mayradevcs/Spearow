@@ -167,7 +167,14 @@ public sealed class UserGame
     /// 50% em replay noutra plataforma e valor fixo em replay numa plataforma já zerada.
     /// Valores já gravados nunca são recalculados.
     /// </summary>
-    public void AwardRunXp(int? mainStoryMinutes, int? explorerMinutes, int? completionistMinutes)
+    /// <param name="completedInAnotherVersion">
+    /// O jogador já zerou o original ou um remaster deste jogo: a primeira conclusão aqui vale 50%.
+    /// </param>
+    public void AwardRunXp(
+        int? mainStoryMinutes,
+        int? explorerMinutes,
+        int? completionistMinutes,
+        bool completedInAnotherVersion = false)
     {
         var pending = _runs
             .Where(r => r.Status == GameStatus.Completed && r.XpAwarded is null)
@@ -188,7 +195,7 @@ public sealed class UserGame
                 mainStoryMinutes,
                 explorerMinutes,
                 completionistMinutes,
-                replayMultiplier: awarded.Count == 0 ? 1.0m : 0.5m));
+                replayMultiplier: awarded.Count == 0 && !completedInAnotherVersion ? 1.0m : 0.5m));
         }
     }
 

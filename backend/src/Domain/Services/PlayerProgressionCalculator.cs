@@ -36,6 +36,8 @@ public sealed record PlayerProgressionSummary(
 public static class PlayerProgressionCalculator
 {
     public const int SamePlatformReplayXp = 5;
+    /// <summary>Valor fixo de uma DLC zerada. Ela não conta como jogo zerado.</summary>
+    public const int CompletedDlcXp = 30;
 
     private sealed record RankDefinition(
         int Tier,
@@ -65,9 +67,9 @@ public static class PlayerProgressionCalculator
             ? Math.Max(1, (minutes.Value / 60) + (minutes.Value % 60 > 30 ? 1 : 0))
             : null;
 
-    public static PlayerProgressionSummary Calculate(IEnumerable<GameProgressionInput>? games)
+    public static PlayerProgressionSummary Calculate(IEnumerable<GameProgressionInput>? games, int dlcXp = 0)
     {
-        var totalXp = 0;
+        var totalXp = dlcXp;
         var totalCompletedRuns = 0;
         var totalUniqueCompletedGames = 0;
         var totalReplays = 0;

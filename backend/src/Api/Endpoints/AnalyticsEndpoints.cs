@@ -62,7 +62,9 @@ public static class AnalyticsEndpoints
                     s.GameId,
                     s.DurationMinutes,
                     s.CheckpointNote,
-                    s.PlayedAt))
+                    s.PlayedAt,
+                    db.Dlcs.Where(d => d.Id == s.DlcId).Select(d => d.Name).FirstOrDefault(),
+                    db.Dlcs.Where(d => d.Id == s.DlcId).Select(d => d.CoverUrl).FirstOrDefault()))
                 .ToListAsync(ct);
 
             return TypedResults.Ok(

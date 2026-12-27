@@ -33,7 +33,9 @@ public static class GetFriendsFeed
         DateTimeOffset OccurredAtUtc,
         string Platform,
         int? DurationMinutes,
-        string? CheckpointNote);
+        string? CheckpointNote,
+        string? DlcName = null,
+        string? DlcCoverUrl = null);
 
     public sealed record Response(IReadOnlyList<Activity> Items);
 
@@ -45,7 +47,8 @@ public static class GetFriendsFeed
         DateTimeOffset OccurredAtUtc,
         string Platform,
         int? DurationMinutes = null,
-        string? CheckpointNote = null);
+        string? CheckpointNote = null,
+        Guid? DlcId = null);
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -97,6 +100,7 @@ public static class GetFriendsFeed
                 s.PlayedAt,
                 s.DurationMinutes,
                 s.CheckpointNote,
+                s.DlcId,
                 // Sessão sem run usa a plataforma em que a pessoa joga o título.
                 Platform = db.UserGames
                     .Where(ug => ug.UserId == s.UserId && ug.GameId == s.GameId)
@@ -133,7 +137,7 @@ public static class GetFriendsFeed
             .ToListAsync(ct);
 
         var events = sessions
-            .Select(x => new Event(x.Id, x.UserId, x.GameId, LoggedSession, x.PlayedAt, x.Platform ?? string.Empty, x.DurationMinutes, x.CheckpointNote))
+            .Select(x => new Event(x.Id, x.UserId, x.GameId, LoggedSession, x.PlayedAt, x.Platform ?? string.Empty, x.DurationMinutes, x.CheckpointNote, x.DlcId))
             .Concat(completions.Select(x => new Event(x.Id, x.UserId, x.GameId, CompletedGame, x.CompletedAtUtc!.Value, x.Platform)))
             .Concat(wantToPlay.Select(x => new Event(x.Id, x.UserId, x.GameId, AddedToWantToPlay, x.UpdatedAt, string.Empty)))
             .OrderByDescending(e => e.OccurredAtUtc)
@@ -154,11 +158,19 @@ public static class GetFriendsFeed
             .Select(g => new { g.Id, g.Title, g.CoverUrl })
             .ToDictionaryAsync(g => g.Id, ct);
 
+        var dlcIds = events.Select(e => e.DlcId).OfType<Guid>().Distinct().ToList();
+        var dlcs = await db.Dlcs
+            .AsNoTracking()
+            .Where(d => dlcIds.Contains(d.Id))
+            .Select(d => new { d.Id, d.Name, d.CoverUrl })
+            .ToDictionaryAsync(d => d.Id, ct);
+
         var items = events
             .Select(e =>
             {
                 var friend = users[e.UserId];
                 var game = games[e.GameId];
+                var dlc = e.DlcId is { } dlcId ? dlcs.GetValueOrDefault(dlcId) : null;
                 return new Activity(
                     e.Id,
                     friend.Id,
@@ -172,7 +184,9 @@ public static class GetFriendsFeed
                     e.OccurredAtUtc.ToUniversalTime(),
                     e.Platform,
                     e.DurationMinutes,
-                    e.CheckpointNote);
+                    e.CheckpointNote,
+                    dlc?.Name,
+                    dlc?.CoverUrl);
             })
             .ToList();
 

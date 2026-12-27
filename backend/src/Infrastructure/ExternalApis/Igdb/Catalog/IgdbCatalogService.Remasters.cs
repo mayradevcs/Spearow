@@ -37,7 +37,7 @@ public sealed partial class IgdbCatalogService
             var eligible = resolved
                 .Where(item =>
                     item.VersionParentId is null or <= 0 &&
-                    (!item.GameType.HasValue || GameEditionFilter.IsAllowedIgdbGameType(item.GameType.Value)) &&
+                    (!item.GameType.HasValue || GameEditionFilter.IsAllowedIgdbGameType(item.GameType.Value, item.IgdbId)) &&
                     !GameEditionFilter.IsCommercialEditionTitle(item.Title))
                 .ToList();
 

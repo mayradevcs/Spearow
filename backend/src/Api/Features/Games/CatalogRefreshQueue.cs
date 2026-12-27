@@ -142,6 +142,12 @@ public sealed class CatalogRefreshQueue(
                 updated = true;
             }
 
+            if (dto?.OriginalIgdbId is { } original && game.OriginalIgdbId != original)
+            {
+                game.LinkOriginal(original);
+                updated = true;
+            }
+
             SetCooldown(cooldownKey, PlatformSyncCooldown);
             return updated;
         }

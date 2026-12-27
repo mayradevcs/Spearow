@@ -107,6 +107,7 @@ public static class DeleteCampaignRun
             var remainingSessions = await db.GameSessions
                 .AsNoTracking()
                 .Where(s => s.UserId == userId && s.GameId == userGame.GameId)
+                .Where(s => s.DlcId == null)
                 .Select(s => new { s.Id, s.PlayedAt, s.CheckpointNote })
                 .ToListAsync(ct);
 

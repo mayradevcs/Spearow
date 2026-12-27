@@ -56,6 +56,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<GameSuggestion> GameSuggestions => Set<GameSuggestion>();
     public DbSet<HomeHighlight> HomeHighlights => Set<HomeHighlight>();
     public DbSet<UserSignal> UserSignals => Set<UserSignal>();
+    public DbSet<Dlc> Dlcs => Set<Dlc>();
+    public DbSet<RunDlc> RunDlcs => Set<RunDlc>();
 
     public async Task InitializeSqlitePragmasAsync(CancellationToken ct = default)
     {

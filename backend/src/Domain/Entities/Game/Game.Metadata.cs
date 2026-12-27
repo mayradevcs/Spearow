@@ -2,6 +2,17 @@ namespace Domain.Entities;
 
 public sealed partial class Game
 {
+    /// <summary>Id na IGDB do original, quando este é um remaster ou uma edição expandida.</summary>
+    public long? OriginalIgdbId { get; private set; }
+
+    public void LinkOriginal(long? igdbId)
+    {
+        if (igdbId > 0 && igdbId != IgdbId)
+        {
+            OriginalIgdbId = igdbId;
+        }
+    }
+
     public void UpdateMetadata(
         string? coverUrl,
         int? releaseYear,

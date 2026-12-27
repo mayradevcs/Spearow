@@ -54,7 +54,10 @@ public static class GetMyShelf
         DateTimeOffset? FirstReleaseDate = null,
         bool IsUnreleased = false,
         DateTimeOffset? PauseNoteAt = null,
-        bool NoteFromSlot = false) : IPublicShelfItem;
+        bool NoteFromSlot = false,
+        // O save do jogo base que o card mostra, na numeração do diário (que conta os das DLCs).
+        int NoteSlotNumber = 0,
+        DateTimeOffset? NoteSlotDate = null) : IPublicShelfItem;
 
     public sealed record Response(
         IReadOnlyList<ShelfItemResponse> Items,
@@ -88,7 +91,7 @@ public static class GetMyShelf
         var rawSessions = await db.GameSessions
             .AsNoTracking()
             .Where(s => s.UserId == userId)
-            .Select(s => new { s.Id, s.GameId, s.CampaignRunId, s.DurationMinutes, s.PlayedAt, s.CheckpointNote })
+            .Select(s => new { s.Id, s.GameId, s.CampaignRunId, s.DurationMinutes, s.PlayedAt, s.CheckpointNote, s.DlcId })
             .ToListAsync(ct);
 
         var minutesByRunId = rawSessions
@@ -100,12 +103,19 @@ public static class GetMyShelf
             .GroupBy(s => s.GameId)
             .ToDictionary(
                 group => group.Key,
-                group => new
+                group =>
                 {
-                    TotalMinutes = group.Sum(s => s.DurationMinutes),
-                    SessionCount = group.Count(),
-                    LastSessionDate = (DateTimeOffset?)group.Max(s => s.PlayedAt),
-                    LastSessionNote = group.OrderByDescending(s => s.PlayedAt).ThenByDescending(s => s.Id).First().CheckpointNote
+                    var ordered = group.OrderBy(s => s.PlayedAt).ThenBy(s => s.Id).ToList();
+                    var lastBase = ordered.FindLastIndex(s => s.DlcId == null);
+                    return new
+                    {
+                        NoteSlotNumber = lastBase + 1,
+                        NoteSlotDate = lastBase < 0 ? (DateTimeOffset?)null : ordered[lastBase].PlayedAt,
+                        TotalMinutes = group.Sum(s => s.DurationMinutes),
+                        SessionCount = group.Count(),
+                        LastSessionDate = (DateTimeOffset?)group.Max(s => s.PlayedAt),
+                        LastSessionNote = lastBase < 0 ? null : ordered[lastBase].CheckpointNote
+                    };
                 });
 
         var joined = await db.UserGames
@@ -244,7 +254,9 @@ public static class GetMyShelf
                     x.FirstReleaseDate,
                     isUnreleased,
                     x.PauseNoteAt,
-                    x.LastCheckpointNote is not null && x.LastCheckpointNote == agg?.LastSessionNote);
+                    x.LastCheckpointNote is not null && x.LastCheckpointNote == agg?.LastSessionNote,
+                    agg?.NoteSlotNumber ?? 0,
+                    agg?.NoteSlotDate);
             })
             .ToList();
 
@@ -256,7 +268,8 @@ public static class GetMyShelf
                     run.Platform,
                     run.Status,
                     run.CompletionTier,
-                    xpByRunId[run.Id])).ToList())));
+                    xpByRunId[run.Id])).ToList())),
+            await PlayerProgressionQuery.DlcXpAsync(db, userId, ct));
 
         return new Response(items, progression);
     }

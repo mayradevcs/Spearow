@@ -163,6 +163,7 @@ public static class ServiceCollectionExtensions
             configuration.GetSection(CatalogSeedOptions.SectionName));
 
         services.AddScoped<DurationCatalogSeedImporter>();
+        services.AddScoped<DlcCatalogSeedImporter>();
         services.AddScoped<SeedDurationProvider>();
 
         services.AddHttpClient<IgdbTimeToBeatProvider>(client =>

@@ -24,7 +24,9 @@ public sealed record RecentSessionDto(
     string Platform,
     int? MinutesPlayed,
     string? Note,
-    DateOnly SessionDate);
+    DateOnly SessionDate,
+    string? DlcName = null,
+    string? DlcCoverUrl = null);
 
 public sealed record RecommendationDto(
     Guid? GameId,

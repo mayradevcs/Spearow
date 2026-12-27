@@ -31,6 +31,8 @@ public sealed class GameSession
     public Guid UserId { get; private set; }
     public Guid GameId { get; private set; }
     public Guid? CampaignRunId { get; private set; }
+    /// <summary>Preenchido quando a sessão foi jogada numa DLC, e não no jogo base.</summary>
+    public Guid? DlcId { get; private set; }
     public int DurationMinutes { get; private set; }
     public DateTimeOffset PlayedAt { get; private set; }
     public string? CheckpointNote { get; private set; }
@@ -41,7 +43,8 @@ public sealed class GameSession
         int durationMinutes,
         DateTimeOffset playedAt,
         string? checkpointNote = null,
-        Guid? campaignRunId = null)
+        Guid? campaignRunId = null,
+        Guid? dlcId = null)
     {
         if (userId == Guid.Empty)
         {
@@ -62,6 +65,7 @@ public sealed class GameSession
             UserId = userId,
             GameId = gameId,
             CampaignRunId = campaignRunId,
+            DlcId = dlcId,
             DurationMinutes = durationMinutes,
             PlayedAt = playedAt.ToUniversalTime(),
             CheckpointNote = cleanNote
@@ -79,6 +83,8 @@ public sealed class GameSession
             PlayedAt = playedAt.Value.ToUniversalTime();
         }
     }
+
+    public void DetachDlc() => DlcId = null;
 
     private static void ValidateDuration(int durationMinutes)
     {

@@ -17,5 +17,6 @@ public static class GetUpcomingGames
 
     public static async Task<Ok<Response>> HandleAsync(
         IGameCatalogProvider catalogProvider, AppDbContext db, CancellationToken ct) =>
-        TypedResults.Ok(new Response(await StaffEdits.ApplyAsync(await catalogProvider.GetUpcomingAsync(ct), db, ct)));
+        TypedResults.Ok(new Response(await StaffEdits.ApplyAsync(
+            await DlcFilter.ApplyAsync(await catalogProvider.GetUpcomingAsync(ct), db, ct), db, ct)));
 }

@@ -24,6 +24,7 @@ public sealed partial class IgdbCatalogService
         [property: JsonPropertyName("collections")] List<IgdbFranchisePayload>? Collections = null,
         [property: JsonPropertyName("collection")] IgdbFranchisePayload? Collection = null,
         [property: JsonPropertyName("version_parent")] int? VersionParent = null,
+        [property: JsonPropertyName("parent_game")] int? ParentGame = null,
         [property: JsonPropertyName("game_type")] int? GameType = null,
         [property: JsonPropertyName("game_modes")] List<int>? GameModes = null,
         [property: JsonPropertyName("game_status")] int? GameStatus = null,
