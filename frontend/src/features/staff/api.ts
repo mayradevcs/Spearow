@@ -235,3 +235,51 @@ export function usePublishHighlight() {
     [QUERY_KEYS.communityHighlights]
   );
 }
+
+export interface RetiredItem {
+  /** Endereço que devolve o item ao catálogo. */
+  path: string;
+  body: object;
+  name: string;
+  kind: string;
+  coverUrl: string | null;
+}
+
+interface RetiredDto {
+  games: { igdbId: number; title: string; coverUrl: string | null; sameGame: boolean }[];
+  dlcs: { igdbId: number; parentIgdbId: number; parentTitle: string | null; name: string; coverUrl: string | null }[];
+}
+
+export function useRetired() {
+  const { apiClient } = useAuth();
+  const list = useQuery({
+    queryKey: [...QUERY_KEYS.staff, "retired"],
+    queryFn: async () => {
+      const { games, dlcs } = await apiClient.get<RetiredDto>("/api/staff/catalog");
+      return [
+        ...games.map((game): RetiredItem => ({
+          path: `/api/staff/catalog/${game.igdbId}`,
+          body: { hidden: false, sameGame: game.sameGame },
+          name: game.title,
+          kind: "Jogo",
+          coverUrl: game.coverUrl,
+        })),
+        ...dlcs.map((dlc): RetiredItem => ({
+          path: `/api/staff/catalog/${dlc.parentIgdbId}/dlcs/${dlc.igdbId}`,
+          body: { listed: true },
+          name: dlc.name,
+          kind: dlc.parentTitle ? `DLC de ${dlc.parentTitle}` : "DLC",
+          coverUrl: dlc.coverUrl,
+        })),
+      ];
+    },
+  });
+
+  return {
+    list,
+    restore: useStaffMutation(
+      (item: RetiredItem) => apiClient.put(item.path, item.body),
+      [QUERY_KEYS.catalog, QUERY_KEYS.discoverGames, QUERY_KEYS.upcomingGames, ["game-dlcs"], ["game-dlc-counts"]]
+    ),
+  };
+}

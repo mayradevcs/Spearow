@@ -17,6 +17,11 @@ internal static class GameEditionRegistrationGuard
         CancellationToken ct,
         ILogger? logger = null)
     {
+        if (await db.GameRulings.AsNoTracking().AnyAsync(r => r.IgdbId == igdbId && r.IsHidden, ct))
+        {
+            return (GameRuling.HiddenMessage, null);
+        }
+
         var dlc = await db.Dlcs.AsNoTracking().FirstOrDefaultAsync(d => d.IgdbId == igdbId, ct);
         var requestError = Validate(title, versionParentId, catalogGame: null, dlc);
         if (requestError is not null)

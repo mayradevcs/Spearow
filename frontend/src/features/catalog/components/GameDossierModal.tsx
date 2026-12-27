@@ -1,7 +1,7 @@
 import { Fragment, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "react-router";
-import { Pencil, Users, X } from "lucide-react";
+import { Pencil, ShieldHalf, Users, X } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
 import { useMyRole } from "../../../shared/api/useMyRole";
 import type { CatalogGameDto, ShelfEntryDto } from "../../../shared/api/types";
@@ -13,6 +13,7 @@ import { canRemoveFromBacklog, useRemoveFromBacklog } from "../hooks/useRemoveFr
 import { isCooperative, type GameDossierAddPayload } from "../lib/dossierHelpers";
 import { AddToShelfForm } from "./AddToShelfForm";
 import { CorrectGameForm } from "./CorrectGameForm";
+import { ModerateGameForm } from "./ModerateGameForm";
 import { useGameDossierForm } from "./useGameDossierForm";
 
 export interface GameDossierModalProps {
@@ -42,7 +43,7 @@ function Dossier({
   const [removal, setRemoval] = useState<"idle" | "busy" | "failed">("idle");
   const [readAll, setReadAll] = useState(false);
   const role = useMyRole();
-  const [correcting, setCorrecting] = useState(false);
+  const [mode, setMode] = useState<"view" | "correct" | "moderate">("view");
 
   const remove = async (entry: ShelfEntryDto) => {
     setRemoval("busy");
@@ -93,9 +94,14 @@ function Dossier({
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-slate-200">
                   {/* No celular não há coluna da capa, então o ano fica aqui. */}
                   <span className="sm:hidden">{[release, game.developer].filter(Boolean).join(" · ")}</span>
-                  {hasRole(role, "Contributor") && game.igdbId > 0 && !correcting && (
-                    <button type="button" onClick={() => setCorrecting(true)} className="inline-flex items-center gap-1 text-[#C4B5FD] sm:hidden">
+                  {hasRole(role, "Contributor") && game.igdbId > 0 && mode === "view" && (
+                    <button type="button" onClick={() => setMode("correct")} className="inline-flex items-center gap-1 text-[#C4B5FD] sm:hidden">
                       <Pencil className="h-3.5 w-3.5" /> Corrigir
+                    </button>
+                  )}
+                  {hasRole(role, "Admin") && game.igdbId > 0 && mode === "view" && (
+                    <button type="button" onClick={() => setMode("moderate")} className="inline-flex items-center gap-1 text-[#FBBF24] sm:hidden">
+                      <ShieldHalf className="h-3.5 w-3.5" /> Moderar
                     </button>
                   )}
                   {isCooperative(game) && (
@@ -110,8 +116,10 @@ function Dossier({
               </Dialog.Close>
             </div>
 
-            {correcting ? (
-              <CorrectGameForm game={game} direct={role === "Owner"} onBack={() => setCorrecting(false)} onClose={onClose} />
+            {mode === "moderate" ? (
+              <ModerateGameForm igdbId={game.igdbId} onBack={() => setMode("view")} />
+            ) : mode === "correct" ? (
+              <CorrectGameForm game={game} direct={role === "Owner"} onBack={() => setMode("view")} onClose={onClose} />
             ) : (
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-[170px_1fr] sm:px-6">
               <div className="space-y-3 max-sm:hidden">
@@ -133,8 +141,13 @@ function Dossier({
                   )}
                 </dl>
                 {hasRole(role, "Contributor") && game.igdbId > 0 && (
-                  <button type="button" onClick={() => setCorrecting(true)} className="font-hud-mono inline-flex items-center gap-1.5 text-xs text-[#C4B5FD] hover:text-white">
+                  <button type="button" onClick={() => setMode("correct")} className="font-hud-mono inline-flex items-center gap-1.5 text-xs text-[#C4B5FD] hover:text-white">
                     <Pencil className="h-3.5 w-3.5" /> Corrigir este jogo
+                  </button>
+                )}
+                {hasRole(role, "Admin") && game.igdbId > 0 && (
+                  <button type="button" onClick={() => setMode("moderate")} className="font-hud-mono flex items-center gap-1.5 text-xs text-[#FBBF24] hover:text-white">
+                    <ShieldHalf className="h-3.5 w-3.5" /> Moderar este jogo
                   </button>
                 )}
               </div>

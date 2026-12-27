@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Games;
 
-/// <summary>Tira das vitrines as DLCs que não aparecem como jogo.</summary>
-internal static class DlcFilter
+/// <summary>Tira das vitrines o que a curadoria não deixa aparecer como jogo.</summary>
+internal static class CurationFilter
 {
     public static async Task<IReadOnlyList<CatalogGameDto>> ApplyAsync(
         IReadOnlyList<CatalogGameDto> items, AppDbContext db, CancellationToken ct)
@@ -18,7 +18,13 @@ internal static class DlcFilter
             .Where(d => ids.Contains(d.IgdbId))
             .ToDictionaryAsync(d => d.IgdbId, ct);
 
+        var hidden = (await db.GameRulings.AsNoTracking()
+            .Where(r => r.IsHidden && ids.Contains(r.IgdbId))
+            .Select(r => r.IgdbId)
+            .ToListAsync(ct)).ToHashSet();
+
         return items
+            .Where(item => !hidden.Contains(item.IgdbId))
             .Where(item => Dlc.ShowsAsGame(entries.GetValueOrDefault(item.IgdbId), item.GameType))
             .ToList();
     }

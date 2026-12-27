@@ -39,8 +39,22 @@ public sealed record GenreDiscoverySectionDto(
     string Tagline,
     IReadOnlyList<CatalogGameDto> Games);
 
+/// <summary>Uma DLC ou expansão que o catálogo liga a um jogo.</summary>
+public sealed record CatalogRelatedDlc(int IgdbId, string Name, string? CoverUrl, int? ReleaseYear, bool IsStandalone);
+
+public sealed record CatalogRelations(
+    string Title,
+    int? GameType,
+    int? OriginalIgdbId,
+    string? OriginalTitle,
+    IReadOnlyList<CatalogRelatedDlc> Dlcs);
+
 public interface IGameCatalogProvider
 {
+    /// <summary>Original e DLCs de um jogo, para a moderação. Catálogo sem essa informação não devolve nada.</summary>
+    Task<CatalogRelations?> GetRelationsAsync(long igdbId, CancellationToken ct) =>
+        Task.FromResult<CatalogRelations?>(null);
+
     bool SupportsAggregatedPlatforms => true;
     Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct);
     Task<IReadOnlyList<GenreDiscoverySectionDto>> DiscoverByGenreAsync(CancellationToken ct);

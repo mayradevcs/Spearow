@@ -154,6 +154,7 @@ WordEndpoints.MapEndpoints(api);
 SuggestionEndpoints.MapEndpoints(api);
 CorrectGame.MapEndpoint(api);
 HighlightEndpoints.MapEndpoints(api);
+CatalogRulings.MapEndpoints(api);
 Api.Features.Profile.ReportPlayer.MapEndpoint(api);
 
 app.Run();

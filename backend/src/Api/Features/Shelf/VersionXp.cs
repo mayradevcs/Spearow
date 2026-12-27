@@ -17,18 +17,28 @@ internal static class VersionXp
             return false;
         }
 
-        var root = game.OriginalIgdbId ?? game.IgdbId;
+        // A moderação pode dizer que um remake é o mesmo jogo que o original.
+        var sameAs = await db.GameRulings.AsNoTracking()
+            .Where(r => r.IgdbId == game.IgdbId)
+            .Select(r => r.SameAsIgdbId)
+            .FirstOrDefaultAsync(ct);
+        var root = sameAs ?? game.OriginalIgdbId ?? game.IgdbId;
         if (root <= 0)
         {
             return false;
         }
 
+        var sameAsRoot = await db.GameRulings.AsNoTracking()
+            .Where(r => r.SameAsIgdbId == root)
+            .Select(r => r.IgdbId)
+            .ToListAsync(ct);
+
         var family = await db.Games.AsNoTracking()
-            .Where(g => g.IgdbId == root || g.OriginalIgdbId == root)
+            .Where(g => g.IgdbId == root || g.OriginalIgdbId == root || sameAsRoot.Contains(g.IgdbId))
             .Select(g => g.Id)
             .ToListAsync(ct);
         family.AddRange(db.Games.Local
-            .Where(g => g.IgdbId == root || g.OriginalIgdbId == root).Select(g => g.Id));
+            .Where(g => g.IgdbId == root || g.OriginalIgdbId == root || sameAsRoot.Contains(g.IgdbId)).Select(g => g.Id));
         family.RemoveAll(id => id == game.Id);
         if (family.Count == 0)
         {

@@ -25,7 +25,7 @@ public static class HighlightEndpoints
     private static async Task<Ok<IReadOnlyList<CatalogGameDto>>> TrendingAsync(
         IGameCatalogProvider catalogProvider, AppDbContext db, CancellationToken ct) =>
         TypedResults.Ok(await StaffEdits.ApplyAsync(
-            await DlcFilter.ApplyAsync(await catalogProvider.GetTrendingAsync(ct), db, ct), db, ct));
+            await CurationFilter.ApplyAsync(await catalogProvider.GetTrendingAsync(ct), db, ct), db, ct));
 
     private static async Task<Results<NoContent, BadRequest<string>>> PublishAsync(
         PublishHighlightRequest request,

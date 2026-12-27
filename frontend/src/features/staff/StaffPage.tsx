@@ -5,6 +5,7 @@ import { ApprovalsTab } from "./components/ApprovalsTab";
 import { HighlightTab } from "./components/HighlightTab";
 import { OverviewTab } from "./components/OverviewTab";
 import { PeopleTab } from "./components/PeopleTab";
+import { RetiredTab } from "./components/RetiredTab";
 import { TeamTab } from "./components/TeamTab";
 import { WordsTab } from "./components/WordsTab";
 import { ROLE_COLOR, ROLE_LABEL } from "./labels";
@@ -13,6 +14,7 @@ import { groupByGame } from "./lib/groupBy";
 const TABS = [
   { id: "geral", label: "Visão geral", minimum: "Owner" },
   { id: "aprovacoes", label: "Aprovações", minimum: "Admin" },
+  { id: "retirados", label: "Retirados", minimum: "Admin" },
   { id: "equipe", label: "Equipe", minimum: "Owner" },
   { id: "pessoas", label: "Pessoas", minimum: "Moderator" },
   { id: "inicio", label: "Início", minimum: "Owner" },
@@ -45,6 +47,7 @@ export function StaffPage({ role }: { role: UserRole }) {
         <OverviewTab onOpen={(tab, filter) => setParams(filter ? { aba: tab, filtro: filter } : { aba: tab })} />
       )}
       {current === "aprovacoes" && <ApprovalsTab isOwner={role === "Owner"} />}
+      {current === "retirados" && <RetiredTab />}
       {current === "equipe" && <TeamTab />}
       {current === "pessoas" && <PeopleTab isOwner={role === "Owner"} />}
       {current === "inicio" && <HighlightTab />}
