@@ -14,10 +14,12 @@ public sealed partial class IgdbCatalogService(
     TimeProvider? timeProvider = null,
     ILogger<IgdbCatalogService>? logger = null) : IGameCatalogProvider
 {
-    private const string SearchCacheKeyPrefix = "igdb:search:v17:";
-    private const string DiscoverCacheKey = "igdb:discover:by_genre:v13";
+    private const string SearchCacheKeyPrefix = "igdb:search:v20:";
+    private const string DiscoverCacheKey = "igdb:discover:by_genre:v16";
     private const string ByIdCacheKeyPrefix = "igdb:by_id:v9:";
-    private const string UpcomingCacheKey = "igdb:upcoming:v4";
+    private const string UpcomingCacheKey = "igdb:upcoming:v7";
+    private const int SearchCandidateLimit = 500;
+    private const int SearchResultLimit = 60;
     private const int UpcomingWindowMonths = 6;
     private const int BigSeriesRatingCount = 300;
     private const int BigSeriesMinHypes = 20;
@@ -29,10 +31,10 @@ public sealed partial class IgdbCatalogService(
     public static readonly TimeSpan SearchCacheDuration = TimeSpan.FromMinutes(20);
 
     private const string SearchGameFields =
-        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type, game_modes, artworks.image_id, artworks.width, artworks.height, artworks.artwork_type, screenshots.image_id";
+        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type, game_status, game_modes, artworks.image_id, artworks.width, artworks.height, artworks.artwork_type, screenshots.image_id";
 
     private const string GameFields =
-        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type, game_modes, artworks.image_id, artworks.width, artworks.height, artworks.artwork_type, screenshots.image_id";
+        "id, name, slug, summary, first_release_date, cover.image_id, genres.name, platforms.id, platforms.abbreviation, platforms.name, themes.name, involved_companies.company.name, involved_companies.developer, franchises.slug, franchises.name, franchise.slug, franchise.name, collections.slug, collections.name, collection.slug, collection.name, version_parent, game_type, game_status, game_modes, artworks.image_id, artworks.width, artworks.height, artworks.artwork_type, screenshots.image_id";
 
     private static readonly (string Slug, string Name, string Tagline, int GenreId)[] DiscoveryGenres =
     [
@@ -67,13 +69,16 @@ public sealed partial class IgdbCatalogService(
 
         var body =
             $"search \"{sanitizedQuery}\";\n" +
-            $"fields {SearchGameFields};\n" +
-            "where version_parent = null & game_type = (0, 8) & cover != null;\n" +
-            "limit 30;";
+            $"fields {SearchGameFields}, total_rating_count;\n" +
+            "where version_parent = null & game_type = (0, 2, 4, 8, 9, 10) & cover != null;\n" +
+            $"limit {SearchCandidateLimit};";
 
         var items = await PostIgdbAsync<List<IgdbGamePayload>>("games", body, token, ct) ?? [];
+        // A busca da IGDB não considera popularidade e traz jogos de fãs na frente dos clássicos.
         var validItems = items
             .Where(IsCatalogEligiblePayload)
+            .OrderByDescending(item => item.TotalRatingCount)
+            .Take(SearchResultLimit)
             .ToList();
 
         var nowUtc = _timeProvider.GetUtcNow();
@@ -130,7 +135,7 @@ public sealed partial class IgdbCatalogService(
         {
             sb.AppendLine($"query games \"{genre.Slug}\" {{");
             sb.AppendLine($"  fields {GameFields};");
-            sb.AppendLine($"  where version_parent = null & game_type = (0, 8) & cover != null & genres = ({genre.GenreId}) & game_modes = (1,3) & total_rating_count >= 120;");
+            sb.AppendLine($"  where version_parent = null & game_type = (0, 2, 4, 8, 9, 10) & cover != null & genres = ({genre.GenreId}) & game_modes = (1,3) & total_rating_count >= 120;");
             sb.AppendLine("  sort total_rating_count desc;");
             sb.AppendLine("  limit 10;");
             sb.AppendLine("};");
@@ -201,7 +206,7 @@ public sealed partial class IgdbCatalogService(
         var body =
             $"fields {GameFields}, hypes, release_dates.date, release_dates.date_format;\n" +
             $"where first_release_date > {now.ToUnixTimeSeconds()} & first_release_date < {now.AddMonths(UpcomingWindowMonths).ToUnixTimeSeconds()}" +
-            $" & hypes >= {BigSeriesMinHypes} & version_parent = null & game_type = (0, 8) & cover != null;\n" +
+            $" & hypes >= {BigSeriesMinHypes} & version_parent = null & game_type = (0, 2, 4, 8, 9, 10) & cover != null;\n" +
             "sort hypes desc;\n" +
             "limit 100;";
 
@@ -338,6 +343,7 @@ public sealed partial class IgdbCatalogService(
                 var items = await PostIgdbAsync<List<IgdbGamePayload>>("games", body, token, ct) ?? [];
                 var validItems = items
                     .Where(i => i.Id > 0 && !string.IsNullOrWhiteSpace(i.Name) && !string.IsNullOrWhiteSpace(i.Slug))
+                    .Where(i => !GameEditionFilter.IsShelvedIgdbStatus(i.GameStatus))
                     .ToList();
 
                 var eligibleBaseIds = validItems

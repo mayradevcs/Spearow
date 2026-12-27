@@ -99,7 +99,7 @@ public class IgdbCatalogServiceTests
         Assert.That(first[0].Games[0].TimeToBeatNormallyMinutes, Is.Null);
         Assert.That(first[0].Games[0].MainStoryMinutes, Is.Null);
         Assert.That(cached.Count, Is.EqualTo(2));
-        Assert.That(handler.LastMultiQueryBody, Does.Contain("version_parent = null & game_type = (0, 8)"));
+        Assert.That(handler.LastMultiQueryBody, Does.Contain("version_parent = null & game_type = (0, 2, 4, 8, 9, 10)"));
     }
 
     [Test]
@@ -121,7 +121,7 @@ public class IgdbCatalogServiceTests
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("platforms.id"));
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("version_parent"));
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("game_type"));
-        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("where version_parent = null & game_type = (0, 8) & cover != null;"));
+        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("where version_parent = null & game_type = (0, 2, 4, 8, 9, 10) & cover != null;"));
         Assert.That(handler.LastClientIdHeader, Is.EqualTo("my-client-id"));
         Assert.That(handler.LastAuthorizationHeader, Is.EqualTo("Bearer fake-twitch-token"));
     }
@@ -267,8 +267,30 @@ public class IgdbCatalogServiceTests
             Is.EqualTo(new[]
             {
                 "The Legend of Zelda: Breath of the Wild",
-                "Final Fantasy VII Remake"
+                "Uncharted: The Lost Legacy",
+                "Final Fantasy VII Remake",
+                "The Last of Us Remastered",
+                "Persona 5 Royal"
             }));
+    }
+
+    [Test]
+    public async Task SearchAsync_OrdersByRatingCount_SoFanGamesSinkBelowClassics()
+    {
+        using var handler = new FakeIgdbHttpMessageHandler(customGamesJson: """
+            [
+              { "id": 1, "name": "Pokemon Bois", "slug": "pokemon-bois", "cover": { "image_id": "a" }, "game_type": 0 },
+              { "id": 2, "name": "Pokémon Platinum Version", "slug": "pokemon-platinum", "cover": { "image_id": "b" }, "game_type": 10, "total_rating_count": 442 }
+            ]
+            """);
+        using var httpClient = new HttpClient(handler);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var options = Options.Create(new IgdbOptions { ClientId = "test-id", ClientSecret = "test-secret" });
+
+        var service = new IgdbCatalogService(httpClient, cache, options);
+        var results = await service.SearchAsync("pokemon", CancellationToken.None);
+
+        Assert.That(results.Select(r => r.IgdbId), Is.EqualTo(new[] { 2, 1 }));
     }
 
     [Test]
@@ -420,7 +442,7 @@ public class IgdbCatalogServiceTests
     }
 
     [Test]
-    public async Task SearchAsync_UsesLimit30_AndDoesNotPoisonByIdCache()
+    public async Task SearchAsync_RequestsManyCandidates_AndDoesNotPoisonByIdCache()
     {
         var handler = new FakeIgdbHttpMessageHandler();
         using var httpClient = new HttpClient(handler);
@@ -434,7 +456,7 @@ public class IgdbCatalogServiceTests
         var service = new IgdbCatalogService(httpClient, cache, options);
         await service.SearchAsync("Silent Hill 2", CancellationToken.None);
 
-        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("limit 30;"));
+        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("limit 500;"));
 
         // Slim search must not populate ByIdCacheKeyPrefix; GetByIdsAsync must still fetch full GameFields
         var fullById = await service.GetByIdsAsync([215206], CancellationToken.None);
@@ -481,7 +503,7 @@ public class IgdbCatalogServiceTests
     }
 
     [Test]
-    public async Task SearchAsync_DeduplicatesSameTitleReleases_PreferringOriginalMainGame_WithoutHidingFranchiseEntries()
+    public async Task SearchAsync_KeepsRemasterWithSameTitle_AsItsOwnCard_WithoutHidingFranchiseEntries()
     {
         const string json = """
             [
@@ -550,11 +572,9 @@ public class IgdbCatalogServiceTests
         var service = new IgdbCatalogService(httpClient, cache, options);
         var results = await service.SearchAsync("god of war", CancellationToken.None);
 
-        Assert.That(results, Has.Count.EqualTo(5));
-        var gow2Results = results.Where(r => r.Title == "God of War II").ToList();
-        Assert.That(gow2Results, Has.Count.EqualTo(1));
-        Assert.That(gow2Results[0].IgdbId, Is.EqualTo(552));
-        Assert.That(gow2Results[0].ReleaseYear, Is.EqualTo(2007));
+        Assert.That(results, Has.Count.EqualTo(6));
+        var gow2Results = results.Where(r => r.Title == "God of War II").Select(r => (r.IgdbId, r.ReleaseYear));
+        Assert.That(gow2Results, Is.EquivalentTo(new[] { (552, (int?)2007), (99552, (int?)2009) }));
         Assert.That(results.Any(r => r.Title == "God of War: Chains of Olympus"), Is.True);
         Assert.That(results.Any(r => r.Title == "God of War: Ghost of Sparta"), Is.True);
         Assert.That(results.Any(r => r.Title == "God of War: Ascension"), Is.True);
@@ -562,7 +582,7 @@ public class IgdbCatalogServiceTests
     }
 
     [Test]
-    public async Task SearchAsync_ResidentEvil_RemovesRemastersAndPorts_WhileKeepingRemakesAndDistinctEntries()
+    public async Task SearchAsync_ResidentEvil_RemovesPorts_WhileKeepingRemastersRemakesAndDistinctEntries()
     {
         const string json = """
             [
@@ -643,6 +663,7 @@ public class IgdbCatalogServiceTests
             (19686, "Resident Evil 2", (int?)2019),
             (976, "Resident Evil 4", (int?)2005),
             (135400, "Resident Evil 4", (int?)2023),
+            (99010, "Resident Evil HD Remaster", (int?)2015),
             (115289, "Resident Evil Village", (int?)2021)
         }));
     }
@@ -745,7 +766,7 @@ public class IgdbCatalogServiceTests
         var results = await service.SearchAsync("resident evil 3 remake", CancellationToken.None);
 
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("search \"resident evil 3\";"));
-        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("where version_parent = null & game_type = (0, 8) & cover != null;"));
+        Assert.That(handler.LastPrimaryGamesBody, Does.Contain("where version_parent = null & game_type = (0, 2, 4, 8, 9, 10) & cover != null;"));
         Assert.That(results, Has.Count.EqualTo(2));
         Assert.That(results[0].IgdbId, Is.EqualTo(127029));
         Assert.That(results[0].Title, Is.EqualTo("Resident Evil 3"));
@@ -802,7 +823,7 @@ public class IgdbCatalogServiceTests
         using var handler = new FakeIgdbHttpMessageHandler(
             customResponder: body =>
             {
-                if (body.Contains("where version_parent = null & game_type = (0, 8)", StringComparison.Ordinal))
+                if (body.Contains("where version_parent = null & game_type = (0, 2, 4, 8, 9, 10)", StringComparison.Ordinal))
                 {
                     return "[]";
                 }
@@ -964,7 +985,7 @@ public class IgdbCatalogServiceTests
         Assert.That(undertale.FranchiseName, Is.Null);
         Assert.That(undertale.CollectionName, Is.Null);
 
-        Assert.That(handler.LastPrimaryGamesBody, Does.Not.Contain("rating"));
+        Assert.That(handler.LastPrimaryGamesBody, Does.Not.Contain("aggregated_rating"));
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("franchises.name"));
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("franchise.name"));
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("collections.name"));

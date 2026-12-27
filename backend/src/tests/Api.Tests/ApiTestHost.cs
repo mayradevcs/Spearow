@@ -44,6 +44,7 @@ internal static class ApiTestHost
             .WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Testing");
+                builder.UseSetting("Media:RootPath", Path.Combine(Path.GetTempPath(), "spearow-testes-media"));
                 builder.UseSetting("Jwt:Secret", JwtSecret);
                 builder.UseSetting("Jwt:Issuer", JwtIssuer);
                 builder.UseSetting("Jwt:Audience", JwtAudience);

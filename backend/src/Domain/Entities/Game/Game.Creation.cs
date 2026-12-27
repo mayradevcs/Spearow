@@ -107,7 +107,8 @@ public sealed partial class Game
         int? igdbGameType = null,
         string? franchiseSlug = null,
         string? franchiseName = null,
-        DateTimeOffset? firstReleaseDate = null)
+        DateTimeOffset? firstReleaseDate = null,
+        string? bannerUrl = null)
     {
         if (versionParentId is > 0)
         {
@@ -143,6 +144,7 @@ public sealed partial class Game
             Title = cleanTitle,
             Slug = cleanSlug,
             CoverUrl = coverUrl?.Trim() ?? string.Empty,
+            BannerUrl = NormalizeOptionalText(bannerUrl, 500),
             ReleaseYear = releaseYear ?? firstReleaseDate?.Year ?? 0,
             FirstReleaseDate = firstReleaseDate,
             Genres = genres is null ? [] : NormalizeList(genres),

@@ -168,6 +168,11 @@ public sealed partial class IgdbCatalogService
             return false;
         }
 
+        if (GameEditionFilter.IsShelvedIgdbStatus(item.GameStatus))
+        {
+            return false;
+        }
+
         if (IsMultiplayerOnly(item))
         {
             return false;

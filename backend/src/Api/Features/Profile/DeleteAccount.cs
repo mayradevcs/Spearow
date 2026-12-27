@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Application.DTOs;
 using Domain.Entities;
 using Infrastructure.Data;
+using Infrastructure.Media;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -25,6 +26,7 @@ public static class DeleteAccount
         AppDbContext db,
         IPasswordHasher<User> hasher,
         IHostEnvironment environment,
+        MediaStore media,
         CancellationToken ct)
     {
         var userId = EndpointHelpers.GetUserId(user);
@@ -69,6 +71,7 @@ public static class DeleteAccount
 
         db.Users.Remove(player);
         await db.SaveChangesAsync(ct);
+        media.DeleteAvatar(userId);
 
         httpResponse.Cookies.Delete(AuthEndpoints.RefreshCookieName, new CookieOptions
         {

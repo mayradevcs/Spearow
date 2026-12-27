@@ -39,6 +39,7 @@ public sealed class GameConfiguration : IEntityTypeConfiguration<Game>
                 v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>())
             .Metadata.SetValueComparer(StringListValueComparer.Instance);
 
+        builder.Property(g => g.BannerUrl).HasMaxLength(500);
         builder.Property(g => g.Summary).HasMaxLength(1000);
         builder.Property(g => g.Developer).HasMaxLength(160);
         builder.Property(g => g.FranchiseSlug).HasMaxLength(160);

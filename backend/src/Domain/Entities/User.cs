@@ -13,7 +13,6 @@ public sealed partial class User
     private const int MaxPlatformLength = 40;
     private const int MaxGamerTitleLength = 36;
     private const int MaxBannerStyleLength = 24;
-    private const int MaxAvatarDataUrlLength = 500_000;
 
     private static readonly string InvalidUsernameMessage =
         $"Use de 3 a {MaxUsernameLength} caracteres: letras sem acento, números, ponto, hífen ou sublinhado.";
@@ -27,14 +26,8 @@ public sealed partial class User
         "minimal"
     };
 
-    private static readonly string[] AllowedDataImagePrefixes =
-    [
-        "data:image/png;base64,",
-        "data:image/jpeg;base64,",
-        "data:image/jpg;base64,",
-        "data:image/webp;base64,",
-        "data:image/gif;base64,"
-    ];
+    /// <summary>Caminho das fotos enviadas; quem grava o arquivo é o servidor.</summary>
+    public const string AvatarPathPrefix = "/api/media/avatars/";
 
     private User() { }
 
@@ -342,21 +335,17 @@ public sealed partial class User
         return (cleanSlug, cleanName);
     }
 
-    private static string? NormalizeAndValidateAvatarUrl(string? rawAvatarUrl)
+    private string? NormalizeAndValidateAvatarUrl(string? rawAvatarUrl)
     {
         if (string.IsNullOrWhiteSpace(rawAvatarUrl))
         {
             return null;
         }
 
+        // Só a própria foto: nem link externo, nem o arquivo de outro jogador.
         var trimmed = rawAvatarUrl.Trim();
-
-        if (AllowedDataImagePrefixes.Any(prefix => trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+        if (trimmed.StartsWith($"{AvatarPathPrefix}{Id:N}.webp", StringComparison.Ordinal))
         {
-            if (trimmed.Length > MaxAvatarDataUrlLength)
-            {
-                throw new DomainException("Imagem de perfil muito grande. Use um arquivo de até 350 KB.");
-            }
             return trimmed;
         }
 

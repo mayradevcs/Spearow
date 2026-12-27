@@ -7,7 +7,8 @@ namespace Application.DTOs;
 public sealed record FavoriteGameSummaryDto(
     Guid Id,
     string Title,
-    string? CoverUrl);
+    string? CoverUrl,
+    string? BannerUrl = null);
 
 public sealed record FavoriteFranchiseSummaryDto(
     string Slug,

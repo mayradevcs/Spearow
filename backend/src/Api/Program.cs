@@ -4,14 +4,17 @@ using Api.Features.Account;
 using Api.Features.Community;
 using Api.Features.Friends;
 using Api.Features.Games;
+using Api.Features.Media;
 using Api.Features.Notifications;
 using Api.Features.Profile;
 using Api.Features.Sessions;
 using Api.Features.Shelf;
 using Application.Contracts;
 using Infrastructure.Data;
+using Infrastructure.Media;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 var hasTwitchCredentials = builder.Services.AddSpearowServices(
@@ -20,7 +23,16 @@ var hasTwitchCredentials = builder.Services.AddSpearowServices(
 builder.Services.AddAuthAndCors(builder.Configuration, builder.Environment);
 builder.Services.AddProblemDetails();
 builder.Services.AddOutputCache();
-// O maior corpo legítimo é o perfil com avatar em data URL (~500 KB).
+builder.Services.AddSingleton(sp => new MediaStore(
+    sp.GetRequiredService<IConfiguration>()["Media:RootPath"]
+        ?? Path.Combine(builder.Environment.ContentRootPath, "data", "media")));
+builder.Services.AddHttpClient();
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddHostedService<CatalogArtMirror>();
+}
+
+// O maior corpo legítimo é o perfil com a foto enviada em data URL (~500 KB).
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 1_000_000);
 
 var app = builder.Build();
@@ -63,6 +75,13 @@ app.Use((context, next) =>
     context.Response.Headers.XFrameOptions = "DENY";
     context.Response.Headers["Referrer-Policy"] = "no-referrer";
     return next(context);
+});
+// Fotos e cópias das artes são públicas, como os links de capa.
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(app.Services.GetRequiredService<MediaStore>().RootPath),
+    RequestPath = MediaStore.RequestPath,
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "public, max-age=604800"
 });
 app.UseCors();
 app.UseAuthentication();

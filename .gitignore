@@ -27,6 +27,8 @@ secrets.json
 # Dados de execução (banco, backups e seed)
 # =========================
 /data/
+# Fotos e artes gravadas pelo `dotnet run` local.
+/backend/src/Api/data/
 /backups/
 /seed/
 

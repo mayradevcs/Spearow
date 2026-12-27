@@ -8,7 +8,7 @@ public static class GameEditionFilter
 {
     public const string SpecialEditionRejectionMessage = "Edições especiais devem ser registradas no jogo base.";
     public const string DisallowedGameTypeRejectionMessage =
-        "Apenas jogos principais e remakes são permitidos no catálogo (DLCs, expansões, remasters, ports, bundles e mods não são permitidos).";
+        "Apenas jogos principais, remakes, remasters, expansões e versões expandidas são permitidos no catálogo (add-ons, ports, bundles e mods não são permitidos).";
 
 
     private const string CommercialSuffixCore =
@@ -25,7 +25,10 @@ public static class GameEditionFilter
     public const int IgdbCooperativeMode = 3;
 
     public static bool IsAllowedIgdbGameType(int gameType) =>
-        gameType is 0 or 8;
+        gameType is 0 or 2 or 4 or 8 or 9 or 10;
+
+    /// <summary>Status da IGDB que ficam fora do catálogo: cancelado (6) e rumor (7).</summary>
+    public static bool IsShelvedIgdbStatus(int? gameStatus) => gameStatus is 6 or 7;
 
     /// <summary>Campanha é jogada sozinho ou em cooperativo; só competitivo/online fica de fora.</summary>
     public static bool HasCampaignMode(IReadOnlyList<int> igdbGameModes) =>

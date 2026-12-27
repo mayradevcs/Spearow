@@ -126,6 +126,22 @@ public sealed class CatalogRefreshQueue(
                 }
             }
 
+            if (!string.IsNullOrWhiteSpace(dto?.BannerUrl) && dto.BannerUrl != game.BannerUrl)
+            {
+                game.UpdateMetadata(
+                    coverUrl: null,
+                    releaseYear: null,
+                    genres: null,
+                    officialPlatforms: null,
+                    timeToBeatHastilyMinutes: null,
+                    timeToBeatNormallyMinutes: null,
+                    timeToBeatCompletelyMinutes: null,
+                    summary: null,
+                    developer: null,
+                    bannerUrl: dto.BannerUrl);
+                updated = true;
+            }
+
             SetCooldown(cooldownKey, PlatformSyncCooldown);
             return updated;
         }

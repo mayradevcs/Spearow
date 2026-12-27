@@ -16,12 +16,17 @@ public sealed partial class Game
         IEnumerable<string>? gameModes = null,
         string? franchiseSlug = null,
         string? franchiseName = null,
-        DateTimeOffset? firstReleaseDate = null)
+        DateTimeOffset? firstReleaseDate = null,
+        string? bannerUrl = null)
     {
         if (string.IsNullOrWhiteSpace(CoverUrl) && !string.IsNullOrWhiteSpace(coverUrl))
         {
             CoverUrl = coverUrl.Trim();
         }
+
+        // Diferente da capa, o banner acompanha o catálogo: quando a arte muda, vale a nova.
+        var cleanBanner = NormalizeOptionalText(bannerUrl, 500);
+        if (cleanBanner is not null) BannerUrl = cleanBanner;
 
         if (firstReleaseDate.HasValue)
         {

@@ -20,6 +20,7 @@ public sealed partial class Game
     public string Title { get; private set; } = string.Empty;
     public string Slug { get; private set; } = string.Empty;
     public string CoverUrl { get; private set; } = string.Empty;
+    public string? BannerUrl { get; private set; }
     public int ReleaseYear { get; private set; }
     public DateTimeOffset? FirstReleaseDate { get; private set; }
     public List<string> Genres { get; private set; } = [];

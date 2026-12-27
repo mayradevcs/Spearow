@@ -91,7 +91,7 @@ public class SpearowApiIntegrationTests
         Assert.That(initial.Archetypes!.MinimumCompletedRunsRequired, Is.EqualTo(3));
 
         const string sampleDataUrl =
-            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a8XQAAAAASUVORK5CYII=";
+            "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGPojvkGAANTAd5l+BR8AAAAAElFTkSuQmCC";
 
         var updateResp = await client.PutAsJsonAsync(
             "/api/profile",
@@ -110,14 +110,17 @@ public class SpearowApiIntegrationTests
         Assert.That(updated.Username, Is.EqualTo("mayra"));
         Assert.That(updated.Bio, Is.EqualTo("Zerando RPGs clássicos sem pressa."));
         Assert.That(updated.FavoritePlatform, Is.EqualTo("Switch"));
-        Assert.That(updated.AvatarUrl, Is.EqualTo(sampleDataUrl));
+        // A foto vira arquivo no servidor; o perfil guarda só o caminho.
+        Assert.That(updated.AvatarUrl, Does.StartWith("/api/media/avatars/"));
+        var photo = await client.GetAsync(updated.AvatarUrl);
+        Assert.That(photo.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/webp"));
         Assert.That(updated.GamerTitle, Is.EqualTo("Exploradora de RPGs"));
         Assert.That(updated.BannerStyle, Is.EqualTo("cyber-grid"));
 
         var reloaded = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
         Assert.That(reloaded!.DisplayName, Is.EqualTo("Mayra HUD"));
         Assert.That(reloaded.Username, Is.EqualTo("mayra"));
-        Assert.That(reloaded.AvatarUrl, Is.EqualTo(sampleDataUrl));
+        Assert.That(reloaded.AvatarUrl, Is.EqualTo(updated.AvatarUrl));
         Assert.That(reloaded.GamerTitle, Is.EqualTo("Exploradora de RPGs"));
         Assert.That(reloaded.BannerStyle, Is.EqualTo("cyber-grid"));
 
@@ -130,6 +133,16 @@ public class SpearowApiIntegrationTests
                 FavoritePlatform: "PC",
                 AvatarUrl: "javascript:alert(1)"));
         Assert.That(invalidResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+
+        // Texto que se diz imagem mas não abre como imagem é recusado
+        var brokenResp = await client.PutAsJsonAsync(
+            "/api/profile",
+            new UpdateProfileRequest(
+                DisplayName: "Mayra HUD",
+                Bio: "Teste",
+                FavoritePlatform: "PC",
+                AvatarUrl: "data:image/png;base64,bmFvIGUgaW1hZ2Vt"));
+        Assert.That(brokenResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
         // Foto só por envio de arquivo: link externo é recusado
         var linkResp = await client.PutAsJsonAsync(

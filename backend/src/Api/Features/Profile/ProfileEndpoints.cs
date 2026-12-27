@@ -4,6 +4,7 @@ using Application.DTOs;
 using Domain.Entities;
 using Domain.Exceptions;
 using Infrastructure.Data;
+using Infrastructure.Media;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -222,6 +223,7 @@ public static partial class ProfileEndpoints
         UpdateProfileRequest request,
         ClaimsPrincipal user,
         AppDbContext db,
+        MediaStore media,
         TimeProvider timeProvider,
         CancellationToken ct)
     {
@@ -234,17 +236,30 @@ public static partial class ProfileEndpoints
 
         try
         {
+            // Foto nova chega como data URL; a atual volta como o caminho que o servidor deu.
+            var avatarUrl = request.AvatarUrl?.Trim();
+            byte[]? upload = null;
+            if (avatarUrl?.StartsWith("data:", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                upload = MediaStore.EncodeAvatar(avatarUrl);
+                avatarUrl = MediaStore.AvatarUrl(userId, timeProvider.GetUtcNow().ToUnixTimeMilliseconds());
+            }
+
             player.UpdateProfile(
                 request.DisplayName,
                 request.Bio,
                 request.FavoritePlatform,
-                request.AvatarUrl,
+                avatarUrl,
                 isProfilePublic: null,
                 request.GamerTitle,
                 request.BannerStyle,
                 request.OwnedPlatforms,
                 timeProvider.GetUtcNow());
             await db.SaveChangesAsync(ct);
+
+            // O arquivo só muda depois que o perfil foi aceito e salvo.
+            if (upload is not null) await media.WriteAvatarAsync(userId, upload, ct);
+            else if (player.AvatarUrl is null) media.DeleteAvatar(userId);
         }
         catch (DomainException ex)
         {

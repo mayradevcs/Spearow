@@ -215,6 +215,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BannerUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("CompletionistMinutes")
                         .HasColumnType("INTEGER");
 
@@ -461,7 +465,7 @@ namespace Infrastructure.Persistence.Migrations
                         .HasDefaultValue(true);
 
                     b.Property<string>("AvatarUrl")
-                        .HasMaxLength(512000)
+                        .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("BannerStyle")

@@ -144,7 +144,8 @@ public static partial class SearchGames
             GameType = local.GameType ?? external.GameType,
             FranchiseSlug = string.IsNullOrWhiteSpace(local.FranchiseSlug) ? external.FranchiseSlug : local.FranchiseSlug,
             FranchiseName = string.IsNullOrWhiteSpace(local.FranchiseName) ? external.FranchiseName : local.FranchiseName,
-            CollectionName = string.IsNullOrWhiteSpace(local.CollectionName) ? external.CollectionName : local.CollectionName
+            CollectionName = string.IsNullOrWhiteSpace(local.CollectionName) ? external.CollectionName : local.CollectionName,
+            BannerUrl = local.BannerUrl ?? external.BannerUrl
         };
     }
 }

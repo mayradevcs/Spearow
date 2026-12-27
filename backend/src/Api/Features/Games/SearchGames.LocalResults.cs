@@ -45,7 +45,8 @@ public static partial class SearchGames
                 g.CompletionistMinutes,
                 g.DurationSource,
                 g.FranchiseSlug,
-                g.FranchiseName
+                g.FranchiseName,
+                g.BannerUrl
             })
             .Take(MaxLocalResults)
             .ToListAsync(ct);
@@ -75,7 +76,8 @@ public static partial class SearchGames
                 FranchiseName: g.FranchiseName,
                 FirstReleaseDate: g.FirstReleaseDate,
                 IsUnreleased: Game.IsReleaseDateInFuture(g.FirstReleaseDate, now),
-                CollectionName: g.FranchiseName))
+                CollectionName: g.FranchiseName,
+                BannerUrl: g.BannerUrl))
             .ToList();
     }
 

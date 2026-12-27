@@ -32,5 +32,6 @@ internal static class CatalogGameFactory
             gameModes: null,
             franchiseSlug: catalog.FranchiseSlug,
             franchiseName: catalog.FranchiseName,
-            firstReleaseDate: catalog.FirstReleaseDate);
+            firstReleaseDate: catalog.FirstReleaseDate,
+            bannerUrl: catalog.BannerUrl);
 }

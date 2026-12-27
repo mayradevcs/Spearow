@@ -924,7 +924,9 @@ public class ShelfAndSessionsIntegrationTests
         var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=god%20of%20war");
         Assert.That(search, Is.Not.Null);
 
-        var gow2Items = search!.Items.Where(i => i.Title == "God of War II").ToList();
+        // O remaster de 2009 é card próprio; o selo da estante fica só no original.
+        Assert.That(search!.Items.Single(i => i.IgdbId == 99552).UserGameId, Is.Null);
+        var gow2Items = search.Items.Where(i => i.IgdbId == 552).ToList();
         Assert.That(gow2Items, Has.Count.EqualTo(1));
         Assert.That(gow2Items[0].IgdbId, Is.EqualTo(552));
         Assert.That(gow2Items[0].ReleaseYear, Is.EqualTo(2007));
@@ -962,11 +964,12 @@ public class ShelfAndSessionsIntegrationTests
         var client = customFactory.CreateClient();
         var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=resident%20evil");
         Assert.That(search, Is.Not.Null);
-        Assert.That(search!.Items, Has.Count.EqualTo(2));
+        Assert.That(search!.Items, Has.Count.EqualTo(3));
         Assert.That(search.Items.Select(i => (i.IgdbId, i.ReleaseYear)).ToArray(), Is.EqualTo(new[]
         {
             (974, (int?)1998),
-            (19686, (int?)2019)
+            (19686, (int?)2019),
+            (99010, (int?)2015)
         }));
     }
 

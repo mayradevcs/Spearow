@@ -26,10 +26,12 @@ public sealed partial class IgdbCatalogService
         [property: JsonPropertyName("version_parent")] int? VersionParent = null,
         [property: JsonPropertyName("game_type")] int? GameType = null,
         [property: JsonPropertyName("game_modes")] List<int>? GameModes = null,
+        [property: JsonPropertyName("game_status")] int? GameStatus = null,
         [property: JsonPropertyName("artworks")] List<IgdbArtworkPayload>? Artworks = null,
         [property: JsonPropertyName("screenshots")] List<IgdbCoverPayload>? Screenshots = null,
         [property: JsonPropertyName("hypes")] int Hypes = 0,
-        [property: JsonPropertyName("release_dates")] List<IgdbReleaseDatePayload>? ReleaseDates = null);
+        [property: JsonPropertyName("release_dates")] List<IgdbReleaseDatePayload>? ReleaseDates = null,
+        [property: JsonPropertyName("total_rating_count")] int TotalRatingCount = 0);
 
     private sealed record IgdbReleaseDatePayload(
         [property: JsonPropertyName("date")] long? Date,

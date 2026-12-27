@@ -27,6 +27,7 @@ internal static class CatalogGameSync
             gameModes: null,
             franchiseSlug: catalogGame.FranchiseSlug,
             franchiseName: catalogGame.FranchiseName,
-            firstReleaseDate: catalogGame.FirstReleaseDate);
+            firstReleaseDate: catalogGame.FirstReleaseDate,
+            bannerUrl: catalogGame.BannerUrl);
     }
 }

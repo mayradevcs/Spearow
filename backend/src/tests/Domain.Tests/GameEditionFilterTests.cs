@@ -41,16 +41,16 @@ public class GameEditionFilterTests
     [TestCase(0, true)]
     [TestCase(8, true)]
     [TestCase(1, false)]
-    [TestCase(2, false)]
+    [TestCase(2, true)]
     [TestCase(3, false)]
-    [TestCase(4, false)]
+    [TestCase(4, true)]
     [TestCase(5, false)]
-    [TestCase(9, false)]
-    [TestCase(10, false)]
+    [TestCase(9, true)]
+    [TestCase(10, true)]
     [TestCase(11, false)]
     [TestCase(13, false)]
     [TestCase(14, false)]
-    public void IsAllowedIgdbGameType_AllowsOnlyMainAndRemake(int gameType, bool expected)
+    public void IsAllowedIgdbGameType_AllowsCampaignTypesOnly(int gameType, bool expected)
     {
         Assert.That(GameEditionFilter.IsAllowedIgdbGameType(gameType), Is.EqualTo(expected));
     }
@@ -73,7 +73,7 @@ public class GameEditionFilterTests
         Assert.Throws<DomainException>(() =>
             Game.Create(202, "Elden Ring", "url", 2022, ["RPG"], ["PC"], true, igdbGameType: 0, versionParentId: 119133));
 
-        foreach (var disallowedType in new[] { 1, 3, 4, 5, 9, 10, 11, 13, 14 })
+        foreach (var disallowedType in new[] { 1, 3, 5, 11, 13, 14 })
         {
             Assert.Throws<DomainException>(() =>
                 Game.Create(200 + disallowedType, "Invalid Entry", "url", 2022, ["RPG"], ["PC"], true, igdbGameType: disallowedType));

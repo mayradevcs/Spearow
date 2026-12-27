@@ -602,7 +602,8 @@ public static partial class ProfileEndpoints
                 .Select(g => new FavoriteGameSummaryDto(
                     g.Id,
                     g.Title,
-                    string.IsNullOrWhiteSpace(g.CoverUrl) ? null : g.CoverUrl))
+                    string.IsNullOrWhiteSpace(g.CoverUrl) ? null : g.CoverUrl,
+                    g.BannerUrl))
                 .ToDictionaryAsync(g => g.Id, ct);
 
         var favoriteGame = player.FavoriteGameId.HasValue
