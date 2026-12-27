@@ -5,7 +5,9 @@ public enum SignalKind
     FriendRequestSent = 0,
     FriendRequestRefused = 1,
     Signup = 2,
-    Report = 3
+    Report = 3,
+    /// <summary>Denúncia de assunto grave: precisa de menos gente para silenciar.</summary>
+    SeriousReport = 4
 }
 
 /// <summary>Marca de algo que só importa quando se repete. Vive poucos dias.</summary>

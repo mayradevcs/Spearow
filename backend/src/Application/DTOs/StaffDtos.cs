@@ -106,4 +106,4 @@ public sealed record DecideSuggestionsRequest(
 
 public sealed record PublishHighlightRequest(int IgdbId, string? ArtDataUrl);
 
-public sealed record ReportRequest(string Reason);
+public sealed record ReportRequest(string Topic, string? Details = null);

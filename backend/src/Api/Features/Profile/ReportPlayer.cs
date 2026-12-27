@@ -15,6 +15,17 @@ namespace Api.Features.Profile;
 public static class ReportPlayer
 {
     private const int MaxPerDay = 10;
+    private const string OtherTopic = "Other";
+
+    private static readonly Dictionary<string, (string Label, SignalKind Kind)> Topics = new()
+    {
+        ["Name"] = ("Nome ofensivo", SignalKind.Report),
+        ["Bio"] = ("Bio ofensiva", SignalKind.Report),
+        ["Photo"] = ("Foto obscena", SignalKind.SeriousReport),
+        ["Hate"] = ("Racismo ou discurso de ódio", SignalKind.SeriousReport),
+        ["Harassment"] = ("Assédio ou ameaça", SignalKind.Report),
+        [OtherTopic] = ("Outro", SignalKind.Report)
+    };
 
     public static void MapEndpoint(IEndpointRouteBuilder api) =>
         api.MapPost("/profile/{username}/report", HandleAsync).RequireRateLimiting("api-write");
@@ -34,8 +45,13 @@ public static class ReportPlayer
             return TypedResults.BadRequest(Restrictions.SilencedMessage(until));
         }
 
-        var reason = request.Reason?.Trim() ?? string.Empty;
-        if (reason.Length is 0 or > StaffNote.MaxLength)
+        if (request.Topic is null || !Topics.TryGetValue(request.Topic, out var topic))
+        {
+            return TypedResults.BadRequest("Escolha o assunto da denúncia.");
+        }
+
+        var details = request.Details?.Trim() ?? string.Empty;
+        if (details.Length > StaffNote.MaxLength || (details.Length == 0 && request.Topic == OtherTopic))
         {
             return TypedResults.BadRequest($"Conte o que aconteceu, com até {StaffNote.MaxLength} caracteres.");
         }
@@ -56,9 +72,9 @@ public static class ReportPlayer
 
         var since = now - TimeSpan.FromDays(1);
         db.UserSignals.RemoveRange(await db.UserSignals
-            .Where(s => s.UserId == userId && s.Kind == SignalKind.Report && s.AtUtc < since).ToListAsync(ct));
+            .Where(s => s.UserId == userId && (s.Kind == SignalKind.Report || s.Kind == SignalKind.SeriousReport) && s.AtUtc < since).ToListAsync(ct));
         var recent = await db.UserSignals.AsNoTracking()
-            .Where(s => s.UserId == userId && s.Kind == SignalKind.Report && s.AtUtc >= since)
+            .Where(s => s.UserId == userId && (s.Kind == SignalKind.Report || s.Kind == SignalKind.SeriousReport) && s.AtUtc >= since)
             .Select(s => s.Key)
             .ToListAsync(ct);
         // Repetir a denúncia no mesmo dia responde igual, sem anotar de novo.
@@ -72,9 +88,9 @@ public static class ReportPlayer
             return TypedResults.BadRequest("Você já fez muitas denúncias hoje. Tente amanhã.");
         }
 
-        db.UserSignals.Add(UserSignal.Create(userId, SignalKind.Report, now, target.Id.ToString()));
-        db.StaffNotes.Add(StaffNote.FromSystem(target.Id, $"Denúncia de @{reporter}: {reason}", now));
-        await StaffNotices.ToOwnerAsync(db, userId, NotificationType.Report, $"denunciou @{target.Username}.", now, ct);
+        db.UserSignals.Add(UserSignal.Create(userId, topic.Kind, now, target.Id.ToString()));
+        db.StaffNotes.Add(StaffNote.FromSystem(target.Id, $"Denúncia de @{reporter} ({topic.Label}){(details.Length > 0 ? $": {details}" : ".")}", now));
+        await StaffNotices.ToOwnerAsync(db, userId, NotificationType.Report, $"denunciou @{target.Username}: {topic.Label.ToLowerInvariant()}.", now, ct);
         await db.SaveChangesAsync(ct);
         await AbuseWatch.ReportedAsync(db, target.Id, now, ct);
         return TypedResults.NoContent();

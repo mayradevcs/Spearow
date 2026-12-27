@@ -80,8 +80,9 @@ public class HighlightNoticesAndReportsIntegrationTests
     private static async Task<List<NotificationItemDto>> Bell(HttpClient client) =>
         (await client.GetFromJsonAsync<NotificationsResponseDto>("/api/notifications"))!.Items.ToList();
 
-    private static Task<HttpResponseMessage> Report(HttpClient client, string target, string reason) =>
-        client.PostAsJsonAsync($"/api/profile/{target}/report", new ReportRequest(reason));
+    private static Task<HttpResponseMessage> Report(
+        HttpClient client, string target, string details, string topic = "Name") =>
+        client.PostAsJsonAsync($"/api/profile/{target}/report", new ReportRequest(topic, details));
 
     [Test]
     public async Task OnlyOwnerChangesTheHighlight_AndTheHomeShowsIt()
@@ -153,7 +154,7 @@ public class HighlightNoticesAndReportsIntegrationTests
         Assert.That((await Report(reporter, "jogador.dois", "de novo")).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
 
         var notes = await DbAsync(db => db.StaffNotes.Select(n => n.Text).ToListAsync());
-        Assert.That(notes, Is.EqualTo(new[] { "Denúncia de @jogador.um: nome ofensivo" }));
+        Assert.That(notes, Is.EqualTo(new[] { "Denúncia de @jogador.um (Nome ofensivo): nome ofensivo" }));
         Assert.That((await Bell(owner)).Single().Type, Is.EqualTo("Report"));
     }
 
@@ -194,6 +195,37 @@ public class HighlightNoticesAndReportsIntegrationTests
         Assert.That((await admin.DeleteAsync("/api/staff/people/alvo.um/sanction")).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         await Report(reporters[5], "alvo.um", "ofensivo");
         Assert.That(await Silences(), Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public async Task ThreeSeriousReports_SilenceForADay_EvenOverTheShorterOne()
+    {
+        await UserAsync("alvo.um");
+        var reporters = new List<HttpClient>();
+        for (var i = 1; i <= 8; i++)
+        {
+            reporters.Add(await UserAsync($"denuncia.{i}"));
+        }
+
+        Assert.That((await Report(reporters[0], "alvo.um", "", "Other")).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That((await Report(reporters[0], "alvo.um", "x", "Qualquer")).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        foreach (var reporter in reporters.Take(5))
+        {
+            await Report(reporter, "alvo.um", "", "Bio");
+        }
+
+        await Report(reporters[5], "alvo.um", "", "Hate");
+        await Report(reporters[6], "alvo.um", "", "Photo");
+        Assert.That(await DbAsync(db => db.Sanctions.CountAsync()), Is.EqualTo(1));
+        await Report(reporters[7], "alvo.um", "", "Hate");
+
+        var silences = await DbAsync(db => db.Sanctions.ToListAsync());
+        var active = silences.Single(s => s.LiftedAtUtc == null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(silences, Has.Count.EqualTo(2));
+            Assert.That(active.EndsAtUtc - active.CreatedAtUtc, Is.EqualTo(TimeSpan.FromHours(24)));
+        });
     }
 
     [Test]

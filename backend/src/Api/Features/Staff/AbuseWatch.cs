@@ -15,14 +15,16 @@ public static class AbuseWatch
     private const int RejectionsInRow = 5;
     private const int AccountsPerIp = 3;
     private const int ReportersToSilence = 5;
+    private const int SeriousReportersToSilence = 3;
     private static readonly TimeSpan ReportSilence = TimeSpan.FromHours(8);
+    private static readonly TimeSpan SeriousReportSilence = TimeSpan.FromHours(24);
     private static readonly TimeSpan Burst = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan Week = TimeSpan.FromDays(7);
     private static readonly TimeSpan Day = TimeSpan.FromDays(1);
 
     /// <summary>
-    /// Muitas pessoas diferentes denunciando em um dia silenciam por algumas horas, até a equipe conferir.
-    /// Não vale para moderador para cima, para um grupo não conseguir desligar a moderação.
+    /// Pessoas diferentes denunciando em um dia silenciam até a equipe conferir: poucas bastam em assunto
+    /// grave. Não vale para moderador para cima, para um grupo não conseguir desligar a moderação.
     /// </summary>
     public static async Task ReportedAsync(AppDbContext db, Guid targetId, DateTimeOffset now, CancellationToken ct)
     {
@@ -30,41 +32,63 @@ public static class AbuseWatch
             .Where(u => u.Id == targetId && u.Role < UserRole.Moderator)
             .Select(u => new { u.Username, u.NormalizedEmail })
             .FirstOrDefaultAsync(ct);
-        if (target is null || await Restrictions.CurrentAsync(db, targetId, now, ct) is not null)
+        var current = await Restrictions.CurrentAsync(db, targetId, now, ct);
+        // Punição dada por uma pessoa da equipe não é mexida.
+        if (target is null || current is { IsAutomatic: false })
         {
             return;
         }
 
-        // Denúncias que já silenciaram uma vez não contam de novo.
+        // Denúncias que a equipe já liberou, ou que já viraram um silêncio encerrado, não contam de novo.
         var since = now - Day;
-        var last = await db.Sanctions.AsNoTracking()
-            .Where(s => s.UserId == targetId && s.ActorUsername == StaffNote.SystemAuthor)
-            .OrderByDescending(s => s.CreatedAtUtc)
-            .FirstOrDefaultAsync(ct);
-        if (last is not null && last.CreatedAtUtc > since)
+        if (current is null)
         {
-            since = last.CreatedAtUtc;
+            var last = await db.Sanctions.AsNoTracking()
+                .Where(s => s.UserId == targetId && s.ActorUsername == StaffNote.SystemAuthor)
+                .OrderByDescending(s => s.CreatedAtUtc)
+                .FirstOrDefaultAsync(ct);
+            var handled = last?.LiftedAtUtc ?? last?.CreatedAtUtc;
+            if (handled > since)
+            {
+                since = handled.Value;
+            }
         }
 
         var key = targetId.ToString();
-        var reporters = await db.UserSignals
-            .Where(s => s.Kind == SignalKind.Report && s.Key == key && s.AtUtc > since)
-            .Select(s => s.UserId)
-            .Distinct()
-            .CountAsync(ct);
-        if (reporters < ReportersToSilence)
+        var reports = await db.UserSignals.AsNoTracking()
+            .Where(s => (s.Kind == SignalKind.Report || s.Kind == SignalKind.SeriousReport)
+                && s.Key == key && s.AtUtc > since)
+            .Select(s => new { s.UserId, s.Kind })
+            .ToListAsync(ct);
+        var serious = reports.Where(r => r.Kind == SignalKind.SeriousReport).DistinctBy(r => r.UserId).Count()
+            >= SeriousReportersToSilence;
+        if (!serious && reports.DistinctBy(r => r.UserId).Count() < ReportersToSilence)
         {
             return;
         }
 
+        var duration = serious ? SeriousReportSilence : ReportSilence;
+        if (current is not null)
+        {
+            // Já está silenciado: só troca se o prazo novo for maior.
+            if (current.EndsAtUtc - current.CreatedAtUtc >= duration)
+            {
+                return;
+            }
+
+            var shorter = await Restrictions.Active(db, now).Where(s => s.UserId == targetId).ToListAsync(ct);
+            shorter.ForEach(s => s.Lift(StaffNote.SystemAuthor, now));
+        }
+
+        var why = serious ? "denúncias graves" : "várias denúncias";
         db.Sanctions.Add(Sanction.AutomaticSilence(
             targetId, Restrictions.EmailHash(target.NormalizedEmail), target.Username,
-            $"Várias denúncias em um dia. A equipe vai conferir.", now, ReportSilence));
+            $"Silêncio por {why}. A equipe vai conferir.", now, duration));
         db.ModerationLog.Add(ModerationLogEntry.Create(
-            StaffNote.SystemAuthor, $"silenciou @{target.Username} por {ReportSilence.TotalHours:0}h (denúncias)", now));
+            StaffNote.SystemAuthor, $"silenciou @{target.Username} por {duration.TotalHours:0}h ({why})", now));
         await StaffNotices.ToRoleAsync(
             db, UserRole.Moderator, targetId, NotificationType.SanctionByStaff,
-            $"recebeu silêncio automático de {ReportSilence.TotalHours:0}h por várias denúncias. Confira.", now, ct);
+            $"recebeu silêncio automático de {duration.TotalHours:0}h por {why}. Confira.", now, ct);
         await db.SaveChangesAsync(ct);
     }
 
