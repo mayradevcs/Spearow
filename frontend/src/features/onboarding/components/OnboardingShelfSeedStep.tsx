@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -8,8 +8,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { useAuth } from "../../../app/AuthContext";
-import { isAbortError } from "../../../shared/api/apiClient";
+import { useFranchiseSearch } from "../../../shared/api/useFranchiseSearch";
 import type {
   CatalogFranchiseDto,
   CatalogGameDto,
@@ -20,7 +19,7 @@ import {
   SEARCH_DEBOUNCE_MS,
   useDebouncedValue,
 } from "../../../shared/lib/useDebouncedValue";
-import { useGameSearchQuery } from "../../games/api/gamesApi";
+import { useGameSearchQuery } from "../../games";
 import {
   isSameOnboardingGame,
   MAX_WANT_TO_PLAY_GAMES,
@@ -77,7 +76,6 @@ export function OnboardingShelfSeedStep({
   onBack,
   onComplete,
 }: OnboardingShelfSeedStepProps) {
-  const { apiClient } = useAuth();
   const [activeSlot, setActiveSlot] = useState<OnboardingSlotKey>("favorite");
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedQuery = useDebouncedValue(searchQuery, SEARCH_DEBOUNCE_MS);
@@ -89,56 +87,13 @@ export function OnboardingShelfSeedStep({
     isError: isGameSearchError,
   } = useGameSearchQuery(debouncedQuery, !isFranchiseMode);
 
-  const [franchises, setFranchises] = useState<CatalogFranchiseDto[]>([]);
-  const [isSearchingFranchises, setIsSearchingFranchises] = useState(false);
-  const [isFranchiseSearchError, setIsFranchiseSearchError] = useState(false);
-
-  useEffect(() => {
-    if (!isFranchiseMode) {
-      setIsSearchingFranchises(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    setIsSearchingFranchises(true);
-    setIsFranchiseSearchError(false);
-
-    const trimmed = debouncedQuery.trim();
-    const qs = trimmed ? `?q=${encodeURIComponent(trimmed)}` : "";
-
-    apiClient
-      .get<CatalogFranchiseDto[]>(`/api/catalog/franchises${qs}`, {
-        signal: controller.signal,
-      })
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setFranchises(Array.isArray(data) ? data : []);
-          setIsFranchiseSearchError(false);
-        }
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted || isAbortError(err)) {
-          return;
-        }
-        setFranchises([]);
-        setIsFranchiseSearchError(true);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setIsSearchingFranchises(false);
-        }
-      });
-
-    return () => {
-      controller.abort();
-    };
-  }, [apiClient, debouncedQuery, isFranchiseMode]);
+  const franchiseQuery = useFranchiseSearch(debouncedQuery, isFranchiseMode);
 
   const visibleGames = (searchResults ?? []).slice(0, 8);
-  const visibleFranchises = franchises.slice(0, 8);
-  const isSearching = isFranchiseMode ? isSearchingFranchises : isSearchingGames;
+  const visibleFranchises = (franchiseQuery.data ?? []).slice(0, 8);
+  const isSearching = isFranchiseMode ? franchiseQuery.isFetching : isSearchingGames;
   const isSearchError = isFranchiseMode
-    ? isFranchiseSearchError
+    ? franchiseQuery.isError
     : isGameSearchError;
 
   const activateSlot = (nextSlot: OnboardingSlotKey) => {

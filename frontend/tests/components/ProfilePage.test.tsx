@@ -53,8 +53,8 @@ function renderProfile(
 }
 
 describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
-  test("renderiza Gamer Card HUD com Ambient Cover Glow, controle SVG hover, vitrine Quero Jogar/Zerados e sem porcentagens", () => {
-    const { container } = renderProfile("/perfil");
+  test("visão geral mostra identidade, plataforma principal, amigos, arquétipos, telemetria e destaques da estante", () => {
+    renderProfile("/perfil");
 
     expect(screen.getByText("Mayra Silva")).toBeInTheDocument();
     expect(screen.getByText("@mayra")).toBeInTheDocument();
@@ -63,28 +63,16 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(screen.getByTestId("favorite-platform-card")).toHaveTextContent("Plataforma favorita");
     expect(screen.getByTestId("favorite-platform-card")).toHaveTextContent("PC");
     expect(screen.getByTestId("bento-friends")).toHaveTextContent("Amigos (1)");
-    expect(screen.queryByTestId("profile-ambient-glow")).not.toBeInTheDocument();
 
-    // Bento Grid: Arquétipos no lugar de Jogando Agora + vitrine de Quero Jogar e Zerados
-    expect(screen.queryByTestId("bento-playing-now")).not.toBeInTheDocument();
     expect(screen.getByTestId("bento-archetypes")).toBeInTheDocument();
     expect(screen.getByTestId("bento-telemetry")).toBeInTheDocument();
     expect(screen.getByTestId("activity-matrix")).toBeInTheDocument();
     expect(screen.getByTestId("bento-shelf-highlights")).toBeInTheDocument();
     expect(within(screen.getByTestId("bento-shelf-highlights")).getAllByText("Elden Ring").length).toBeGreaterThan(0);
     expect(within(screen.getByTestId("bento-recent-completed")).getByText("Hollow Knight")).toBeInTheDocument();
-
-    // Sem contadores quebrados e sem abas removidas
-    expect(
-      screen.queryByRole("button", { name: /Jogando & Fila/i })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^Amigos/i })
-    ).not.toBeInTheDocument();
-    expect(container.textContent).not.toContain("• 0");
   });
 
-  test("navega pelos jogos do backlog sem remover o link Ver todos", () => {
+  test("ProfileWantToPlayBox lista todos os jogos da fila com Iniciar e link Ver todos", () => {
     const template = mockShelfEntries.find(
       (entry) => entry.status === "quero-jogar"
     )!;
@@ -199,7 +187,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Editar perfil" }));
-    expect(screen.queryByText("Cor do tema")).not.toBeInTheDocument();
 
     const lockedNick = screen.getByLabelText("Nickname único") as HTMLInputElement;
     expect(lockedNick).toBeDisabled();
@@ -214,9 +201,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     fireEvent.change(screen.getByLabelText("Plataforma principal"), {
       target: { value: "Switch" },
     });
-    fireEvent.change(screen.getByLabelText("URL da foto de perfil"), {
-      target: { value: "https://example.com/avatar.png" },
-    });
 
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
@@ -228,7 +212,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       displayName: "Mayra HUD",
       bio: "Zerando RPGs clássicos sem pressa.",
       favoritePlatform: "Switch",
-      avatarUrl: "https://example.com/avatar.png",
+      avatarUrl: null,
       ownedPlatforms: [],
     });
 
@@ -237,7 +221,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     ).toBeInTheDocument();
   });
 
-  test("aba Sessões (?aba=sessoes) renderiza timeline vertical sem caixas redundantes nem porcentagens", () => {
+  test("aba Sessões (?aba=sessoes) renderiza a timeline sem porcentagens", () => {
     const { container } = renderProfile("/perfil?aba=sessoes");
 
     const timeline = screen.getByTestId("sessions-timeline");
@@ -248,9 +232,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       screen.getByText(/Ato II — combate por turnos incrível\./)
     ).toBeInTheDocument();
 
-    expect(screen.queryByText("Média por sessão")).not.toBeInTheDocument();
     expect(container.textContent).not.toMatch(/%/);
-    expect(container.textContent).not.toContain("• 0");
   });
 
   test("caixa de Amigos no perfil exibe quantidade, avatares com iniciais, atividade abaixo do nome e descobrir comunidade", () => {
@@ -708,7 +690,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     );
 
     expect(screen.getByTestId("bento-archetypes-empty")).toHaveTextContent(
-      "Zere pelo menos 8 campanhas para revelar seu arquétipo principal."
+      "Escolha um jogo ou franquia favorita para ver um arquétipo inicial, ou zere 8 campanhas para o definitivo."
     );
   });
 

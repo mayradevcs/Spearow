@@ -20,17 +20,13 @@ export function LandingHeroSection({
       transition={{ duration: 0.28, ease: "easeOut" }}
       className="relative flex min-h-[calc(100vh-7.5rem)] items-center border-b border-white/[0.08] py-6 sm:py-10 lg:py-12"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-1/4 h-96 w-96 rounded-full bg-[#38BDF8]/10 blur-[120px]"
-      />
       <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.15fr)_460px] xl:grid-cols-[minmax(0,1.2fr)_560px]">
         <div className="relative z-10">
           <div className="inline-flex items-center gap-4 sm:gap-6">
             <img
               src={spearowEmblem}
               alt="Emblema Spearow"
-              className="h-24 w-24 sm:h-28 sm:w-28 lg:h-32 lg:w-32 shrink-0 object-contain drop-shadow-[0_0_24px_rgba(139,92,246,0.45)] select-none"
+              className="h-24 w-24 sm:h-28 sm:w-28 lg:h-32 lg:w-32 shrink-0 object-contain select-none"
             />
 
             <TypewriterBrand />
@@ -93,10 +89,6 @@ export function LandingHeroSection({
         </div>
 
         <div className="relative mx-auto flex w-full max-w-[340px] items-center justify-center sm:max-w-[440px] lg:max-w-none">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-4 rounded-full bg-gradient-to-tr from-[#8B5CF6]/25 via-[#38BDF8]/15 to-[#10B981]/15 blur-3xl"
-          />
           <motion.img
             src={heroTrophyImg}
             alt="Troféu estilizado de campanhas zeradas no Spearow"

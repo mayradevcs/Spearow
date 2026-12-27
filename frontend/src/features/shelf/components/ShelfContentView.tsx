@@ -16,7 +16,6 @@ export interface ShelfContentViewProps {
   tabEntriesCount: number;
   filteredEntries: ShelfEntryDto[];
   isCompletedTab: boolean;
-  showingAbandoned: boolean;
   activeTab: ShelfTabKey;
   currentSectionLabel: string;
   viewMode: ShelfViewMode;
@@ -35,7 +34,6 @@ export function ShelfContentView({
   tabEntriesCount,
   filteredEntries,
   isCompletedTab,
-  showingAbandoned,
   activeTab,
   currentSectionLabel,
   viewMode,
@@ -61,7 +59,7 @@ export function ShelfContentView({
           Nenhuma campanha em {currentSectionLabel}
         </h2>
         <p className="mt-1 max-w-sm text-xs text-zinc-400">
-          {!showingAbandoned && activeTab === "pausados"
+          {activeTab === "pausados"
             ? "Pausar um RPG longo com um checkpoint de despedida tira o peso do Jogando Agora sem jogar o jogo fora."
             : "Adicione jogos pelo catálogo ou registre uma nova sessão para atualizar sua estante."}
         </p>
@@ -126,7 +124,7 @@ export function ShelfContentView({
     <div data-testid={asList ? "shelf-list-view" : "shelf-grid-view"}>
       {isCompletedTab ? (
         <ShelfCompletedView {...viewProps} asList={asList} />
-      ) : activeTab === "quero-jogar" && !showingAbandoned ? (
+      ) : activeTab === "quero-jogar" ? (
         <ShelfBacklogView
           {...viewProps}
           asList={asList}

@@ -1,3 +1,7 @@
+import type {
+  FilterOptionGroup,
+  FilterOptionItem,
+} from "../../../shared/ui/ShelfFilterDropdown";
 import { motion } from "motion/react";
 import {
   ArrowUpDown,
@@ -12,14 +16,12 @@ import type { ActiveFilterChip } from "../hooks/useShelfFilters";
 import {
   getSortLabel,
   SHELF_SORT_OPTIONS,
-  type FilterOptionGroup,
-  type FilterOptionItem,
   type ShelfFilterState,
   type ShelfGameTypeFilterValue,
   type ShelfSortOption,
   type ShelfViewMode,
 } from "../lib/shelfFilterTypes";
-import { ShelfFilterDropdown } from "./ShelfFilterDropdown";
+import { ShelfFilterDropdown } from "../../../shared/ui/ShelfFilterDropdown";
 import { ShelfFilterRow } from "./ShelfFilterRow";
 
 export interface ShelfControlBarProps {

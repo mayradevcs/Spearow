@@ -78,7 +78,7 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
   const registeredPlatforms =
     raw.registeredPlatforms?.filter(
       (p): p is string => typeof p === "string" && p.trim().length > 0
-    ) ?? Array.from(new Set(runs.map((r) => r.platform)));
+    ) ?? Array.from(new Set(runs.map((r) => r.platform).filter(Boolean)));
   const lastNote = raw.lastNote ?? raw.lastCheckpointNote ?? null;
   const completionYear =
     raw.completionYear ?? raw.completion?.completionYear ?? null;
@@ -88,8 +88,11 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
       : normalizeRunPlatform(raw.platform) === "Emulador"
         ? "Emulador"
         : null;
+  // "Quero Jogar" não tem plataforma.
   const activePlatform =
-    normalizedPlayedPlatform ?? normalizeRunPlatform(raw.platform) ?? "PC";
+    status === "quero-jogar"
+      ? ""
+      : (normalizedPlayedPlatform ?? normalizeRunPlatform(raw.platform) ?? "PC");
   const officialPlatforms = filterOfficialPlatforms(
     raw.platforms ?? raw.officialPlatforms ?? [],
     { includeUniversalExecution: false }
@@ -97,7 +100,7 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
   const platforms =
     officialPlatforms.length > 0
       ? officialPlatforms
-      : activePlatform !== "Emulador" && activePlatform !== "Portátil"
+      : activePlatform && activePlatform !== "Emulador" && activePlatform !== "Portátil"
         ? [activePlatform]
         : [];
 
@@ -119,7 +122,7 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
       (t): t is string => typeof t === "string" && t.trim().length > 0
     ),
     platform: activePlatform,
-    playedPlatform: normalizedPlayedPlatform,
+    playedPlatform: status === "quero-jogar" ? null : normalizedPlayedPlatform,
     status,
     percentageReached:
       raw.percentageReached ?? (status === "finalizados" ? 100 : 0),

@@ -8,7 +8,6 @@ import {
   COMPLETION_TIER_TO_BACKEND,
   STATUS_TO_BACKEND,
 } from "../../../shared/lib/campaignRuns";
-import { slugifyText } from "../../../shared/lib/formatters";
 import type {
   CatalogGameDto,
   CompletionTier,
@@ -38,6 +37,18 @@ export async function fetchMyShelfWithProgression(
   };
 }
 
+/** Muda o status de vários jogos numa única escrita. */
+export function updateShelfStatusBatchRequest(
+  apiClient: ApiClient,
+  gameIds: string[],
+  status: ShelfStatusSlug
+): Promise<{ updatedCount: number }> {
+  return apiClient.post("/api/shelf/status", {
+    gameIds,
+    status: STATUS_TO_BACKEND[status],
+  });
+}
+
 export async function addGameToShelfRequest(
   apiClient: ApiClient,
   game: CatalogGameDto,
@@ -47,12 +58,11 @@ export async function addGameToShelfRequest(
   checkpointNote?: string | null,
   completionTier?: CompletionTier
 ): Promise<ShelfEntryDto> {
-  const chosenPlayedPlatform = normalizeRunPlatform(platform);
+  // "Quero Jogar" vai sem plataforma; nos outros estados quem chama tem de informar.
+  const chosenPlayedPlatform =
+    status === "quero-jogar" ? null : normalizeRunPlatform(platform);
   const chosenPlatform =
-    chosenPlayedPlatform ??
-    normalizeRunPlatform(game.officialPlatforms[0]) ??
-    normalizeRunPlatform(game.availableShelfPlatforms[0]) ??
-    "PC";
+    status === "quero-jogar" ? "" : (chosenPlayedPlatform ?? platform?.trim() ?? "");
 
   const normalizedCompletionYear =
     status === "finalizados" ? (completionYear ?? null) : null;
@@ -69,19 +79,6 @@ export async function addGameToShelfRequest(
   const created = await apiClient.post<RawShelfItem>("/api/shelf", {
     igdbId: game.igdbId,
     title: game.title,
-    slug: game.slug?.trim() || slugifyText(game.title),
-    coverUrl: game.coverUrl?.trim() ? game.coverUrl : null,
-    releaseYear: game.releaseYear > 0 ? game.releaseYear : null,
-    firstReleaseDate: game.firstReleaseDate ?? null,
-    genres: game.genres.length > 0 ? game.genres : null,
-    officialPlatforms: sourcePlatforms.length > 0 ? sourcePlatforms : null,
-    platforms: sourcePlatforms.length > 0 ? sourcePlatforms : null,
-    themes: game.themes.length > 0 ? game.themes : null,
-    timeToBeatHastilyMinutes: game.timeToBeatHastilyMinutes ?? null,
-    timeToBeatNormallyMinutes: game.timeToBeatNormallyMinutes ?? null,
-    timeToBeatCompletelyMinutes: game.timeToBeatCompletelyMinutes ?? null,
-    summary: game.summary ?? null,
-    developer: game.developer ?? null,
     platform: chosenPlatform,
     ...(chosenPlayedPlatform ? { playedPlatform: chosenPlayedPlatform } : {}),
     status: STATUS_TO_BACKEND[status],

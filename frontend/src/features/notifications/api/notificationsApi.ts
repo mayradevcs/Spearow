@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../app/AuthContext";
-import { QUERY_KEYS } from "../../../shared/api/queryKeys";
+import { QUERY_KEYS, invalidateSocialQueries } from "../../../shared/api/queryKeys";
 import type {
   FriendRequestDto,
   NotificationsResponseDto,
@@ -66,19 +66,6 @@ export function useNotificationActions() {
   const { apiClient, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
 
-  const invalidateSocial = async () => {
-    await Promise.all(
-      [
-        QUERY_KEYS.notifications,
-        QUERY_KEYS.friends,
-        QUERY_KEYS.friendRequests,
-        ["public-profile"],
-        ["public-profile-sessions"],
-        ["public-profile-shelf"],
-      ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
-    );
-  };
-
   const markAsRead = async (id: string) => {
     if (!isAuthenticated) return;
     await apiClient.patch(`/api/notifications/${id}/read`);
@@ -96,13 +83,13 @@ export function useNotificationActions() {
     await apiClient.post<FriendRequestDto>(
       `/api/friends/requests/${requestId}/accept`
     );
-    await invalidateSocial();
+    await invalidateSocialQueries(queryClient);
   };
 
   const declineRequest = async (requestId: string) => {
     if (!isAuthenticated) return;
     await apiClient.delete(`/api/friends/requests/${requestId}`);
-    await invalidateSocial();
+    await invalidateSocialQueries(queryClient);
   };
 
   return {

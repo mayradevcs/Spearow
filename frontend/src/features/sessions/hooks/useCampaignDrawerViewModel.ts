@@ -43,7 +43,7 @@ export function useCampaignDrawerViewModel({
     if (!open) setActivePanel("none");
   }, [open, entry?.gameId]);
 
-  const maxYear = new Date().getFullYear() + 1;
+  const maxYear = new Date().getFullYear();
 
   const startedRuns = useMemo(
     () => runs.filter((r) => r.status !== "quero-jogar"),

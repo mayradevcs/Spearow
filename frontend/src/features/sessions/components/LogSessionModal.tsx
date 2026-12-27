@@ -5,6 +5,8 @@ import type { ShelfEntryDto } from "../../../shared/api/types";
 import { ApiError } from "../../../shared/api/apiClient";
 import { formatDurationCompact } from "../../../shared/lib/formatters";
 import { MAX_CHECKPOINT_LENGTH } from "../../../shared/lib/sessionDuration";
+import { buildRunPlatformOptions } from "../../../shared/constants/platforms";
+import { PlatformChoice } from "../../../shared/ui/PlatformChoice";
 import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
 import { RadialDurationPicker } from "../../../shared/ui/RadialDurationPicker";
 import { useAuth } from "../../../app/AuthContext";
@@ -32,12 +34,14 @@ export function LogSessionModal({
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [checkpointNote, setCheckpointNote] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [platform, setPlatform] = useState("");
 
   useEffect(() => {
     if (open) {
       setDurationMinutes(60);
       setCheckpointNote("");
       setErrorMessage(null);
+      setPlatform("");
     }
   }, [open, entry?.id]);
 
@@ -46,6 +50,7 @@ export function LogSessionModal({
   const isCompletedEntry = entry.status === "finalizados";
   const isPausedResume = entry.status === "pausados";
   const isAutoPromote = entry.status === "quero-jogar" || isPausedResume;
+  const needsPlatform = entry.status === "quero-jogar";
   const savedCheckpoint = entry.lastCheckpointNote ?? entry.lastNote;
 
   const handleSubmit = async (e: FormEvent) => {
@@ -71,7 +76,8 @@ export function LogSessionModal({
           entry,
           entry.id,
           durationMinutes,
-          checkpointNote
+          checkpointNote,
+          needsPlatform ? platform : undefined
         )
       );
       onOpenChange(false);
@@ -102,7 +108,13 @@ export function LogSessionModal({
                 <div className="min-w-0 flex-1">
                   <Dialog.Title className="text-base font-semibold text-white">{entry.title}</Dialog.Title>
                   <Dialog.Description className="font-hud-mono mt-0.5 text-xs text-zinc-300">
-                    Registrar sessão no <span className="text-white">{entry.platform}</span>
+                    Registrar sessão
+                    {!needsPlatform && (
+                      <>
+                        {" "}
+                        no <span className="text-white">{entry.platform}</span>
+                      </>
+                    )}
                   </Dialog.Description>
                   {isAutoPromote && (
                     <p className={`font-hud-mono mt-0.5 text-[11px] ${cor}`}>
@@ -116,6 +128,19 @@ export function LogSessionModal({
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4 px-5 py-4">
+                {needsPlatform && (
+                  <div className="space-y-1.5">
+                    <p className="font-hud-mono text-[11px] uppercase tracking-wider text-zinc-400">Onde você está jogando?</p>
+                    <PlatformChoice
+                      options={buildRunPlatformOptions(
+                        entry.officialPlatforms?.length ? entry.officialPlatforms : entry.platforms
+                      )}
+                      value={platform}
+                      onChange={setPlatform}
+                    />
+                  </div>
+                )}
+
                 <RadialDurationPicker
                   value={durationMinutes}
                   onChange={setDurationMinutes}
@@ -170,7 +195,7 @@ export function LogSessionModal({
                   </Dialog.Close>
                   <button
                     type="submit"
-                    disabled={logSessionMutation.isPending || isCompletedEntry}
+                    disabled={logSessionMutation.isPending || isCompletedEntry || (needsPlatform && !platform)}
                     className={`hud-cut-sm px-4 py-2 text-xs font-semibold text-[#06110C] transition-[filter] hover:brightness-110 disabled:opacity-50 ${
                       isPausedResume ? "bg-[#FBBF24]" : "bg-[#34D399]"
                     }`}

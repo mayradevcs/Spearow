@@ -9,17 +9,6 @@ export interface DayPoint {
   hasActivity: boolean;
 }
 
-export interface RecentFeedItem {
-  id: string;
-  gameTitle: string;
-  platform: string;
-  minutesPlayed: number;
-  note: string | null;
-  sessionDate: string;
-  coverUrl: string | null;
-  entry: ShelfEntryDto | null;
-}
-
 function resolveBaseDate(todayDate?: string): Date {
   const iso =
     todayDate && /^\d{4}-\d{2}-\d{2}$/.test(todayDate)
@@ -142,43 +131,6 @@ export function resolveShelfEntry(
         (gameTitle && entry.title === gameTitle)
     ) ?? null
   );
-}
-
-export function resolveTotalMinutes(
-  analytics: AnalyticsDto,
-  shelf: ShelfEntryDto[]
-): number {
-  return analytics.totalMinutes > 0
-    ? analytics.totalMinutes
-    : shelf.reduce((acc, item) => acc + item.totalMinutes, 0);
-}
-
-export function buildRecentSessionFeed(
-  analytics: AnalyticsDto,
-  shelf: ShelfEntryDto[],
-  limit = 3
-): RecentFeedItem[] {
-  if (analytics.recentSessions.length > 0) {
-    return analytics.recentSessions.slice(0, limit).map((session) => {
-      const matched = resolveShelfEntry(
-        shelf,
-        session.shelfEntryId,
-        session.gameTitle
-      );
-      return {
-        id: session.id,
-        gameTitle: session.gameTitle,
-        platform: session.platform,
-        minutesPlayed: session.minutesPlayed ?? 0,
-        note: session.note,
-        sessionDate: session.sessionDate,
-        coverUrl: matched?.coverUrl ?? null,
-        entry: matched,
-      };
-    });
-  }
-
-  return [];
 }
 
 function parseUtcDateMs(isoDate: string): number {

@@ -1,54 +1,24 @@
-import { CirclePause, Play, RotateCcw } from "lucide-react";
+import { Play, RotateCcw } from "lucide-react";
 import type { ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
-import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
-import { PlatformIcon } from "./PlatformIcon";
-import { ShelfCardCoverButton } from "./ShelfCardParts";
+import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
+import { Checkpoint } from "./ShelfCardParts";
 import { ShelfStatusMenu } from "./ShelfStatusMenu";
-import { buildShelfCardViewModel, getEntryMetaLine } from "./shelfCardHelpers";
+import { buildShelfCardViewModel } from "./shelfCardHelpers";
 import {
-  SelectCheckbox,
+  GameRow,
+  GroupSection,
   ShelfTable,
   startedRuns,
   TimeColumns,
   type ShelfViewProps,
 } from "./shelfViewParts";
 
-/** A anotação de onde parou, como citação e sem moldura. */
-function Checkpoint({ entry, onOpen }: { entry: ShelfEntryDto; onOpen: (e: ShelfEntryDto) => void }) {
-  const vm = buildShelfCardViewModel(entry);
-  if (!vm.checkpoint) return null;
-  const label = entry.pauseNoteAt
-    ? `Nota de pausa · ${new Date(entry.pauseNoteAt).toLocaleDateString("pt-BR")}`
-    : entry.noteFromSlot
-      ? [vm.slotLabel, vm.lastPlayedLabel].filter(Boolean).join(" · ")
-      : "Nota";
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(entry)}
-      className={`hud-cut-sm block w-full px-2.5 py-1.5 text-left transition-colors ${
-        vm.isPaused ? "bg-[#FBBF24]/10 hover:bg-[#FBBF24]/20" : "bg-[#34D399]/10 hover:bg-[#34D399]/20"
-      }`}
-    >
-      <span className={`font-hud-mono flex items-center gap-1.5 text-[11px] ${vm.isPaused ? "text-[#FBBF24]" : "text-[#34D399]"}`}>
-        {entry.pauseNoteAt || (vm.isPaused && !entry.noteFromSlot) ? (
-          <CirclePause className="h-4 w-4 shrink-0" />
-        ) : (
-          <Ps2MemoryCardIcon className="h-4 w-4 shrink-0" />
-        )}
-        {label}
-      </span>
-      <span className="mt-0.5 line-clamp-2 text-xs italic text-zinc-100">“{vm.checkpoint}”</span>
-    </button>
-  );
-}
-
 /** Só a jogatina atual: onde está jogando e se é de novo. */
 function CurrentPlaythrough({ entry }: { entry: ShelfEntryDto }) {
   const runs = startedRuns(entry);
   const current = [...runs].reverse().find((run) => run.completionTier === "None");
   const platform = current?.platform ?? entry.platform;
-  const state = entry.status === "pausados" ? "Pausado" : entry.status === "abandonados" ? "Abandonado" : "Jogando";
+  const state = entry.status === "pausados" ? "Pausado" : "Jogando";
   return (
     <p className="font-hud-mono flex flex-wrap items-center gap-x-2 text-xs text-zinc-200">
       <span className="inline-flex items-center gap-1.5">
@@ -131,25 +101,15 @@ export function ShelfActiveView({
     );
   }
 
+  const showingPaused = props.entries[0]?.status === "pausados";
+
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-5 pt-4 xl:grid-cols-2">
+    <GroupSection title={showingPaused ? "Pausado" : "Jogando agora"} subtitle={String(props.entries.length)}>
       {props.entries.map((entry) => {
         const vm = buildShelfCardViewModel(entry);
         return (
-          <article key={entry.id} data-testid={`shelf-card-${entry.id}`} className="flex min-w-0 gap-4 border-t border-white/[0.12] pt-3.5">
-            <SelectCheckbox entry={entry} {...props} className="mt-1" />
-            <ShelfCardCoverButton
-              entry={entry}
-              onOpenCampaignDrawer={props.onOpen}
-              className="group aspect-[3/4] w-20 shrink-0 self-start overflow-hidden rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] sm:w-28"
-            />
-            <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-              <div>
-                <button type="button" onClick={() => props.onOpen(entry)} className="text-left text-base font-semibold text-white hover:text-[#D8B4FE]">
-                  {entry.title}
-                </button>
-                <p className="mt-0.5 text-[13px] text-slate-400">{getEntryMetaLine(entry)}</p>
-              </div>
+          <GameRow key={entry.id} {...props} entry={entry}>
+            <div className="mt-2.5 flex flex-col gap-2.5">
               <div className="space-y-2">
                 <CurrentPlaythrough entry={entry} />
                 {!vm.isPaused && <TimeColumns played={vm.playedTime} estimates={vm.estimates} />}
@@ -157,9 +117,9 @@ export function ShelfActiveView({
               <Checkpoint entry={entry} onOpen={props.onOpen} />
               {renderActions(entry)}
             </div>
-          </article>
+          </GameRow>
         );
       })}
-    </div>
+    </GroupSection>
   );
 }

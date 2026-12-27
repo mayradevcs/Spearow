@@ -137,8 +137,12 @@ export function CampaignRunCard({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="font-hud-mono flex flex-wrap items-center gap-x-2 text-xs text-zinc-300">
             <span className="text-[#38BDF8]">Run #{runNumber}</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-white">{run.platform}</span>
+            {run.platform && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="text-white">{run.platform}</span>
+              </>
+            )}
             {!isActiveRun && run.completedYear ? <span className="tabular-nums text-white">{run.completedYear}</span> : null}
             {isCompletedRun && tierLabel ? (
               <span className={COMPLETION_TIER_TEXT_CLASS[run.completionTier]}>{tierLabel}</span>

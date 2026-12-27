@@ -20,36 +20,17 @@ export function buildLogSessionPayload(
   entry: ShelfEntryDto,
   resolvedShelfEntryId: string,
   durationMinutes: number,
-  checkpointNote: string
+  checkpointNote: string,
+  platform?: string
 ): LogSessionRequestDto {
   const trimmedNote = checkpointNote.trim().slice(0, MAX_CHECKPOINT_LENGTH);
-  const metadataPlatforms =
-    entry.platforms.length > 0
-      ? entry.platforms
-      : (entry.officialPlatforms ?? []);
-
   return {
     shelfEntryId: resolvedShelfEntryId,
     durationMinutes,
     checkpointNote: trimmedNote.length > 0 ? trimmedNote : null,
     ...(entry.igdbId && entry.igdbId > 0 ? { igdbId: entry.igdbId } : {}),
     title: entry.title,
-    coverUrl: entry.coverUrl || null,
-    releaseYear: entry.releaseYear > 0 ? entry.releaseYear : null,
-    developer: entry.developer ?? null,
-    platforms: metadataPlatforms,
-    genres: entry.genres,
-    themes: entry.themes,
-    ...(entry.timeToBeatHastilyMinutes != null
-      ? { timeToBeatHastilyMinutes: entry.timeToBeatHastilyMinutes }
-      : {}),
-    ...(entry.timeToBeatNormallyMinutes != null
-      ? { timeToBeatNormallyMinutes: entry.timeToBeatNormallyMinutes }
-      : {}),
-    ...(entry.timeToBeatCompletelyMinutes != null
-      ? { timeToBeatCompletelyMinutes: entry.timeToBeatCompletelyMinutes }
-      : {}),
-    ...(entry.summary ? { summary: entry.summary } : {}),
+    ...(platform ? { platform } : {}),
   };
 }
 

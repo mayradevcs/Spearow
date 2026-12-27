@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../app/AuthContext";
 import { isAbortError, type ApiClient } from "../../../shared/api/apiClient";
 import {
@@ -13,6 +14,7 @@ import {
   normalizeCampaignRun,
   type RawCampaignRun,
 } from "../../../shared/lib/campaignRuns";
+import { QUERY_KEYS } from "../../../shared/api/queryKeys";
 import { MIN_SEARCH_QUERY_LENGTH } from "../../../shared/lib/useDebouncedValue";
 
 interface RawSearchGameItem {
@@ -30,6 +32,7 @@ interface RawSearchGameItem {
   availableShelfPlatforms?: string[] | null;
   themes?: string[] | null;
   gameModes?: string[] | null;
+  bannerUrl?: string | null;
   timeToBeatHastilyMinutes?: number | null;
   timeToBeatNormallyMinutes?: number | null;
   timeToBeatCompletelyMinutes?: number | null;
@@ -42,7 +45,6 @@ interface RawSearchGameItem {
   franchiseSlug?: string | null;
   franchiseName?: string | null;
   collectionName?: string | null;
-  criticRating?: number | null;
   registeredPlatforms?: string[] | null;
   existingUserGameId?: string | null;
   userGameId?: string | null;
@@ -92,6 +94,7 @@ function normalizeGameItem(item: RawSearchGameItem): CatalogGameDto {
     availableShelfPlatforms,
     themes: normalizeTags(item.themes),
     gameModes: normalizeTags(item.gameModes),
+    bannerUrl: item.bannerUrl ?? null,
     timeToBeatHastilyMinutes: item.timeToBeatHastilyMinutes ?? null,
     timeToBeatNormallyMinutes: item.timeToBeatNormallyMinutes ?? null,
     timeToBeatCompletelyMinutes: item.timeToBeatCompletelyMinutes ?? null,
@@ -104,7 +107,6 @@ function normalizeGameItem(item: RawSearchGameItem): CatalogGameDto {
     franchiseSlug: item.franchiseSlug ?? null,
     franchiseName: item.franchiseName ?? item.collectionName ?? null,
     collectionName: item.collectionName ?? item.franchiseName ?? null,
-    criticRating: item.criticRating ?? null,
     registeredPlatforms: normalizeTags(item.registeredPlatforms),
     existingUserGameId: item.existingUserGameId ?? item.userGameId ?? null,
     runs: (item.runs ?? []).map(normalizeCampaignRun),
@@ -153,11 +155,12 @@ export async function fetchDiscoverGames(
 export async function searchGamesRequest(
   apiClient: ApiClient,
   query: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  discover = () => fetchDiscoverGames(apiClient, signal)
 ): Promise<CatalogGameDto[]> {
   const trimmed = query.trim();
   if (trimmed.length < MIN_SEARCH_QUERY_LENGTH) {
-    const sections = await fetchDiscoverGames(apiClient, signal);
+    const sections = await discover();
     const unique = new Map<number, CatalogGameDto>();
     for (const section of sections) {
       for (const game of section.games) {
@@ -176,6 +179,7 @@ export async function searchGamesRequest(
 
 export function useGameSearchQuery(debouncedQuery: string, enabled: boolean) {
   const { apiClient } = useAuth();
+  const queryClient = useQueryClient();
   const trimmed = debouncedQuery.trim();
   const effectiveQuery =
     trimmed.length >= MIN_SEARCH_QUERY_LENGTH ? trimmed : "";
@@ -194,7 +198,14 @@ export function useGameSearchQuery(debouncedQuery: string, enabled: boolean) {
     setIsFetching(true);
     setIsError(false);
 
-    searchGamesRequest(apiClient, effectiveQuery, controller.signal)
+    searchGamesRequest(apiClient, effectiveQuery, controller.signal, () =>
+      // Mesma chave da tela do Catálogo: abrir a paleta não repete a chamada.
+      queryClient.fetchQuery({
+        queryKey: QUERY_KEYS.discoverGames,
+        queryFn: ({ signal }) => fetchDiscoverGames(apiClient, signal),
+        staleTime: 5 * 60_000,
+      })
+    )
       .then((items) => {
         if (!controller.signal.aborted) {
           setData(items);
@@ -217,7 +228,22 @@ export function useGameSearchQuery(debouncedQuery: string, enabled: boolean) {
     return () => {
       controller.abort();
     };
-  }, [apiClient, effectiveQuery, enabled]);
+  }, [apiClient, queryClient, effectiveQuery, enabled]);
 
   return { data, isFetching, isError };
+}
+
+/** Lançamentos mais aguardados, já em ordem de data. */
+export function useUpcomingGamesQuery() {
+  const { apiClient } = useAuth();
+  return useQuery({
+    queryKey: QUERY_KEYS.upcomingGames,
+    queryFn: async () => {
+      const data = await apiClient.get<{ items?: RawSearchGameItem[] }>("/api/games/upcoming");
+      if (!data?.items) throw new Error("Resposta inválida dos lançamentos.");
+      return data.items.map(normalizeGameItem);
+    },
+    staleTime: 60 * 60_000,
+    retry: false,
+  });
 }

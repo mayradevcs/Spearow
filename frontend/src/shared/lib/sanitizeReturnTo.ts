@@ -3,7 +3,8 @@ export function sanitizeReturnTo(
   fallback = "/"
 ): string {
   const candidate = (url ?? "").trim();
-  if (candidate.startsWith("/") && !candidate.startsWith("//")) {
+  // O parser de URL ignora tab e quebra de linha e trata "\" como "/".
+  if (/^\/(?![\/\\])[^\x00-\x1f\\]*$/.test(candidate)) {
     return candidate;
   }
   return fallback;

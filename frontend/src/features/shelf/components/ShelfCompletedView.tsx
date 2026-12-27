@@ -7,7 +7,7 @@ import {
 } from "../../../shared/constants/shelfStatus";
 import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
 import { ShelfCardCoverButton } from "./ShelfCardParts";
-import { ShelfFilterDropdown } from "./ShelfFilterDropdown";
+import { ShelfFilterDropdown } from "../../../shared/ui/ShelfFilterDropdown";
 import { getEntryMetaLine } from "./shelfCardHelpers";
 import {
   FilterTabs,

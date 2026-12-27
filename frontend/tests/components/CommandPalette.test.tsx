@@ -277,8 +277,7 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
       </TestQueryProvider>
     );
 
-    expect(await screen.findByText(/Sandfall Interactive/)).toBeInTheDocument();
-    expect(screen.queryByText(/Single-player/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(mockCatalogGames[0]!.title)).toBeInTheDocument();
     expect(screen.getAllByText("PS5").length).toBeGreaterThan(0);
 
     // Não deve exibir os botões de ação direta no card da busca

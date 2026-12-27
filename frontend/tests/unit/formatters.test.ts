@@ -2,20 +2,11 @@ import { describe, expect, test } from "bun:test";
 import {
   formatCampaignHours,
   formatDurationCompact,
-  formatHoursDecimal,
-  formatRelativeDate,
   formatRelativeTimePtBr,
   formatShortChartDate,
 } from "../../src/shared/lib/formatters";
 
 describe("formatters (pt-BR)", () => {
-  test("formata horas com vírgula decimal", () => {
-    expect(formatHoursDecimal(90)).toBe("1,5 h");
-    expect(formatHoursDecimal(45)).toBe("0,8 h");
-    expect(formatHoursDecimal(120)).toBe("2 h");
-    expect(formatHoursDecimal(0)).toBe("0 h");
-  });
-
   test("formata duração em formato compacto", () => {
     expect(formatDurationCompact(90)).toBe("1h 30m");
     expect(formatDurationCompact(45)).toBe("45m");
@@ -38,13 +29,6 @@ describe("formatters (pt-BR)", () => {
     expect(formatCampaignHours(null)).toBeNull();
     expect(formatCampaignHours(undefined)).toBeNull();
     expect(formatCampaignHours(Number.NaN)).toBeNull();
-  });
-
-  test("formata datas relativas Hoje, Ontem e DD/MM/AAAA", () => {
-    const today = "2026-11-28";
-    expect(formatRelativeDate("2026-11-28", today)).toBe("Hoje");
-    expect(formatRelativeDate("2026-11-27", today)).toBe("Ontem");
-    expect(formatRelativeDate("2026-11-15", today)).toBe("15/11/2026");
   });
 
   test("formata rótulos curtos de gráfico Hoje, Ontem e DD/MM", () => {

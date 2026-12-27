@@ -13,6 +13,13 @@ import type {
 } from "../../../shared/api/types";
 import { fetchMyShelfWithProgression } from "../api/shelfApi";
 
+/** Jogo saindo de "Quero Jogar", à espera da plataforma. */
+export interface PendingPlatform {
+  entry: ShelfEntryDto;
+  status: Exclude<ShelfStatusSlug, "quero-jogar" | "finalizados">;
+  checkpointNote?: string | null;
+}
+
 interface UseShelfActionsParams {
   shelfProp?: ShelfEntryDto[];
   onCompleteGame?: (
@@ -33,14 +40,12 @@ interface UseShelfActionsParams {
       completionYear?: number | null;
     }
   ) => Promise<void>;
-  onExitAbandoned: () => void;
 }
 
 export function useShelfActions({
   shelfProp,
   onCompleteGame,
   onMoveStatus,
-  onExitAbandoned,
 }: UseShelfActionsParams) {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -51,6 +56,7 @@ export function useShelfActions({
   const [drawerGameId, setDrawerGameId] = useState<string | null>(null);
   const [completingEntry, setCompletingEntry] = useState<ShelfEntryDto | null>(null);
   const [pausingEntry, setPausingEntry] = useState<ShelfEntryDto | null>(null);
+  const [pendingPlatform, setPendingPlatform] = useState<PendingPlatform | null>(null);
 
   const syncStatusViaApi = async (
     gameId: string,
@@ -113,6 +119,11 @@ export function useShelfActions({
     entry: ShelfEntryDto,
     payload: { checkpointNote: string | null }
   ) => {
+    if (entry.status === "quero-jogar") {
+      setPendingPlatform({ entry, status: "pausados", checkpointNote: payload.checkpointNote });
+      return;
+    }
+
     const wasAlreadyPaused = entry.status === "pausados";
     if (onMoveStatus) {
       await onMoveStatus(entry.id, "pausados", {
@@ -125,7 +136,6 @@ export function useShelfActions({
     }
 
     if (!wasAlreadyPaused) {
-      onExitAbandoned();
       navigate("/estante/pausados");
     }
   };
@@ -149,7 +159,6 @@ export function useShelfActions({
     }
 
     if (!wasAlreadyCompleted) {
-      onExitAbandoned();
       navigate("/estante/zerados");
     }
   };
@@ -168,6 +177,11 @@ export function useShelfActions({
     }
 
     const nonCompleted = nextStatus as Exclude<ShelfStatusSlug, "finalizados">;
+    if (entry.status === "quero-jogar" && nonCompleted !== "quero-jogar") {
+      if (!isAuthenticated && !onMoveStatus) return openAuthModal("login");
+      setPendingPlatform({ entry, status: nonCompleted as PendingPlatform["status"] });
+      return;
+    }
     if (onMoveStatus) {
       await onMoveStatus(entry.id, nonCompleted);
     } else if (isAuthenticated) {
@@ -177,27 +191,14 @@ export function useShelfActions({
     }
   };
 
-  /** Muda o status sem abrir modal nem navegar (edição em massa). */
-  const applyEntryStatus = async (
-    entry: ShelfEntryDto,
-    status: ShelfStatusSlug
-  ) => {
-    if (status === "finalizados") {
-      const platform = entry.playedPlatform ?? entry.platform;
-      if (onCompleteGame) {
-        await onCompleteGame(entry.id, {
-          completed100Percent: false,
-          completionYear: null,
-          platform,
-        });
-      } else {
-        await syncStatusViaApi(entry.gameId, status, { completionYear: null, platform });
-      }
-    } else if (onMoveStatus) {
-      await onMoveStatus(entry.id, status);
-    } else {
-      await syncStatusViaApi(entry.gameId, status);
-    }
+  const handleChoosePlatform = async (platform: string) => {
+    if (!pendingPlatform) return;
+    const { entry, status, checkpointNote } = pendingPlatform;
+    const options = { platform, ...(checkpointNote ? { checkpointNote } : {}) };
+    if (onMoveStatus) await onMoveStatus(entry.id, status, options);
+    else await syncStatusViaApi(entry.gameId, status, options);
+    setPendingPlatform(null);
+    if (status === "pausados") navigate("/estante/pausados");
   };
 
   return {
@@ -205,7 +206,6 @@ export function useShelfActions({
     isShelfLoading: isShelfEmpty && shelfQuery.isPending,
     isShelfError: isShelfEmpty && shelfQuery.isError,
     refetchShelf: () => void shelfQuery.refetch(),
-    applyEntryStatus,
     sessionModalEntry, setSessionModalEntry,
     drawerEntry, setDrawerGameId, closeDrawer,
     completingEntry, setCompletingEntry,
@@ -214,5 +214,8 @@ export function useShelfActions({
     handleConfirmPause,
     handleConfirmCompletion,
     handleCardMoveStatus,
+    pendingPlatform,
+    cancelPendingPlatform: () => setPendingPlatform(null),
+    handleChoosePlatform,
   };
 }

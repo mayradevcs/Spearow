@@ -92,14 +92,16 @@ const sampleEntries: ShelfEntryDto[] = [
 ];
 
 describe("shelfFilters", () => {
-  test("extrai opções de gênero, tipo de jogo", () => {
+  test("extrai opções de gênero, estilo de jogo e porte da campanha", () => {
     const genres = extractGenreOptions(sampleEntries);
     expect(genres.map((g) => g.value)).toContain("RPG");
     expect(genres.map((g) => g.value)).toContain("Indie");
 
     const typeGroups = extractGameTypeGroups(sampleEntries);
     expect(typeGroups.some((g) => g.label === "Porte da campanha")).toBe(true);
-    expect(typeGroups.some((g) => g.label === "Plataforma")).toBe(false);
+    expect(
+      typeGroups.find((g) => g.label === "Estilo de jogo")?.options.map((o) => o.value).sort()
+    ).toEqual(["style:action-adventure", "style:indie", "style:platform-metroidvania", "style:rpg"]);
     expect(
       extractGameTypeGroups(sampleEntries, false).some((g) => g.label === "Porte da campanha")
     ).toBe(false);

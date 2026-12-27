@@ -1,7 +1,7 @@
 import { ArrowRight, Check, Gamepad2, Sparkles, UserRound } from "lucide-react";
 import { PROFILE_PLATFORMS } from "../../../shared/constants/platforms";
 import { getAvatarInitials } from "../../../shared/lib/formatters";
-import { MAX_BIO_LENGTH } from "../../profile/components/ProfileIdentityFields";
+import { MAX_BIO_LENGTH } from "../../profile";
 
 const MAX_DISPLAY_NAME_LENGTH = 60;
 

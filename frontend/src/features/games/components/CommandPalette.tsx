@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { AnimatePresence, motion } from "motion/react";
-import { Command, Loader2, Search, X } from "lucide-react";
+import { Search, Users, X } from "lucide-react";
 import type { CatalogGameDto, ShelfEntryDto } from "../../../shared/api/types";
+import {
+  getShelfStatusMeta,
+  SHELF_STATUS_LABELS,
+  SHELF_STATUS_TEXT_CLASS,
+} from "../../../shared/constants/shelfStatus";
+import { formatCampaignHours } from "../../../shared/lib/formatters";
 import {
   MIN_SEARCH_QUERY_LENGTH,
   SEARCH_DEBOUNCE_MS,
   useDebouncedValue,
 } from "../../../shared/lib/useDebouncedValue";
+import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { useGameSearchQuery } from "../api/gamesApi";
-import { CommandPaletteResultItem } from "./CommandPaletteResultItem";
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -19,32 +24,7 @@ export interface CommandPaletteProps {
   debounceMs?: number;
 }
 
-export function CommandPalette({
-  open,
-  onOpenChange,
-  shelf,
-  onSelectGame,
-  debounceMs = SEARCH_DEBOUNCE_MS,
-}: CommandPaletteProps) {
-  const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  const debouncedQuery = useDebouncedValue(query, debounceMs);
-  const searchQuery = useGameSearchQuery(debouncedQuery, open);
-  const results = searchQuery.data ?? [];
-
-  const shelfLookup = useMemo(() => {
-    const gameIds = new Set<string>();
-    const igdbIds = new Set<number>();
-    for (const entry of shelf) {
-      gameIds.add(entry.gameId);
-      if (entry.igdbId && entry.igdbId > 0) {
-        igdbIds.add(entry.igdbId);
-      }
-    }
-    return { gameIds, igdbIds };
-  }, [shelf]);
-
+export function CommandPalette({ open, onOpenChange, ...results }: CommandPaletteProps) {
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -57,150 +37,125 @@ export function CommandPalette({
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
   }, [open, onOpenChange]);
 
-  useEffect(() => {
-    if (!open) {
-      setQuery("");
-      setActiveIndex(0);
-    }
-  }, [open]);
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80" />
+        <Dialog.Content aria-describedby={undefined} className="janela-ficha fixed inset-x-4 top-[10vh] z-50 mx-auto max-w-2xl overflow-hidden rounded-xl border border-white/10 bg-[#111622] focus:outline-none">
+          <Dialog.Title className="sr-only">Busca rápida de jogos</Dialog.Title>
+          {/* Montado só com a janela aberta: fechar zera o que foi digitado. */}
+          <PaletteBody {...results} />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
 
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [debouncedQuery]);
+function PaletteBody({
+  shelf,
+  onSelectGame,
+  debounceMs = SEARCH_DEBOUNCE_MS,
+}: Pick<CommandPaletteProps, "shelf" | "onSelectGame" | "debounceMs">) {
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const debouncedQuery = useDebouncedValue(query, debounceMs);
+  const searchQuery = useGameSearchQuery(debouncedQuery, true);
+  const games = searchQuery.data ?? [];
 
-  const handleKeyDownInside = (e: ReactKeyboardEvent) => {
-    if (results.length === 0) return;
+  useEffect(() => setActiveIndex(0), [debouncedQuery]);
 
-    if (e.key === "ArrowDown") {
+  const handleKeyDown = (e: ReactKeyboardEvent) => {
+    if (!games.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      setActiveIndex((prev) => (prev + 1) % results.length);
-    } else if (e.key === "ArrowUp") {
+      setActiveIndex((i) => (i + (e.key === "ArrowDown" ? 1 : games.length - 1)) % games.length);
+    } else if (e.key === "Enter" && onSelectGame && games[activeIndex]) {
       e.preventDefault();
-      setActiveIndex((prev) => (prev - 1 + results.length) % results.length);
-    } else if (e.key === "Enter" && onSelectGame) {
-      const activeGame = results[activeIndex];
-      if (activeGame) {
-        e.preventDefault();
-        onSelectGame(activeGame);
-      }
+      onSelectGame(games[activeIndex]);
     }
   };
 
-  const portalContent = open ? (
-    <Dialog.Portal forceMount>
-      <Dialog.Overlay asChild>
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.14 }}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm"
-        />
-      </Dialog.Overlay>
-
-      <Dialog.Content asChild>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.97, y: -8 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.97, y: -8 }}
-          transition={{ duration: 0.16, ease: "easeOut" }}
-          onKeyDown={handleKeyDownInside}
-          className="fixed inset-x-4 top-[10vh] z-50 mx-auto max-w-2xl overflow-hidden rounded-xl border border-white/10 bg-[#111622] shadow-2xl focus:outline-none"
-        >
-          <Dialog.Title className="sr-only">Busca rápida de jogos</Dialog.Title>
-          <Dialog.Description className="sr-only">
-            Busque jogos para adicionar em Quero Jogar ou registrar uma sessão
-            concluída.
-          </Dialog.Description>
-
-          <div className="flex items-center gap-3 border-b border-white/[0.08] bg-[#0B0F17] px-4 py-3.5">
-            {searchQuery.isFetching ? (
-              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#38BDF8]" />
-            ) : (
-              <Search className="h-4 w-4 shrink-0 text-zinc-400" />
-            )}
-
-            <input
-              type="search"
-              autoFocus
-              aria-label="Buscar jogos"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar qualquer campanha... (ex: Zelda, Persona 5, Silent Hill)"
-              className="flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
-            />
-
-            <Dialog.Close
-              aria-label="Fechar busca"
-              className="rounded-lg border border-white/10 bg-[#161C2B] p-1 text-zinc-400 transition-colors hover:bg-[#1b2234] hover:text-zinc-100"
-            >
-              <X className="h-4 w-4" />
-            </Dialog.Close>
-          </div>
-
-          <div className="max-h-[24rem] overflow-y-auto p-2">
-            {searchQuery.isError && results.length === 0 ? (
-              <div className="px-4 py-10 text-center" role="alert">
-                <p className="text-sm font-medium text-red-200">
-                  Não foi possível buscar jogos no momento
-                </p>
-                <p className="mt-1 text-xs text-zinc-500">
-                  Verifique sua conexão e tente novamente.
-                </p>
-              </div>
-            ) : searchQuery.isFetching && results.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm text-zinc-400">
-                Buscando...
-              </p>
-            ) : results.length === 0 ? (
-              <div className="px-4 py-10 text-center">
-                <p className="text-sm font-medium text-zinc-300">
-                  Nenhum jogo encontrado
-                </p>
-                <p className="mt-1 text-xs text-zinc-500">
-                  Tente buscar por outro título ou gênero.
-                </p>
-              </div>
-            ) : (
-              <ul role="listbox" className="space-y-1">
-                {results.map((game, index) => {
-                  const isOnShelf =
-                    shelfLookup.gameIds.has(game.id) ||
-                    (game.igdbId > 0 && shelfLookup.igdbIds.has(game.igdbId));
-                  return (
-                    <CommandPaletteResultItem
-                      key={game.id}
-                      game={game}
-                      isSelected={index === activeIndex}
-                      isOnShelf={isOnShelf}
-                      onHover={() => setActiveIndex(index)}
-                      onSelect={(selected) => onSelectGame?.(selected)}
-                    />
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-
-          <footer className="flex items-center justify-between border-t border-white/[0.08] bg-[#0B0F17]/90 px-4 py-2 text-[11px] text-zinc-500">
-            <span>
-              {debouncedQuery.trim().length >= MIN_SEARCH_QUERY_LENGTH
-                ? "Busca ao vivo • ↑↓ navegar • Esc fechar"
-                : `Digite ${MIN_SEARCH_QUERY_LENGTH}+ letras para buscar • Esc fechar`}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Command className="h-3 w-3" />
-              <span>Ctrl+K / Cmd+K</span>
-            </span>
-          </footer>
-        </motion.div>
-      </Dialog.Content>
-    </Dialog.Portal>
-  ) : null;
-
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <AnimatePresence>{portalContent}</AnimatePresence>
-    </Dialog.Root>
+    <div onKeyDown={handleKeyDown}>
+      <div className="flex items-center gap-3 border-b border-white/[0.12] px-4 py-3">
+        <Search className={`h-4 w-4 shrink-0 ${searchQuery.isFetching ? "animate-pulse text-[#C4B5FD]" : "text-zinc-400"}`} />
+        <input
+          type="search"
+          autoFocus
+          aria-label="Buscar jogos"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Buscar por título..."
+          className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        />
+        <Dialog.Close aria-label="Fechar busca" className="p-1 text-zinc-400 hover:text-white">
+          <X className="h-4 w-4" />
+        </Dialog.Close>
+      </div>
+
+      <div className="max-h-[60vh] overflow-y-auto [scrollbar-color:#1e293b_transparent] [scrollbar-width:thin]">
+        {searchQuery.isError && !games.length ? (
+          <p role="alert" className="py-10 text-center text-sm text-rose-200">
+            Não foi possível buscar jogos no momento
+          </p>
+        ) : !games.length ? (
+          <p role="status" className="py-10 text-center text-sm text-zinc-400">
+            {searchQuery.isFetching ? "Buscando..." : "Nenhum jogo encontrado"}
+          </p>
+        ) : (
+          <ul role="listbox" aria-label="Jogos">
+            {games.map((game, index) => {
+              const entry = shelf.find(
+                (e) => e.gameId === game.id || (game.igdbId > 0 && e.igdbId === game.igdbId)
+              );
+              const StatusIcon = entry && getShelfStatusMeta(entry.status).icon;
+              const hours = formatCampaignHours(game.mainStoryMinutes);
+              const active = index === activeIndex;
+              return (
+                <li key={game.id} role="option" aria-selected={active} onMouseEnter={() => setActiveIndex(index)} className="border-b border-white/[0.06] last:border-0">
+                  <button
+                    type="button"
+                    onClick={() => onSelectGame?.(game)}
+                    className={`flex w-full items-center gap-3 border-l-4 px-3 py-2 text-left ${active ? "border-[#8B5CF6] bg-white/[0.05]" : "border-transparent"}`}
+                  >
+                    <span className="h-16 w-12 shrink-0 overflow-hidden bg-[#0B0F17]">
+                      {game.coverUrl && <img src={game.coverUrl} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-white">{game.title}</span>
+                      <span className="font-hud-mono flex items-center gap-1.5 text-xs text-zinc-400">
+                        {[game.releaseYear || null, hours && `~${hours}`].filter(Boolean).join(" · ")}
+                        {game.gameModes.includes("Cooperativo") && <Users aria-label="Cooperativo" className="h-3.5 w-3.5 text-[#7DD3FC]" />}
+                      </span>
+                      <span className="mt-1 flex items-center gap-2 text-zinc-400">
+                        {game.officialPlatforms.slice(0, 5).map((platform) => (
+                          <span key={platform} title={platform}>
+                            <PlatformIcon platform={platform} className="h-3.5 w-3.5" />
+                            <span className="sr-only">{platform}</span>
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                    {entry && StatusIcon && (
+                      <span className={`font-hud-mono inline-flex shrink-0 items-center gap-1.5 text-[11px] uppercase tracking-wider ${SHELF_STATUS_TEXT_CLASS[entry.status]}`}>
+                        <StatusIcon className="h-3.5 w-3.5" />
+                        {SHELF_STATUS_LABELS[entry.status]}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <p className="font-hud-mono border-t border-white/[0.12] px-4 py-2 text-[11px] text-zinc-500">
+        {debouncedQuery.trim().length < MIN_SEARCH_QUERY_LENGTH
+          ? `Digite ${MIN_SEARCH_QUERY_LENGTH}+ letras`
+          : "↑↓ navegar · Enter abrir"}{" "}
+        · Esc fechar
+      </p>
+    </div>
   );
 }

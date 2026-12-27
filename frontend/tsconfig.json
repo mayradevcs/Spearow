@@ -19,5 +19,6 @@
       "@/*": ["./src/*"]
     }
   },
+  "exclude": ["src/__dev__"],
   "include": ["src", "tests"]
 }

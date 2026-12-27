@@ -1,3 +1,4 @@
+import { coverSrcSet } from "../../../shared/lib/formatters";
 import { useMemo, useState } from "react";
 import { Plus, Star, Zap } from "lucide-react";
 import type {
@@ -232,7 +233,7 @@ export function ProfileFavoritesRow({
                         onClick={() => setEditingSlot(slot.key)}
                         className="group flex aspect-[2/3] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-white/[0.14] bg-[#0B0F17] p-3 text-center hover:bg-[#0E1420] hover:border-[#8B5CF6]/50 transition-all duration-200"
                       >
-                        <Plus className="h-5 w-5 text-slate-400 transition-transform group-hover:scale-105 group-hover:text-slate-200" />
+                        <Plus className="h-5 w-5 text-slate-400 transition-[filter] group-hover:brightness-110 group-hover:text-slate-200" />
                         <span className="text-xs font-medium text-slate-400 group-hover:text-slate-200">
                           {slot.emptyPrompt}
                         </span>
@@ -269,6 +270,7 @@ export function ProfileFavoritesRow({
                         {slot.coverUrl ? (
                           <img
                             src={slot.coverUrl}
+                            srcSet={coverSrcSet(slot.coverUrl)}
                             alt={slot.title ?? slot.hudTag}
                             className="h-full w-full object-cover"
                           />
@@ -281,6 +283,7 @@ export function ProfileFavoritesRow({
                     ) : slot.coverUrl ? (
                       <img
                         src={slot.coverUrl}
+                        srcSet={coverSrcSet(slot.coverUrl)}
                         alt={slot.title ?? slot.hudTag}
                         className="h-full w-full object-cover"
                       />

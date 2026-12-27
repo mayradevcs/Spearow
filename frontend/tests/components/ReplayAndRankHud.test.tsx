@@ -67,7 +67,7 @@ const multiRunEntry: ShelfEntryDto = {
 };
 
 describe("Replay multi-plataforma e histórico de campanhas", () => {
-  test("GameDossierModal exibe banner JÁ NA ESTANTE, bloqueia edição manual/replay e direciona para a estante com o jogo", () => {
+  test("GameDossierModal avisa que já está na estante, bloqueia edição manual/replay e direciona para a estante com o jogo", () => {
     const igdbWithRegistered: CatalogGameDto = {
       ...mockCatalogGames[0]!,
       id: "400",
@@ -81,6 +81,8 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
     };
 
     render(
+      <QueryProvider>
+      <AuthProvider disableAutoRefresh>
       <MemoryRouter>
         <GameDossierModal
           game={igdbWithRegistered}
@@ -96,15 +98,13 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
           onAddToShelf={async () => {}}
         />
       </MemoryRouter>
+      </AuthProvider>
+      </QueryProvider>
     );
 
-    expect(
-      screen.getByText(/JÁ NA ESTANTE \/\/ REGISTRADO EM: PS2/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Registrar Replay" })
-    ).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Plataforma")).not.toBeInTheDocument();
+    expect(screen.getByText("já está na sua estante")).toBeInTheDocument();
+    expect(screen.getByText("no PS2")).toBeInTheDocument();
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
 
     const goToShelfLink = screen.getByRole("link", {
       name: /Ir para estante/i,

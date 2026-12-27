@@ -129,6 +129,8 @@ export function ProfileWantToPlayBox({
                     >
                       {entry.coverUrl ? (
                         <img
+                          loading="lazy"
+                          decoding="async"
                           src={entry.coverUrl}
                           alt={entry.title}
                           className="h-full w-full object-cover"
@@ -141,6 +143,8 @@ export function ProfileWantToPlayBox({
                     </button>
                   ) : entry.coverUrl ? (
                     <img
+                      loading="lazy"
+                      decoding="async"
                       src={entry.coverUrl}
                       alt={entry.title}
                       className="h-full w-full object-cover"

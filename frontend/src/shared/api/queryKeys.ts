@@ -16,7 +16,14 @@ export const QUERY_KEYS = {
   publicProfileFriends: (username: string) =>
     ["public-profile-friends", username.toLowerCase()] as const,
   feed: ["feed"] as const,
+  /** Começa com "feed" para ser invalidado junto com ele. */
+  friendsFeed: ["feed", "friends"] as const,
   communityStats: ["community-stats"] as const,
+  catalog: ["catalog"] as const,
+  discoverGames: ["discover-games"] as const,
+  franchises: (query: string) => ["franchises", query] as const,
+  communityHighlights: ["community-highlights"] as const,
+  upcomingGames: ["upcoming-games"] as const,
   gameSessions: (gameId?: string) =>
     gameId ? (["game-sessions", gameId] as const) : (["game-sessions"] as const),
 };
@@ -48,4 +55,20 @@ export async function invalidateSessionQueries(
   }
 
   await Promise.all(tasks);
+}
+
+/** Tudo que muda quando uma amizade é pedida, aceita ou desfeita. */
+export async function invalidateSocialQueries(queryClient: QueryClient) {
+  await Promise.all(
+    [
+      QUERY_KEYS.friends,
+      QUERY_KEYS.friendRequests,
+      QUERY_KEYS.notifications,
+      QUERY_KEYS.feed,
+      ["public-profile"],
+      ["public-profile-sessions"],
+      ["public-profile-shelf"],
+      ["public-profile-friends"],
+    ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+  );
 }

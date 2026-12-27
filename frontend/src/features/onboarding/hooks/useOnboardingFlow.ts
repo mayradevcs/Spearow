@@ -13,7 +13,7 @@ import type {
 } from "../../../shared/api/types";
 import { filterOfficialPlatforms } from "../../../shared/constants/platforms";
 import { slugifyText } from "../../../shared/lib/formatters";
-import { useProfileMutations } from "../../profile/api/profileApi";
+import { useProfileMutations } from "../../profile";
 
 export const MAX_WANT_TO_PLAY_GAMES = 2;
 

@@ -1,11 +1,14 @@
-import { Link } from "react-router";
+import { Fragment, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { RotateCcw } from "lucide-react";
+import { Link } from "react-router";
+import { Users, X } from "lucide-react";
+import { useAuth } from "../../../app/AuthContext";
 import type { CatalogGameDto, ShelfEntryDto } from "../../../shared/api/types";
+import { formatUnreleasedTag, SHELF_STATUS_LABELS } from "../../../shared/constants/shelfStatus";
+import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
+import { canRemoveFromBacklog, useRemoveFromBacklog } from "../hooks/useRemoveFromBacklog";
+import { isCooperative, type GameDossierAddPayload } from "../lib/dossierHelpers";
 import { AddToShelfForm } from "./AddToShelfForm";
-import { GameDossierHeader } from "./GameDossierHeader";
-import { GameDossierMeta } from "./GameDossierMeta";
-import type { GameDossierAddPayload } from "../lib/dossierHelpers";
 import { useGameDossierForm } from "./useGameDossierForm";
 
 export interface GameDossierModalProps {
@@ -15,127 +18,219 @@ export interface GameDossierModalProps {
   onAddToShelf: (payload: GameDossierAddPayload) => Promise<void>;
 }
 
-interface AlreadyOnShelfBannerProps {
-  registeredPlatforms: string[];
-  shelfLinkTo: string;
-  onClose: () => void;
+const LABEL_CLASS = "font-hud-mono text-[11px] uppercase leading-5 tracking-wider text-zinc-400";
+const CHIP_CLASS = "hud-cut-sm inline-flex h-8 items-center bg-[#8B5CF6]/30 px-3 font-semibold text-white";
+
+export function GameDossierModal(props: GameDossierModalProps) {
+  // A chave zera "ler mais" e o desfazer ao trocar de jogo.
+  return props.game ? <Dossier key={props.game.id} {...props} game={props.game} /> : null;
 }
 
-function AlreadyOnShelfBanner({
-  registeredPlatforms,
-  shelfLinkTo,
-  onClose,
-}: AlreadyOnShelfBannerProps) {
-  return (
-    <div className="pt-4 border-t border-white/[0.08] space-y-3">
-      <div
-        role="status"
-        className="space-y-2 rounded-lg border-l-2 border-[#8B5CF6] bg-[#8B5CF6]/12 px-3.5 py-3 text-xs text-[#E9D5FF]"
-      >
-        <div className="font-hud-mono inline-flex items-center gap-1.5 font-semibold tracking-wider">
-          <RotateCcw className="h-3.5 w-3.5 text-[#C084FC]" />
-          <span>
-            {registeredPlatforms.length > 0
-              ? `JÁ NA ESTANTE // REGISTRADO EM: ${registeredPlatforms.join(", ")}`
-              : "JÁ NA ESTANTE"}
-          </span>
-        </div>
-        <p className="text-xs leading-relaxed text-zinc-300">
-          Este jogo já possui uma run registrada. Para editar ou registrar mais
-          runs, acesse a estante.
-        </p>
-      </div>
-
-      <div className="flex items-center justify-end gap-2 pt-1">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-lg border border-white/10 bg-[#161C2B] px-3.5 py-2 text-xs font-medium text-zinc-300 hover:bg-[#1b2234] hover:text-white transition-colors"
-        >
-          Fechar
-        </button>
-        <Link
-          to={shelfLinkTo}
-          onClick={onClose}
-          className="hud-cut-sm font-hud-mono border border-[#8B5CF6]/60 bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#E9D5FF] transition-colors"
-        >
-          Ir para estante
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-export function GameDossierModal({
+function Dossier({
   game,
   shelfEntry,
   onClose,
   onAddToShelf,
-}: GameDossierModalProps) {
-  const dossier = useGameDossierForm({
-    game,
-    shelfEntry,
-    onAddToShelf,
-    onClose,
-  });
+}: GameDossierModalProps & { game: CatalogGameDto }) {
+  const { isAuthenticated, openAuthModal } = useAuth();
+  const form = useGameDossierForm({ game, shelfEntry, onAddToShelf, onClose });
+  const removeFromBacklog = useRemoveFromBacklog();
+  const [removal, setRemoval] = useState<"idle" | "busy" | "failed">("idle");
+  const [readAll, setReadAll] = useState(false);
 
-  if (!game) {
-    return null;
-  }
+  const remove = async (entry: ShelfEntryDto) => {
+    setRemoval("busy");
+    try {
+      await removeFromBacklog(entry);
+      setRemoval("idle");
+    } catch {
+      setRemoval("failed");
+    }
+  };
+
+  const submit = async (e: FormEvent) => {
+    // Sem conta, abre o cadastro e a ficha continua aberta com o que foi preenchido.
+    if (!isAuthenticated) {
+      e.preventDefault();
+      openAuthModal("register");
+      return;
+    }
+    await form.handleSubmit(e);
+  };
+
+  const release = game.isUnreleased
+    ? formatUnreleasedTag(game.releaseYear, game.firstReleaseDate)
+    : game.releaseYear || null;
+  const times = [
+    ["História", form.mainStoryLabel],
+    ["Explorar", form.explorerLabel],
+    ["Platina", form.completionistLabel],
+  ].filter(([, hours]) => hours);
+  const banner = game.bannerUrl;
 
   return (
-    <Dialog.Root
-      open={Boolean(game)}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#111622] shadow-2xl focus:outline-none">
-          <GameDossierHeader game={game} />
-
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80" />
+        {/* Ancorada pelo topo: as linhas novas do formulário não deslocam o que já está na tela. */}
+        <Dialog.Content aria-describedby={undefined} className="janela-ficha fixed left-1/2 top-[max(3vh,calc(50%-19.5rem))] z-50 flex max-h-[94vh] w-[calc(100%-1.5rem)] max-w-4xl -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#111622] focus:outline-none">
           <div className="flex-1 overflow-y-auto">
-            <GameDossierMeta
-            game={game}
-            shelfEntry={shelfEntry}
-            mainStoryLabel={dossier.mainStoryLabel}
-            explorerLabel={dossier.explorerLabel}
-            completionistLabel={dossier.completionistLabel}
-            hasAnyDuration={dossier.hasAnyDuration}
-          >
-            {dossier.hasExistingRegistration ? (
-              <AlreadyOnShelfBanner
-                registeredPlatforms={dossier.registeredPlatforms}
-                shelfLinkTo={dossier.shelfLinkTo}
-                onClose={onClose}
-              />
-            ) : (
-              <AddToShelfForm
-                releaseYear={game.releaseYear}
-                firstReleaseDate={game.firstReleaseDate}
-                isUnreleased={Boolean(game.isUnreleased)}
-                maxYear={dossier.maxYear}
-                quickPlatformOptions={dossier.quickPlatformOptions}
-                selectedPlatform={dossier.selectedPlatform}
-                onSelectPlatform={dossier.setSelectedPlatform}
-                selectedStatus={dossier.selectedStatus}
-                onSelectStatus={dossier.setSelectedStatus}
-                selectedCompletionYear={dossier.selectedCompletionYear}
-                onSelectCompletionYear={dossier.setSelectedCompletionYear}
-                selectedCompletionTier={dossier.selectedCompletionTier}
-                onSelectCompletionTier={dossier.setSelectedCompletionTier}
-                pauseCheckpoint={dossier.pauseCheckpoint}
-                onChangePauseCheckpoint={dossier.setPauseCheckpoint}
-                isSubmitting={dossier.isSubmitting}
-                isPlatformInvalid={dossier.isPlatformInvalid}
-                isYearValid={dossier.isYearValid}
-                submitError={dossier.submitError}
-                onSubmit={dossier.handleSubmit}
-                onCancel={onClose}
-              />
-            )}
-          </GameDossierMeta>
+            <div className={`relative flex flex-col justify-end border-b border-white/[0.08] px-5 pb-4 sm:px-6 ${banner ? "h-28 shrink-0 sm:h-[clamp(6.5rem,17vh,14rem)]" : "pt-5"}`}>
+              {banner && (
+                <>
+                  <img src={banner} alt="" className="absolute inset-0 h-full w-full object-cover object-[center_25%]" />
+                  <div className="absolute inset-0 bg-black/35" />
+                </>
+              )}
+              <div className="relative pr-10 [text-shadow:0_1px_8px_rgb(0_0_0/0.9)]">
+                <Dialog.Title className="text-2xl font-bold leading-tight text-white sm:text-3xl">{game.title}</Dialog.Title>
+                <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-slate-200">
+                  {/* No celular não há coluna da capa, então o ano fica aqui. */}
+                  <span className="sm:hidden">{[release, game.developer].filter(Boolean).join(" · ")}</span>
+                  {isCooperative(game) && (
+                    <span className="inline-flex items-center gap-1 text-[#7DD3FC]">
+                      <Users className="h-3.5 w-3.5" /> Campanha cooperativa
+                    </span>
+                  )}
+                </p>
+              </div>
+              <Dialog.Close aria-label="Fechar detalhes do jogo" className="absolute right-3 top-3 rounded-lg bg-[#161C2B] p-2 text-zinc-300 hover:text-white">
+                <X className="h-4 w-4" />
+              </Dialog.Close>
+            </div>
+
+            <div className="grid grid-cols-1 gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-[170px_1fr] sm:px-6">
+              <div className="space-y-3 max-sm:hidden">
+                <div className="aspect-[3/4] w-full overflow-hidden rounded-lg border border-white/10">
+                  {game.coverUrl && <img src={game.coverUrl} alt="" className="h-full w-full object-cover" />}
+                </div>
+                <dl className="space-y-2">
+                  {[
+                    ["Lançamento", release],
+                    ["Estúdio", game.developer],
+                    ["Franquia", game.franchiseName],
+                  ].map(([name, value]) =>
+                    value ? (
+                      <div key={name}>
+                        <dt className={LABEL_CLASS}>{name}</dt>
+                        <dd className="text-sm text-white">{value}</dd>
+                      </div>
+                    ) : null
+                  )}
+                </dl>
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-3">
+                <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+                  {(
+                    [
+                      ["Gênero", game.genres],
+                      ["Temas", game.themes],
+                    ] as const
+                  ).map(([name, values]) =>
+                    values.length ? (
+                      <Fragment key={name}>
+                        <dt className={LABEL_CLASS}>{name}</dt>
+                        <dd className="text-white">{values.join(", ")}</dd>
+                      </Fragment>
+                    ) : null
+                  )}
+                  <dt className={LABEL_CLASS}>Plataformas</dt>
+                  <dd className="flex flex-wrap gap-x-4 gap-y-1 text-white">
+                    {game.officialPlatforms.map((platform) => (
+                      <span key={platform} className="inline-flex items-center gap-1.5">
+                        <PlatformIcon platform={platform} className="h-4 w-4 shrink-0 text-zinc-300" />
+                        {platform}
+                      </span>
+                    ))}
+                  </dd>
+                </dl>
+
+                <div className="border-t border-white/[0.12] pt-3">
+                  <p className={`${LABEL_CLASS} mb-1`}>Tempo para zerar</p>
+                  {times.length ? (
+                    <dl className="font-hud-mono flex flex-wrap gap-x-10 gap-y-2">
+                      {times.map(([name, hours]) => (
+                        <div key={name}>
+                          <dd className="text-2xl font-medium text-white">~{hours}</dd>
+                          <dt className="text-xs text-zinc-300">{name}</dt>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : (
+                    <p className="text-sm text-zinc-300">Sem estimativa</p>
+                  )}
+                </div>
+
+                {game.summary && (
+                  <div>
+                    <p className={`text-[13px] leading-relaxed text-zinc-300 ${readAll ? "" : "line-clamp-2 border-t border-white/[0.12] pt-3"}`}>
+                      {game.summary}
+                    </p>
+                    {game.summary.length > 160 && (
+                      <button type="button" onClick={() => setReadAll(!readAll)} className="pt-1 text-xs text-[#7DD3FC]">
+                        {readAll ? "Ler menos" : "Ler mais"}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {form.hasExistingRegistration ? (
+                  // Mesmo desenho do formulário: linha "Você" e o botão no canto de sempre.
+                  <div className="space-y-3 border-t border-white/[0.12] pt-3">
+                    <div className="grid grid-cols-1 items-center gap-x-3 gap-y-2 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+                      <span className={LABEL_CLASS}>Você</span>
+                      <p className="font-hud-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-300">
+                        {shelfEntry && canRemoveFromBacklog(shelfEntry) ? (
+                          <>
+                            <button type="button" aria-pressed disabled={removal === "busy"} onClick={() => void remove(shelfEntry)} className={`${CHIP_CLASS} transition-[filter] hover:brightness-125 disabled:opacity-50`}>
+                              {SHELF_STATUS_LABELS[shelfEntry.status]}
+                            </button>
+                            <span role="status" className="text-zinc-400">
+                              {removal === "failed" ? "não foi possível tirar, tente de novo" : "clique de novo para tirar"}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            {shelfEntry && <span className={CHIP_CLASS}>{SHELF_STATUS_LABELS[shelfEntry.status]}</span>}
+                            {shelfEntry?.platform && `no ${shelfEntry.playedPlatform ?? shelfEntry.platform}`}
+                            <span className="text-zinc-400">já está na sua estante</span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <div className="flex justify-end">
+                      <Link to={form.shelfLinkTo} onClick={onClose} className="botao-principal font-hud-mono px-5 py-2 text-xs font-semibold [--cor:#2dd4bf]">
+                        Ir para estante
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <AddToShelfForm
+                    releaseYear={game.releaseYear}
+                    firstReleaseDate={game.firstReleaseDate}
+                    isUnreleased={Boolean(game.isUnreleased)}
+                    maxYear={form.maxYear}
+                    quickPlatformOptions={form.quickPlatformOptions}
+                    selectedPlatform={form.selectedPlatform}
+                    onSelectPlatform={form.setSelectedPlatform}
+                    selectedStatus={form.selectedStatus}
+                    onSelectStatus={form.setSelectedStatus}
+                    selectedCompletionYear={form.selectedCompletionYear}
+                    onSelectCompletionYear={form.setSelectedCompletionYear}
+                    selectedCompletionTier={form.selectedCompletionTier}
+                    onSelectCompletionTier={form.setSelectedCompletionTier}
+                    pauseCheckpoint={form.pauseCheckpoint}
+                    onChangePauseCheckpoint={form.setPauseCheckpoint}
+                    isSubmitting={form.isSubmitting}
+                    isPlatformInvalid={form.isPlatformInvalid}
+                    isYearValid={form.isYearValid}
+                    submitError={form.submitError}
+                    onSubmit={submit}
+                  />
+                )}
+              </div>
+            </div>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

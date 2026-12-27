@@ -14,6 +14,11 @@
 }
 
 @layer base {
+  img {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   :root {
     --spearow-bg: #0b0f17;
   }
@@ -27,40 +32,21 @@
 
 @layer components {
   .hud-grid-bg {
-    background-color: #0b0f17;
+    background-color: var(--spearow-bg);
     background-image:
-      radial-gradient(
-        circle at 50% 0%,
-        rgba(139, 92, 246, 0.045),
-        transparent 52%
-      ),
-      radial-gradient(
-        circle at 85% 15%,
-        rgba(56, 189, 248, 0.04),
-        transparent 46%
-      ),
       radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px);
-    background-size:
-      100% 100%,
-      100% 100%,
-      24px 24px;
+    background-size: 24px 24px;
   }
 
   .profile-hud-bg {
-    background-color: #0b0f17;
+    background-color: var(--spearow-bg);
   }
 
   .profile-top-grid {
     background-image:
-      radial-gradient(
-        ellipse 60% 280px at 50% 0%,
-        rgba(139, 92, 246, 0.1),
-        transparent 72%
-      ),
       linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
       linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
     background-size:
-      100% 100%,
       36px 36px,
       36px 36px;
     -webkit-mask-image: linear-gradient(
@@ -212,7 +198,7 @@
   }
 }
 
-/* Cantos chanfrados na estante e nas suas janelas. Capas e imagens ficam como estão.
+/* Cantos chanfrados na estante e nas suas janelas. As capas têm a regra própria, mais abaixo.
    Sem borda, porque a linha sumiria no corte: o preenchimento separa do fundo. */
 .hud-chamfered :is(button, select, input, textarea, div, span, p):is([class~="rounded"], [class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"], [class~="rounded-2xl"]):not([class*="aspect-"]),
 .hud-chamfered:is([class~="rounded-2xl"]) {
@@ -223,4 +209,114 @@
 
 .hud-chamfered :is(button, div, select, input)[class~="border"]:is([class*="bg-[#111622]"], [class*="bg-[#0B0F17]"], [class*="bg-[#161C2B]"]):is([class~="rounded-md"], [class~="rounded-lg"], [class~="rounded-xl"]) {
   background-color: #1a2030;
+}
+
+/* Toda capa de jogo (vinda do IGDB) usa o mesmo corte dos botões, junto com a moldura que só a envolve. */
+img[src*="/t_cover_big"],
+:has(> img[src*="/t_cover_big"]:only-child),
+:has(> :only-child > img[src*="/t_cover_big"]:only-child) {
+  border-radius: 0;
+  border-color: transparent;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+
+/* Cometa do destaque: cruza da esquerda para a direita, some e reaparece. */
+.comet {
+  position: relative;
+  display: block;
+  width: 8rem;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, transparent, #8b5cf6);
+  animation: comet 5.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.comet::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #d8b4fe;
+}
+/* O trilho tem 18rem: 225% da cauda leva a cabeça para fora dele. */
+@keyframes comet {
+  0% { transform: translateX(-100%); opacity: 0; }
+  10% { opacity: 1; }
+  65% { opacity: 1; }
+  80%, 100% { transform: translateX(225%); opacity: 0; }
+}
+
+/* A arte do destaque vai até as bordas da tela sem criar rolagem lateral. */
+body {
+  overflow-x: clip;
+}
+
+/* Botão principal: contorno chanfrado. A cor vem de --cor.
+   A linha é o próprio botão e o preenchimento fica 1px para dentro, porque uma borda comum some no corte. */
+.botao-principal {
+  position: relative;
+  isolation: isolate;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+  background: color-mix(in srgb, var(--cor) 60%, #111622);
+  color: var(--cor);
+}
+.botao-principal::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  clip-path: inherit;
+  background: color-mix(in srgb, var(--cor) 18%, #111622);
+}
+.botao-principal:hover {
+  filter: brightness(1.25);
+}
+
+/* Linhas que somem no final. .linha-some desenha a de baixo; .linhas-somem, a de cima e a de cada item. */
+.linha-some,
+.linhas-somem,
+.linhas-somem > * {
+  background: linear-gradient(to right, rgb(255 255 255 / 0.12) 55%, transparent) bottom / 100% 1px no-repeat;
+}
+.linhas-somem {
+  background-position: top;
+}
+
+/* Suavidade: só opacidade e deslocamento, que o navegador faz sem recalcular a página.
+   Toda tela nova (main > *), troca de aba (.surgir) e janela desce de cima e aparece. */
+@keyframes surgir {
+  from { opacity: 0; transform: translateY(-32px); }
+}
+@keyframes aparecer {
+  from { opacity: 0; }
+}
+main > *,
+.surgir {
+  animation: surgir 450ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+/* O fundo escurece aos poucos; a janela centralizada desce, a gaveta lateral só aparece. */
+[role="dialog"],
+[data-state="open"][class~="inset-0"] {
+  animation: aparecer 300ms ease-out;
+}
+[role="dialog"]:is([class*="-translate-y-1/2"], .janela-ficha) {
+  animation: surgir 450ms cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+/* Linhas que aparecem conforme a escolha na ficha: deslocamento curto. */
+@keyframes revelar {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+.linha-nova {
+  animation: revelar 300ms ease-out;
+}
+/* Quem pede menos movimento continua vendo aparecer, só sem deslizar. */
+@media (prefers-reduced-motion: reduce) {
+  main > *,
+  .surgir,
+  .linha-nova,
+  [role="dialog"]:is([class*="-translate-y-1/2"], .janela-ficha) {
+    animation-name: aparecer;
+  }
 }

@@ -82,7 +82,7 @@ export function LandingPillarsSection() {
                   {pillar.code}
                 </span>
                 <span
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${pillar.badgeClass} transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3`}
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border ${pillar.badgeClass} transition-[filter] duration-300 group-hover:brightness-110 group-hover:rotate-3`}
                 >
                   <Icon className="h-4 w-4" />
                 </span>

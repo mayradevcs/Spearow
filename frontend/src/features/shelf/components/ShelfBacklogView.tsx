@@ -60,9 +60,9 @@ export function ShelfBacklogView({
       <button
         type="button"
         onClick={() => onStart(entry)}
-        className="hud-cut-sm inline-flex items-center gap-1 border border-[#38BDF8]/45 bg-[#38BDF8]/15 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#38BDF8]/25"
+        className="botao-principal inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-semibold [--cor:#a78bfa]"
       >
-        <Play className="h-3 w-3 fill-current text-[#38BDF8]" />
+        <Play className="h-3 w-3 fill-current" />
         Começar
       </button>
     );

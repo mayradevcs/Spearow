@@ -69,16 +69,19 @@ export function AuthProvider({
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>("login");
 
   const accessTokenRef = useRef<string | null>(null);
+  const playerIdRef = useRef<string | null>(null);
 
   const setSession = useCallback(
     (token: string | null, nextPlayer: PlayerSummaryDto | null) => {
       if (!token || !nextPlayer) {
         accessTokenRef.current = null;
+        playerIdRef.current = null;
         setAccessToken(null);
         setPlayer(null);
         return;
       }
       accessTokenRef.current = token;
+      playerIdRef.current = nextPlayer.id;
       setAccessToken(token);
       setPlayer(nextPlayer);
     },
@@ -89,6 +92,7 @@ export function AuthProvider({
     // O cache pertence à conta que está saindo (as chaves não são por usuário).
     if (accessTokenRef.current) queryClient.clear();
     accessTokenRef.current = null;
+    playerIdRef.current = null;
     setAccessToken(null);
     setPlayer(null);
   }, [queryClient]);
@@ -99,7 +103,12 @@ export function AuthProvider({
       baseUrl: "",
       getAccessToken: () => accessTokenRef.current,
       onTokenRefreshed: (data) => {
+        // Outra aba pode ter entrado com outra conta: o cache desta é da anterior.
+        const switched =
+          playerIdRef.current !== null && playerIdRef.current !== data.playerId;
         setSession(data.accessToken, toPlayerSummary(data));
+        if (switched) void queryClient.resetQueries();
+        return !switched;
       },
       onAuthFailed: () => {
         clearSession();
@@ -157,11 +166,11 @@ export function AuthProvider({
 
   const logout = useCallback(async () => {
     try {
-      await logoutRequest(fetchImpl);
+      await apiClient.runAfterRefresh(() => logoutRequest(fetchImpl));
     } finally {
       clearSession();
     }
-  }, [clearSession, fetchImpl]);
+  }, [apiClient, clearSession, fetchImpl]);
 
   const openAuthModal = useCallback((mode: AuthModalMode = "login") => {
     setAuthModalMode(mode);

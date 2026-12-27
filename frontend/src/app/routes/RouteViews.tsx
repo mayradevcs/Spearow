@@ -25,10 +25,10 @@ export function HomeOrLandingRoute() {
   const { isAuthenticated, isInitializing, openAuthModal } = useAuth();
   const { activePlayer } = useProfileQuery();
   const { shelf, isShelfLoading, isShelfError, refetchShelf } = useShelfQuery();
-  const { analytics, isAnalyticsError } = useAnalyticsQuery();
   const { friends } = useFriendsQuery();
-  const { handleCompleteGame, handleMoveStatus } = useShelfMutations();
-  const { openQuickLogForEntry, setCommandPaletteOpen } = useWorkspaceUi();
+  const { handleCompleteGame, handleMoveStatus, handleAddToShelf } = useShelfMutations();
+  const { handleSearchIgdb } = useCatalogQueries();
+  const { setCommandPaletteOpen } = useWorkspaceUi();
 
   if (isInitializing) {
     return null;
@@ -37,17 +37,15 @@ export function HomeOrLandingRoute() {
   if (isAuthenticated && activePlayer) {
     return (
       <HomePage
-        player={activePlayer}
         shelf={shelf}
-        analytics={analytics}
         friends={friends}
         isShelfLoading={isShelfLoading}
         isShelfError={isShelfError}
-        isAnalyticsError={isAnalyticsError}
         onRetryShelf={refetchShelf}
         onCompleteGame={handleCompleteGame}
         onMoveStatus={handleMoveStatus}
-        onOpenLogSession={openQuickLogForEntry}
+        onSearchIgdb={handleSearchIgdb}
+        onAddToShelf={handleAddToShelf}
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
       />
     );

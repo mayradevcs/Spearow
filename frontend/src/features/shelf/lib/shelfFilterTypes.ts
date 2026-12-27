@@ -1,3 +1,4 @@
+import type { FilterOptionItem } from "../../../shared/ui/ShelfFilterDropdown";
 export type ShelfViewMode = "grid" | "list";
 
 export type ShelfGameTypeFilterValue =
@@ -41,18 +42,6 @@ export const DEFAULT_SHELF_FILTERS: ShelfFilterState = {
   gameType: "all",
   sortBy: "recent",
 };
-
-export interface FilterOptionItem {
-  value: string;
-  label: string;
-  count?: number;
-  hint?: string;
-}
-
-export interface FilterOptionGroup {
-  label: string;
-  options: FilterOptionItem[];
-}
 
 export const STYLE_LABELS: { value: ShelfGameTypeFilterValue; label: string }[] = [
   { value: "style:rpg", label: "RPG & Narrativa" },

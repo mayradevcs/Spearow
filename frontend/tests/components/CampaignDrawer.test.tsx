@@ -417,6 +417,9 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
         name: "Fechar gaveta de save slots",
       })
     );
+    await waitFor(() => {
+      expect(screen.queryByTestId("campaign-drawer")).not.toBeInTheDocument();
+    });
   });
 
   test("em jogo já zerado sem save slots, não exibe o bloco de nenhum save slot registrado", async () => {

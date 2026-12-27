@@ -2,6 +2,8 @@ import type { ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
 import { CampaignDrawer, LogSessionModal } from "../../sessions";
 import { CompleteGameModal } from "./CompleteGameModal";
 import { PauseGameModal } from "./PauseGameModal";
+import { PlatformPromptModal } from "./PlatformPromptModal";
+import type { PendingPlatform } from "../hooks/useShelfActions";
 import type { ShelfTabKey } from "../lib/shelfTabs";
 
 export interface ShelfModalsProps {
@@ -10,6 +12,9 @@ export interface ShelfModalsProps {
   sessionModalEntry: ShelfEntryDto | null;
   pausingEntry: ShelfEntryDto | null;
   completingEntry: ShelfEntryDto | null;
+  pendingPlatform: PendingPlatform | null;
+  onChoosePlatform: (platform: string) => Promise<void>;
+  onCancelPlatform: () => void;
   onCloseDrawer: () => void;
   onSetSessionModalEntry: (entry: ShelfEntryDto | null) => void;
   onClosePausing: () => void;
@@ -36,6 +41,9 @@ export function ShelfModals({
   sessionModalEntry,
   pausingEntry,
   completingEntry,
+  pendingPlatform,
+  onChoosePlatform,
+  onCancelPlatform,
   onCloseDrawer,
   onSetSessionModalEntry,
   onClosePausing,
@@ -96,6 +104,14 @@ export function ShelfModals({
         }}
         onConfirm={onConfirmCompletion}
       />
+
+      {pendingPlatform && (
+        <PlatformPromptModal
+          entry={pendingPlatform.entry}
+          onChoose={onChoosePlatform}
+          onClose={onCancelPlatform}
+        />
+      )}
     </>
   );
 }

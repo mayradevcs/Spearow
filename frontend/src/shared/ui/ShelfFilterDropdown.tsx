@@ -1,10 +1,18 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
-import type {
-  FilterOptionGroup,
-  FilterOptionItem,
-} from "../lib/shelfFilterTypes";
+
+export interface FilterOptionItem {
+  value: string;
+  label: string;
+  count?: number;
+  hint?: string;
+}
+
+export interface FilterOptionGroup {
+  label: string;
+  options: FilterOptionItem[];
+}
 
 export interface ShelfFilterDropdownProps {
   label: string;

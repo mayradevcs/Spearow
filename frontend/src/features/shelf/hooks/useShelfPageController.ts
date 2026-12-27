@@ -13,24 +13,20 @@ export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
   const [searchParams] = useSearchParams();
 
   const [viewMode, setViewMode] = useState<ShelfViewMode>("grid");
-  const [abandonedRequested, setShowingAbandoned] = useState(false);
-  // Sem abandonados o botão some; a visão não pode ficar presa nele.
-  const showingAbandoned =
-    abandonedRequested && effectiveShelf.some((e) => e.status === "abandonados");
   const [filtersExpanded, setFiltersExpanded] = useState(false);
 
   const activeTab = resolveActiveTab(
     statusSlug ?? searchParams.get("status") ?? undefined
   );
-  const isCompletedTab = activeTab === "zerados" && !showingAbandoned;
+  const isCompletedTab = activeTab === "zerados";
 
   const tabSummary = useMemo(
-    () => computeShelfTabSummary(effectiveShelf, activeTab, showingAbandoned),
-    [effectiveShelf, activeTab, showingAbandoned]
+    () => computeShelfTabSummary(effectiveShelf, activeTab),
+    [effectiveShelf, activeTab]
   );
 
   const filterState = useShelfFilters(tabSummary.tabEntries, {
-    includeDurationTypes: showingAbandoned || activeTab !== "quero-jogar",
+    includeDurationTypes: activeTab !== "quero-jogar",
   });
 
   const filteredEntries = filterState.filteredEntries;
@@ -40,23 +36,11 @@ export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
     filterState.resetFilters();
   };
 
-  const handleSelectTab = () => {
-    setShowingAbandoned(false);
-  };
-
-  const handleToggleAbandoned = () => {
-    setShowingAbandoned((prev) => !prev);
-  };
-
-  const currentSectionLabel = showingAbandoned
-    ? "Abandonados"
-    : tabSummary.currentTabConfig.label;
+  const currentSectionLabel = tabSummary.currentTabConfig.label;
 
   return {
     viewMode,
     setViewMode,
-    showingAbandoned,
-    setShowingAbandoned,
     filtersExpanded,
     toggleFiltersExpanded: () => setFiltersExpanded((prev) => !prev),
     activeTab,
@@ -67,7 +51,5 @@ export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
     hasActiveFilters,
     currentSectionLabel,
     handleResetAllFilters,
-    handleSelectTab,
-    handleToggleAbandoned,
   };
 }

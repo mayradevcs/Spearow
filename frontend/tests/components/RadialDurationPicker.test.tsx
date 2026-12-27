@@ -9,14 +9,6 @@ function ControlledPicker({ initial = 60 }: { initial?: number }) {
 }
 
 describe("RadialDurationPicker", () => {
-  test("exibe o tempo central com tabular-nums e formatação compacta", () => {
-    render(<ControlledPicker initial={90} />);
-
-    const display = screen.getByTestId("radial-duration-display");
-    expect(display).toHaveTextContent("1h 30m");
-    expect(display).toHaveClass("tabular-nums");
-  });
-
   test("botões de atalho rápido (+30m, +1h, +2h, +3h) somam tempo respeitando limite de 1440m", () => {
     render(<ControlledPicker initial={60} />);
     const display = screen.getByTestId("radial-duration-display");

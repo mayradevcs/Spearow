@@ -39,6 +39,8 @@ function dedupePlatforms(
   return deduped;
 }
 
+export const isCooperative = (game: CatalogGameDto) => game.gameModes.includes("Cooperativo");
+
 export function collectRegisteredPlatforms(
   game: CatalogGameDto | null,
   shelfEntry?: ShelfEntryDto
@@ -94,9 +96,6 @@ export function resolveDossierDurationLabels(game: CatalogGameDto | null) {
     mainStoryLabel,
     explorerLabel,
     completionistLabel,
-    hasAnyDuration: Boolean(
-      mainStoryLabel || explorerLabel || completionistLabel
-    ),
   };
 }
 

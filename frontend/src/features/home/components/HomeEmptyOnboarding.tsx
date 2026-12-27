@@ -123,9 +123,9 @@ export function HomeEmptyOnboarding({
           <div className="flex flex-wrap gap-3 pt-1">
             <Link
               to="/catalogo"
-              className="hud-cut-sm hud-shimmer inline-flex items-center gap-2 border border-[#38BDF8]/65 bg-[#38BDF8]/20 hover:bg-[#38BDF8]/30 px-5 py-2.5 text-sm font-semibold text-white hud-glow-cyan transition-colors"
+              className="botao-principal inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold [--cor:#a78bfa]"
             >
-              <Compass className="h-4 w-4 text-[#38BDF8]" />
+              <Compass className="h-4 w-4" />
               <span>Cadastrar meu primeiro jogo</span>
             </Link>
 

@@ -95,7 +95,7 @@ export function ProfileActivityCalendar({ days }: { days: DayPoint[] }) {
               onMouseEnter={() => setInspectedDate(day.date)}
               onFocus={() => setInspectedDate(day.date)}
               onClick={() => setInspectedDate(day.date)}
-              className={`font-hud-mono aspect-[5/4] rounded-[2px] border text-[11px] font-semibold transition-transform hover:scale-110 focus:outline-none focus-visible:ring-1 focus-visible:ring-white ${getDayColor(
+              className={`font-hud-mono aspect-[5/4] rounded-[2px] border text-[11px] font-semibold transition-[filter] hover:brightness-110 focus:outline-none focus-visible:ring-1 focus-visible:ring-white ${getDayColor(
                 day.minutes
               )} ${day === last ? "ring-2 ring-[#38BDF8]" : ""}`}
             >

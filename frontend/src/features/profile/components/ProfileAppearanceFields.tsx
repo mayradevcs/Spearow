@@ -2,7 +2,27 @@ import { useState, type ChangeEvent, type DragEvent } from "react";
 import { Trash2, Upload } from "lucide-react";
 import { getAvatarInitials } from "../../../shared/lib/formatters";
 
-const MAX_UPLOAD_BYTES = 350 * 1024;
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+const AVATAR_SIZE = 256;
+
+/** Recorta o centro e reduz no navegador: a foto é guardada pequena, sem os metadados do arquivo. */
+async function shrinkToAvatar(file: File) {
+  const bitmap = await createImageBitmap(file);
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = Math.min(AVATAR_SIZE, side);
+  const context = canvas.getContext("2d")!;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const webp = canvas.toDataURL("image/webp", 0.85);
+  if (webp.startsWith("data:image/webp")) return webp;
+  // Navegador que não grava WebP devolve PNG, bem maior: usa JPEG com fundo no lugar da transparência.
+  context.globalCompositeOperation = "destination-over";
+  context.fillStyle = "#111622";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
 
 export interface ProfileAppearanceFieldsProps {
   displayName: string;
@@ -19,38 +39,33 @@ export function ProfileAppearanceFields({
 }: ProfileAppearanceFieldsProps) {
   const [isDraggingFile, setIsDraggingFile] = useState(false);
 
-  const processImageFile = (file: File) => {
+  const processImageFile = async (file: File) => {
     onError(null);
     if (!/^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type)) {
       onError("Escolha uma imagem PNG, JPG, WEBP ou GIF.");
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      onError("Imagem muito grande. Envie um arquivo de até 350 KB.");
+      onError("Imagem muito grande. Envie um arquivo de até 10 MB.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        onChangeAvatarUrl(reader.result);
-      }
-    };
-    reader.onerror = () => {
+    try {
+      onChangeAvatarUrl(await shrinkToAvatar(file));
+    } catch {
       onError("Não foi possível ler o arquivo de imagem.");
-    };
-    reader.readAsDataURL(file);
+    }
   };
 
   const handlePhotoFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) processImageFile(file);
+    if (file) void processImageFile(file);
   };
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDraggingFile(false);
     const file = e.dataTransfer.files?.[0];
-    if (file) processImageFile(file);
+    if (file) void processImageFile(file);
   };
 
   return (
@@ -104,18 +119,7 @@ export function ProfileAppearanceFields({
           </div>
         </div>
 
-        <input
-          type="url"
-          aria-label="URL da foto de perfil"
-          value={avatarUrl.startsWith("data:") ? "" : avatarUrl}
-          onChange={(e) => onChangeAvatarUrl(e.target.value)}
-          placeholder={
-            avatarUrl.startsWith("data:")
-              ? "Foto carregada do dispositivo (ou cole URL https://...)"
-              : "Arraste uma imagem ou cole URL (https://...)"
-          }
-          className="w-full rounded-sm bg-[#111622] border border-white/[0.08] px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
-        />
+        <p className="text-xs text-zinc-500">PNG, JPG, WEBP ou GIF. Também dá para arrastar o arquivo até aqui.</p>
       </div>
     </div>
   );

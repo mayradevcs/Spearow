@@ -33,21 +33,21 @@ export function FriendshipActionControl({
       compact={compact}
       onAdd={() =>
         isAuthenticated
-          ? sendFriendRequest(targetUserId, targetUsername)
+          ? sendFriendRequest(targetUserId)
           : openAuthModal("login")
       }
       onAccept={
         friendshipId
-          ? () => acceptFriendRequest(friendshipId, targetUsername)
+          ? () => acceptFriendRequest(friendshipId)
           : undefined
       }
       onCancelOrDecline={
         friendshipId
-          ? () => cancelOrDeclineFriendRequest(friendshipId, targetUsername)
+          ? () => cancelOrDeclineFriendRequest(friendshipId)
           : undefined
       }
       onRemove={
-        compact ? undefined : () => removeFriend(targetUserId, targetUsername)
+        compact ? undefined : () => removeFriend(targetUserId)
       }
     />
   );

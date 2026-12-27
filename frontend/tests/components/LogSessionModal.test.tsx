@@ -135,6 +135,11 @@ describe("LogSessionModal", () => {
       target: { value: "Derrotei Margit no Castelo Stormveil" },
     });
 
+    // Vindo de Quero Jogar, só salva depois de dizer onde joga.
+    expect(screen.getByRole("button", { name: /Salvar 1h 30m/i })).toBeDisabled();
+    fireEvent.click(
+      within(screen.getByRole("radiogroup", { name: "Selecionar plataforma" })).getByRole("radio", { name: "PC" })
+    );
     fireEvent.click(screen.getByRole("button", { name: /Salvar 1h 30m/i }));
 
     await waitFor(() => {
@@ -145,12 +150,7 @@ describe("LogSessionModal", () => {
       durationMinutes: 90,
       checkpointNote: "Derrotei Margit no Castelo Stormveil",
       title: "Elden Ring",
-      coverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg",
-      releaseYear: 2022,
-      developer: "FromSoftware",
-      platforms: ["PC", "PS5"],
-      genres: ["Action RPG"],
-      themes: ["Fantasia", "Mundo Aberto"],
+      platform: "PC",
     });
 
     // Após invalidação da query ["shelf"], a UI navega e mostra Elden Ring em Jogando Agora com o checkpoint atualizado
@@ -162,10 +162,8 @@ describe("LogSessionModal", () => {
     // A gaveta segue aberta depois de salvar e esconde o resto da tela dos leitores.
     fireEvent.keyDown(screen.getByTestId("campaign-drawer"), { key: "Escape" });
     const playingTab = await screen.findByRole("link", { name: /Jogando Agora/i });
-    const backlogTab = screen.getByRole("link", { name: /Quero Jogar/i });
     expect(playingTab).toHaveAttribute("aria-current", "page");
-    expect(playingTab).toHaveTextContent("2");
-    expect(backlogTab).toHaveTextContent("0");
+    expect(screen.getByRole("heading", { name: /Jogando agora\s*2/ })).toBeInTheDocument();
   });
 
   test("ao abrir para jogo Pausado, exibe aviso de retomada para Jogando Agora e lembra o último checkpoint", () => {

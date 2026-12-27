@@ -3,7 +3,7 @@ import { useAuth } from "../../../app/AuthContext";
 import {
   fetchDiscoverGames,
   searchIgdbGamesLive,
-} from "../../games/api/gamesApi";
+} from "../../games";
 
 export function useCatalogQueries() {
   const { apiClient } = useAuth();
@@ -15,7 +15,7 @@ export function useCatalogQueries() {
   );
 
   const handleDiscoverGames = useCallback(
-    () => fetchDiscoverGames(apiClient),
+    (signal?: AbortSignal) => fetchDiscoverGames(apiClient, signal),
     [apiClient]
   );
 

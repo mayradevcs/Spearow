@@ -4,7 +4,10 @@ import type {
   CompletionTier,
   ShelfStatusSlug,
 } from "../../../shared/api/types";
-import { isStatusDisabledForUnreleased } from "../../../shared/constants/shelfStatus";
+import {
+  COMPLETED_CHANGE_WARNING,
+  isStatusDisabledForUnreleased,
+} from "../../../shared/constants/shelfStatus";
 import { buildCompletionYearOptions } from "../../../shared/lib/completionOptions";
 import {
   getErrorMessage,
@@ -60,17 +63,18 @@ export function CampaignRunEditForm({
   );
   const [editError, setEditError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [confirmedLoss, setConfirmedLoss] = useState(false);
 
   const editRunPlatforms = gameReplayPlatforms.some(
     (p) => p.toLowerCase() === run.platform.trim().toLowerCase()
   )
     ? gameReplayPlatforms
-    : [run.platform, ...gameReplayPlatforms];
+    : [run.platform, ...gameReplayPlatforms].filter(Boolean);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const cleanPlatform = editPlatform.trim();
-    if (!cleanPlatform) {
+    if (!cleanPlatform && editStatus !== "quero-jogar") {
       setEditError("Informe a plataforma desta run.");
       return;
     }
@@ -85,11 +89,17 @@ export function CampaignRunEditForm({
       return;
     }
 
+    if (run.status === "finalizados" && editStatus !== "finalizados" && !confirmedLoss) {
+      setConfirmedLoss(true);
+      setEditError(`${COMPLETED_CHANGE_WARNING} Salve de novo para confirmar.`);
+      return;
+    }
+
     setEditError(null);
     setIsSaving(true);
     try {
       await onUpdateRun(targetEntryId, run.id, {
-        platform: cleanPlatform,
+        ...(editStatus !== "quero-jogar" ? { platform: cleanPlatform } : {}),
         status: editStatus,
         completedYear:
           editStatus === "finalizados" ? yearValidation.parsedYear : null,
@@ -115,23 +125,26 @@ export function CampaignRunEditForm({
         </p>
       )}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <label className="block space-y-1">
-          <span className="font-hud-mono block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-            PLATAFORMA
-          </span>
-          <select
-            aria-label="Plataforma da run"
-            value={editPlatform}
-            onChange={(e) => setEditPlatform(e.target.value)}
-            className="w-full rounded-lg border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
-          >
-            {editRunPlatforms.map((plat) => (
-              <option key={plat} value={plat}>
-                {plat}
-              </option>
-            ))}
-          </select>
-        </label>
+        {editStatus !== "quero-jogar" && (
+          <label className="block space-y-1">
+            <span className="font-hud-mono block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+              PLATAFORMA
+            </span>
+            <select
+              aria-label="Plataforma da run"
+              value={editPlatform}
+              onChange={(e) => setEditPlatform(e.target.value)}
+              className="w-full rounded-lg border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
+            >
+              {!editPlatform && <option value="">Selecione</option>}
+              {editRunPlatforms.map((plat) => (
+                <option key={plat} value={plat}>
+                  {plat}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <label className="block space-y-1">
           <span className="font-hud-mono block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
@@ -170,12 +183,6 @@ export function CampaignRunEditForm({
               disabled={isStatusDisabledForUnreleased("finalizados", isUnreleased)}
             >
               Zerado
-            </option>
-            <option
-              value="abandonados"
-              disabled={isStatusDisabledForUnreleased("abandonados", isUnreleased)}
-            >
-              Abandonado
             </option>
           </select>
         </label>

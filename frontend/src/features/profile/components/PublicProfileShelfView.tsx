@@ -17,7 +17,6 @@ const STATUS_ORDER: ShelfStatusSlug[] = [
   "pausados",
   "quero-jogar",
   "finalizados",
-  "abandonados",
 ];
 
 export interface PublicProfileShelfViewProps {
@@ -42,7 +41,6 @@ export function PublicProfileShelfView({
       pausados: 0,
       "quero-jogar": 0,
       finalizados: 0,
-      abandonados: 0,
     };
     for (const entry of entries) {
       counts[entry.status] += 1;
@@ -157,6 +155,8 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
       <div className="aspect-[3/4] w-[72px] shrink-0 overflow-hidden rounded-[2px] border border-white/10 bg-[#0B0F17]">
         {entry.coverUrl ? (
           <img
+            loading="lazy"
+            decoding="async"
             src={entry.coverUrl}
             alt={entry.title}
             className="h-full w-full object-cover"
@@ -175,16 +175,18 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
               {entry.title}
             </h3>
             <p className="mt-0.5 truncate text-[11px] text-zinc-400">
-              {activePlatform}
-              {entry.runNumber ? ` · Run #${entry.runNumber}` : ""}
-              {entry.isReplay ? " · Replay" : ""}
-              {entry.releaseYear > 0 ? ` · ${entry.releaseYear}` : ""}
-              {entry.totalMinutes > 0
-                ? ` · ${formatDurationCompact(entry.totalMinutes)}`
-                : ""}
-              {entry.runNumber && entry.lastSessionDate
-                ? ` · Última sessão ${formatShortDatePtBr(entry.lastSessionDate)}`
-                : ""}
+              {[
+                activePlatform,
+                entry.runNumber ? `Run #${entry.runNumber}` : "",
+                entry.isReplay ? "Replay" : "",
+                entry.releaseYear > 0 ? entry.releaseYear : "",
+                entry.totalMinutes > 0 ? formatDurationCompact(entry.totalMinutes) : "",
+                entry.runNumber && entry.lastSessionDate
+                  ? `Última sessão ${formatShortDatePtBr(entry.lastSessionDate)}`
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
           </div>
 
@@ -234,7 +236,7 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
         {note && (
           <div className="flex items-start gap-2 border-l-2 border-l-[#8B5CF6] pl-2.5">
             <Bookmark className="mt-0.5 h-3 w-3 shrink-0 text-[#8B5CF6]" />
-            <p className="text-xs leading-relaxed text-zinc-300">{note}</p>
+            <p className="min-w-0 break-words text-xs leading-relaxed text-zinc-300">{note}</p>
           </div>
         )}
       </div>

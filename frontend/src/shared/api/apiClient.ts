@@ -8,7 +8,8 @@ export type FetchLike = (
 export interface ApiClientOptions {
   baseUrl: string;
   getAccessToken: () => string | null;
-  onTokenRefreshed?: (response: AuthTokenResponseDto) => void;
+  /** Devolver `false` indica que a sessão passou a ser de outra conta. */
+  onTokenRefreshed?: (response: AuthTokenResponseDto) => boolean | void;
   onAuthFailed?: () => void;
   fetchImpl?: FetchLike;
 }
@@ -56,13 +57,26 @@ export function extractErrorMessage(rawText: string, fallback: string): string {
 export function createApiClient(options: ApiClientOptions) {
   const fetchFn = options.fetchImpl ?? fetch;
   let activeRefreshPromise: Promise<AuthTokenResponseDto | null> | null = null;
+  let accountEpoch = 0;
+
+  function withSessionLock<T>(task: () => Promise<T>): Promise<T> {
+    // Entre abas: a API trata dois refresh com o mesmo cookie como reuso e encerra a sessão.
+    const locks = globalThis.navigator?.locks;
+    return locks ? (locks.request("spearow-refresh", task) as Promise<T>) : task();
+  }
+
+  /** Espera o refresh em andamento, para a resposta dele não desfazer o que `task` fizer. */
+  async function runAfterRefresh<T>(task: () => Promise<T>): Promise<T> {
+    await activeRefreshPromise;
+    return withSessionLock(task);
+  }
 
   async function refreshToken(): Promise<AuthTokenResponseDto | null> {
     if (activeRefreshPromise) {
       return activeRefreshPromise;
     }
 
-    activeRefreshPromise = (async () => {
+    const rotate = async (): Promise<AuthTokenResponseDto | null> => {
       try {
         const response = await fetchFn(`${options.baseUrl}/api/auth/refresh`, {
           method: "POST",
@@ -78,14 +92,20 @@ export function createApiClient(options: ApiClientOptions) {
         }
 
         const data = (await response.json()) as AuthTokenResponseDto;
-        options.onTokenRefreshed?.(data);
+        if (options.onTokenRefreshed?.(data) === false) {
+          accountEpoch += 1;
+          return null;
+        }
         return data;
       } catch {
         return null;
-      } finally {
-        activeRefreshPromise = null;
       }
-    })();
+    };
+
+    const pending = withSessionLock(rotate);
+    activeRefreshPromise = pending.finally(() => {
+      activeRefreshPromise = null;
+    });
 
     return activeRefreshPromise;
   }
@@ -97,6 +117,7 @@ export function createApiClient(options: ApiClientOptions) {
     overrideToken?: string
   ): Promise<T> {
     const usedToken = overrideToken ?? options.getAccessToken();
+    const epoch = accountEpoch;
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       ...(init.headers as Record<string, string> | undefined),
@@ -118,12 +139,12 @@ export function createApiClient(options: ApiClientOptions) {
       !path.startsWith("/api/auth/")
     ) {
       const latestToken = options.getAccessToken();
-      if (latestToken && latestToken !== usedToken) {
+      if (epoch === accountEpoch && latestToken && latestToken !== usedToken) {
         return request<T>(path, init, true, latestToken);
       }
 
       const refreshed = await refreshToken();
-      if (refreshed?.accessToken) {
+      if (epoch === accountEpoch && refreshed?.accessToken) {
         return request<T>(path, init, true, refreshed.accessToken);
       }
 
@@ -169,8 +190,13 @@ export function createApiClient(options: ApiClientOptions) {
         method: "PATCH",
         body: body !== undefined ? JSON.stringify(body) : undefined,
       }),
-    delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
+    delete: <T>(path: string, body?: unknown) =>
+      request<T>(path, {
+        method: "DELETE",
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      }),
     refreshToken,
+    runAfterRefresh,
   };
 }
 

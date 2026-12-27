@@ -4,6 +4,7 @@ import type { ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
 import {
   formatUnreleasedTag,
   isStatusDisabledForUnreleased,
+  COMPLETED_CHANGE_WARNING,
   SHELF_STATUS_ITEMS,
 } from "../../../shared/constants/shelfStatus";
 import { getErrorMessage } from "../lib/campaignDrawerHelpers";
@@ -24,6 +25,7 @@ export function CampaignStatusPanel({
 }: CampaignStatusPanelProps) {
   const [isChanging, setIsChanging] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<ShelfStatusSlug | null>(null);
   const isCompleted = entry.status === "finalizados";
 
   return (
@@ -67,6 +69,15 @@ export function CampaignStatusPanel({
         </p>
       )}
 
+      {confirming && (
+        <p
+          role="alert"
+          className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-100"
+        >
+          {COMPLETED_CHANGE_WARNING} Toque de novo para confirmar.
+        </p>
+      )}
+
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         {SHELF_STATUS_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -93,6 +104,11 @@ export function CampaignStatusPanel({
                   item.slug !== "pausados")
               }
               onClick={async () => {
+                if (isCompleted && item.slug !== "finalizados" && confirming !== item.slug) {
+                  setConfirming(item.slug);
+                  return;
+                }
+                setConfirming(null);
                 setError(null);
                 setIsChanging(true);
                 try {

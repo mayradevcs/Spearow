@@ -34,8 +34,6 @@ export interface ShelfPageProps {
       completionYear?: number | null;
     }
   ) => Promise<void>;
-  onBulkMoveStatus?: (gameIds: string[], status: ShelfStatusSlug) => Promise<void>;
-  onBulkRemoveFromShelf?: (gameIds: string[]) => Promise<void>;
   onOpenCommandPalette?: () => void;
 }
 
@@ -43,8 +41,6 @@ export function ShelfPage({
   shelf: shelfProp,
   onCompleteGame,
   onMoveStatus,
-  onBulkMoveStatus,
-  onBulkRemoveFromShelf,
   onOpenCommandPalette,
 }: ShelfPageProps) {
   const navigate = useNavigate();
@@ -53,7 +49,6 @@ export function ShelfPage({
     shelfProp,
     onCompleteGame,
     onMoveStatus,
-    onExitAbandoned: () => ctrl.setShowingAbandoned(false),
   });
 
   const ctrl = useShelfPageController(actions.effectiveShelf);
@@ -70,11 +65,8 @@ export function ShelfPage({
   const bulk = useShelfBulkEdit({
     effectiveShelf: actions.effectiveShelf,
     filteredEntries: ctrl.filteredEntries,
-    viewKey: ctrl.showingAbandoned ? "abandonados" : ctrl.activeTab,
+    viewKey: ctrl.activeTab,
     onError: setActionError,
-    onBulkMoveStatus,
-    onBulkRemoveFromShelf,
-    onApplyEntryStatus: actions.applyEntryStatus,
   });
 
   return (
@@ -86,11 +78,6 @@ export function ShelfPage({
     >
       <ShelfHeader
         activeTab={ctrl.activeTab}
-        showingAbandoned={ctrl.showingAbandoned}
-        tabCounts={ctrl.tabSummary.tabCounts}
-        abandonedCount={ctrl.tabSummary.abandonedEntries.length}
-        onSelectTab={ctrl.handleSelectTab}
-        onToggleAbandoned={ctrl.handleToggleAbandoned}
         onOpenCommandPalette={onOpenCommandPalette}
       />
 
@@ -129,16 +116,11 @@ export function ShelfPage({
           )
         }
         bulkTargetStatus={bulk.bulkTargetStatus}
-        confirmingBulkRemove={bulk.confirmingBulkRemove}
         isApplyingBulk={bulk.isApplyingBulk}
         bulkFeedback={bulk.bulkFeedback}
-        canRemove={Boolean(onBulkRemoveFromShelf)}
         onSelectAll={bulk.handleBulkSelectAll}
         onChangeTargetStatus={bulk.setBulkTargetStatus}
         onApplyStatus={() => void bulk.handleApplyBulkStatus()}
-        onRequestRemove={() => bulk.setConfirmingBulkRemove(true)}
-        onCancelRemove={() => bulk.setConfirmingBulkRemove(false)}
-        onConfirmRemove={() => void bulk.handleConfirmBulkRemove()}
       />
 
       {actionError && (
@@ -163,7 +145,6 @@ export function ShelfPage({
             tabEntriesCount={ctrl.tabSummary.tabEntries.length}
             filteredEntries={ctrl.filteredEntries}
             isCompletedTab={ctrl.isCompletedTab}
-            showingAbandoned={ctrl.showingAbandoned}
             activeTab={ctrl.activeTab}
             currentSectionLabel={ctrl.currentSectionLabel}
             viewMode={ctrl.viewMode}
@@ -187,6 +168,9 @@ export function ShelfPage({
         sessionModalEntry={actions.sessionModalEntry}
         pausingEntry={actions.pausingEntry}
         completingEntry={actions.completingEntry}
+        pendingPlatform={actions.pendingPlatform}
+        onChoosePlatform={actions.handleChoosePlatform}
+        onCancelPlatform={actions.cancelPendingPlatform}
         onCloseDrawer={actions.closeDrawer}
         onSetSessionModalEntry={actions.setSessionModalEntry}
         onClosePausing={() => actions.setPausingEntry(null)}

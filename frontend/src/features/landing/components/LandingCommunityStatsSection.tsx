@@ -33,10 +33,6 @@ export function LandingCommunityStatsSection({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#111622]/94 via-[#111622]/75 to-[#111622]/88"
       />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#38BDF8]/15 blur-3xl"
-      />
       <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2 max-w-xl">
           <p className="font-hud-mono inline-flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#10B981]">

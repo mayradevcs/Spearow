@@ -2,8 +2,7 @@ export type ShelfStatusSlug =
   | "jogando-agora"
   | "pausados"
   | "quero-jogar"
-  | "finalizados"
-  | "abandonados";
+  | "finalizados";
 
 
 export type CompletionTier = "None" | "MainStory" | "Explorer" | "Platinum";
@@ -57,7 +56,7 @@ export interface PlayerArchetypeExampleGame {
   genres?: string[] | null;
 }
 
-export type ArchetypeRarity = "epico" | "raro" | "incomum" | "comum";
+export type ArchetypeRarity = "epico" | "raro" | "incomum" | "comum" | "inicial";
 
 export interface PlayerArchetypeTag {
   code: string;
@@ -168,7 +167,7 @@ export interface PublicTelemetrySummaryDto {
   wantToPlayCount: number;
   completedCount: number;
   replayedCount: number;
-  abandonedOrPausedCount: number;
+  pausedCount: number;
   favoriteGenre?: TelemetryFavoriteGenreDto | null;
   mostReplayedFranchise?: TelemetryMostReplayedDto | null;
   platformsCount: number;
@@ -250,6 +249,8 @@ export interface PublicProfileDto extends PlayerSummaryDto {
   acceptsFriendRequests?: boolean;
   friendsCount?: number;
   telemetrySummary?: PublicTelemetrySummaryDto | null;
+  isPrivate?: boolean;
+  favoritePlatformCompletedCount?: number;
 }
 
 export interface OnboardingGameSeedDto {
@@ -299,6 +300,7 @@ export interface CatalogGameDto {
   availableShelfPlatforms: string[];
   themes: string[];
   gameModes: string[];
+  bannerUrl?: string | null;
   timeToBeatHastilyMinutes?: number | null;
   timeToBeatNormallyMinutes?: number | null;
   timeToBeatCompletelyMinutes?: number | null;
@@ -311,7 +313,6 @@ export interface CatalogGameDto {
   franchiseSlug?: string | null;
   franchiseName?: string | null;
   collectionName?: string | null;
-  criticRating?: number | null;
   registeredPlatforms: string[];
   existingUserGameId?: string | null;
   runs?: CampaignRun[];
@@ -388,31 +389,24 @@ export interface LogSessionRequestDto {
   shelfEntryId: string;
   durationMinutes: number;
   checkpointNote: string | null;
-  sessionDate?: string;
   igdbId?: number;
   title?: string;
   slug?: string;
-  coverUrl?: string | null;
-  releaseYear?: number | null;
-  developer?: string | null;
-  platforms?: string[];
-  genres?: string[];
-  themes?: string[];
-  timeToBeatHastilyMinutes?: number | null;
-  timeToBeatNormallyMinutes?: number | null;
-  timeToBeatCompletelyMinutes?: number | null;
-  summary?: string | null;
+  /** Só quando o jogo sai de "Quero Jogar" e ainda não tem plataforma. */
+  platform?: string;
 }
 
 export interface LogSessionResponseDto {
   sessionId: string;
-  shelfEntryId: string;
-  status: ShelfStatusSlug;
+  gameId: string;
+  igdbId: number;
+  title: string;
   durationMinutes: number;
-  totalMinutes: number;
-  sessionCount: number;
+  playedAt: string;
+  checkpointNote: string | null;
+  status: ShelfStatusSlug;
   lastCheckpointNote: string | null;
-  sessionDate: string;
+  campaignRunId?: string | null;
 }
 
 export interface GameSessionItemDto {
@@ -421,6 +415,7 @@ export interface GameSessionItemDto {
   durationMinutes: number;
   playedAt: string;
   checkpointNote: string | null;
+  campaignRunId?: string | null;
 }
 
 export interface GameSessionsResponseDto {
@@ -553,10 +548,15 @@ export interface FeedSessionItemDto {
   gameTitle: string;
   gameCoverUrl: string;
   platform: string;
-  durationMinutes: number;
+  /** Nulo quando a novidade não é uma jogatina. */
+  durationMinutes: number | null;
   checkpointNote: string | null;
   playedAt: string;
+  /** Ausente equivale a "LoggedSession". */
+  action?: FeedAction;
 }
+
+export type FeedAction = "LoggedSession" | "CompletedGame" | "AddedToWantToPlay";
 
 export interface FriendActivityDto {
   id: string;

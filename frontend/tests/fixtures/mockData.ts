@@ -230,7 +230,6 @@ export const mockAnalytics: AnalyticsDto = {
     pausados: 0,
     "quero-jogar": 1,
     finalizados: 1,
-    abandonados: 0,
   },
   totalGames: 3,
   totalMinutes: 2070,

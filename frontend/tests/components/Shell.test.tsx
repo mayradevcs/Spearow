@@ -29,7 +29,7 @@ describe("Shell global (HUD)", () => {
     ).toBeInTheDocument();
 
     expect(screen.queryByRole("link", { name: "Estante" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /@/ })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Registrar Jogatina/i })
     ).not.toBeInTheDocument();

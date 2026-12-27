@@ -17,7 +17,8 @@ export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
   const inRouter = useInRouterContext();
   const initials = getAvatarInitials(item.displayName);
   const relativeTime = formatRelativeTimePtBr(item.playedAt, now);
-  const formattedDuration = formatDurationCompact(item.durationMinutes);
+  const actionLabel =
+    item.action === "CompletedGame" ? "Zerou" : item.action === "AddedToWantToPlay" ? "Quer jogar" : null;
   const note = item.checkpointNote?.trim();
   const profilePath = buildProfilePath(item.username);
 
@@ -62,25 +63,34 @@ export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
       </header>
 
       <div className="mt-4 flex items-start gap-4">
-        <img
-          src={item.gameCoverUrl}
-          alt={item.gameTitle}
-          className="h-20 w-14 shrink-0 rounded-lg border border-white/10 bg-[#0B0F17] object-cover shadow-md"
-        />
+        {item.gameCoverUrl ? (
+          <img
+            src={item.gameCoverUrl}
+            alt={item.gameTitle}
+            loading="lazy"
+            className="h-20 w-14 shrink-0 rounded-lg border border-white/10 bg-[#0B0F17] object-cover shadow-md"
+          />
+        ) : (
+          <div aria-hidden="true" className="h-20 w-14 shrink-0 rounded-lg bg-[#161C2B]" />
+        )}
 
         <div className="min-w-0 flex-1 space-y-2">
           <div>
             <h2 className="truncate text-base font-semibold tracking-tight text-zinc-100">
               {item.gameTitle}
             </h2>
-            <p className="font-hud-mono text-[11px] text-zinc-400">
-              {item.platform}
-            </p>
+            {item.platform && (
+              <p className="font-hud-mono text-[11px] text-zinc-400">
+                {item.platform}
+              </p>
+            )}
           </div>
 
           <span className="font-hud-mono inline-flex items-center gap-1.5 rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-[#38BDF8]">
-            <Clock className="h-3.5 w-3.5 text-[#38BDF8]" />
-            <span>{formattedDuration}</span>
+            {item.durationMinutes !== null && <Clock className="h-3.5 w-3.5 text-[#38BDF8]" />}
+            <span>
+              {item.durationMinutes !== null ? formatDurationCompact(item.durationMinutes) : actionLabel}
+            </span>
           </span>
         </div>
       </div>

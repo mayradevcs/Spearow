@@ -110,14 +110,11 @@ export function ProfileTelemetryCard({
     return playedTitles.size;
   }, [last7, shelf, telemetrySummary]);
 
-  const pausedOrDroppedCount = useMemo(
+  const pausedCount = useMemo(
     () =>
       telemetrySummary
-        ? telemetrySummary.abandonedOrPausedCount
-        : shelf.filter(
-            (entry) =>
-              entry.status === "pausados" || entry.status === "abandonados"
-          ).length,
+        ? telemetrySummary.pausedCount
+        : shelf.filter((entry) => entry.status === "pausados").length,
     [shelf, telemetrySummary]
   );
 
@@ -321,7 +318,7 @@ export function ProfileTelemetryCard({
                   </span>
                 </p>
                 <p className="truncate text-[11px] text-slate-400">
-                  {pausedOrDroppedCount} em abandonados e pausados
+                  {pausedCount} {pausedCount === 1 ? "pausado" : "pausados"}
                 </p>
               </>
             )}

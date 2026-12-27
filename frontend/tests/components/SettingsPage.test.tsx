@@ -27,7 +27,7 @@ function renderSettings(
     url = "/configuracoes",
     fetchImpl,
   }: {
-    onDeleteAccount?: () => Promise<void>;
+    onDeleteAccount?: (currentPassword: string) => Promise<void>;
     url?: string;
     fetchImpl?: FetchLike;
   } = {}
@@ -45,10 +45,10 @@ function renderSettings(
 
 describe("SettingsPage (/configuracoes)", () => {
   test("mostra datas privadas e exige 2 alertas seguidos para excluir tudo", async () => {
-    let deleteCount = 0;
+    const passwords: string[] = [];
     renderSettings({
-      onDeleteAccount: async () => {
-        deleteCount += 1;
+      onDeleteAccount: async (currentPassword) => {
+        passwords.push(currentPassword);
       },
     });
 
@@ -64,9 +64,13 @@ describe("SettingsPage (/configuracoes)", () => {
     fireEvent.change(screen.getByLabelText("Confirme seu username para excluir"), {
       target: { value: "mayra" },
     });
+    expect(confirmBtn).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Confirme com sua senha"), {
+      target: { value: "SenhaForte!2026" },
+    });
     fireEvent.click(confirmBtn);
 
-    await waitFor(() => expect(deleteCount).toBe(1));
+    await waitFor(() => expect(passwords).toEqual(["SenhaForte!2026"]));
   });
 
   test("aba Privacidade envia os ajustes e lista os dispositivos", async () => {

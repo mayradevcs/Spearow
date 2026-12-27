@@ -96,6 +96,8 @@ export function PublicProfileFriendsView({
                 >
                   {friend.avatarUrl ? (
                     <img
+                      loading="lazy"
+                      decoding="async"
                       src={friend.avatarUrl}
                       alt={friend.displayName}
                       className="h-10 w-10 shrink-0 rounded-[2px] border border-white/10 bg-[#0B0F17] object-cover"

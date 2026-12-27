@@ -56,7 +56,7 @@ export function useProfileEditForm({
     displayName.trim() !== player.displayName ||
     bio.trim() !== (player.bio ?? "") ||
     favoritePlatform !== initialPlatform ||
-    (avatarUrl.trim() || null) !== (player.avatarUrl ?? null) ||
+    (avatarUrl || null) !== (player.avatarUrl ?? null) ||
     JSON.stringify(ownedPlatforms) !== JSON.stringify(player.ownedPlatforms ?? []);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -69,19 +69,13 @@ export function useProfileEditForm({
       return;
     }
 
-    const cleanAvatarUrl = avatarUrl.trim();
-    if (/^http:/i.test(cleanAvatarUrl)) {
-      setErrorMessage("Use uma URL de foto que comece com https://.");
-      return;
-    }
-
     setIsSaving(true);
     try {
       await onSave({
         displayName: cleanName,
         bio: bio.trim().slice(0, MAX_BIO_LENGTH),
         favoritePlatform,
-        avatarUrl: cleanAvatarUrl || null,
+        avatarUrl: avatarUrl || null,
         ownedPlatforms,
       });
       onOpenChange(false);

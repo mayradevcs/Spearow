@@ -68,38 +68,17 @@ function matchesShelfTab(
 
 export function computeShelfTabSummary(
   effectiveShelf: ShelfEntryDto[],
-  activeTab: ShelfTabKey,
-  showingAbandoned: boolean
+  activeTab: ShelfTabKey
 ) {
   const currentTabConfig =
     SHELF_TABS.find((t) => t.key === activeTab) ?? SHELF_TABS[0]!;
-  const abandonedEntries = effectiveShelf.filter(
-    (e) => e.status === "abandonados"
+
+  const tabEntries = effectiveShelf.filter((e) =>
+    matchesShelfTab(e, currentTabConfig.matchStatus)
   );
-
-  const tabCounts: Record<ShelfTabKey, number> = {
-    "jogando-agora": 0,
-    pausados: 0,
-    "quero-jogar": 0,
-    zerados: 0,
-  };
-  for (const tab of SHELF_TABS) {
-    tabCounts[tab.key] = effectiveShelf.filter((e) =>
-      matchesShelfTab(e, tab.matchStatus)
-    ).length;
-  }
-
-  const tabEntries =
-    showingAbandoned && abandonedEntries.length > 0
-      ? abandonedEntries
-      : effectiveShelf.filter((e) =>
-          matchesShelfTab(e, currentTabConfig.matchStatus)
-        );
 
   return {
     currentTabConfig,
-    abandonedEntries,
-    tabCounts,
     tabEntries,
   };
 }

@@ -3,6 +3,11 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { App } from "./app/App";
 
+// Imagens não saem arrastando (nada no site usa arrastar e soltar entre elementos).
+document.addEventListener("dragstart", (event) => {
+  if (event.target instanceof HTMLImageElement) event.preventDefault();
+});
+
 const root = createRoot(document.getElementById("root")!);
 
 // Sandbox local (ignorado pelo git): o glob fica vazio quando a pasta não existe.

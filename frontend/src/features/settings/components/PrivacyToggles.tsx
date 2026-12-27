@@ -14,7 +14,7 @@ const OPTIONS: Array<{
     key: "isProfilePublic",
     title: "Perfil público",
     description:
-      "Qualquer pessoa pode abrir seu perfil. Desligado, só seus amigos.",
+      "Qualquer pessoa vê seus favoritos, o que você está jogando, arquétipo e nível. Desligado, quem não é amigo vê só o cabeçalho.",
   },
   {
     key: "isListedInDiscover",
@@ -26,7 +26,7 @@ const OPTIONS: Array<{
     key: "showActivityToFriends",
     title: "Mostrar estante e diário aos amigos",
     description:
-      "Inclui sessões, o que você está jogando e sua atividade no feed.",
+      "Inclui sessões, o que você está jogando e sua atividade no feed. Com o perfil público, visitantes também veem o que você está jogando, e seu nome aparece em “jogando agora” no Início.",
   },
   {
     key: "allowFriendRequests",

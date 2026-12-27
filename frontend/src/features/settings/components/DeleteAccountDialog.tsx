@@ -5,7 +5,7 @@ import { Loader2 } from "lucide-react";
 export interface DeleteAccountDialogProps {
   username: string;
   onCancel: () => void;
-  onDeleteAccount: () => Promise<void>;
+  onDeleteAccount: (currentPassword: string) => Promise<void>;
   onDeleted: () => void;
 }
 
@@ -17,11 +17,13 @@ export function DeleteAccountDialog({
 }: DeleteAccountDialogProps) {
   const [step, setStep] = useState<1 | 2>(1);
   const [confirmInput, setConfirmInput] = useState("");
+  const [password, setPassword] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const isConfirmed =
-    confirmInput.trim().toLowerCase() === username.toLowerCase();
+    confirmInput.trim().toLowerCase() === username.toLowerCase() &&
+    password.length > 0;
 
   const handleConfirmDelete = async () => {
     if (!isConfirmed) return;
@@ -29,7 +31,7 @@ export function DeleteAccountDialog({
     setDeleteError(null);
     setIsDeleting(true);
     try {
-      await onDeleteAccount();
+      await onDeleteAccount(password);
       onDeleted();
     } catch (err) {
       setDeleteError(
@@ -130,6 +132,21 @@ export function DeleteAccountDialog({
                 placeholder={username}
                 disabled={isDeleting}
                 className="w-full rounded-sm border border-rose-500/40 bg-[#06070A] px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-rose-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="confirm-delete-password" className="block text-xs text-zinc-400">
+                Confirme com sua senha
+              </label>
+              <input
+                id="confirm-delete-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={isDeleting}
+                className="w-full rounded-sm border border-rose-500/40 bg-[#06070A] px-3 py-2 text-xs text-zinc-100 focus:border-rose-400 focus:outline-none"
               />
             </div>
 

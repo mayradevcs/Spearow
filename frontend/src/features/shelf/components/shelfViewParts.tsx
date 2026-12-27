@@ -4,7 +4,7 @@ import {
   COMPLETED_TIER_LABEL,
   COMPLETION_TIER_TEXT_CLASS,
 } from "../../../shared/constants/shelfStatus";
-import { PlatformIcon } from "./PlatformIcon";
+import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { ShelfCardCoverButton } from "./ShelfCardParts";
 import { getEntryMetaLine, type TimeColumn } from "./shelfCardHelpers";
 
@@ -19,7 +19,6 @@ export interface ShelfViewProps {
 const OPEN_RUN_LABEL: Record<string, string> = {
   "jogando-agora": "Jogando",
   pausados: "Pausado",
-  abandonados: "Abandonado",
 };
 
 export const startedRuns = (entry: ShelfEntryDto) =>
@@ -49,7 +48,7 @@ export function RunRows({ entry }: { entry: ShelfEntryDto }) {
   const runs = startedRuns(entry);
   if (!runs.length) return null;
   return (
-    <div className="font-hud-mono mt-2.5 divide-y divide-white/[0.08] border-y border-white/[0.08] text-xs">
+    <div className="linhas-somem font-hud-mono mt-2.5 pt-px text-xs">
       {runs.map((run, index) => {
         const isCompleted = run.completionTier !== "None";
         const color = isCompleted
@@ -91,12 +90,12 @@ export function GameRow({
     .filter(Boolean)
     .join(" · ");
   return (
-    <article data-testid={`shelf-card-${entry.id}`} className="flex min-w-0 gap-4 border-t border-white/[0.12] pt-3.5">
+    <article data-testid={`shelf-card-${entry.id}`} className="flex min-w-0 gap-4">
       <SelectCheckbox entry={entry} {...selection} className="mt-1" />
       <ShelfCardCoverButton
         entry={entry}
         onOpenCampaignDrawer={selection.onOpen}
-        className="group aspect-[3/4] w-[88px] shrink-0 self-start overflow-hidden rounded-md border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+        className="group aspect-[3/4] w-20 shrink-0 sm:w-28 self-start overflow-hidden rounded-md border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
       />
       <div className="min-w-0 flex-1">
         <button
@@ -125,12 +124,14 @@ export function GroupSection({
   children: ReactNode;
 }) {
   return (
-    <section className="grid gap-x-5 gap-y-3 pt-7 md:grid-cols-[6.5rem_1fr]">
-      <header className="flex items-baseline gap-3 self-start md:sticky md:top-24 md:block">
-        <h2 className="font-hud-mono border-t-4 border-[#8B5CF6] pt-2 text-2xl font-medium text-white">{title}</h2>
-        <p className="font-hud-mono text-xs text-[#C4B5FD]">{subtitle}</p>
-      </header>
-      <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,26rem),1fr))] content-start gap-x-6 gap-y-4">
+    <section className="space-y-3 pt-7">
+      <div className="linha-some pb-1.5">
+        <h2 className="font-hud-mono flex items-baseline gap-3 border-l-4 border-[#8B5CF6] pl-3 text-base font-medium text-white">
+          {title}
+          <span className="text-xs font-normal text-[#C4B5FD]">{subtitle}</span>
+        </h2>
+      </div>
+      <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,32rem),1fr))] content-start gap-x-6 gap-y-4">
         {children}
       </div>
     </section>
@@ -179,7 +180,7 @@ export function GroupBand({ title, subtitle }: { title: ReactNode; subtitle: str
   );
 }
 
-/** Modo lista de Jogando, Pausados, Abandonados e Quero Jogar. */
+/** Modo lista de Jogando, Pausados e Quero Jogar. */
 export function ShelfTable({
   columns,
   headings,

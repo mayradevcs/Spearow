@@ -1,7 +1,8 @@
 import { useState, type InputHTMLAttributes } from "react";
+import { useAutoDismiss } from "../../../shared/lib/useAutoDismiss";
 
 export const primaryButtonClass =
-  "rounded-sm border border-[#38BDF8]/60 bg-[#38BDF8]/20 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#38BDF8]/30 disabled:cursor-not-allowed disabled:opacity-50";
+  "botao-principal px-4 py-2 text-xs font-semibold [--cor:#38bdf8] disabled:cursor-not-allowed disabled:opacity-50";
 
 interface TextFieldProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> {
@@ -33,6 +34,8 @@ export interface Feedback {
 export function useSubmit() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  // Só o sucesso some sozinho; o erro fica até a próxima tentativa.
+  useAutoDismiss(feedback?.kind === "success" ? feedback : null, () => setFeedback(null));
 
   const submit = async (action: () => Promise<string | void>) => {
     setFeedback(null);

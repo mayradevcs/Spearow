@@ -247,7 +247,6 @@ describe("Fluxo completo de Autenticação", () => {
       </QueryProvider>
     );
 
-    expect(screen.queryByTestId("hud-boot-loader")).not.toBeInTheDocument();
     expect(screen.queryByText("Perfil carregado")).not.toBeInTheDocument();
     expect(screen.queryByText("Tela de login")).not.toBeInTheDocument();
 

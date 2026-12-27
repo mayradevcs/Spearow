@@ -1,5 +1,5 @@
 import type { FeedSessionItemDto } from "../../../shared/api/types";
-import { sortFeedNewestFirst, usePublicFeedQuery } from "../api/feedApi";
+import { sortFeedNewestFirst, useFriendsFeedQuery } from "../api/feedApi";
 import { FeedSessionCard } from "./FeedSessionCard";
 import { FeedSkeleton } from "./FeedSkeleton";
 
@@ -21,13 +21,13 @@ function FeedView({ items, isLoading, isError = false, now }: FeedViewProps) {
     <section className="mx-auto max-w-3xl space-y-6">
       <header className="rounded-xl border border-white/10 bg-[#111622] p-5 sm:p-6 space-y-1.5">
         <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#38BDF8]">
-          [ TELEMETRIA // FEED PÚBLICO ]
+          [ TELEMETRIA // AMIGOS ]
         </p>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-          Feed da Comunidade
+          Feed dos Amigos
         </h1>
         <p className="text-sm text-zinc-400">
-          Sessões concluídas recentemente por jogadores com perfil público.
+          O que seus amigos fizeram nos últimos 14 dias.
         </p>
       </header>
 
@@ -39,7 +39,7 @@ function FeedView({ items, isLoading, isError = false, now }: FeedViewProps) {
           className="rounded-xl border border-rose-500/30 bg-[#111622] p-8 text-center"
         >
           <p className="text-sm font-medium text-rose-300">
-            Não foi possível carregar o feed da comunidade.
+            Não foi possível carregar o feed dos amigos.
           </p>
           <p className="mt-1 text-xs text-zinc-400">
             Verifique sua conexão ou tente novamente em instantes.
@@ -48,11 +48,11 @@ function FeedView({ items, isLoading, isError = false, now }: FeedViewProps) {
       ) : items.length === 0 ? (
         <div className="rounded-xl border border-white/10 bg-[#111622] p-8 text-center">
           <p className="text-sm font-medium text-zinc-200">
-            Nenhuma sessão registrada no feed ainda.
+            Nenhuma novidade nos últimos 14 dias.
           </p>
           <p className="mt-1 text-xs text-zinc-400">
-            Quando jogadores registrarem sessões públicas, elas aparecerão aqui
-            em ordem cronológica.
+            Jogatinas, jogos zerados e adições à lista dos seus amigos aparecem
+            aqui.
           </p>
         </div>
       ) : (
@@ -69,7 +69,7 @@ function FeedView({ items, isLoading, isError = false, now }: FeedViewProps) {
 }
 
 function ConnectedFeedPage({ now }: { now?: Date }) {
-  const feedQuery = usePublicFeedQuery();
+  const feedQuery = useFriendsFeedQuery();
   const items = feedQuery.data ?? [];
   return (
     <FeedView

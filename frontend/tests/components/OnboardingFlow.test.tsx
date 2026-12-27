@@ -151,7 +151,6 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
             "quero-jogar": 0,
             pausados: 0,
             finalizados: 0,
-            abandonados: 0,
           },
           totalGames: 0,
           totalMinutes: 0,
@@ -178,12 +177,13 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
 
     renderApp("/onboarding", mockFetch);
 
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("heading", { name: "Configuração inicial" })
-      ).not.toBeInTheDocument();
-    });
-    expect(await screen.findByText("@mayra")).toBeInTheDocument();
+    // "Amigos" só existe no Início: espera o perfil carregar e o guard redirecionar.
+    expect(
+      await screen.findByRole("heading", { name: "Amigos" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Configuração inicial" })
+    ).not.toBeInTheDocument();
   });
 
   test("Pular por enquanto envia POST /api/me/onboarding/complete com {}, atualiza perfil global e navega sem loop", async () => {
@@ -220,7 +220,6 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
             "quero-jogar": 0,
             pausados: 0,
             finalizados: 0,
-            abandonados: 0,
           },
           totalGames: 0,
           totalMinutes: 0,
@@ -326,7 +325,6 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
             "quero-jogar": 0,
             pausados: 0,
             finalizados: 0,
-            abandonados: 0,
           },
           totalGames: 0,
           totalMinutes: 0,

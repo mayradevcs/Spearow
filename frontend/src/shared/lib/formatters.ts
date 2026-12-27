@@ -1,15 +1,3 @@
-export function formatHoursDecimal(minutes: number): string {
-  if (!Number.isFinite(minutes) || minutes <= 0) {
-    return "0 h";
-  }
-  const hours = minutes / 60;
-  const rounded = Math.round(hours * 10) / 10;
-  const formatted = Number.isInteger(rounded)
-    ? String(rounded)
-    : rounded.toFixed(1).replace(".", ",");
-  return `${formatted} h`;
-}
-
 export function formatDurationCompact(minutes: number): string {
   if (!Number.isFinite(minutes) || minutes <= 0) {
     return "0m";
@@ -98,24 +86,6 @@ function getYesterdayIso(todayIso: string): string | null {
   return d.toISOString().slice(0, 10);
 }
 
-export function formatRelativeDate(dateIso: string, todayIso: string): string {
-  const parts = parseIsoDateParts(dateIso);
-  if (!parts) return dateIso;
-  const datePart = `${parts[0]}-${String(parts[1]).padStart(2, "0")}-${String(parts[2]).padStart(2, "0")}`;
-
-  const todayParts = parseIsoDateParts(todayIso);
-  const todayPart = todayParts
-    ? `${todayParts[0]}-${String(todayParts[1]).padStart(2, "0")}-${String(todayParts[2]).padStart(2, "0")}`
-    : todayIso;
-
-  if (datePart === todayPart) return "Hoje";
-  const yesterday = getYesterdayIso(todayPart);
-  if (yesterday && datePart === yesterday) return "Ontem";
-
-  const [y, m, d] = parts;
-  return `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
-}
-
 export function formatShortChartDate(dateIso: string, todayIso: string): string {
   if (dateIso === todayIso) return "Hoje";
   const yesterday = getYesterdayIso(todayIso);
@@ -175,11 +145,6 @@ export function getAvatarInitials(displayName?: string | null): string {
     .join("");
 }
 
-export function getFirstName(displayName?: string | null): string {
-  const first = (displayName ?? "").trim().split(/\s+/).filter(Boolean)[0];
-  return first || "Jogador";
-}
-
 export function formatAccountDateTimePtBr(iso?: string | null): string {
   if (!iso) return "Não disponível";
   const parsed = new Date(iso);
@@ -220,4 +185,11 @@ export function slugifyText(value: string, fallback = "game"): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return slug || fallback;
+}
+
+/** Capa da IGDB em dobro para telas de alta densidade; use só onde ela aparece grande. */
+export function coverSrcSet(url: string) {
+  return url.includes("/t_cover_big/")
+    ? `${url} 1x, ${url.replace("/t_cover_big/", "/t_cover_big_2x/")} 2x`
+    : undefined;
 }

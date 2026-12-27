@@ -9,6 +9,7 @@ import type {
   UpdateRunPayload,
 } from "../lib/campaignDrawerHelpers";
 import { CampaignRunCard } from "./CampaignRunCard";
+import { useAutoDismiss } from "../../../shared/lib/useAutoDismiss";
 
 export interface CampaignRunsSectionProps {
   entry: ShelfEntryDto;
@@ -71,6 +72,7 @@ export function CampaignRunsSection({
     mode: "edit" | "delete";
   } | null>(null);
   const [runFeedback, setRunFeedback] = useState<string | null>(null);
+  useAutoDismiss(runFeedback, () => setRunFeedback(null));
 
   if (displayRuns.length === 0) return null;
 

@@ -1,5 +1,4 @@
 import {
-  ArchiveX,
   Bookmark,
   Gamepad2,
   PauseCircle,
@@ -71,18 +70,6 @@ export const SHELF_STATUS_ITEMS: ShelfStatusMeta[] = [
     iconWrapClass: "bg-[#8B5CF6]/18 text-[#C4B5FD] border-[#8B5CF6]/35",
     activeOptionClass: "bg-[#8B5CF6]/15 border-[#8B5CF6]/40 text-white",
   },
-  {
-    slug: "abandonados",
-    label: "Abandonado",
-    shortLabel: "Abandonado",
-    description: "Deixado de lado",
-    icon: ArchiveX,
-    dotClass: "bg-zinc-400",
-    triggerClass:
-      "border-white/[0.12] bg-white/[0.04] text-zinc-300 hover:border-white/25 hover:bg-white/[0.08]",
-    iconWrapClass: "bg-white/[0.06] text-zinc-400 border-white/[0.1]",
-    activeOptionClass: "bg-white/[0.08] border-white/[0.16] text-white",
-  },
 ];
 
 export function getShelfStatusMeta(status: ShelfStatusSlug): ShelfStatusMeta {
@@ -120,7 +107,6 @@ export const SHELF_STATUS_LABELS: Record<ShelfStatusSlug, string> = {
   "quero-jogar": "Quero Jogar",
   pausados: "Pausado",
   finalizados: "Zerado",
-  abandonados: "Abandonado",
 };
 
 export const COMPLETED_TIER_LABEL: Record<CompletionTier, string> = {
@@ -142,5 +128,7 @@ export const SHELF_STATUS_TEXT_CLASS: Record<ShelfStatusSlug, string> = {
   pausados: "text-[#FCD34D]",
   "quero-jogar": "text-[#7DD3FC]",
   finalizados: "text-[#C4B5FD]",
-  abandonados: "text-zinc-400",
 };
+
+export const COMPLETED_CHANGE_WARNING =
+  "Este jogo está zerado: mudar o estado apaga o ano e o nível desta run e tira o XP dela do seu rank. As sessões e horas continuam. Para jogar de novo sem perder nada, use Rejogar.";

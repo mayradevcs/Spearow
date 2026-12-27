@@ -21,7 +21,6 @@ export const STATUS_TO_BACKEND: Record<ShelfStatusSlug, number> = {
   "quero-jogar": 0,
   "jogando-agora": 1,
   finalizados: 2,
-  abandonados: 3,
   pausados: 4,
 };
 
@@ -68,10 +67,6 @@ export function fromBackendGameStatus(
     case "Completed":
     case "finalizados":
       return "finalizados";
-    case 3:
-    case "Dropped":
-    case "abandonados":
-      return "abandonados";
     case 4:
     case "Paused":
     case "pausados":
@@ -121,117 +116,4 @@ export function resolveCompletedRuns(entry: ShelfEntryDto): CampaignRun[] {
       isReplay: false,
     },
   ];
-}
-
-export function resolveEstimatedCampaignMinutes(
-  entry: ShelfEntryDto
-): number | null {
-  const candidates = [
-    entry.mainStoryMinutes,
-    entry.timeToBeatNormallyMinutes,
-    entry.timeToBeatHastilyMinutes,
-    entry.explorerMinutes,
-  ];
-  for (const val of candidates) {
-    if (val != null && val > 0) return val;
-  }
-  return null;
-}
-
-export type CampaignPaceTierKey = "story" | "explorer" | "completionist";
-
-export interface CampaignPaceTier {
-  key: CampaignPaceTierKey;
-  label: string;
-  targetMinutes: number;
-  paceRatio: number;
-  isOverMax: boolean;
-}
-
-export function resolveCampaignPaceTier(
-  entry: ShelfEntryDto
-): CampaignPaceTier | null {
-  const hasStructuredDurations =
-    entry.mainStoryMinutes != null ||
-    entry.explorerMinutes != null ||
-    entry.completionistMinutes != null ||
-    Boolean(entry.durationSource);
-
-  const storyMinutes =
-    entry.mainStoryMinutes ??
-    (!hasStructuredDurations
-      ? (entry.timeToBeatHastilyMinutes ?? entry.timeToBeatNormallyMinutes)
-      : null);
-
-  const explorerMinutes = hasStructuredDurations
-    ? entry.explorerMinutes
-    : entry.timeToBeatHastilyMinutes != null
-      ? entry.timeToBeatNormallyMinutes
-      : null;
-
-  const completionistMinutes = hasStructuredDurations
-    ? entry.completionistMinutes
-    : entry.timeToBeatCompletelyMinutes;
-
-  const rawTiers: Array<{
-    key: CampaignPaceTierKey;
-    label: string;
-    minutes: number | null | undefined;
-  }> = [
-    {
-      key: "story",
-      label: "Jornada vs. média da história",
-      minutes: storyMinutes,
-    },
-    {
-      key: "explorer",
-      label: "Jornada vs. média explorador",
-      minutes: explorerMinutes,
-    },
-    {
-      key: "completionist",
-      label: "Jornada vs. média 100%",
-      minutes: completionistMinutes,
-    },
-  ];
-
-  const tiers: Array<{
-    key: CampaignPaceTierKey;
-    label: string;
-    minutes: number;
-  }> = [];
-
-  for (const tier of rawTiers) {
-    if (tier.minutes != null && tier.minutes > 0) {
-      const prev = tiers[tiers.length - 1];
-      if (!prev || tier.minutes > prev.minutes) {
-        tiers.push({ key: tier.key, label: tier.label, minutes: tier.minutes });
-      }
-    }
-  }
-
-  if (tiers.length === 0) return null;
-
-  const activeTier = tiers.find((tier) => entry.totalMinutes <= tier.minutes);
-  if (activeTier) {
-    return {
-      key: activeTier.key,
-      label: activeTier.label,
-      targetMinutes: activeTier.minutes,
-      paceRatio: Math.min(
-        100,
-        Math.round((entry.totalMinutes / activeTier.minutes) * 100)
-      ),
-      isOverMax: false,
-    };
-  }
-
-  const highestTier = tiers[tiers.length - 1];
-  return {
-    key: highestTier.key,
-    label: highestTier.label,
-    targetMinutes: highestTier.minutes,
-    paceRatio: 100,
-    isOverMax: true,
-  };
 }

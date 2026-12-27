@@ -32,6 +32,8 @@ export interface ProfileHeaderCardProps {
   friendsCount?: number;
   isShelfLoading?: boolean;
   isOwner?: boolean;
+  showRank?: boolean;
+  favoritePlatformCompletedCount?: number;
   headerActionSlot?: ReactNode;
   onUpdateProfile?: (payload: UpdateProfilePayload) => Promise<void>;
   onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
@@ -47,6 +49,8 @@ export function ProfileHeaderCard({
   friendsCount,
   isShelfLoading = false,
   isOwner = true,
+  showRank = true,
+  favoritePlatformCompletedCount,
   headerActionSlot,
   onUpdateProfile,
   onOpenCampaignDrawer,
@@ -115,7 +119,7 @@ export function ProfileHeaderCard({
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-2.5">
-                <h1 className="text-2xl font-bold tracking-tight text-white">
+                <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight text-white">
                   {player.displayName}
                 </h1>
                 <span className="text-xs text-slate-400">
@@ -139,7 +143,7 @@ export function ProfileHeaderCard({
               </div>
 
               {player.bio && (
-                <p className="mt-1.5 max-w-xl text-sm text-slate-300">
+                <p className="min-w-0 break-words mt-1.5 max-w-xl text-sm text-slate-300">
                   {player.bio}
                 </p>
               )}
@@ -153,6 +157,7 @@ export function ProfileHeaderCard({
                     favoritePlatform={player.favoritePlatform}
                     shelf={shelf}
                     isOwner={isOwner}
+                    serverCompletedCount={favoritePlatformCompletedCount}
                   />
                   {secondaryPlatforms.map((plat) => (
                     <span
@@ -178,10 +183,12 @@ export function ProfileHeaderCard({
           </div>
 
           <div className="flex w-full max-w-[320px] shrink-0 flex-col gap-3 lg:w-[320px]">
-            <ProfileHeaderRankPanel
-              progression={progression}
-              onOpenRankModal={onOpenRankModal}
-            />
+            {showRank && (
+              <ProfileHeaderRankPanel
+                progression={progression}
+                onOpenRankModal={onOpenRankModal}
+              />
+            )}
 
             {recentPlayingNow ? (
               <ProfileHeaderPlayingNowCard

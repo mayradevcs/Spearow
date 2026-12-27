@@ -9,7 +9,7 @@ import type { FetchLike } from "../../src/shared/api/apiClient";
 import type { FeedSessionItemDto } from "../../src/shared/api/types";
 
 describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
-  test("não exibe HudBootLoader nem vaza Landing ou usuário enquanto isInitializing verifica o cookie spearow_refresh", async () => {
+  test("não vaza Landing nem conta conectada enquanto isInitializing verifica o cookie spearow_refresh", async () => {
     let resolveRefresh!: (res: Response) => void;
     const pendingFetch: FetchLike = (input) => {
       if (String(input).endsWith("/api/auth/refresh")) {
@@ -30,17 +30,14 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
       </QueryProvider>
     );
 
-    expect(screen.queryByTestId("hud-boot-loader")).not.toBeInTheDocument();
     expect(screen.queryByText(/SEU DIÁRIO DE CAMPANHAS/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Entrar" })).not.toBeInTheDocument();
-    expect(screen.queryByText("@mayra")).not.toBeInTheDocument();
 
     resolveRefresh(new Response("Unauthorized", { status: 401 }));
 
     expect(
       await screen.findByText(/SEU DIÁRIO DE CAMPANHAS/i)
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("hud-boot-loader")).not.toBeInTheDocument();
   });
 
   test("quando POST /api/auth/refresh falha e /api/feed está offline, não vaza conta conectada e exibe Landing + feed vazio limpo", async () => {
@@ -74,9 +71,7 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
     expect(
       screen.getAllByRole("button", { name: "Cadastre-se já" }).length
     ).toBeGreaterThanOrEqual(1);
-    expect(screen.queryByText("@mayra")).not.toBeInTheDocument();
-    expect(screen.queryByText("Mayra")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Sair" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /@/ })).not.toBeInTheDocument();
 
     // Feed público offline exibe estado de erro explícito sem mascarar como vazio
     expect(await screen.findByTestId("landing-feed-error")).toBeInTheDocument();

@@ -28,12 +28,11 @@ export function useGameDossierForm({
   onAddToShelf,
   onClose,
 }: UseGameDossierFormParams) {
-  const currentYear = new Date().getFullYear();
-  const maxYear = currentYear + 1;
+  const maxYear = new Date().getFullYear();
 
-  const [selectedPlatform, setSelectedPlatform] = useState("PC");
-  const [selectedStatus, setSelectedStatus] =
-    useState<ShelfStatusSlug>("quero-jogar");
+  // Nada vem marcado: a pessoa escolhe o estado e, fora de "Quero Jogar", a plataforma.
+  const [selectedPlatform, setSelectedPlatform] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState<ShelfStatusSlug | null>(null);
   const [selectedCompletionYear, setSelectedCompletionYear] = useState("");
   const [selectedCompletionTier, setSelectedCompletionTier] =
     useState<Exclude<CompletionTier, "None">>("MainStory");
@@ -55,45 +54,18 @@ export function useGameDossierForm({
   );
 
   useEffect(() => {
-    if (!game) return;
-
-    const existingYear =
-      shelfEntry?.completionYear ??
-      shelfEntry?.completion?.completionYear ??
-      null;
-
-    setSelectedPlatform(
-      shelfEntry?.playedPlatform ||
-        shelfEntry?.platform ||
-        game.officialPlatforms[0] ||
-        quickPlatformOptions[0] ||
-        "PC"
-    );
-    setSelectedStatus(
-      game.isUnreleased ? "quero-jogar" : (shelfEntry?.status ?? "quero-jogar")
-    );
-    setSelectedCompletionYear(
-      existingYear !== null ? String(existingYear) : String(currentYear)
-    );
-    setSelectedCompletionTier(
-      shelfEntry?.completionTier && shelfEntry.completionTier !== "None"
-        ? shelfEntry.completionTier
-        : "MainStory"
-    );
-    setPauseCheckpoint(
-      shelfEntry?.status === "pausados"
-        ? (shelfEntry.lastCheckpointNote ?? shelfEntry.lastNote ?? "").slice(
-            0,
-            MAX_CHECKPOINT_LENGTH
-          )
-        : ""
-    );
+    setSelectedPlatform("");
+    setSelectedStatus(null);
+    setSelectedCompletionYear(String(maxYear));
+    setSelectedCompletionTier("MainStory");
+    setPauseCheckpoint("");
     setSubmitError(null);
     setIsSubmitting(false);
-  }, [game, quickPlatformOptions, shelfEntry]);
+  }, [game, shelfEntry, maxYear]);
 
   const trimmedSelectedPlatform = selectedPlatform.trim();
-  const isPlatformInvalid = trimmedSelectedPlatform.length === 0;
+  const needsPlatform = selectedStatus !== null && selectedStatus !== "quero-jogar";
+  const isPlatformInvalid = needsPlatform && trimmedSelectedPlatform.length === 0;
 
   const minYear = getMinCompletionYear(game?.releaseYear, maxYear);
   const parsedYearRaw = selectedCompletionYear.trim();
@@ -104,14 +76,14 @@ export function useGameDossierForm({
     parsedYearNum >= minYear &&
     parsedYearNum <= maxYear;
 
-  const { mainStoryLabel, explorerLabel, completionistLabel, hasAnyDuration } =
+  const { mainStoryLabel, explorerLabel, completionistLabel } =
     resolveDossierDurationLabels(game);
 
   const shelfLinkTo = buildShelfLinkTo(game, shelfEntry);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!game) return;
+    if (!game || !selectedStatus) return;
 
     if (isPlatformInvalid) {
       setSubmitError("Informe uma plataforma válida.");
@@ -142,7 +114,7 @@ export function useGameDossierForm({
       await onAddToShelf({
         gameId: game.id,
         game,
-        platform: trimmedSelectedPlatform,
+        platform: needsPlatform ? trimmedSelectedPlatform : "",
         status: selectedStatus,
         completionYear,
         completionTier:
@@ -163,18 +135,16 @@ export function useGameDossierForm({
 
   return {
     maxYear,
-    registeredPlatforms,
     hasExistingRegistration,
     quickPlatformOptions,
     selectedPlatform,
     setSelectedPlatform,
     selectedStatus,
     setSelectedStatus: (status: ShelfStatusSlug) => {
-      if (game?.isUnreleased && status !== "quero-jogar") {
-        setSelectedStatus("quero-jogar");
-        return;
-      }
+      if (game?.isUnreleased && status !== "quero-jogar") return;
       setSelectedStatus(status);
+      // Voltar para "Quero Jogar" descarta a plataforma escolhida.
+      if (status === "quero-jogar") setSelectedPlatform("");
     },
     selectedCompletionYear,
     setSelectedCompletionYear,
@@ -189,7 +159,6 @@ export function useGameDossierForm({
     mainStoryLabel,
     explorerLabel,
     completionistLabel,
-    hasAnyDuration,
     shelfLinkTo,
     handleSubmit,
   };

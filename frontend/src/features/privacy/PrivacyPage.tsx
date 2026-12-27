@@ -81,7 +81,8 @@ export function PrivacyPage() {
               Seu <code className="text-zinc-200">@username</code> e nome de
               exibição identificam você no Spearow. Eles aparecem no seu perfil,
               na lista de amigos e nas sessões que você registrar no feed da
-              comunidade.
+              comunidade. Com o perfil público e a atividade visível, seu nome
+              também aparece para outros jogadores em “jogando agora”, no Início.
             </p>
           </div>
 

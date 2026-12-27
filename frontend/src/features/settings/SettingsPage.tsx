@@ -12,7 +12,7 @@ import { PrivacyToggles } from "./components/PrivacyToggles";
 
 interface SettingsPageProps {
   player: PlayerProfileDto;
-  onDeleteAccount: () => Promise<void>;
+  onDeleteAccount: (currentPassword: string) => Promise<void>;
 }
 
 const TABS = [

@@ -1,310 +1,179 @@
-import { describe, expect, mock, test } from "bun:test";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { HomePage } from "../../src/features/home/HomePage";
-import {
-  mockAnalytics,
-  mockFriends,
-  mockPlayerProfile,
-  mockShelfEntries,
-} from "../fixtures/mockData";
+import { AuthProvider } from "../../src/app/AuthContext";
+import { QueryProvider } from "../../src/app/QueryProvider";
+import { HomePage, type HomePageProps } from "../../src/features/home/HomePage";
+import type { CatalogGameDto, ShelfEntryDto } from "../../src/shared/api/types";
+import { mockFriends, mockShelfEntries } from "../fixtures/mockData";
+
+const gta = { id: "gta6", igdbId: 1, title: "Grand Theft Auto VI" } as CatalogGameDto;
+
+const feedItem = (gameTitle: string, extra: object = {}) => ({
+  id: gameTitle,
+  userId: "amigo",
+  displayName: "Amigo",
+  username: "amigo",
+  gameId: gameTitle,
+  gameTitle,
+  coverUrl: "capa.jpg",
+  action: "LoggedSession",
+  platform: "PC",
+  durationMinutes: 95,
+  checkpointNote: "Consegui escapar",
+  occurredAtUtc: "2026-11-28T10:00:00Z",
+  ...extra,
+});
+
+const entry = (title: string, lastSessionDate: string): ShelfEntryDto => ({
+  ...mockShelfEntries[0]!,
+  id: title,
+  gameId: title,
+  title,
+  status: "jogando-agora",
+  lastSessionDate,
+});
+
+const highlights = {
+  topGames: [{ gameId: "celeste", title: "Celeste", coverUrl: null, playerCount: 4, playingNowCount: 3, playingNowNames: ["Marina"] }],
+  featured: { playingNow: 8, completed: 0, wantToPlay: 21 },
+};
+
+const upcoming = {
+  igdbId: 999,
+  title: "Fable",
+  coverUrl: "fable.jpg",
+  firstReleaseDate: "2027-02-23T00:00:00+00:00",
+  platforms: ["PS5"],
+};
+
+const originalFetch = globalThis.fetch;
+
+beforeEach(() => {
+  globalThis.fetch = mock(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/api/community/highlights")) return Response.json(highlights);
+    if (url.includes("/api/games/upcoming")) return Response.json({ items: [upcoming] });
+    if (url.includes("/api/friends/feed")) {
+      return Response.json({
+        items: [feedItem("Hades"), feedItem("Doom", { action: "CompletedGame", durationMinutes: null, checkpointNote: null })],
+      });
+    }
+    return new Response(null, { status: 404 });
+  }) as unknown as typeof fetch;
+});
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
+
+function renderHome(props: Partial<HomePageProps> = {}) {
+  return render(
+    <QueryProvider>
+      <AuthProvider disableAutoRefresh>
+        <MemoryRouter>
+          <HomePage
+            shelf={mockShelfEntries}
+            friends={mockFriends}
+            onSearchIgdb={async () => [gta]}
+            onAddToShelf={async () => {}}
+            {...props}
+          />
+        </MemoryRouter>
+      </AuthProvider>
+    </QueryProvider>
+  );
+}
 
 describe("HomePage (/)", () => {
-  test("exibe banner HUD de sessão recente (≤ 14 dias) e ações de continuar", () => {
-    const onOpenLogSession = mock(() => {});
-    const onOpenCommandPalette = mock(() => {});
-    const shelfWithIsoTimestamp = mockShelfEntries.map((item, idx) =>
-      idx === 0
-        ? { ...item, lastSessionDate: "2026-11-28T01:46:22.621+00:00" }
-        : item
+  test("adiciona o destaque à estante com o jogo vindo da busca", async () => {
+    const onAddToShelf = mock(async () => {});
+    renderHome({ onAddToShelf });
+    fireEvent.click(screen.getByRole("button", { name: "Quero jogar" }));
+    await waitFor(() =>
+      expect(onAddToShelf).toHaveBeenCalledWith({ gameId: "gta6", game: gta, platform: "", status: "quero-jogar" })
     );
-
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <HomePage
-          player={mockPlayerProfile}
-          shelf={shelfWithIsoTimestamp}
-          analytics={mockAnalytics}
-          friends={mockFriends}
-          onOpenLogSession={onOpenLogSession}
-          onMoveStatus={async () => {}}
-          onOpenCommandPalette={onOpenCommandPalette}
-        />
-      </MemoryRouter>
-    );
-
-    expect(screen.getByText("@mayra")).toBeInTheDocument();
-    expect(screen.getByText(/GÊNERO:\s*Metroidvania/i)).toBeInTheDocument();
-    expect(screen.getByText("Olá, Mayra!")).toBeInTheDocument();
-    expect(
-      screen.getByText("Continue jogando e veja sua história nos games ganhar vida")
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Clair Obscur: Expedition 33 no PC")
-    ).toBeInTheDocument();
-
-    const continueBtn = screen.getByTestId("hero-continue-btn");
-    expect(continueBtn).toHaveTextContent(/CONTINUAR:\s*Clair Obscur \(PC\)/i);
-    fireEvent.click(continueBtn);
-    expect(onOpenLogSession).toHaveBeenCalledTimes(1);
-
-    const logAnotherBtn = screen.getByTestId("hero-log-another-btn");
-    expect(logAnotherBtn).toHaveTextContent(/REGISTRAR OUTRA SESSÃO/i);
-    fireEvent.click(logAnotherBtn);
-    expect(onOpenCommandPalette).toHaveBeenCalledTimes(1);
-
-    expect(screen.getByText("Sessão de hoje")).toBeInTheDocument();
-    expect(screen.getByText("Sessão de ontem")).toBeInTheDocument();
-    expect(screen.getByText("Tempo em sessões")).toBeInTheDocument();
-    expect(screen.queryByText("Histórico total")).not.toBeInTheDocument();
-    expect(screen.queryByText("Recomendado para você")).not.toBeInTheDocument();
-    expect(screen.queryByText("Na Comunidade")).not.toBeInTheDocument();
-    expect(screen.queryByText(/2026-11-28T01:46/)).not.toBeInTheDocument();
-    expect(
-      screen.getAllByText("Clair Obscur: Expedition 33").length
-    ).toBeGreaterThan(0);
   });
 
-  test("exibe variante de retorno (> 14 dias sem registrar sessão) com botão REGISTRAR SESSÃO e Último jogo", () => {
-    const onOpenLogSession = mock(() => {});
-    const onOpenCommandPalette = mock(() => {});
-    const staleShelf = mockShelfEntries.map((item, idx) =>
-      idx === 0
-        ? {
-            ...item,
-            platform: "PS5",
-            lastSessionDate: "2026-11-01",
-          }
-        : {
-            ...item,
-            lastSessionDate: item.lastSessionDate ? "2026-10-20" : null,
-          }
-    );
-    const staleAnalytics = {
-      ...mockAnalytics,
-      todayDate: "2026-11-28",
-      recentSessions: [
-        {
-          ...mockAnalytics.recentSessions[0]!,
-          platform: "PS5",
-          sessionDate: "2026-11-01",
-        },
-      ],
-    };
-
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <HomePage
-          player={mockPlayerProfile}
-          shelf={staleShelf}
-          analytics={staleAnalytics}
-          friends={mockFriends}
-          onOpenLogSession={onOpenLogSession}
-          onMoveStatus={async () => {}}
-          onOpenCommandPalette={onOpenCommandPalette}
-        />
-      </MemoryRouter>
-    );
-
-    expect(
-      screen.getByText("Continue Clair Obscur: Expedition 33 no PlayStation 5")
-    ).toBeInTheDocument();
-    expect(screen.queryByTestId("hero-continue-btn")).not.toBeInTheDocument();
-
-    const logBtn = screen.getByTestId("hero-log-session-btn");
-    expect(logBtn).toHaveTextContent(/REGISTRAR SESSÃO/i);
-    fireEvent.click(logBtn);
-    expect(onOpenCommandPalette).toHaveBeenCalledTimes(1);
-
-    const lastGameBtn = screen.getByTestId("hero-last-game-btn");
-    expect(lastGameBtn).toHaveTextContent(
-      /Último jogo:\s*Clair Obscur: Expedition 33/i
-    );
-    fireEvent.click(lastGameBtn);
-    expect(onOpenLogSession).toHaveBeenCalledTimes(1);
+  test("avisa quando a busca não encontra o destaque", async () => {
+    renderHome({ onSearchIgdb: async () => [] });
+    fireEvent.click(screen.getByRole("button", { name: "Quero jogar" }));
+    expect(await screen.findByText(/Não foi possível adicionar agora/)).toBeInTheDocument();
   });
 
-  test("exibe chamada sem sessão quando a estante tem jogos mas nenhuma sessão registrada", () => {
-    const shelfWithoutSessions = mockShelfEntries.map((item) => ({
-      ...item,
-      lastSessionDate: null,
-    }));
-    const analyticsWithoutSessions = {
-      ...mockAnalytics,
-      recentSessions: [],
-      todaySummary: { ...mockAnalytics.todaySummary, totalMinutes: 0, gameTitles: [] },
-    };
-
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <HomePage
-          player={mockPlayerProfile}
-          shelf={shelfWithoutSessions}
-          analytics={analyticsWithoutSessions}
-          onOpenLogSession={() => {}}
-          onMoveStatus={async () => {}}
-          friends={mockFriends}
-        />
-      </MemoryRouter>
-    );
-
-    expect(
-      screen.getByText("Registre suas jogatinas e jogue muito mais")
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Você ainda não registrou nenhuma sessão hoje — escolha uma campanha abaixo para continuar."
-      )
-    ).toBeInTheDocument();
-    expect(screen.getByTestId("hero-log-session-btn")).toBeInTheDocument();
-    expect(screen.queryByTestId("hero-last-game-btn")).not.toBeInTheDocument();
+  test("em Continuar mostra só o jogo jogado por último", () => {
+    renderHome({ shelf: [entry("Antigo", "2026-10-01"), entry("Recente", "2026-11-20")] });
+    expect(screen.getByRole("button", { name: "Recente" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Antigo" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver todos (2) →" })).toBeInTheDocument();
   });
 
-  test("exibe Pulso da Jornada focado nos últimos 7 dias sem abas duplicadas do Perfil", () => {
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <HomePage
-          player={mockPlayerProfile}
-          shelf={mockShelfEntries}
-          analytics={mockAnalytics}
-          onOpenLogSession={() => {}}
-          onMoveStatus={async () => {}}
-          friends={mockFriends}
-        />
-      </MemoryRouter>
-    );
-
-    expect(screen.getByTestId("home-rhythm-bars")).toBeInTheDocument();
-    expect(screen.getByTestId("home-7day-pulse")).toBeInTheDocument();
-    expect(screen.getByTestId("home-friends-ticker")).toBeInTheDocument();
-    expect(screen.getByTestId("home-friends-ticker")).toHaveTextContent("Lucas Andrade");
-    expect(screen.getByTestId("home-friends-ticker")).not.toHaveTextContent("Beatriz Costa");
-    expect(screen.getByText("Últimos registros de sessão")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("tab", { name: /DNA Gamer/i })
-    ).not.toBeInTheDocument();
+  test("a roleta pede pelo menos 3 jogos na lista escolhida", () => {
+    renderHome({ shelf: [entry("Um", "2026-11-01")] });
+    expect(screen.getByText("Escolha listas com 3 jogos ou mais")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sortear um jogo" })).not.toBeInTheDocument();
   });
 
-  test("exibe apenas Quero Jogar e Pausados na fila (sem Zerados), exige mínimo de 3 jogos no sorteio O que eu vou jogar hoje? e permite sortear com 3+", async () => {
-    const shelfWithThreeEligible = [
-      ...mockShelfEntries,
-      {
-        ...mockShelfEntries[1]!,
-        id: "shelf-extra-paused",
-        gameId: "game-extra-paused",
-        title: "Celeste",
-        status: "pausados" as const,
-      },
-    ];
-
-    const { rerender } = render(
-      <MemoryRouter initialEntries={["/"]}>
-        <HomePage
-          player={mockPlayerProfile}
-          shelf={mockShelfEntries}
-          analytics={mockAnalytics}
-          onOpenLogSession={() => {}}
-          onMoveStatus={async () => {}}
-          friends={mockFriends}
-        />
-      </MemoryRouter>
-    );
-
-    // Com apenas 2 jogos elegíveis no mockShelfEntries, exibe aviso de +1 e botão desabilitado
-    expect(screen.getByText("O que eu vou jogar hoje?")).toBeInTheDocument();
-    expect(screen.getByTestId("backlog-roulette-min-notice")).toHaveTextContent(
-      "Adicione +1 para conseguir sortear nas categorias selecionadas"
-    );
-    expect(screen.getByTestId("backlog-roulette-btn")).toBeDisabled();
-
-    // Com 3 jogos elegíveis, habilita o sorteio entre todas as categorias
-    rerender(
-      <MemoryRouter initialEntries={["/"]}>
-        <HomePage
-          player={mockPlayerProfile}
-          shelf={shelfWithThreeEligible}
-          analytics={mockAnalytics}
-          onOpenLogSession={() => {}}
-          onMoveStatus={async () => {}}
-          friends={mockFriends}
-        />
-      </MemoryRouter>
-    );
-
-    expect(screen.getByTestId("backlog-roulette-btn")).not.toBeDisabled();
-    fireEvent.click(screen.getByTestId("backlog-roulette-btn"));
-    expect(
-      await screen.findByTestId("backlog-roulette-result", {}, { timeout: 3000 })
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Sorteado para sua próxima sessão/i)
-    ).toBeInTheDocument();
-
-    // Ao filtrar apenas Quero Jogar (1 jogo), exige +2 nessa categoria
-    const rafflePanel = screen.getByTestId("home-raffle-panel");
-    fireEvent.click(
-      within(rafflePanel).getByRole("button", { name: /Jogando Agora/i })
-    );
-    fireEvent.click(
-      within(rafflePanel).getByRole("button", { name: /Pausados/i })
-    );
-    expect(screen.getByTestId("backlog-roulette-min-notice")).toHaveTextContent(
-      "Adicione +2 para conseguir sortear nessa categoria"
-    );
-    expect(screen.getByTestId("backlog-roulette-btn")).toBeDisabled();
-
-    expect(
-      screen.queryByRole("tab", { name: /Zerados/i })
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Quero Jogar/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /Pausados/i })).toBeInTheDocument();
+  test("mostra as novidades dos amigos, com o save slot só na jogatina", async () => {
+    renderHome();
+    expect(await screen.findByText("Hades")).toBeInTheDocument();
+    expect(screen.getByText("“Consegui escapar”")).toBeInTheDocument();
+    expect(screen.getByText("Doom").parentElement).toHaveTextContent("zerou Doom no PC");
   });
 
-  test("exibe estado vazio (community_invite_card) interativo quando a estante está vazia", () => {
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <HomePage
-          player={mockPlayerProfile}
-          shelf={[]}
-          analytics={mockAnalytics}
-          onOpenLogSession={() => {}}
-          onMoveStatus={async () => {}}
-          friends={mockFriends}
-        />
-      </MemoryRouter>
-    );
+  test("a capa de um amigo abre as informações do jogo", async () => {
+    renderHome();
+    fireEvent.click(await screen.findByRole("button", { name: "Ver Hades" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Hades");
+  });
 
+  test("Continuar não tem seletor de status", () => {
+    renderHome({ shelf: [entry("Recente", "2026-11-20")] });
+    expect(screen.queryByRole("button", { name: /^Jogando$/ })).not.toBeInTheDocument();
+  });
+
+  test("mostra os mais jogados e quem está jogando agora", async () => {
+    renderHome();
+    expect(await screen.findByText("Celeste")).toBeInTheDocument();
+    expect(screen.getByText("4 pessoas")).toBeInTheDocument();
+    expect(screen.getByText("Marina").parentElement).toHaveTextContent("Marina e mais 2 jogando agora");
+  });
+
+  test("o destaque não mostra contagem zerada", async () => {
+    renderHome();
+    expect(await screen.findByText("querem jogar", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText("zeraram", { exact: false })).not.toBeInTheDocument();
+  });
+
+  test("em Chegando mostra a data e adiciona à lista Quero jogar", async () => {
+    const onAddToShelf = mock(async () => {});
+    renderHome({ onAddToShelf, shelf: [entry("Um", "2026-11-01")] });
+    expect(await screen.findByText("23 fev 2027")).toBeInTheDocument();
+    const buttons = screen.getAllByRole("button", { name: "Quero jogar" });
+    fireEvent.click(buttons[buttons.length - 1]!);
+    await waitFor(() =>
+      expect(onAddToShelf).toHaveBeenCalledWith(expect.objectContaining({ gameId: "999", platform: "", status: "quero-jogar" }))
+    );
+  });
+
+  test("sorteia na primeira visita e avisa quando não consegue começar", async () => {
+    const queue = ["Um", "Dois", "Três"].map((title) => ({ ...entry(title, "2026-11-01"), status: "quero-jogar" as const }));
+    renderHome({ shelf: queue, onMoveStatus: async () => Promise.reject(new Error("falhou")) });
+    fireEvent.click(screen.getByRole("button", { name: "Sortear um jogo" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Começar" }));
+    // Saindo de Quero Jogar, a plataforma é perguntada antes de gravar.
+    const prompt = await screen.findByRole("dialog", { name: "Em qual plataforma?" });
+    fireEvent.click(within(prompt).getByRole("radio", { name: "PC" }));
+    expect(await within(prompt).findByRole("alert")).toHaveTextContent("falhou");
+  });
+
+  test("estante vazia mostra o convite de primeiro jogo", () => {
+    renderHome({ shelf: [] });
     expect(screen.getByTestId("community_invite_card")).toBeInTheDocument();
-    expect(screen.getByText(/sua estante está vazia/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Cadastrar meu primeiro jogo" })
-    ).toHaveAttribute("href", "/catalogo");
-    expect(
-      screen.getByRole("link", { name: "Conhecer a comunidade" })
-    ).toHaveAttribute("href", "/perfil#amigos");
-
-    // Clicar no passo 03 atualiza o preview de Save Slot
-    fireEvent.click(screen.getByRole("button", { name: /03 \/\/ SAVE SLOT/i }));
-    expect(screen.getByText("EXEMPLO DE SAVE SLOT")).toBeInTheDocument();
+    expect(screen.queryByText("Continuar")).not.toBeInTheDocument();
   });
 
-  test("não exibe estado de estante vazia nem botões de sessão enquanto isShelfLoading for true", () => {
-    render(
-      <MemoryRouter initialEntries={["/"]}>
-        <HomePage
-          player={mockPlayerProfile}
-          shelf={[]}
-          analytics={mockAnalytics}
-          onOpenLogSession={() => {}}
-          onMoveStatus={async () => {}}
-          friends={mockFriends}
-          isShelfLoading
-        />
-      </MemoryRouter>
-    );
-
-    expect(screen.queryByTestId("hero-log-session-btn")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("hero-continue-btn")).not.toBeInTheDocument();
-    expect(screen.queryByText(/sua estante está vazia/i)).not.toBeInTheDocument();
+  test("não mostra nada enquanto a estante carrega", () => {
+    const { container } = renderHome({ shelf: [], isShelfLoading: true });
+    expect(container).toBeEmptyDOMElement();
   });
 });

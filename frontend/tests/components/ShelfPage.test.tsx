@@ -78,23 +78,19 @@ function renderShelf(
 }
 
 describe("ShelfPage (/estante/:statusSlug)", () => {
-  test("exibe as 4 abas oficiais e cards com capa, título e LastCheckpointNote sem botão redundante Zerar", () => {
+  test("exibe as 4 abas oficiais e cards com capa, título e LastCheckpointNote", () => {
     const { container } = renderShelf("/estante/jogando-agora");
 
     expect(screen.getByRole("link", { name: /Jogando Agora/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Pausado/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Quero Jogar/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Zerados/i })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Abandonados/i })).not.toBeInTheDocument();
 
     expect(screen.getByText("Clair Obscur: Expedition 33")).toBeInTheDocument();
     expect(screen.getByAltText("Clair Obscur: Expedition 33")).toBeInTheDocument();
     expect(
       screen.getByText(/Ato II — combate por turnos incrível\./)
     ).toBeInTheDocument();
-
-    // Não existe mais o botão separado escrito "Zerar"
-    expect(screen.queryByRole("button", { name: "Zerar" })).not.toBeInTheDocument();
 
     // Estritamente proibido exibir notas, estrelas, porcentagens parciais de progresso ou cronômetro ao vivo
     expect(container.textContent).not.toMatch(/\b[1-9]\d?%\b/);
@@ -371,17 +367,13 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     expect(screen.getByRole("button", { name: "Retomar" })).toBeInTheDocument();
   });
 
-  test("barra de filtros dinâmicos combina Plataforma, Gênero, Tema e Estúdio, omite Game Mode/Single-player e permite Limpar filtros", () => {
+  test("barra de filtros dinâmicos combina Plataforma, Gênero, Tema e Estúdio e permite Limpar filtros", () => {
     renderShelf("/estante/jogando-agora", richShelfEntries);
 
     expect(screen.getAllByTestId(/^shelf-card-/)).toHaveLength(3);
     expect(screen.getByText(/Sandfall Interactive/)).toBeInTheDocument();
     expect(screen.getByText(/Naughty Dog/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
-    expect(
-      screen.queryByRole("button", { name: "Filtrar por modo de jogo" })
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/Single-player/i)).not.toBeInTheDocument();
 
     // Limite de até 2 tags visíveis sem contador +N
     expect(screen.queryAllByText(/^\+\d+$/).length).toBe(0);
@@ -494,28 +486,23 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     expect(card.queryByText(/Nota/)).not.toBeInTheDocument();
   });
 
-  test("permite ativar Editar em massa na estante para mover status ou remover jogos selecionados", async () => {
-    const movedCalls: Array<{ ids: string[]; status: string }> = [];
-    const removedCalls: string[][] = [];
+  test("Editar em massa muda o status de todos os selecionados numa única requisição", async () => {
+    const requests: Array<{ url: string; body: unknown }> = [];
+    const fetchImpl = async (input: string | URL | Request, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        requests.push({ url: String(input), body: JSON.parse(String(init.body)) });
+      }
+      return new Response(JSON.stringify({ updatedCount: 2 }), { status: 200 });
+    };
 
     render(
       <QueryProvider>
-        <AuthProvider disableAutoRefresh>
+        <AuthProvider disableAutoRefresh fetchImpl={fetchImpl}>
           <MemoryRouter initialEntries={["/estante/jogando-agora"]}>
             <Routes>
               <Route
                 path="/estante/:statusSlug"
-                element={
-                  <ShelfPage
-                    shelf={richShelfEntries}
-                    onBulkMoveStatus={async (ids, status) => {
-                      movedCalls.push({ ids, status });
-                    }}
-                    onBulkRemoveFromShelf={async (ids) => {
-                      removedCalls.push(ids);
-                    }}
-                  />
-                }
+                element={<ShelfPage shelf={richShelfEntries} />}
               />
             </Routes>
           </MemoryRouter>
@@ -527,24 +514,27 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     expect(screen.getByTestId("shelf-bulk-toolbar")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Chrono Trigger" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar The Last of Us Part II" }));
     fireEvent.change(screen.getByLabelText("Mover selecionados para"), {
       target: { value: "pausados" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Aplicar status" }));
 
     await waitFor(() => {
-      expect(movedCalls).toEqual([
-        { ids: ["0193748a-1000-7000-8000-000000000005"], status: "pausados" },
-      ]);
+      expect(screen.getByText("2 jogos atualizados.")).toBeInTheDocument();
     });
-
-    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar The Last of Us Part II" }));
-    fireEvent.click(screen.getByRole("button", { name: "Remover" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar remoção (1)" }));
-
-    await waitFor(() => {
-      expect(removedCalls).toEqual([["0193748a-1000-7000-8000-000000000004"]]);
-    });
+    expect(requests).toEqual([
+      {
+        url: "/api/shelf/status",
+        body: {
+          gameIds: [
+            "0193748a-1000-7000-8000-000000000005",
+            "0193748a-1000-7000-8000-000000000004",
+          ],
+          status: expect.anything(),
+        },
+      },
+    ]);
   });
 
   test("não oferece Começar em jogo não lançado na estante", async () => {

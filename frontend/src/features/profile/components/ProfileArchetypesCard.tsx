@@ -1,4 +1,4 @@
-import { ChevronDown, Compass, Gamepad2 } from "lucide-react";
+import { Compass, Gamepad2 } from "lucide-react";
 import type {
   ArchetypeRarity,
   PlayerArchetypeSummary,
@@ -33,6 +33,11 @@ const ARCHETYPE_RARITY_STYLES: Record<
     badge: "border-[#94A3B8]/30 bg-[#94A3B8]/10 text-[#CBD5E1]",
     accent: "border-[#94A3B8]",
   },
+  inicial: {
+    label: "Inicial",
+    badge: "border-white/15 bg-white/[0.04] text-zinc-300",
+    accent: "border-white/30",
+  },
 };
 
 function resolveArchetypeRarityTone(rarity?: ArchetypeRarity | string) {
@@ -57,10 +62,9 @@ export function ProfileArchetypesCard({
 }: ProfileArchetypesCardProps) {
   const primary = archetypes?.primary ?? null;
   const primaryTone = resolveArchetypeRarityTone(primary?.rarity);
-  const secondary = archetypes?.secondary.slice(0, 2) ?? [];
-  const extras = archetypes?.secondary.slice(2) ?? [];
+  const secondary = archetypes?.secondary ?? [];
   const exampleGames = primary?.exampleGames?.slice(0, 4) ?? [];
-  const minRequired = archetypes?.minimumCompletedRunsRequired ?? 8;
+  const minRequired = archetypes?.minimumCompletedRunsRequired ?? 3;
   const completedCount = archetypes?.completedRunsCount ?? 0;
 
   return (
@@ -75,7 +79,7 @@ export function ProfileArchetypesCard({
         {completedCount > 0 && (
           <p className="text-xs text-slate-400">
             {completedCount}{" "}
-            {completedCount === 1 ? "jogo analisado" : "jogos analisados"}
+            {completedCount === 1 ? "campanha zerada" : "campanhas zeradas"}
           </p>
         )}
       </div>
@@ -88,15 +92,17 @@ export function ProfileArchetypesCard({
           <div className="flex items-center gap-2 text-zinc-300">
             <Compass className="h-4 w-4 shrink-0 text-zinc-400" />
             <span className="text-xs font-semibold text-zinc-300">
-              Em calibração
+              {archetypes && !archetypes.isCalibrating ? "Sem arquétipo ainda" : "Em calibração"}
             </span>
           </div>
           <p className="text-sm leading-relaxed text-zinc-300">
-            {isOwner
-              ? `Zere pelo menos ${minRequired} campanhas para revelar seu arquétipo principal.`
+            {archetypes && !archetypes.isCalibrating
+              ? "Nenhum padrão forte apareceu nas campanhas zeradas até agora."
+              : isOwner
+              ? `Escolha um jogo ou franquia favorita para ver um arquétipo inicial, ou zere ${minRequired} campanhas para o definitivo.`
               : `Mínimo de ${minRequired} campanhas zeradas para revelar o arquétipo principal.`}
           </p>
-          {archetypes && (
+          {archetypes?.isCalibrating && (
             <div className="w-full max-w-xs space-y-1.5 pt-1">
               <div className="flex items-center justify-between text-[11px] text-zinc-300 tabular-nums">
                 <span>Progresso de calibração</span>
@@ -133,6 +139,11 @@ export function ProfileArchetypesCard({
                 <p className="text-sm leading-relaxed text-slate-200">
                   {primary.reason}
                 </p>
+                {primary.rarity === "inicial" && (
+                  <p className="text-xs text-slate-400">
+                    Vem das escolhas do perfil e muda com {minRequired} campanhas zeradas.
+                  </p>
+                )}
               </div>
 
               {exampleGames.length > 0 && (
@@ -237,40 +248,6 @@ export function ProfileArchetypesCard({
                 );
               })}
             </div>
-          )}
-
-          {extras.length > 0 && (
-            <details className="group border-t border-white/[0.06] pt-3">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[11px] font-semibold text-zinc-300 hover:text-zinc-100">
-                <span>Outros arquétipos qualificados ({extras.length})</span>
-                <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="mt-3 space-y-4 pt-1">
-                {extras.map((tag) => {
-                  const tone = resolveArchetypeRarityTone(tag.rarity);
-                  return (
-                    <div key={tag.code} className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-sans text-[11px] font-semibold text-zinc-200">
-                          {tag.label}
-                        </span>
-                        <span className="text-slate-600" aria-hidden="true">
-                          ·
-                        </span>
-                        <span
-                          className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-[9px] font-semibold ${tone.badge}`}
-                        >
-                          {tag.rarityLabel || tone.label}
-                        </span>
-                      </div>
-                      <p className="text-[11px] leading-relaxed text-zinc-300">
-                        {tag.reason}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </details>
           )}
         </div>
       )}

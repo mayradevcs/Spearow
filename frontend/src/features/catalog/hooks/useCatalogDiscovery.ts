@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { isAbortError } from "../../../shared/api/apiClient";
+import { QUERY_KEYS } from "../../../shared/api/queryKeys";
 import type {
   CatalogGameDto,
   GenreDiscoverySectionDto,
@@ -17,7 +19,7 @@ export interface UseCatalogDiscoveryParams {
     query: string,
     signal?: AbortSignal
   ) => Promise<CatalogGameDto[]>;
-  onDiscoverGames: () => Promise<GenreDiscoverySectionDto[]>;
+  onDiscoverGames: (signal?: AbortSignal) => Promise<GenreDiscoverySectionDto[]>;
   searchDebounceMs?: number;
 }
 
@@ -34,42 +36,23 @@ export function useCatalogDiscovery({
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
 
-  const [discoverSections, setDiscoverSections] = useState<
-    GenreDiscoverySectionDto[]
-  >([]);
-  const [isDiscovering, setIsDiscovering] = useState(true);
-  const [discoverError, setDiscoverError] = useState<string | null>(null);
+  const discoverQuery = useQuery({
+    queryKey: QUERY_KEYS.discoverGames,
+    queryFn: ({ signal }) => onDiscoverGames(signal),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const discoverSections = useMemo(() => discoverQuery.data ?? [], [discoverQuery.data]);
+  const isDiscovering = discoverQuery.isPending;
+  const discoverError = discoverQuery.isError
+    ? discoverQuery.error instanceof Error
+      ? discoverQuery.error.message
+      : "Não foi possível carregar os jogos populares do catálogo agora."
+    : null;
   const [activeGenreSlug, setActiveGenreSlug] = useState<string>("all");
 
   const trimmedDebounced = debouncedQuery.trim();
   const isSearchMode = trimmedDebounced.length >= MIN_SEARCH_QUERY_LENGTH;
-
-  useEffect(() => {
-    let cancelled = false;
-    setIsDiscovering(true);
-    setDiscoverError(null);
-
-    onDiscoverGames()
-      .then((sections) => {
-        if (!cancelled) setDiscoverSections(sections);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setDiscoverError(
-            err instanceof Error
-              ? err.message
-              : "Não foi possível carregar os jogos populares do catálogo agora."
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsDiscovering(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [onDiscoverGames]);
 
   useEffect(() => {
     if (!isSearchMode) {
@@ -82,6 +65,8 @@ export function useCatalogDiscovery({
     const controller = new AbortController();
     setIsSearching(true);
     setSearchError(null);
+    // Os resultados do termo anterior não podem aparecer sob o novo.
+    setIgdbResults([]);
 
     onSearchIgdb(trimmedDebounced, controller.signal)
       .then((items) => {
@@ -105,14 +90,6 @@ export function useCatalogDiscovery({
     };
   }, [isSearchMode, trimmedDebounced, onSearchIgdb]);
 
-  const activeSection = useMemo(
-    () =>
-      activeGenreSlug === "all"
-        ? null
-        : (discoverSections.find((s) => s.slug === activeGenreSlug) ?? null),
-    [activeGenreSlug, discoverSections]
-  );
-
   const findShelfEntry = useCallback(
     (game: CatalogGameDto): ShelfEntryDto | undefined =>
       shelf.find(
@@ -132,11 +109,11 @@ export function useCatalogDiscovery({
     isSearching,
     searchError,
     effectiveSections: discoverSections,
-    activeSection,
     activeGenreSlug,
     setActiveGenreSlug,
     isDiscovering,
     discoverError,
+    retryDiscover: () => void discoverQuery.refetch(),
     findShelfEntry,
   };
 }

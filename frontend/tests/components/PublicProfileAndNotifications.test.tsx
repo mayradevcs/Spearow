@@ -103,7 +103,7 @@ const BASE_PUBLIC_PROFILE: PublicProfileDto = {
     wantToPlayCount: 5,
     completedCount: 10,
     replayedCount: 2,
-    abandonedOrPausedCount: 3,
+    pausedCount: 3,
     favoriteGenre: {
       name: "Action RPG",
       sharePct: 60,
@@ -138,7 +138,7 @@ const BASE_PUBLIC_PROFILE: PublicProfileDto = {
 };
 
 describe("PublicProfilePage e NotificationsBell", () => {
-  test("quando canViewFullProfile=false, não dispara fetch para /sessions nem /shelf e exibe Acesso restrito", async () => {
+  test("quando canViewFullProfile=false, não busca sessões nem amigos, mostra a fila Quero Jogar e restringe o resto", async () => {
     const requestedUrls: string[] = [];
 
     const fetchMock: FetchLike = async (input) => {
@@ -148,6 +148,7 @@ describe("PublicProfilePage e NotificationsBell", () => {
       if (url.endsWith("/api/profiles/lucas")) {
         return jsonResponse(BASE_PUBLIC_PROFILE);
       }
+      if (url.endsWith("/api/profiles/lucas/shelf")) return jsonResponse({ items: [] });
       return jsonResponse({}, 404);
     };
 
@@ -178,6 +179,9 @@ describe("PublicProfilePage e NotificationsBell", () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId("activity-matrix")).not.toBeInTheDocument();
 
+    // A fila "Quero Jogar" é pública
+    expect(await screen.findByTestId("profile-want-to-play-box")).toBeInTheDocument();
+
     // Aba Sessões bloqueada
     fireEvent.click(screen.getByRole("button", { name: /Sessões/i }));
     expect(await screen.findByText("Acesso restrito")).toBeInTheDocument();
@@ -185,14 +189,6 @@ describe("PublicProfilePage e NotificationsBell", () => {
     // Aba Estante bloqueada
     fireEvent.click(screen.getByRole("button", { name: /Estante/i }));
     expect(await screen.findByText("Acesso restrito")).toBeInTheDocument();
-
-    // Nem aba nem caixa Quero Jogar aparecem para não-amigo
-    expect(
-      screen.queryByRole("button", { name: /Quero Jogar/i })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByTestId("profile-want-to-play-box")
-    ).not.toBeInTheDocument();
 
     // Aba Amigos bloqueada
     fireEvent.click(screen.getByRole("button", { name: /^Amigos/i }));
@@ -203,7 +199,7 @@ describe("PublicProfilePage e NotificationsBell", () => {
     ).toBe(false);
     expect(
       requestedUrls.some((u) => u.includes("/api/profiles/lucas/shelf"))
-    ).toBe(false);
+    ).toBe(true);
     expect(
       requestedUrls.some((u) => u.includes("/api/profiles/lucas/friends"))
     ).toBe(false);

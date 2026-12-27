@@ -1,90 +1,98 @@
-import { Clock } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import type { CatalogGameDto, ShelfEntryDto } from "../../../shared/api/types";
 import {
   formatUnreleasedTag,
   getShelfStatusMeta,
   SHELF_STATUS_LABELS,
+  SHELF_STATUS_TEXT_CLASS,
 } from "../../../shared/constants/shelfStatus";
-import { formatAverageCampaignTime } from "../../../shared/lib/formatters";
+import { formatCampaignHours } from "../../../shared/lib/formatters";
+import { canRemoveFromBacklog } from "../hooks/useRemoveFromBacklog";
+import { isCooperative } from "../lib/dossierHelpers";
 
 export interface CatalogGameCardProps {
   game: CatalogGameDto;
   shelfEntry?: ShelfEntryDto;
+  isSaving: boolean;
   onInspect: (game: CatalogGameDto) => void;
+  onAddToBacklog: (game: CatalogGameDto) => void;
+  onRemoveFromBacklog: (entry: ShelfEntryDto) => void;
   className?: string;
 }
 
 export function CatalogGameCard({
   game,
   shelfEntry,
+  isSaving,
   onInspect,
+  onAddToBacklog,
+  onRemoveFromBacklog,
   className = "",
 }: CatalogGameCardProps) {
-  const avgTimeLabel = formatAverageCampaignTime(game);
-
-  const statusMeta = shelfEntry ? getShelfStatusMeta(shelfEntry.status) : null;
+  const hours = formatCampaignHours(game.mainStoryMinutes);
+  const info = [
+    game.isUnreleased ? formatUnreleasedTag(game.releaseYear, game.firstReleaseDate) : game.releaseYear || null,
+    hours && `~${hours}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const StatusIcon = shelfEntry && getShelfStatusMeta(shelfEntry.status).icon;
+  const statusClass = "font-hud-mono mt-1 inline-flex items-center gap-1.5 py-1 text-[11px] uppercase tracking-wider";
 
   return (
-    <article className={className}>
-      <button
-        type="button"
-        onClick={() => onInspect(game)}
-        aria-label={`Ver detalhes de ${game.title}`}
-        className="group block w-full text-left focus:outline-none"
-      >
-        <div className="relative aspect-[3/4] w-full rounded-lg overflow-hidden bg-[#111622] transition-transform duration-200 group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-[#38BDF8]">
+    <article className={`flex min-w-0 flex-col items-start ${className}`}>
+      <button type="button" aria-label={`Ver detalhes de ${game.title}`} onClick={() => onInspect(game)} className="group w-full text-left">
+        <span className="block aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#111622]">
           {game.coverUrl ? (
+            // A capa surge quando termina de baixar, em vez de pintar aos pedaços.
             <img
               src={game.coverUrl}
               alt={game.title}
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              onLoad={(e) => e.currentTarget.classList.remove("opacity-0")}
+              onError={(e) => e.currentTarget.classList.remove("opacity-0")}
+              className="h-full w-full object-cover opacity-0 transition-[opacity,filter] duration-300 group-hover:brightness-110"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#111622] font-hud-mono text-xs text-slate-500">
-              SEM CAPA
-            </div>
+            <span className="font-hud-mono flex h-full items-center justify-center text-xs text-zinc-400">Sem capa</span>
           )}
-
-          {game.isUnreleased && (
-            <span className="font-hud-mono absolute top-2 left-2 inline-flex items-center rounded-md bg-[#0B0F17]/85 px-2 py-0.5 text-[10px] font-medium text-amber-200 ring-1 ring-amber-400/30 backdrop-blur-sm">
-              {formatUnreleasedTag(game.releaseYear, game.firstReleaseDate)}
-            </span>
-          )}
-
-          {shelfEntry && statusMeta && (
-            <span className="font-hud-mono absolute top-2 right-2 inline-flex items-center gap-1.5 rounded-md bg-[#0B0F17]/85 px-2 py-0.5 text-[10px] font-medium text-slate-100 ring-1 ring-white/10 backdrop-blur-sm">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`}
-                aria-hidden="true"
-              />
-              <span>{SHELF_STATUS_LABELS[shelfEntry.status]}</span>
-            </span>
-          )}
-        </div>
-
-        <div className="mt-2">
-          <h3
-            title={game.title}
-            className="text-sm font-medium text-slate-100 truncate transition-colors group-hover:text-[#38BDF8]"
-          >
-            {game.title}
-          </h3>
-          {(game.releaseYear > 0 || avgTimeLabel) && (
-            <div className="mt-1.5 flex min-h-[22px] items-center justify-between gap-2">
-              <span className="font-hud-mono text-xs text-slate-400">
-                {game.releaseYear > 0 ? game.releaseYear : ""}
-              </span>
-              {avgTimeLabel && (
-                <span className="font-hud-mono inline-flex items-center gap-1 rounded bg-[#38BDF8]/10 px-1.5 py-0.5 text-xs font-medium text-[#38BDF8]">
-                  <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  <span>~{avgTimeLabel}</span>
-                </span>
-              )}
-            </div>
-          )}
-        </div>
+        </span>
+        <span className="mt-2 block truncate text-sm font-semibold text-white group-hover:text-[#D8B4FE]" title={game.title}>
+          {game.title}
+        </span>
       </button>
+      <p className="font-hud-mono flex w-full items-center gap-1.5 text-xs text-zinc-400">
+        <span className="truncate" title={hours ? `~${hours} para terminar a história` : undefined}>{info}</span>
+        {isCooperative(game) && <Users aria-label="Cooperativo" className="h-3.5 w-3.5 shrink-0 text-[#7DD3FC]" />}
+      </p>
+      {shelfEntry && StatusIcon && canRemoveFromBacklog(shelfEntry) ? (
+        <button
+          type="button"
+          aria-pressed
+          title="Clique para tirar do Quero Jogar"
+          disabled={isSaving}
+          onClick={() => onRemoveFromBacklog(shelfEntry)}
+          className={`${statusClass} transition-[filter] hover:brightness-125 disabled:opacity-50 ${SHELF_STATUS_TEXT_CLASS[shelfEntry.status]}`}
+        >
+          <StatusIcon className="h-3.5 w-3.5" />
+          {SHELF_STATUS_LABELS[shelfEntry.status]}
+        </button>
+      ) : shelfEntry && StatusIcon ? (
+        <p className={`${statusClass} ${SHELF_STATUS_TEXT_CLASS[shelfEntry.status]}`}>
+          <StatusIcon className="h-3.5 w-3.5" />
+          {SHELF_STATUS_LABELS[shelfEntry.status]}
+        </p>
+      ) : (
+        <button
+          type="button"
+          disabled={isSaving}
+          onClick={() => onAddToBacklog(game)}
+          className="hud-cut-sm font-hud-mono mt-1 inline-flex items-center gap-1 bg-[#1a2030] px-2 py-1 text-[10px] uppercase tracking-wider text-zinc-300 transition-[filter] hover:brightness-125 disabled:opacity-50"
+        >
+          <Plus className="h-3 w-3" />
+          {isSaving ? "Salvando..." : "Quero jogar"}
+        </button>
+      )}
     </article>
   );
 }

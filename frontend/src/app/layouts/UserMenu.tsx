@@ -41,6 +41,7 @@ export function UserMenu({ player, onLogout }: UserMenuProps) {
       <button
         type="button"
         aria-expanded={open}
+        aria-label={`@${player.username}`}
         onClick={() => setOpen((value) => !value)}
         className="flex items-center gap-2 rounded-md border border-white/[0.08] bg-[#111622] py-1 pl-1.5 pr-2.5 transition-colors hover:border-[#8B5CF6]/45"
       >
@@ -55,7 +56,7 @@ export function UserMenu({ player, onLogout }: UserMenuProps) {
             {getAvatarInitials(player.displayName)}
           </span>
         )}
-        <span className="font-hud-mono text-xs font-medium text-zinc-200">
+        <span className="font-hud-mono hidden text-xs font-medium text-zinc-200 sm:inline">
           @{player.username}
         </span>
         <ChevronDown

@@ -1,31 +1,42 @@
+import { useEffect, type ReactNode } from "react";
 import { describe, expect, test } from "bun:test";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render as renderBase, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
+import { QueryProvider } from "../../src/app/QueryProvider";
+import { AuthProvider, useAuth } from "../../src/app/AuthContext";
 import { CatalogPage } from "../../src/features/catalog/CatalogPage";
 import { mockCatalogGames, mockShelfEntries } from "../fixtures/mockData";
 import type {
   CatalogGameDto,
-  GenreDiscoverySectionDto,
   ShelfStatusSlug,
 } from "../../src/shared/api/types";
 
-describe("CatalogPage (/catalogo)", () => {
-  test("exibe jogos populares separados por gênero com cards limpos, badge de status Zerado/Jogando e buscas rápidas apenas sob foco", async () => {
-    const discoverySections: GenreDiscoverySectionDto[] = [
-      {
-        slug: "rpg",
-        name: "RPG",
-        tagline: "Mundos vastos e progressão profunda",
-        games: [mockCatalogGames[0]!, mockCatalogGames[1]!],
-      },
-      {
-        slug: "indie",
-        name: "Indie",
-        tagline: "Pérolas autorais",
-        games: [mockCatalogGames[2]!],
-      },
-    ];
+function SignedIn({ children }: { children: ReactNode }) {
+  const { setSession, isAuthenticated } = useAuth();
+  useEffect(() => {
+    setSession("fake-jwt-token", { id: "p1", displayName: "Mayra", username: "mayra" });
+  }, [setSession]);
+  return isAuthenticated ? children : null;
+}
 
+const render = (ui: Parameters<typeof renderBase>[0]) =>
+  renderBase(ui, {
+    wrapper: ({ children }) => (
+      <QueryProvider>
+        <AuthProvider disableAutoRefresh fetchImpl={async () => new Response("{}", { status: 200 })}>
+          <SignedIn>{children}</SignedIn>
+        </AuthProvider>
+      </QueryProvider>
+    ),
+  });
+
+const chooseStatus = (name: string) =>
+  fireEvent.click(within(screen.getByRole("radiogroup", { name: "Status inicial" })).getByRole("radio", { name }));
+const choosePlatform = (name: string) =>
+  fireEvent.click(within(screen.getByRole("radiogroup", { name: "Selecionar plataforma" })).getByRole("radio", { name }));
+
+describe("CatalogPage (/catalogo)", () => {
+  test("fileiras só trazem o que não está na estante; a busca mostra o status; atalhos só sob foco", async () => {
     const completedShelfEntry = {
       ...mockShelfEntries[0]!,
       id: "shelf-elden-zerado",
@@ -33,41 +44,46 @@ describe("CatalogPage (/catalogo)", () => {
       title: mockCatalogGames[1]!.title,
       status: "finalizados" as const,
     };
+    const added: { platform: string; status: ShelfStatusSlug }[] = [];
 
     render(
       <MemoryRouter initialEntries={["/catalogo"]}>
         <CatalogPage
-          onSearchIgdb={async () => []}
-          shelf={[mockShelfEntries[0]!, completedShelfEntry]}
-          onDiscoverGames={async () => discoverySections}
-          onAddToShelf={async () => {}}
+          searchDebounceMs={10}
+          onSearchIgdb={async () => [mockCatalogGames[1]!]}
+          shelf={[completedShelfEntry]}
+          onDiscoverGames={async () => [
+            { slug: "rpg", name: "RPG", tagline: "Mundos vastos", games: [mockCatalogGames[0]!, mockCatalogGames[1]!] },
+            { slug: "indie", name: "Indie", tagline: "Pérolas autorais", games: [mockCatalogGames[2]!] },
+          ]}
+          onAddToShelf={async (payload) => {
+            added.push({ platform: payload.platform, status: payload.status });
+          }}
         />
       </MemoryRouter>
     );
 
-    expect(
-      await screen.findByRole("heading", { name: "RPG" })
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "RPG" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Indie" })).toBeInTheDocument();
-    expect(
-      screen.queryByText("Mundos vastos e progressão profunda")
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("Buscas rápidas")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mundos vastos")).not.toBeInTheDocument();
+    expect(screen.queryByText(mockCatalogGames[1]!.title)).not.toBeInTheDocument();
+    expect(screen.getByAltText(mockCatalogGames[0]!.title).parentElement).toHaveClass("aspect-[3/4]");
+
+    // Adicionar pelo card não informa plataforma.
+    fireEvent.click(screen.getAllByRole("button", { name: "Quero jogar" })[0]!);
+    expect(await screen.findByText(/entrou em Quero Jogar/)).toBeInTheDocument();
+    expect(added).toEqual([{ platform: "", status: "quero-jogar" }]);
 
     const searchInput = screen.getByLabelText("Buscar campanhas no catálogo");
+    expect(screen.queryByRole("listbox", { name: "Buscas rápidas" })).not.toBeInTheDocument();
     fireEvent.focus(searchInput);
     expect(screen.getByRole("listbox", { name: "Buscas rápidas" })).toBeInTheDocument();
     fireEvent.blur(searchInput);
     expect(screen.queryByRole("listbox", { name: "Buscas rápidas" })).not.toBeInTheDocument();
 
-    expect(screen.getByText("Jogando Agora")).toBeInTheDocument();
-    expect(screen.getByText("Zerado")).toBeInTheDocument();
-    expect(screen.queryByText("Finalizado")).not.toBeInTheDocument();
-    expect(screen.getByText("2025")).toBeInTheDocument();
-    expect(screen.getByText("~35h")).toBeInTheDocument();
-
-    const coverImg = screen.getByAltText("Clair Obscur: Expedition 33");
-    expect(coverImg.parentElement).toHaveClass("aspect-[3/4]");
+    fireEvent.change(searchInput, { target: { value: "Elden" } });
+    expect(await screen.findByText("Zerado")).toBeInTheDocument();
+    expect(screen.getByText(mockCatalogGames[1]!.title)).toBeInTheDocument();
   });
 
   test("consulta busca ao vivo da IGDB, abre dossiê completo e envia metadados + plataforma no Lazy Sync", async () => {
@@ -127,9 +143,7 @@ describe("CatalogPage (/catalogo)", () => {
     expect(
       await screen.findByText("The Legend of Zelda: Breath of the Wild")
     ).toBeInTheDocument();
-    expect(screen.getByText("2017")).toBeInTheDocument();
-    expect(screen.getByText("~50h")).toBeInTheDocument();
-    expect(screen.queryByText(/Single-player/i)).not.toBeInTheDocument();
+    expect(screen.getByText("2017 · ~50h")).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -142,16 +156,15 @@ describe("CatalogPage (/catalogo)", () => {
       await screen.findByText(/Explore livremente o vasto reino de Hyrule\./)
     ).toBeInTheDocument();
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/Nintendo EPD/)).toBeInTheDocument();
-    expect(within(dialog).getByText("50h")).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/Nintendo EPD/).length).toBeGreaterThan(0);
+    expect(within(dialog).getByText("~50h")).toBeInTheDocument();
 
-    fireEvent.click(
-      within(
-        within(dialog).getByRole("radiogroup", {
-          name: "Selecionar plataforma",
-        })
-      ).getByRole("button", { name: "Switch" })
-    );
+    // Nada vem marcado, e a plataforma só é pedida fora de Quero Jogar.
+    expect(screen.getByRole("button", { name: "Salvar Campanha" })).toBeDisabled();
+    expect(screen.queryByRole("radiogroup", { name: "Selecionar plataforma" })).not.toBeInTheDocument();
+    chooseStatus("Jogando Agora");
+    expect(screen.getByRole("button", { name: "Salvar Campanha" })).toBeDisabled();
+    choosePlatform("Switch");
     fireEvent.click(screen.getByRole("button", { name: "Salvar Campanha" }));
 
     await waitFor(() => {
@@ -195,17 +208,11 @@ describe("CatalogPage (/catalogo)", () => {
       })
     );
 
-    fireEvent.change(screen.getByLabelText("Status inicial"), {
-      target: { value: "finalizados" },
-    });
+    chooseStatus("Zerado");
     const yearSelect = screen.getByLabelText("Ano em que zerou") as HTMLSelectElement;
     expect(yearSelect.required).toBe(true);
     expect(within(yearSelect).queryByText("Não informar ano")).not.toBeInTheDocument();
-    fireEvent.click(
-      within(
-        screen.getByRole("radiogroup", { name: "Selecionar plataforma" })
-      ).getByRole("button", { name: "Emulador" })
-    );
+    choosePlatform("Emulador");
     fireEvent.change(yearSelect, {
       target: { value: "2023" },
     });
@@ -287,10 +294,10 @@ describe("CatalogPage (/catalogo)", () => {
     );
 
     const spiderDialog = await screen.findByRole("dialog");
-    expect(within(spiderDialog).getByText("16h")).toBeInTheDocument();
-    expect(within(spiderDialog).queryByText("16h 30m")).not.toBeInTheDocument();
-    expect(within(spiderDialog).getByText("24h")).toBeInTheDocument();
-    expect(within(spiderDialog).getByText("32h")).toBeInTheDocument();
+    expect(within(spiderDialog).getByText("~16h")).toBeInTheDocument();
+    expect(within(spiderDialog).queryByText("~16h 30m")).not.toBeInTheDocument();
+    expect(within(spiderDialog).getByText("~24h")).toBeInTheDocument();
+    expect(within(spiderDialog).getByText("~32h")).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Fechar detalhes do jogo" })
@@ -303,9 +310,10 @@ describe("CatalogPage (/catalogo)", () => {
     );
 
     const indieDialog = await screen.findByRole("dialog");
-    expect(within(indieDialog).getByText("19h")).toBeInTheDocument();
-    expect(within(indieDialog).getByText("31h")).toBeInTheDocument();
-    expect(within(indieDialog).getByText("—")).toBeInTheDocument();
+    expect(within(indieDialog).getByText("~19h")).toBeInTheDocument();
+    expect(within(indieDialog).getByText("~31h")).toBeInTheDocument();
+    // Sem estimativa de explorador, a coluna não aparece.
+    expect(within(indieDialog).queryByText("Explorar")).not.toBeInTheDocument();
   });
 
   test("aplica debounce de 350ms, ignora buscas com menos de 3 caracteres e cancela requisições in-flight com AbortController", async () => {
@@ -395,26 +403,21 @@ describe("CatalogPage (/catalogo)", () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByText("Em breve · 2027")).toBeInTheDocument();
+    expect(await screen.findByText(/Em breve · 2027/)).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: "Ver detalhes de Chrono Odyssey 2027" })
     );
 
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Em breve · 2027")).toBeInTheDocument();
+    expect(within(dialog).getAllByText(/Em breve · 2027/).length).toBeGreaterThan(0);
 
-    const statusSelect = within(dialog).getByLabelText(
-      "Status inicial"
-    ) as HTMLSelectElement;
-    expect(statusSelect.value).toBe("quero-jogar");
-
-    const options = within(statusSelect).getAllByRole("option") as HTMLOptionElement[];
-    expect(options.find((o) => o.value === "quero-jogar")?.disabled).toBe(false);
-    expect(options.find((o) => o.value === "jogando-agora")?.disabled).toBe(true);
-    expect(options.find((o) => o.value === "pausados")?.disabled).toBe(true);
-    expect(options.find((o) => o.value === "finalizados")?.disabled).toBe(true);
-    expect(options.find((o) => o.value === "abandonados")?.disabled).toBe(true);
+    const statuses = within(within(dialog).getByRole("radiogroup", { name: "Status inicial" }));
+    expect(statuses.getByRole("radio", { name: "Quero Jogar" })).toBeEnabled();
+    for (const name of ["Jogando Agora", "Pausado", "Zerado"]) {
+      expect(statuses.getByRole("radio", { name })).toBeDisabled();
+    }
+    chooseStatus("Quero Jogar");
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Salvar Campanha" }));
     await waitFor(() => expect(addedStatuses).toEqual(["quero-jogar"]));

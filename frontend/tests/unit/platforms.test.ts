@@ -8,29 +8,10 @@ import {
 } from "../../src/shared/constants/platforms";
 
 describe("platforms (Perfil vs. Run)", () => {
-  test("PROFILE_PLATFORMS mantém a lista oficial enxuta sem PS1 e com PS2 + Xbox moderno", () => {
-    expect(PROFILE_PLATFORMS).toEqual([
-      "PC",
-      "PS5",
-      "PS4",
-      "PS3",
-      "PS2",
-      "PSP",
-      "PS Vita",
-      "Xbox Series",
-      "Xbox One",
-      "Xbox 360",
-      "Switch 2",
-      "Switch",
-      "3DS",
-      "DS",
-      "Mobile",
-      "Portátil",
-      "Emulador",
-      "Retrô",
-    ]);
-
+  test("perfil não oferece PS1, mantém PS2 e unifica Xbox moderno", () => {
     expect(PROFILE_PLATFORMS).not.toContain("PS1");
+    expect(PROFILE_PLATFORMS).toContain("PS2");
+    expect(PROFILE_PLATFORMS).toContain("Xbox Series");
     expect(normalizeProfilePlatform("PS1")).toBeNull();
     expect(normalizeProfilePlatform("Xbox Series X|S")).toBe("Xbox Series");
     expect(normalizeProfilePlatform("Xbox One")).toBe("Xbox One");

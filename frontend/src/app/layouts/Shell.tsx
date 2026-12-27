@@ -39,7 +39,7 @@ export function Shell({
     }`;
 
   return (
-    <div className="min-h-screen bg-[#0B0F17] hud-grid-bg text-zinc-100 flex flex-col">
+    <div className="min-h-screen hud-grid-bg text-zinc-100 flex flex-col">
       <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#0B0F17]/90 backdrop-blur-md">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 h-20 flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-3 group shrink-0">

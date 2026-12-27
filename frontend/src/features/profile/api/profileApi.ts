@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../app/AuthContext";
-import { QUERY_KEYS } from "../../../shared/api/queryKeys";
+import { QUERY_KEYS, invalidateSocialQueries } from "../../../shared/api/queryKeys";
 import type {
   CompleteOnboardingRequestDto,
   FriendActivityDto,
@@ -142,38 +142,6 @@ export function useProfileMutations() {
     useAuth();
   const queryClient = useQueryClient();
 
-  const invalidateFriendshipQueries = async (targetUsername?: string) => {
-    const tasks: Array<Promise<void>> = [
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.friends }),
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.friendRequests }),
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notifications }),
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.feed }),
-      queryClient.invalidateQueries({ queryKey: ["public-profile"] }),
-      queryClient.invalidateQueries({ queryKey: ["public-profile-sessions"] }),
-      queryClient.invalidateQueries({ queryKey: ["public-profile-shelf"] }),
-      queryClient.invalidateQueries({ queryKey: ["public-profile-friends"] }),
-    ];
-
-    if (targetUsername) {
-      tasks.push(
-        queryClient.invalidateQueries({
-          queryKey: QUERY_KEYS.publicProfile(targetUsername),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: QUERY_KEYS.publicProfileSessions(targetUsername),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: QUERY_KEYS.publicProfileShelf(targetUsername),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: QUERY_KEYS.publicProfileFriends(targetUsername),
-        })
-      );
-    }
-
-    await Promise.all(tasks);
-  };
-
   const handleUpdateProfile = async (payload: {
     displayName: string;
     bio: string;
@@ -198,8 +166,8 @@ export function useProfileMutations() {
     ]);
   };
 
-  const handleDeleteAccount = async () => {
-    await apiClient.delete("/api/account");
+  const handleDeleteAccount = async (currentPassword: string) => {
+    await apiClient.delete("/api/account", { currentPassword });
     clearSession();
     queryClient.clear();
   };
@@ -216,41 +184,32 @@ export function useProfileMutations() {
     await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile });
   };
 
-  const sendFriendRequest = async (
-    targetUserId: string,
-    targetUsername?: string
-  ) => {
+  const sendFriendRequest = async (targetUserId: string) => {
     if (!isAuthenticated) return;
     await apiClient.post<FriendRequestDto>(
       `/api/friends/requests/${targetUserId}`
     );
-    await invalidateFriendshipQueries(targetUsername);
+    await invalidateSocialQueries(queryClient);
   };
 
-  const acceptFriendRequest = async (
-    requestId: string,
-    targetUsername?: string
-  ) => {
+  const acceptFriendRequest = async (requestId: string) => {
     if (!isAuthenticated) return;
     await apiClient.post<FriendRequestDto>(
       `/api/friends/requests/${requestId}/accept`
     );
-    await invalidateFriendshipQueries(targetUsername);
+    await invalidateSocialQueries(queryClient);
   };
 
-  const cancelOrDeclineFriendRequest = async (
-    requestId: string,
-    targetUsername?: string
-  ) => {
+  const cancelOrDeclineFriendRequest = async (requestId: string) => {
     if (!isAuthenticated) return;
     await apiClient.delete(`/api/friends/requests/${requestId}`);
-    await invalidateFriendshipQueries(targetUsername);
+    await invalidateSocialQueries(queryClient);
   };
 
-  const removeFriend = async (friendId: string, targetUsername?: string) => {
+  const removeFriend = async (friendId: string) => {
     if (!isAuthenticated) return;
     await apiClient.delete(`/api/friends/${friendId}`);
-    await invalidateFriendshipQueries(targetUsername);
+    await invalidateSocialQueries(queryClient);
   };
 
   const handleToggleFriend = async (

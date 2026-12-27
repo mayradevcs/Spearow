@@ -1,3 +1,7 @@
+import type {
+  FilterOptionGroup,
+  FilterOptionItem,
+} from "../../../shared/ui/ShelfFilterDropdown";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { compareCanonicalPlatforms } from "../../../shared/constants/platforms";
 import { normalizeText } from "../../../shared/lib/formatters";
@@ -8,8 +12,6 @@ import {
 } from "./shelfClassifiers";
 import {
   STYLE_LABELS,
-  type FilterOptionGroup,
-  type FilterOptionItem,
 } from "./shelfFilterTypes";
 
 function extractListTagOptions(

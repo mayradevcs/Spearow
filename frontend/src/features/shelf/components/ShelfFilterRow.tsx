@@ -1,3 +1,7 @@
+import type {
+  FilterOptionGroup,
+  FilterOptionItem,
+} from "../../../shared/ui/ShelfFilterDropdown";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Building2,
@@ -12,12 +16,10 @@ import {
 import type { ActiveFilterChip } from "../hooks/useShelfFilters";
 import {
   getGameTypeFilterLabel,
-  type FilterOptionGroup,
-  type FilterOptionItem,
   type ShelfFilterState,
   type ShelfGameTypeFilterValue,
 } from "../lib/shelfFilterTypes";
-import { ShelfFilterDropdown } from "./ShelfFilterDropdown";
+import { ShelfFilterDropdown } from "../../../shared/ui/ShelfFilterDropdown";
 
 export interface ShelfFilterRowProps {
   filters: ShelfFilterState;

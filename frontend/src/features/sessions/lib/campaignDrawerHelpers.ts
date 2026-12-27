@@ -94,6 +94,15 @@ export function buildDisplayCampaignRuns(
       activeIndex >= 0 ? activeIndex : chronological.length - 1;
 
     for (const slot of numberedSlots) {
+      const ownRun = slot.session.campaignRunId
+        ? slotsByRunId.get(slot.session.campaignRunId)
+        : undefined;
+      if (ownRun) {
+        ownRun.push(slot);
+        continue;
+      }
+
+      // Sessão sem run gravada: a data é a melhor pista.
       const slotDate = extractIsoDatePart(slot.session.playedAt);
       let matchedIndex = -1;
 

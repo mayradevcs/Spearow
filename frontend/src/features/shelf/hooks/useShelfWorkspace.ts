@@ -23,7 +23,6 @@ export const EMPTY_ANALYTICS: AnalyticsDto = {
     "quero-jogar": 0,
     pausados: 0,
     finalizados: 0,
-    abandonados: 0,
   },
   totalGames: 0,
   totalMinutes: 0,

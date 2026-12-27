@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Loader2, Search, Trash2, X } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../../app/AuthContext";
+import { QUERY_KEYS } from "../../../shared/api/queryKeys";
+import { useFranchiseSearch } from "../../../shared/api/useFranchiseSearch";
 import { fetchCatalog } from "../../../shared/api/fetchCatalog";
-import { isAbortError } from "../../../shared/api/apiClient";
 import type {
-  CatalogFranchiseDto,
-  CatalogGameDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
 import { normalizeText } from "../../../shared/lib/formatters";
@@ -59,39 +59,22 @@ export function ProfileFavoriteSelectorModal({
   const { apiClient } = useAuth();
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
-  const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [catalogGames, setCatalogGames] = useState<CatalogGameDto[]>([]);
-  const [franchises, setFranchises] = useState<CatalogFranchiseDto[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [saveError, setError] = useState<string | null>(null);
 
   const isFranchise = slot === "favoriteFranchise";
-  const serverQuery = isFranchise ? debouncedQuery.trim() : "";
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError(null);
-
-    const qs = serverQuery ? `?q=${encodeURIComponent(serverQuery)}` : "";
-    const request = isFranchise
-      ? apiClient.get<CatalogFranchiseDto[]>(`/api/catalog/franchises${qs}`, { signal: controller.signal })
-      : fetchCatalog(apiClient, controller.signal);
-
-    request
-      .then((data) => {
-        if (isFranchise) setFranchises((data as CatalogFranchiseDto[]) ?? []);
-        else setCatalogGames((data as CatalogGameDto[]) ?? []);
-      })
-      .catch((err) => {
-        if (!isAbortError(err)) setError("Não foi possível carregar as opções.");
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-
-    return () => controller.abort();
-  }, [isFranchise, serverQuery, apiClient]);
+  const franchiseQuery = useFranchiseSearch(debouncedQuery, isFranchise);
+  const catalogQuery = useQuery({
+    queryKey: QUERY_KEYS.catalog,
+    queryFn: ({ signal }) => fetchCatalog(apiClient, signal),
+    enabled: !isFranchise,
+    staleTime: 5 * 60_000,
+  });
+  const franchises = franchiseQuery.data ?? [];
+  const catalogGames = catalogQuery.data ?? [];
+  const activeQuery = isFranchise ? franchiseQuery : catalogQuery;
+  const loading = activeQuery.isFetching;
+  const error = saveError ?? (activeQuery.isError ? "Não foi possível carregar as opções." : null);
 
   const items = useMemo(() => {
     if (slot === "favoriteFranchise") {

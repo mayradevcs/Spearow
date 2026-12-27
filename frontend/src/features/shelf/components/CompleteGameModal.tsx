@@ -29,7 +29,7 @@ export function CompleteGameModal({
   const [completionYear, setCompletionYear] = useState<string>(
     String(currentYear)
   );
-  const [platform, setPlatform] = useState<string>("PC");
+  const [platform, setPlatform] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -40,16 +40,8 @@ export function CompleteGameModal({
     setCompletionYear(
       existingYear !== null ? String(existingYear) : String(currentYear)
     );
-    const options = buildRunPlatformOptions(
-      entry.officialPlatforms?.length ? entry.officialPlatforms : entry.platforms,
-      entry.playedPlatform ?? entry.platform
-    );
-    setPlatform(
-      entry.playedPlatform?.trim() ||
-        entry.platform?.trim() ||
-        options[0] ||
-        "PC"
-    );
+    // Vindo de "Quero Jogar" não há plataforma: a pessoa escolhe.
+    setPlatform(entry.playedPlatform?.trim() || entry.platform.trim());
     setErrorMessage(null);
     setIsSubmitting(false);
   }, [open, entry, currentYear]);
@@ -146,8 +138,10 @@ export function CompleteGameModal({
               value={platform}
               onChange={(e) => setPlatform(e.target.value)}
               disabled={isSubmitting}
+              required
               className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3 py-2.5 text-xs text-zinc-100 focus:border-[#8B5CF6]/70 focus:outline-none"
             >
+              {!platform && <option value="">Selecione</option>}
               {platformOptions.map((opt) => (
                 <option key={opt} value={opt}>
                   {opt}
