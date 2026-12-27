@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS build
 WORKDIR /src
 
 COPY Directory.Build.props Directory.Packages.props Backend.sln ./
@@ -12,7 +12,7 @@ RUN dotnet restore src/Api/Api.csproj
 COPY src/ src/
 RUN dotnet publish src/Api/Api.csproj -c Release -o /app/publish --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
 WORKDIR /app
 
 RUN mkdir -p /app/data && chown -R app:app /app/data

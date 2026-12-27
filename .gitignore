@@ -24,6 +24,13 @@ secrets.json
 *.keystore
 
 # =========================
+# Dados de execução (banco, backups e seed)
+# =========================
+/data/
+/backups/
+/seed/
+
+# =========================
 # Bancos de dados locais (SQLite)
 # =========================
 *.db
