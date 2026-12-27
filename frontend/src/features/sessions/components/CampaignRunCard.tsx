@@ -6,6 +6,7 @@ import type {
   ShelfEntryDto,
   UpdateSessionRequestDto,
 } from "../../../shared/api/types";
+import { DlcSummary } from "../../../shared/dlc/DlcViews";
 import {
   getShelfStatusMeta,
   COMPLETION_TIER_TEXT_CLASS,
@@ -18,7 +19,8 @@ import {
   type UpdateRunPayload,
 } from "../lib/campaignDrawerHelpers";
 import { CampaignRunEditForm } from "./CampaignRunEditForm";
-import { SaveSlotsTimeline } from "./SaveSlotsTimeline";
+import { RunDiary } from "./RunDiary";
+import { SaveSlotsTimeline, type SaveSlotsTimelineProps } from "./SaveSlotsTimeline";
 
 export interface CampaignRunCardProps {
   entry: ShelfEntryDto;
@@ -128,10 +130,26 @@ export function CampaignRunCard({
     }
   };
 
+  const timeline: SaveSlotsTimelineProps = {
+    entry,
+    displayedSlots: runSlots,
+    totalSlotsCount,
+    newestFirst,
+    showEmptyState: showEmptyForThisRun,
+    lastCheckpointNote,
+    isLoading: isTopRun ? isLoadingSlots : false,
+    errorMessage: isTopRun ? slotsErrorMessage : null,
+    onRetry: onRetrySlots,
+    isMutating: isMutatingSlots,
+    canMutate: canMutateSlots,
+    onSaveEdit: onSaveSlotEdit,
+    onConfirmDelete: onConfirmSlotDelete,
+  };
+
   return (
     <div
       data-testid={`campaign-run-${run.id}`}
-      className="border-t border-white/[0.12] pt-3.5"
+      className="mb-8 border-l-4 border-[#8B5CF6] pl-3"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1">
@@ -184,6 +202,7 @@ export function CampaignRunCard({
           run={run}
           runNumber={runNumber}
           targetEntryId={targetEntryId}
+          igdbId={entry.igdbId}
           gameReplayPlatforms={gameReplayPlatforms}
           tierDurationLabels={tierDurationLabels}
           releaseYear={entry.releaseYear}
@@ -203,6 +222,8 @@ export function CampaignRunCard({
         />
       )}
 
+      {activeAction !== "edit" && <DlcSummary runId={run.id} />}
+
       {activeAction === "delete" && onDeleteRun && (
         <div className="mt-2.5 space-y-2 border-t border-rose-500/25 pt-2.5">
           {deleteError && (
@@ -212,8 +233,8 @@ export function CampaignRunCard({
           )}
           <p className="text-[11px] leading-relaxed text-rose-200">
             {totalRunsCount > 1
-              ? "Excluir esta campanha removerá também os checkpoints/notas vinculados a ela e recalculará seu XP."
-              : "Esta é a única campanha deste jogo. Excluir também removerá o jogo da sua estante e recalculará seu XP."}
+              ? "Excluir esta campanha removerá também os checkpoints/notas e as expansões marcadas nela, e recalculará seu XP."
+              : "Esta é a única campanha deste jogo. Excluir também removerá o jogo da sua estante, apagará as expansões marcadas e recalculará seu XP."}
           </p>
           <div className="flex justify-end gap-1.5">
             <button
@@ -236,26 +257,14 @@ export function CampaignRunCard({
         </div>
       )}
 
-      {shouldRenderSlotsBlock && (
-        <div className="mt-3">
-          <SaveSlotsTimeline
-            entry={entry}
-            displayedSlots={runSlots}
-            totalSlotsCount={totalSlotsCount}
-            newestFirst={newestFirst}
-            collapsePrevious
-            showEmptyState={showEmptyForThisRun}
-            lastCheckpointNote={lastCheckpointNote}
-            isLoading={isTopRun ? isLoadingSlots : false}
-            errorMessage={isTopRun ? slotsErrorMessage : null}
-            onRetry={onRetrySlots}
-            isMutating={isMutatingSlots}
-            canMutate={canMutateSlots}
-            onSaveEdit={onSaveSlotEdit}
-            onConfirmDelete={onConfirmSlotDelete}
-          />
-        </div>
-      )}
+      {shouldRenderSlotsBlock &&
+        (activeAction === "edit" ? (
+          <div className="mt-3">
+            <SaveSlotsTimeline {...timeline} collapsePrevious />
+          </div>
+        ) : (
+          <RunDiary {...timeline} run={run} runNumber={runNumber} />
+        ))}
     </div>
   );
 }

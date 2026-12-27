@@ -4,6 +4,8 @@ import type {
   GameSessionItemDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
+import { useDlcMarks } from "../../../shared/dlc/dlcApi";
+import { activeDlc } from "../../../shared/dlc/dlcEntries";
 import {
   buildDisplayCampaignRuns,
   getAvailableReplayPlatforms,
@@ -55,6 +57,7 @@ export function useCampaignDrawerViewModel({
     [entry]
   );
 
+  const marks = useDlcMarks();
   const numberedSlots = useMemo<NumberedSaveSlot[]>(() => {
     const ordered = [...sessions].sort((a, b) => {
       const cmp = a.playedAt.localeCompare(b.playedAt);
@@ -78,7 +81,7 @@ export function useCampaignDrawerViewModel({
     !isUnreleased &&
     hasOnOpenLogSession &&
     Boolean(entry) &&
-    entry?.status !== "finalizados";
+    (entry?.status !== "finalizados" || Boolean(activeDlc(entry, marks)));
   const hasStartedRun =
     Boolean(entry) &&
     entry?.status !== "quero-jogar" &&

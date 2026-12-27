@@ -5,6 +5,7 @@ import { Pencil, Users, X } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
 import { useMyRole } from "../../../shared/api/useMyRole";
 import type { CatalogGameDto, ShelfEntryDto } from "../../../shared/api/types";
+import { DlcList } from "../../../shared/dlc/DlcViews";
 import { formatUnreleasedTag, SHELF_STATUS_LABELS } from "../../../shared/constants/shelfStatus";
 import { hasRole } from "../../../shared/lib/roles";
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
@@ -192,6 +193,8 @@ function Dossier({
                     )}
                   </div>
                 )}
+
+                <DlcList igdbId={game.igdbId} run={shelfEntry?.runs?.at(-1)} />
 
                 {form.hasExistingRegistration ? (
                   // Mesmo desenho do formulário: linha "Você" e o botão no canto de sempre.

@@ -5,6 +5,9 @@ import type {
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../shared/api/types";
+import { ApiError } from "../../shared/api/apiClient";
+import { useDlcMarks, useSaveDlcMark } from "../../shared/dlc/dlcApi";
+import { dlcEntries, type ShelfEntryWithDlc } from "../../shared/dlc/dlcEntries";
 import { ShelfBulkToolbar } from "./components/ShelfBulkToolbar";
 import { ShelfContentView } from "./components/ShelfContentView";
 import { ShelfControlBar } from "./components/ShelfControlBar";
@@ -51,20 +54,42 @@ export function ShelfPage({
     onMoveStatus,
   });
 
-  const ctrl = useShelfPageController(actions.effectiveShelf);
+  const marks = useDlcMarks();
+  const saveDlc = useSaveDlcMark();
+  const ctrl = useShelfPageController([...actions.effectiveShelf, ...dlcEntries(actions.effectiveShelf, marks)]);
 
   const [actionError, setActionError] = useState<string | null>(null);
 
   const moveStatus = (entry: ShelfEntryDto, nextStatus: ShelfStatusSlug) => {
     setActionError(null);
+    const { dlc } = entry as ShelfEntryWithDlc;
+    if (dlc) {
+      saveDlc.mutate(
+        {
+          runId: dlc.runId,
+          igdbId: dlc.igdbId,
+          status: nextStatus,
+          completedYear: nextStatus === "finalizados" ? new Date().getFullYear() : null,
+        },
+        {
+          onError: (error) =>
+            setActionError(
+              error instanceof ApiError && error.status === 400 ? error.message : "Não foi possível atualizar a DLC. Tente novamente."
+            ),
+        }
+      );
+      return;
+    }
     actions.handleCardMoveStatus(entry, nextStatus).catch(() =>
       setActionError("Não foi possível atualizar o jogo. Tente novamente.")
     );
   };
 
+  // Os cards de DLC ficam fora da edição em massa: ela mudaria o status do jogo base.
+  const baseEntries = ctrl.filteredEntries.filter((e) => !(e as ShelfEntryWithDlc).dlc);
   const bulk = useShelfBulkEdit({
     effectiveShelf: actions.effectiveShelf,
-    filteredEntries: ctrl.filteredEntries,
+    filteredEntries: baseEntries,
     viewKey: ctrl.activeTab,
     onError: setActionError,
   });
@@ -107,11 +132,11 @@ export function ShelfPage({
       </div>
 
       <ShelfBulkToolbar
-        visible={bulk.isBulkEditing && ctrl.filteredEntries.length > 0}
+        visible={bulk.isBulkEditing && baseEntries.length > 0}
         selectedCount={bulk.selectedGameIds.length}
         allSelected={
-          ctrl.filteredEntries.length > 0 &&
-          ctrl.filteredEntries.every((e) =>
+          baseEntries.length > 0 &&
+          baseEntries.every((e) =>
             bulk.selectedGameIds.includes(e.gameId)
           )
         }
@@ -143,7 +168,7 @@ export function ShelfPage({
       ) : (
           <ShelfContentView
             tabEntriesCount={ctrl.tabSummary.tabEntries.length}
-            filteredEntries={ctrl.filteredEntries}
+            filteredEntries={bulk.isBulkEditing ? baseEntries : ctrl.filteredEntries}
             isCompletedTab={ctrl.isCompletedTab}
             activeTab={ctrl.activeTab}
             currentSectionLabel={ctrl.currentSectionLabel}

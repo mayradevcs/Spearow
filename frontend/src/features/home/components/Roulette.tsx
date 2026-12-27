@@ -81,7 +81,7 @@ export function Roulette({
   }, [moldura]);
 
   // Embaralha uma vez por visita, para não aparecerem sempre as mesmas capas paradas.
-  const [ordem] = useState(() => embaralhar(jogos).map((j) => j.gameId));
+  const [ordem] = useState(() => embaralhar(jogos).map((j) => j.id));
   const disponiveis = (status: ShelfStatusSlug) => jogos.filter((j) => j.status === status && !j.isUnreleased);
   const bolo = listas.flatMap(disponiveis);
   const suficiente = bolo.length >= MINIMO;
@@ -97,12 +97,12 @@ export function Roulette({
   const altura = (capa * 4) / 3;
   const repouso = (visiveis - 1) / 2;
   // Parada, a fileira não repete jogo: com poucos, eles ficam centralizados na mesma moldura.
-  const paradas = [...bolo].sort((a, b) => ordem.indexOf(a.gameId) - ordem.indexOf(b.gameId)).slice(0, visiveis);
+  const paradas = [...bolo].sort((a, b) => ordem.indexOf(a.id) - ordem.indexOf(b.id)).slice(0, visiveis);
   const meio = giro ? PARADA : repouso;
   const forade = jogos.filter((j) => listas.includes(j.status) && j.isUnreleased).length;
   // Relê da estante: depois de "Começar", o jogo sorteado muda de lista.
   const parado = giro?.parou ? giro.fita[PARADA] : null;
-  const sorteado = parado && (jogos.find((j) => j.gameId === parado.gameId) ?? parado);
+  const sorteado = parado && (jogos.find((j) => j.id === parado.id) ?? parado);
   const vm = sorteado && buildShelfCardViewModel(sorteado);
 
   const alternar = (status: ShelfStatusSlug) => {
@@ -127,7 +127,7 @@ export function Roulette({
   const desenharCapa = (jogo: ShelfEntryDto, i: number) => (
     <motion.div
       // Parada, a chave é o jogo: só a capa que entra anima, e as outras deslizam para abrir espaço.
-      key={giro ? i : jogo.gameId}
+      key={giro ? i : jogo.id}
       layout={!giro}
       initial={giro ? false : { opacity: 0, scale: 0.7 }}
       animate={{ opacity: 1, scale: 1 }}

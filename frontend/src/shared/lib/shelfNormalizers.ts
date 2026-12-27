@@ -36,6 +36,8 @@ export interface RawShelfItem {
   percentageReached?: number;
   totalMinutes?: number;
   sessionCount?: number;
+  noteSlotNumber?: number;
+  noteSlotDate?: string | null;
   lastSessionDate?: string | null;
   lastNote?: string | null;
   lastCheckpointNote?: string | null;
@@ -128,6 +130,8 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
       raw.percentageReached ?? (status === "finalizados" ? 100 : 0),
     totalMinutes: raw.totalMinutes ?? 0,
     sessionCount: raw.sessionCount ?? 0,
+    noteSlotNumber: raw.noteSlotNumber,
+    noteSlotDate: raw.noteSlotDate,
     lastSessionDate:
       raw.lastSessionDate ??
       (raw.sessionCount && raw.sessionCount > 0 && raw.updatedAt

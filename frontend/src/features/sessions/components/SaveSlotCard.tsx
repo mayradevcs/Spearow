@@ -20,6 +20,9 @@ export interface SaveSlotCardProps {
   totalSlotsCount: number;
   isFirst: boolean;
   isLast: boolean;
+  /** Nome da DLC, quando o save é dela. */
+  dlcName?: string;
+  showBaseLabel?: boolean;
   entryStatus: ShelfStatusSlug;
   minDate?: string;
   canMutate: boolean;
@@ -41,6 +44,8 @@ export function SaveSlotCard({
   totalSlotsCount,
   isFirst,
   isLast,
+  dlcName,
+  showBaseLabel,
   entryStatus,
   minDate,
   canMutate,
@@ -71,7 +76,7 @@ export function SaveSlotCard({
       <span
         aria-hidden="true"
         className={`absolute -left-[21px] ${session.checkpointNote ? "top-4" : "top-2"} h-2.5 w-2.5 rounded-[2px] border bg-[#0B0F17] ${
-          isLast ? "border-[#8B5CF6]" : "border-[#38BDF8]"
+          dlcName ? "border-[#F472B6]" : isLast ? "border-[#8B5CF6]" : "border-[#38BDF8]"
         }`}
       />
 
@@ -91,13 +96,19 @@ export function SaveSlotCard({
               SLOT #{formatSlotNumber(slotNumber)}
             </span>
 
+            {dlcName ? (
+              <span className="text-[#F472B6]">DLC · {dlcName}</span>
+            ) : (
+              showBaseLabel && <span className="text-[#38BDF8]">Jogo principal</span>
+            )}
+
             {isFirst && totalSlotsCount >= 2 && (
               <span className="uppercase text-zinc-300">
                 DIA 1
               </span>
             )}
 
-            {isLast && (
+            {isLast && !dlcName && (
               <span className="uppercase text-zinc-300">
                 {entryStatus === "finalizados" ? "FINAL" : "ÚLTIMO SAVE"}
               </span>

@@ -21,7 +21,8 @@ export function buildLogSessionPayload(
   resolvedShelfEntryId: string,
   durationMinutes: number,
   checkpointNote: string,
-  platform?: string
+  platform?: string,
+  dlcIgdbId?: number
 ): LogSessionRequestDto {
   const trimmedNote = checkpointNote.trim().slice(0, MAX_CHECKPOINT_LENGTH);
   return {
@@ -31,6 +32,7 @@ export function buildLogSessionPayload(
     ...(entry.igdbId && entry.igdbId > 0 ? { igdbId: entry.igdbId } : {}),
     title: entry.title,
     ...(platform ? { platform } : {}),
+    ...(dlcIgdbId ? { dlcIgdbId } : {}),
   };
 }
 

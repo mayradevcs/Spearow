@@ -150,7 +150,8 @@ export function RankCatalogModal({
                       <span className="text-zinc-200">plataformas</span> e{" "}
                       <span className="text-zinc-200">platinas</span>. O XP é
                       calculado com base na duração estimada da campanha, estilo
-                      de conclusão e replays.
+                      de conclusão e replays. DLC zerada dá um pouco de XP, e
+                      o remaster de um jogo já zerado vale metade.
                     </p>
                   </section>
 

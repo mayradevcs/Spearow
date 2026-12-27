@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { describe, expect, test } from "bun:test";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render as renderBare, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { AuthProvider, useAuth } from "../../src/app/AuthContext";
 import { QueryProvider } from "../../src/app/QueryProvider";
@@ -16,6 +16,9 @@ import type {
   ShelfEntryDto,
 } from "../../src/shared/api/types";
 import { mockCatalogGames, mockPlayerProfile, mockShelfEntries } from "../fixtures/mockData";
+
+// No app há sempre um QueryClient em volta das telas; os testes precisam do mesmo.
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: QueryProvider });
 
 function AuthSessionHydrator() {
   const { setSession } = useAuth();
@@ -573,7 +576,7 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
     fireEvent.click(within(drawer1).getByRole("button", { name: "Excluir campanha 2" }));
     expect(
       within(drawer1).getByText(
-        "Excluir esta campanha removerá também os checkpoints/notas vinculados a ela e recalculará seu XP."
+        "Excluir esta campanha removerá também os checkpoints/notas e as expansões marcadas nela, e recalculará seu XP."
       )
     ).toBeInTheDocument();
     fireEvent.click(
@@ -606,7 +609,7 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
     fireEvent.click(within(drawer2).getByRole("button", { name: "Excluir campanha 1" }));
     expect(
       within(drawer2).getByText(
-        "Esta é a única campanha deste jogo. Excluir também removerá o jogo da sua estante e recalculará seu XP."
+        "Esta é a única campanha deste jogo. Excluir também removerá o jogo da sua estante, apagará as expansões marcadas e recalculará seu XP."
       )
     ).toBeInTheDocument();
     fireEvent.click(

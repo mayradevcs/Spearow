@@ -13,6 +13,7 @@ import {
   getShelfStatusMeta,
   SHELF_STATUS_TEXT_CLASS,
 } from "../../../shared/constants/shelfStatus";
+import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
 
 export interface CampaignDrawerHeaderProps {
@@ -52,6 +53,8 @@ export function CampaignDrawerHeader({
     Boolean
   );
 
+  const playedOn = entry.playedPlatform ?? entry.platform;
+
   return (
     <>
       <div className="shrink-0 border-b border-white/[0.08] bg-[#111622] px-5 pb-4 pt-5">
@@ -89,11 +92,15 @@ export function CampaignDrawerHeader({
               <Dialog.Title className="line-clamp-2 text-xl font-bold leading-snug text-zinc-100">
                 {entry.title}
               </Dialog.Title>
-              {subtitleParts.length > 0 && (
-                <p className="font-hud-mono truncate text-[11px] text-zinc-400">
-                  {subtitleParts.join(" · ")}
-                </p>
-              )}
+              <p className="font-hud-mono flex flex-wrap items-center gap-x-2 text-[11px] text-zinc-400">
+                <span>{subtitleParts.join(" · ")}</span>
+                {playedOn && (
+                  <span className="inline-flex items-center gap-1.5 text-zinc-200">
+                    <PlatformIcon platform={playedOn} className="h-4 w-4 shrink-0 text-zinc-400" />
+                    {playedOn}
+                  </span>
+                )}
+              </p>
               <Dialog.Description className="sr-only">
                 Linha do tempo cronológica de save slots e sessões da campanha.
               </Dialog.Description>

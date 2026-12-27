@@ -33,12 +33,12 @@ export function FriendsActivity({
           <div className="flex gap-3">
             <button
               type="button"
-              aria-label={`Ver ${item.gameTitle}`}
+              aria-label={`Ver ${item.dlcName ?? item.gameTitle}`}
               onClick={() => onViewGame(item)}
               className="group w-[4.5rem] shrink-0 self-start overflow-hidden rounded-md"
             >
               {item.gameCoverUrl ? (
-                <img src={item.gameCoverUrl} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover transition-[filter] duration-300 group-hover:brightness-110" />
+                <img src={item.dlcCoverUrl ?? item.gameCoverUrl} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover transition-[filter] duration-300 group-hover:brightness-110" />
               ) : (
                 <span className="block aspect-[3/4] w-full bg-[#161C2B]" />
               )}
@@ -55,7 +55,8 @@ export function FriendsActivity({
               <p className="font-hud-mono flex items-start gap-1.5 text-xs text-zinc-400">
                 <PlatformIcon platform={item.platform} className="h-4 w-4 shrink-0 text-zinc-200" />
                 <span>
-                  {VERBS[item.action ?? "LoggedSession"]} <span className="text-white">{item.gameTitle}</span>
+                  {VERBS[item.action ?? "LoggedSession"]} <span className="text-white">{item.dlcName ?? item.gameTitle}</span>
+                  {item.dlcName && `, DLC de ${item.gameTitle},`}
                   {item.platform && ` no ${item.platform}`}
                 </span>
               </p>

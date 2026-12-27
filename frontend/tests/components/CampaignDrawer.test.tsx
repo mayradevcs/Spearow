@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { describe, expect, test } from "bun:test";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render as renderBare, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { QueryProvider } from "../../src/app/QueryProvider";
 import { AuthProvider, useAuth } from "../../src/app/AuthContext";
@@ -17,6 +17,9 @@ import {
   mockPlayerProfile,
   mockShelfEntries,
 } from "../fixtures/mockData";
+
+// No app há sempre um QueryClient em volta das telas; os testes precisam do mesmo.
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: QueryProvider });
 
 function AuthSessionHydrator() {
   const { setSession } = useAuth();
@@ -113,29 +116,38 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     const drawer = await screen.findByTestId("campaign-drawer");
     expect(drawer).toBeInTheDocument();
 
-    expect(
-      await within(drawer).findByText(/Comecei, tutorial bem lento/)
-    ).toBeInTheDocument();
-    expect(
-      within(drawer).getByText(/Ato II — combate por turnos incrível\./)
-    ).toBeInTheDocument();
-    expect(
-      within(drawer).getByText(/Zerei no hard, final absurdo/)
-    ).toBeInTheDocument();
+    // Na gaveta fica só o save mais recente; os outros abrem no diário completo
+    await within(drawer).findByText(/Zerei no hard, final absurdo/);
+    expect(within(drawer).getAllByTestId(/^save-slot-/)).toHaveLength(1);
+    const openDiary = async () => {
+      fireEvent.click(
+        within(drawer).getByRole("button", { name: "Abrir diário completo · 3 saves" })
+      );
+      return screen.findByRole("dialog", { name: targetEntry.title });
+    };
+    const closeDiary = (diary: HTMLElement) =>
+      fireEvent.click(within(diary).getByRole("button", { name: "Fechar diário" }));
+
+    let diary = await openDiary();
+    expect(within(diary).getByText(/Comecei, tutorial bem lento/)).toBeInTheDocument();
+    expect(within(diary).getByText(/Ato II — combate por turnos incrível\./)).toBeInTheDocument();
 
     // Padrão: mais recentes primeiro, com a numeração seguindo a cronologia
-    const slotItems = within(drawer).getAllByTestId(/^save-slot-/);
+    const slotItems = within(diary).getAllByTestId(/^save-slot-/);
     expect(slotItems).toHaveLength(3);
     expect(slotItems[0]).toHaveTextContent("SLOT #03");
     expect(slotItems[2]).toHaveTextContent("SLOT #01");
+    closeDiary(diary);
 
     // Inverte a ordem: o Dia 1 vem primeiro e continua sendo o SLOT #01
     fireEvent.click(
       within(drawer).getByRole("button", { name: /Mais recentes primeiro/i })
     );
-    const reversedItems = within(drawer).getAllByTestId(/^save-slot-/);
+    diary = await openDiary();
+    const reversedItems = within(diary).getAllByTestId(/^save-slot-/);
     expect(reversedItems[0]).toHaveTextContent("SLOT #01");
     expect(reversedItems[2]).toHaveTextContent("SLOT #03");
+    closeDiary(diary);
 
     // Sem notas, estrelas ou porcentagens
     expect(drawer.textContent).not.toMatch(/%/);
@@ -190,6 +202,13 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
 
     const mockFetch: FetchLike = async (input, init) => {
       const url = typeof input === "string" ? input : input.toString();
+
+      if (url.endsWith("/api/shelf/dlcs")) {
+        return new Response(JSON.stringify({ items: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
 
       if (url.endsWith("/api/shelf") && (!init?.method || init.method === "GET")) {
         return new Response(JSON.stringify(serverShelf), {

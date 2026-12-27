@@ -1,4 +1,6 @@
 import type { ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
+import { useDlcMarks } from "../../../shared/dlc/dlcApi";
+import { activeDlc } from "../../../shared/dlc/dlcEntries";
 import { CampaignDrawer, LogSessionModal } from "../../sessions";
 import { CompleteGameModal } from "./CompleteGameModal";
 import { PauseGameModal } from "./PauseGameModal";
@@ -54,6 +56,7 @@ export function ShelfModals({
   onConfirmPause,
   onConfirmCompletion,
 }: ShelfModalsProps) {
+  const marks = useDlcMarks();
   return (
     <>
       <CampaignDrawer
@@ -63,7 +66,7 @@ export function ShelfModals({
           if (!open) onCloseDrawer();
         }}
         onOpenLogSession={(selected) => {
-          if (selected.status !== "finalizados") {
+          if (selected.status !== "finalizados" || activeDlc(selected, marks)) {
             onSetSessionModalEntry(selected);
           }
         }}

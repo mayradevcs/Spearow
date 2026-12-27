@@ -232,6 +232,8 @@ export interface ProfileSessionTimelineItemDto {
   note: string | null;
   sessionDate: string;
   playedAtUtc: string;
+  dlcName?: string | null;
+  dlcCoverUrl?: string | null;
 }
 
 export interface ProfileSessionsResponseDto {
@@ -396,6 +398,9 @@ export interface ShelfEntryDto {
   /** Presentes apenas nos itens "jogando agora" / "pausados" da estante de amigos. */
   runNumber?: number;
   isReplay?: boolean;
+  /** O save que o card mostra, quando difere da contagem de sessões (há DLC no jogo). */
+  noteSlotNumber?: number;
+  noteSlotDate?: string | null;
 }
 
 export interface ShelfResponseDto {
@@ -412,6 +417,8 @@ export interface LogSessionRequestDto {
   slug?: string;
   /** Só quando o jogo sai de "Quero Jogar" e ainda não tem plataforma. */
   platform?: string;
+  /** Sessão jogada numa DLC, e não no jogo base. */
+  dlcIgdbId?: number;
 }
 
 export interface LogSessionResponseDto {
@@ -428,6 +435,7 @@ export interface LogSessionResponseDto {
 }
 
 export interface GameSessionItemDto {
+  dlcIgdbId?: number | null;
   id: string;
   gameId: string;
   durationMinutes: number;
@@ -502,6 +510,8 @@ export interface RecentSessionDto {
   minutesPlayed: number | null;
   note: string | null;
   sessionDate: string;
+  dlcName?: string | null;
+  dlcCoverUrl?: string | null;
 }
 
 export interface RecommendationDto {
@@ -573,6 +583,9 @@ export interface FeedSessionItemDto {
   playedAt: string;
   /** Ausente equivale a "LoggedSession". */
   action?: FeedAction;
+  /** Sessão numa DLC: o jogo continua em gameTitle. */
+  dlcName?: string | null;
+  dlcCoverUrl?: string | null;
 }
 
 export type FeedAction = "LoggedSession" | "CompletedGame" | "AddedToWantToPlay";

@@ -6,6 +6,7 @@ import {
   SHELF_STATUS_LABELS,
   SHELF_STATUS_TEXT_CLASS,
 } from "../../../shared/constants/shelfStatus";
+import { useDlcCount } from "../../../shared/dlc/dlcApi";
 import { formatCampaignHours } from "../../../shared/lib/formatters";
 import { canRemoveFromBacklog } from "../hooks/useRemoveFromBacklog";
 import { isCooperative } from "../lib/dossierHelpers";
@@ -29,6 +30,7 @@ export function CatalogGameCard({
   onRemoveFromBacklog,
   className = "",
 }: CatalogGameCardProps) {
+  const dlcCount = useDlcCount(game.igdbId);
   const hours = formatCampaignHours(game.mainStoryMinutes);
   const info = [
     game.isUnreleased ? formatUnreleasedTag(game.releaseYear, game.firstReleaseDate) : game.releaseYear || null,
@@ -64,6 +66,7 @@ export function CatalogGameCard({
       <p className="font-hud-mono flex w-full items-center gap-1.5 text-xs text-zinc-400">
         <span className="truncate" title={hours ? `~${hours} para terminar a história` : undefined}>{info}</span>
         {isCooperative(game) && <Users aria-label="Cooperativo" className="h-3.5 w-3.5 shrink-0 text-[#7DD3FC]" />}
+        {dlcCount > 0 && <span className="ml-auto shrink-0 text-[#C4B5FD]">+{dlcCount} DLC</span>}
       </p>
       {shelfEntry && StatusIcon && canRemoveFromBacklog(shelfEntry) ? (
         <button

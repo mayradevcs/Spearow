@@ -79,7 +79,7 @@ export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewMode
     estimates.push({ name: "Platina", value: `~${platinum}` });
   }
 
-  const slotCount = entry.sessionCount;
+  const slotCount = entry.noteSlotNumber ?? entry.sessionCount;
   const slotLabel =
     slotCount > 0 ? `SLOT #${String(slotCount).padStart(2, "0")}` : null;
 
@@ -97,7 +97,7 @@ export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewMode
     playedTime,
     slotLabel,
     lastPlayedLabel:
-      entry.sessionCount > 0 ? formatShortDatePtBr(entry.lastSessionDate) : null,
+      slotCount > 0 ? formatShortDatePtBr(entry.noteSlotDate ?? entry.lastSessionDate) : null,
     wantToPlayPlatforms: (fallbackPlatforms.length > 0
       ? fallbackPlatforms
       : [abbreviatePlatform(entry.platform)]

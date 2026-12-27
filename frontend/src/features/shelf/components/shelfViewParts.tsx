@@ -4,6 +4,8 @@ import {
   COMPLETED_TIER_LABEL,
   COMPLETION_TIER_TEXT_CLASS,
 } from "../../../shared/constants/shelfStatus";
+import { DlcBadge } from "../../../shared/dlc/DlcViews";
+import type { ShelfEntryWithDlc } from "../../../shared/dlc/dlcEntries";
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { ShelfCardCoverButton } from "./ShelfCardParts";
 import { getEntryMetaLine, type TimeColumn } from "./shelfCardHelpers";
@@ -73,6 +75,7 @@ export function RunRows({ entry }: { entry: ShelfEntryDto }) {
               {isCompleted
                 ? COMPLETED_TIER_LABEL[run.completionTier]
                 : (OPEN_RUN_LABEL[run.status] ?? "Em andamento")}
+              <DlcBadge runId={run.id} className="ml-2" />
             </span>
           </div>
         );
@@ -86,9 +89,10 @@ export function GameRow({
   children,
   ...selection
 }: Omit<ShelfViewProps, "entries"> & { entry: ShelfEntryDto; children?: ReactNode }) {
-  const meta = [getEntryMetaLine(entry), entry.releaseYear > 0 ? entry.releaseYear : null]
-    .filter(Boolean)
-    .join(" · ");
+  const { dlc } = entry as ShelfEntryWithDlc;
+  const meta = dlc
+    ? `DLC de ${dlc.baseTitle}`
+    : [getEntryMetaLine(entry), entry.releaseYear > 0 ? entry.releaseYear : null].filter(Boolean).join(" · ");
   return (
     <article data-testid={`shelf-card-${entry.id}`} className="flex min-w-0 gap-4">
       <SelectCheckbox entry={entry} {...selection} className="mt-1" />
@@ -101,7 +105,7 @@ export function GameRow({
         <button
           type="button"
           onClick={() => selection.onOpen(entry)}
-          className="block max-w-full truncate text-left text-base font-semibold text-white hover:text-[#D8B4FE]"
+          className={`block max-w-full text-left text-base font-semibold text-white hover:text-[#D8B4FE] ${dlc ? "break-words" : "truncate"}`}
         >
           {entry.title}
         </button>

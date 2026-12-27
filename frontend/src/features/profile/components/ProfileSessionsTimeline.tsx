@@ -135,7 +135,7 @@ export function ProfileSessionsTimeline({
                 session.gameTitle
               );
               const cover =
-                session.gameCoverUrl ?? matchedEntry?.coverUrl ?? null;
+                session.dlcCoverUrl ?? session.gameCoverUrl ?? matchedEntry?.coverUrl ?? null;
               const canOpen = Boolean(matchedEntry && onOpenCampaignDrawer);
 
               return (
@@ -165,7 +165,7 @@ export function ProfileSessionsTimeline({
                       {cover ? (
                         <img
                           src={cover}
-                          alt={session.gameTitle}
+                          alt={session.dlcName ?? session.gameTitle}
                           loading="lazy"
                           className="h-[72px] w-12 shrink-0 rounded-md object-cover bg-[#111622]"
                         />
@@ -176,9 +176,10 @@ export function ProfileSessionsTimeline({
                       )}
 
                       <div className="min-w-0 flex-1 space-y-1">
-                        <h3 className="truncate text-sm font-semibold text-[#F8FAFC] group-hover:text-[#D8B4FE] transition-colors">
-                          {session.gameTitle}
+                        <h3 className={`${session.dlcName ? "break-words" : "truncate"} text-sm font-semibold text-[#F8FAFC] group-hover:text-[#D8B4FE] transition-colors`}>
+                          {session.dlcName ?? session.gameTitle}
                         </h3>
+                        {session.dlcName && <p className="truncate text-xs text-zinc-300">DLC de {session.gameTitle}</p>}
                         {session.note ? (
                           <p className="text-xs leading-relaxed text-slate-400 line-clamp-2 sm:line-clamp-none">
                             “{session.note}”

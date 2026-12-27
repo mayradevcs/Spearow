@@ -76,6 +76,8 @@ export function PublicProfilePage({ username, moderationSlot }: PublicProfilePag
         minutesPlayed: item.minutesPlayed,
         note: item.note,
         sessionDate: item.sessionDate,
+        dlcName: item.dlcName,
+        dlcCoverUrl: item.dlcCoverUrl,
       })),
     [sessionsQuery.data?.sessions]
   );

@@ -4,6 +4,7 @@ import type {
   ShelfEntryDto,
   UpdateSessionRequestDto,
 } from "../../../shared/api/types";
+import { useDlcMarks } from "../../../shared/dlc/dlcApi";
 import {
   extractIsoDatePart,
   type NumberedSaveSlot,
@@ -55,6 +56,9 @@ export function SaveSlotsTimeline({
     mode: "edit" | "delete";
   } | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
+  // Só quando há slot de DLC no jogo é que os do jogo base precisam dizer quem são.
+  const gameMarks = useDlcMarks().filter((mark) => mark.gameId === entry.gameId);
+  const hasDlcSlots = gameMarks.some((mark) => mark.totalMinutes > 0);
 
   if (isLoading) {
     return (
@@ -149,6 +153,8 @@ export function SaveSlotsTimeline({
             totalSlotsCount={totalSlotsCount}
             isFirst={isFirst}
             isLast={isLast}
+            dlcName={gameMarks.find((mark) => mark.igdbId === session.dlcIgdbId)?.name}
+            showBaseLabel={hasDlcSlots}
             entryStatus={entry.status}
             minDate={minSessionDate}
             canMutate={canMutate}

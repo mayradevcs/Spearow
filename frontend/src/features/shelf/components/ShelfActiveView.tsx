@@ -1,5 +1,6 @@
 import { Play, RotateCcw } from "lucide-react";
 import type { ShelfEntryDto, ShelfStatusSlug } from "../../../shared/api/types";
+import type { ShelfEntryWithDlc } from "../../../shared/dlc/dlcEntries";
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { Checkpoint } from "./ShelfCardParts";
 import { ShelfStatusMenu } from "./ShelfStatusMenu";
@@ -27,7 +28,7 @@ function CurrentPlaythrough({ entry }: { entry: ShelfEntryDto }) {
           {state} no <span className="text-white">{platform}</span>
         </span>
       </span>
-      {runs.some((run) => run.completionTier !== "None") && (
+      {!(entry as ShelfEntryWithDlc).dlc && runs.some((run) => run.completionTier !== "None") && (
         <>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1 text-[#38BDF8]">
@@ -52,7 +53,7 @@ export function ShelfActiveView({
   onPause: (entry: ShelfEntryDto) => void;
   onMoveStatus: (entry: ShelfEntryDto, status: ShelfStatusSlug) => void;
 }) {
-  const renderActions = (entry: ShelfEntryDto) => {
+  const renderActions = (entry: ShelfEntryWithDlc) => {
     const isPaused = entry.status === "pausados";
     return (
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -67,16 +68,29 @@ export function ShelfActiveView({
           <Play className="h-3 w-3 fill-current" />
           {isPaused ? "Retomar" : "Registrar sessão"}
         </button>
-        {isPaused && (
+        {isPaused && !entry.dlc && (
           <button type="button" onClick={() => onPause(entry)} className="text-xs text-zinc-300 underline-offset-4 hover:text-white hover:underline">
             Editar nota
           </button>
         )}
-        <ShelfStatusMenu
-          status={entry.status}
-          isUnreleased={Boolean(entry.isUnreleased)}
-          onSelectStatus={(status) => onMoveStatus(entry, status)}
-        />
+        {entry.dlc ? (
+          <>
+            <button type="button" onClick={() => onMoveStatus(entry, "finalizados")} className="text-xs text-zinc-300 underline-offset-4 hover:text-white hover:underline">
+              Zerei a DLC
+            </button>
+            {!isPaused && (
+              <button type="button" onClick={() => onMoveStatus(entry, "pausados")} className="text-xs text-zinc-300 underline-offset-4 hover:text-white hover:underline">
+                Pausar DLC
+              </button>
+            )}
+          </>
+        ) : (
+          <ShelfStatusMenu
+            status={entry.status}
+            isUnreleased={Boolean(entry.isUnreleased)}
+            onSelectStatus={(status) => onMoveStatus(entry, status)}
+          />
+        )}
       </div>
     );
   };
@@ -112,7 +126,7 @@ export function ShelfActiveView({
             <div className="mt-2.5 flex flex-col gap-2.5">
               <div className="space-y-2">
                 <CurrentPlaythrough entry={entry} />
-                {!vm.isPaused && <TimeColumns played={vm.playedTime} estimates={vm.estimates} />}
+                {!(entry as ShelfEntryWithDlc).dlc && !vm.isPaused && <TimeColumns played={vm.playedTime} estimates={vm.estimates} />}
               </div>
               <Checkpoint entry={entry} onOpen={props.onOpen} />
               {renderActions(entry)}

@@ -5,6 +5,7 @@ import {
   COMPLETED_TIER_LABEL,
   COMPLETION_TIER_TEXT_CLASS,
 } from "../../../shared/constants/shelfStatus";
+import { DlcBadge } from "../../../shared/dlc/DlcViews";
 import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
 import { ShelfCardCoverButton } from "./ShelfCardParts";
 import { ShelfFilterDropdown } from "../../../shared/ui/ShelfFilterDropdown";
@@ -81,7 +82,10 @@ function Timeline({
                 <span className={COMPLETION_TIER_TEXT_CLASS[run.completionTier]}>
                   {COMPLETED_TIER_LABEL[run.completionTier]}
                 </span>
-                <span className="text-zinc-300 max-md:w-full max-md:empty:hidden">{otherRuns(entry, run)}</span>
+                <span className="flex flex-wrap gap-x-3 text-zinc-300 max-md:w-full max-md:empty:hidden">
+                  {otherRuns(entry, run)}
+                  <DlcBadge runId={run.id} />
+                </span>
               </div>
             </div>
           ))}

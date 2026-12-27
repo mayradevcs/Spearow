@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import { Play } from "lucide-react";
 import { ROUTES } from "../../app/routes/paths";
 import { DEFAULT_FEATURED, useCommunityHighlightsQuery } from "../../shared/api/highlightsApi";
+import { useDlcMarks, useSaveDlcMark } from "../../shared/dlc/dlcApi";
+import { dlcEntries, type ShelfEntryWithDlc } from "../../shared/dlc/dlcEntries";
 import type { FriendActivityDto, ShelfEntryDto, ShelfStatusSlug } from "../../shared/api/types";
 import { GameDossierModal, type GameDossierModalProps } from "../catalog";
 import { useUpcomingGamesQuery } from "../games";
@@ -51,16 +53,21 @@ export function HomePage({
   const { viewedGame, viewGame, viewCatalogGame, closeViewer } = useGameViewer(shelf);
   const { data: highlights, isPending: isHighlightPending } = useCommunityHighlightsQuery();
   const { data: upcoming = [] } = useUpcomingGamesQuery();
-  const playing = shelf
+  // Uma DLC em aberto aparece com capa própria, ao lado do jogo base.
+  const marks = useDlcMarks();
+  const saveDlc = useSaveDlcMark();
+  const playable: ShelfEntryWithDlc[] = [...shelf, ...dlcEntries(shelf, marks)];
+  const playing = playable
     .filter((e) => e.status === "jogando-agora")
     .sort((a, b) => (b.lastSessionDate ?? "").localeCompare(a.lastSessionDate ?? ""));
   const current = playing[0];
 
   const open = (entry: ShelfEntryDto) => actions.setDrawerGameId(entry.gameId);
-  const play = (entry: ShelfEntryDto) =>
-    entry.status === "quero-jogar"
-      ? actions.handleCardMoveStatus(entry, "jogando-agora")
-      : actions.setSessionModalEntry(entry);
+  const play = async (entry: ShelfEntryWithDlc) => {
+    if (entry.status !== "quero-jogar") return actions.setSessionModalEntry(entry);
+    if (!entry.dlc) return actions.handleCardMoveStatus(entry, "jogando-agora");
+    await saveDlc.mutateAsync({ runId: entry.dlc.runId, igdbId: entry.dlc.igdbId, status: "jogando-agora" });
+  };
 
   if (isShelfError) {
     return (
@@ -113,6 +120,7 @@ export function HomePage({
                     <button type="button" onClick={() => open(current)} className="text-left text-xl font-bold text-white hover:text-[#D8B4FE]">
                       {current.title}
                     </button>
+                    {current.dlc && <p className="-mt-2 text-sm text-zinc-300">DLC de {current.dlc.baseTitle}</p>}
                     <Checkpoint entry={current} onOpen={open} />
                     <div className="flex flex-wrap items-center gap-3">
                       <button
@@ -149,7 +157,13 @@ export function HomePage({
             )}
 
             <HomeSection title="O que eu vou jogar hoje?">
-              <Roulette jogos={shelf} onAbrir={open} onJogar={play} onVer={(entry) => void viewGame(entry)} />
+              <Roulette
+                jogos={playable}
+                onAbrir={open}
+                onJogar={play}
+                // A ficha é sempre a do jogo base.
+                onVer={(entry) => void viewGame(shelf.find((base) => base.gameId === entry.gameId) ?? entry)}
+              />
             </HomeSection>
           </>
         )}

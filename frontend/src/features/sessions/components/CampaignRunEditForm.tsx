@@ -8,6 +8,8 @@ import {
   COMPLETED_CHANGE_WARNING,
   isStatusDisabledForUnreleased,
 } from "../../../shared/constants/shelfStatus";
+import { useRemoveDlcMark, useSaveDlcMark } from "../../../shared/dlc/dlcApi";
+import { DlcList, type DlcDraft } from "../../../shared/dlc/DlcViews";
 import { buildCompletionYearOptions } from "../../../shared/lib/completionOptions";
 import {
   getErrorMessage,
@@ -20,6 +22,7 @@ export interface CampaignRunEditFormProps {
   run: CampaignRun;
   runNumber: number;
   targetEntryId: string;
+  igdbId?: number;
   gameReplayPlatforms: string[];
   tierDurationLabels: Record<Exclude<CompletionTier, "None">, string | null>;
   releaseYear?: number | null;
@@ -39,6 +42,7 @@ export function CampaignRunEditForm({
   run,
   runNumber,
   targetEntryId,
+  igdbId,
   gameReplayPlatforms,
   tierDurationLabels,
   releaseYear,
@@ -64,6 +68,9 @@ export function CampaignRunEditForm({
   const [editError, setEditError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [confirmedLoss, setConfirmedLoss] = useState(false);
+  const [dlcDraft, setDlcDraft] = useState<DlcDraft>({});
+  const saveDlc = useSaveDlcMark();
+  const removeDlc = useRemoveDlcMark();
 
   const editRunPlatforms = gameReplayPlatforms.some(
     (p) => p.toLowerCase() === run.platform.trim().toLowerCase()
@@ -105,6 +112,12 @@ export function CampaignRunEditForm({
           editStatus === "finalizados" ? yearValidation.parsedYear : null,
         completionTier: editStatus === "finalizados" ? editTier : "None",
       });
+      // Depois da run: a DLC só pode avançar se o jogo base já saiu da fila.
+      for (const [id, mark] of Object.entries(dlcDraft)) {
+        const dlc = { runId: run.id, igdbId: Number(id) };
+        if (mark) await saveDlc.mutateAsync({ ...dlc, ...mark });
+        else await removeDlc.mutateAsync(dlc);
+      }
       onCancel();
       onSuccessFeedback("Run atualizada com sucesso. Progressão recalculada.");
     } catch (err) {
@@ -223,6 +236,12 @@ export function CampaignRunEditForm({
           </div>
         </>
       )}
+
+      <DlcList
+        igdbId={igdbId}
+        run={{ ...run, status: editStatus }}
+        editing={{ draft: dlcDraft, onDraftChange: setDlcDraft }}
+      />
 
       <div className="flex items-center justify-between gap-2 pt-1">
         {onStartDelete ? (

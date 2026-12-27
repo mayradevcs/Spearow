@@ -65,8 +65,8 @@ export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
       <div className="mt-4 flex items-start gap-4">
         {item.gameCoverUrl ? (
           <img
-            src={item.gameCoverUrl}
-            alt={item.gameTitle}
+            src={item.dlcCoverUrl ?? item.gameCoverUrl}
+            alt={item.dlcName ?? item.gameTitle}
             loading="lazy"
             className="h-20 w-14 shrink-0 rounded-lg border border-white/10 bg-[#0B0F17] object-cover shadow-md"
           />
@@ -77,8 +77,9 @@ export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
         <div className="min-w-0 flex-1 space-y-2">
           <div>
             <h2 className="truncate text-base font-semibold tracking-tight text-zinc-100">
-              {item.gameTitle}
+              {item.dlcName ?? item.gameTitle}
             </h2>
+            {item.dlcName && <p className="truncate text-xs text-zinc-300">DLC de {item.gameTitle}</p>}
             {item.platform && (
               <p className="font-hud-mono text-[11px] text-zinc-400">
                 {item.platform}

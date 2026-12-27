@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render as renderBare, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
+import { QueryProvider } from "../../src/app/QueryProvider";
 import { ProfilePage } from "../../src/features/profile/ProfilePage";
 import type { UpdateProfilePayload } from "../../src/features/profile/components/ProfileEditModal";
 import { ProfileWantToPlayBox } from "../../src/features/profile/components/ProfileWantToPlayBox";
@@ -22,6 +23,9 @@ import {
   mockPlayerProfile,
   mockShelfEntries,
 } from "../fixtures/mockData";
+
+// No app há sempre um QueryClient em volta das telas; os testes precisam do mesmo.
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: QueryProvider });
 
 function renderProfile(
   initialEntry: string,
