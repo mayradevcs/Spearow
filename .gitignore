@@ -186,3 +186,7 @@ $RECYCLE.BIN/
 # Seed de durações HLTB (local)
 # =========================
 backend/src/Infrastructure/Data/hltb-seed.csv
+
+# Instruções para assistentes de IA (só locais)
+AGENTS.md
+.agents/
