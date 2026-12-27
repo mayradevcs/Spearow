@@ -15,6 +15,7 @@ export interface ProfileTabsNavProps {
   sessionsCount: number;
   shelfCount?: number;
   friendsCount?: number;
+  pendingRequestsCount?: number;
   showShelfTab?: boolean;
   showFriendsTab?: boolean;
   isRestricted?: boolean;
@@ -27,6 +28,7 @@ export function ProfileTabsNav({
   sessionsCount,
   shelfCount = 0,
   friendsCount = 0,
+  pendingRequestsCount = 0,
   showShelfTab = false,
   showFriendsTab = false,
   isRestricted = false,
@@ -55,7 +57,7 @@ export function ProfileTabsNav({
   return (
     <nav
       aria-label="Abas do perfil"
-      className="flex flex-wrap items-center gap-7 border-b border-slate-800"
+      className="flex flex-wrap items-center gap-6 border-b border-white/10"
     >
       {visibleTabs.map((tab) => {
         const isActive = activeTab === tab.key;
@@ -68,8 +70,9 @@ export function ProfileTabsNav({
             key={tab.key}
             type="button"
             onClick={() => onSelectTab(tab.key)}
-            className={`relative inline-flex items-center gap-1.5 pb-3 pt-1 text-[13px] font-medium transition-colors ${
-              isActive ? "text-white" : "text-slate-400 hover:text-slate-200"
+            aria-current={isActive ? "page" : undefined}
+            className={`font-hud-mono relative inline-flex items-center gap-1.5 pb-2.5 pt-1 text-xs font-medium uppercase tracking-wider transition-colors ${
+              isActive ? "text-[#F8FAFC]" : "text-slate-400 hover:text-slate-200"
             }`}
           >
             {isTabRestricted && (
@@ -78,6 +81,11 @@ export function ProfileTabsNav({
             <span>{tab.label}</span>
             {shouldShowCount && (
               <span className="tabular-nums text-slate-400">({count})</span>
+            )}
+            {tab.key === "amigos" && pendingRequestsCount > 0 && (
+              <span className="tabular-nums text-[#C4B5FD]">
+                +{pendingRequestsCount} {pendingRequestsCount === 1 ? "pedido" : "pedidos"}
+              </span>
             )}
             {isActive && (
               <motion.span

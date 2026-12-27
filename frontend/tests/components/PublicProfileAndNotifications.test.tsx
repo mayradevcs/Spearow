@@ -380,7 +380,7 @@ describe("PublicProfilePage e NotificationsBell", () => {
       screen.queryByRole("button", { name: /Quero Jogar/i })
     ).not.toBeInTheDocument();
     const wantBox = await screen.findByTestId("profile-want-to-play-box");
-    expect(within(wantBox).getByText("Quero Jogar (0)")).toBeInTheDocument();
+    expect(within(wantBox).getByRole("heading", { name: /Quero Jogar\s*0/ })).toBeInTheDocument();
     expect(within(wantBox).getByText("Nenhum jogo na fila.")).toBeInTheDocument();
   });
 
@@ -438,7 +438,7 @@ describe("PublicProfilePage e NotificationsBell", () => {
 
     const wantBox = await screen.findByTestId("profile-want-to-play-box");
     await waitFor(() => {
-      expect(within(wantBox).getByText("Quero Jogar (1)")).toBeInTheDocument();
+      expect(within(wantBox).getByRole("heading", { name: /Quero Jogar\s*1/ })).toBeInTheDocument();
     });
     expect(within(wantBox).getByText("Hollow Knight")).toBeInTheDocument();
     expect(

@@ -14,6 +14,7 @@ import type { UpdateShowcasePayload } from "./api/profileApi";
 import { ProfileActionModals } from "./components/ProfileActionModals";
 import { ProfileArchetypesCard } from "./components/ProfileArchetypesCard";
 import type { UpdateProfilePayload } from "./components/ProfileEditModal";
+import { ProfileFriendsCard } from "./components/ProfileFriendsCard";
 import { ProfileFavoritesRow } from "./components/ProfileFavoritesRow";
 import { ProfileHeaderCard } from "./components/ProfileHeaderCard";
 import { ProfileOverviewBento } from "./components/ProfileOverviewBento";
@@ -84,7 +85,8 @@ export function ProfilePage({
   const [drawerGameId, setDrawerGameId] = useState<string | null>(null);
   const [rankModalOpen, setRankModalOpen] = useState(false);
   const rawTab = searchParams.get("aba");
-  const activeTab: ProfileTabKey = rawTab === "sessoes" ? "sessoes" : "geral";
+  const activeTab: ProfileTabKey =
+    rawTab === "sessoes" || rawTab === "amigos" ? rawTab : "geral";
 
   const drawerEntry =
     shelf.find((item) => item.gameId === drawerGameId) ?? null;
@@ -107,6 +109,11 @@ export function ProfilePage({
     [isShelfLoading, progression, shelf]
   );
 
+  const [brokenArt, setBrokenArt] = useState<string>();
+  const bannerUrl = player.favorites?.favoriteGame?.bannerUrl;
+  // Sem arte, ou com link quebrado, o cabeçalho fica só com a identidade.
+  const art = bannerUrl && bannerUrl !== brokenArt ? bannerUrl : null;
+
   const effectiveFriendsCount =
     typeof player.friendsCount === "number"
       ? player.friendsCount
@@ -117,9 +124,21 @@ export function ProfilePage({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: "easeOut" }}
-      className="profile-hud-bg relative -mx-4 -my-8 min-h-[calc(100vh-5rem)] px-4 py-8 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12"
+      className="profile-hud-bg [&_:is(a,button,input):focus-visible]:outline-2 [&_:is(a,button,input):focus-visible]:outline-solid [&_:is(a,button,input):focus-visible]:outline-[#A78BFA] relative -mx-4 -my-8 min-h-[calc(100vh-5rem)] px-4 py-8 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12"
     >
-      <div className="relative z-10 space-y-6">
+      {/* Mesmo topo do Início: arte alta que se dissolve no fundo da página. */}
+      {art && (
+        <img
+          key={art}
+          // A IGDB guarda o banner em tamanho médio; o topo do perfil pede o grande.
+          src={art.replace("/t_screenshot_big/", "/t_1080p/")}
+          alt=""
+          // Some só quando nem a cópia do servidor carregou (ver `imageFallback`).
+          onError={(e) => e.currentTarget.dataset.broken && setBrokenArt(art)}
+          className="-mt-8 mx-[calc(50%-50vw)] h-[260px] w-screen max-w-none select-none object-cover object-top sm:h-[360px] xl:h-[460px] 2xl:h-[520px] [mask-image:linear-gradient(to_bottom,black_35%,rgb(0_0_0/0.7)_55%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_83%,transparent_95%)]"
+        />
+      )}
+      <div className={`relative z-10 mx-auto max-w-4xl space-y-8 xl:mx-0 xl:[--lateral:max(12rem,calc(20.8vw-148px))] xl:ml-[calc(50%-50vw+var(--lateral))] xl:w-[calc(100vw-2*var(--lateral))] xl:max-w-none ${art ? "-mt-20" : ""}`}>
         <ProfileHeaderCard
         player={player}
         progression={effectiveProgression}
@@ -135,6 +154,11 @@ export function ProfilePage({
       <ProfileTabsNav
         activeTab={activeTab}
         sessionsCount={analytics.totalSessions}
+        showFriendsTab
+        friendsCount={effectiveFriendsCount}
+        pendingRequestsCount={
+          friends.filter((f) => f.friendshipStatus === "IncomingPending").length
+        }
         onSelectTab={handleSelectTab}
       />
 
@@ -148,12 +172,12 @@ export function ProfilePage({
           <ProfileOverviewBento
             shelf={shelf}
             analytics={analytics}
-            friends={friends}
-            friendsError={friendsError}
             playingCount={playingCount}
             wantToPlayCount={wantToPlayCount}
             completedCount={completedCount}
             isShelfLoading={isShelfLoading}
+            onAddCompleted={onOpenCommandPalette}
+            onStartGame={onStartGame}
             topShowcaseSlot={
               <ProfileFavoritesRow
                 favorites={player.favorites}
@@ -168,12 +192,17 @@ export function ProfilePage({
                 onOpenCampaignDrawer={handleOpenDrawer}
               />
             }
+            onOpenCampaignDrawer={handleOpenDrawer}
+          />
+        )}
+
+        {activeTab === "amigos" && (
+          <ProfileFriendsCard
+            friends={friends}
+            hasError={friendsError}
             onToggleFriend={onToggleFriend}
             onAcceptFriendRequest={onAcceptFriendRequest}
             onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
-            onStartGame={onStartGame}
-            onOpenCommandPalette={onOpenCommandPalette}
-            onOpenCampaignDrawer={handleOpenDrawer}
           />
         )}
 

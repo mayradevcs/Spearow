@@ -1,3 +1,4 @@
+import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, SquarePen } from "lucide-react";
 import type {
@@ -106,11 +107,11 @@ export function ProfileHeaderCard({
                   src={avatarSrc}
                   alt={player.displayName}
                   data-testid="profile-avatar-image"
-                  className="h-28 w-28 rounded-full border border-white/10 bg-[#0B0F17] object-cover sm:h-36 sm:w-36 lg:h-40 lg:w-40"
+                  className="h-28 w-28 rounded-full border border-white/10 bg-[#111622] object-cover sm:h-36 sm:w-36 lg:h-40 lg:w-40"
                 />
               ) : (
                 <div
-                  className="flex h-28 w-28 items-center justify-center rounded-full border border-white/10 bg-[#0E1420] text-4xl font-bold text-[#7DD3FC] sm:h-36 sm:w-36 sm:text-5xl lg:h-40 lg:w-40"
+                  className="flex h-28 w-28 items-center justify-center rounded-full border border-white/10 bg-[#111622] text-4xl font-bold text-[#7DD3FC] sm:h-36 sm:w-36 sm:text-5xl lg:h-40 lg:w-40"
                 >
                   {getAvatarInitials(player.displayName)}
                 </div>
@@ -119,7 +120,7 @@ export function ProfileHeaderCard({
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-2.5">
-                <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight text-white">
+                <h1 className="min-w-0 break-words text-2xl font-bold tracking-tight text-[#F8FAFC]">
                   {player.displayName}
                 </h1>
                 <span className="text-xs text-slate-400">
@@ -132,10 +133,11 @@ export function ProfileHeaderCard({
                       setSuccessMessage(null);
                       setEditing(true);
                     }}
-                    className="inline-flex shrink-0 items-center gap-1.5 self-center rounded-sm bg-white/[0.07] px-3.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-[0.98]"
+                    aria-label="Editar perfil"
+                    title="Editar perfil"
+                    className="shrink-0 self-center p-1 text-slate-400 transition-colors hover:text-[#D8B4FE]"
                   >
-                    <SquarePen className="h-3.5 w-3.5 shrink-0" />
-                    <span>Editar perfil</span>
+                    <SquarePen className="h-4 w-4" />
                   </button>
                 ) : (
                   headerActionSlot ?? null
@@ -143,14 +145,14 @@ export function ProfileHeaderCard({
               </div>
 
               {player.bio && (
-                <p className="min-w-0 break-words mt-1.5 max-w-xl text-sm text-slate-300">
+                <p className="min-w-0 break-words mt-1.5 max-w-xl text-sm text-slate-400">
                   {player.bio}
                 </p>
               )}
 
               {(primaryPlatform || secondaryPlatforms.length > 0) && (
                 <div
-                  className="mt-2.5 flex flex-wrap items-center gap-1.5"
+                  className="font-hud-mono mt-2.5 flex flex-wrap items-center gap-1.5 [&_[data-testid=favorite-platform-card]]:bg-transparent [&_[data-testid=favorite-platform-card]]:px-0"
                   aria-label="Plataformas do setup"
                 >
                   <ProfileFavoritePlatformTag
@@ -162,8 +164,9 @@ export function ProfileHeaderCard({
                   {secondaryPlatforms.map((plat) => (
                     <span
                       key={plat}
-                      className="rounded-sm bg-white/[0.05] px-2.5 py-1 text-xs text-slate-300"
+                      className="font-hud-mono inline-flex items-center gap-1.5 px-1.5 text-xs text-[#F8FAFC]"
                     >
+                      <PlatformIcon platform={plat} className="h-4 w-4 text-slate-400" />
                       {plat}
                     </span>
                   ))}

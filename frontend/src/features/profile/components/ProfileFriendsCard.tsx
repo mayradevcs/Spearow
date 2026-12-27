@@ -1,6 +1,7 @@
+import { SectionTitle } from "./SectionTitle";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { Gamepad2, Search, UserPlus, Users } from "lucide-react";
+import { Gamepad2, Search } from "lucide-react";
 import { buildProfilePath } from "../../../app/routes/paths";
 import type { FriendActivityDto } from "../../../shared/api/types";
 import { getAvatarInitials, normalizeText } from "../../../shared/lib/formatters";
@@ -49,32 +50,32 @@ function FriendRow({
         className="group flex min-w-0 flex-1 items-center gap-3 focus:outline-none"
       >
         <div
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-white/10 bg-[#111827] text-xs font-bold text-[#7DD3FC] transition-colors group-hover:border-[#38BDF8]/50"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-[#1a2030] text-xs font-bold text-[#7DD3FC] transition-[filter] group-hover:brightness-125"
         >
           {getAvatarInitials(friend.displayName)}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-1.5">
-            <p className="max-w-full shrink-0 truncate text-sm font-semibold text-zinc-100 transition-colors group-hover:text-[#38BDF8]">
+            <p className="max-w-full shrink-0 truncate text-sm font-semibold text-[#F8FAFC] transition-colors group-hover:text-[#D8B4FE]">
               {friend.displayName}
             </p>
-            <span className="min-w-0 truncate text-[11px] text-zinc-500">
+            <span className="min-w-0 truncate text-[11px] text-slate-400">
               @{friend.username}
             </span>
           </div>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-zinc-300">
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-400">
             <Gamepad2 className="h-3 w-3 shrink-0 text-[#38BDF8]" />
             <span className="truncate">{friend.currentGameTitle}</span>
           </p>
         </div>
       </Link>
 
+      {status !== "Accepted" && (
       <FriendActions
         status={status}
         name={friend.displayName}
         compact
         onAdd={() => onToggleFriend(friend.id, false)}
-        onRemove={() => onToggleFriend(friend.id, true)}
         onAccept={
           requestId && onAcceptFriendRequest
             ? () => onAcceptFriendRequest(requestId, friend.username)
@@ -86,6 +87,7 @@ function FriendRow({
             : undefined
         }
       />
+      )}
     </article>
   );
 }
@@ -98,8 +100,7 @@ export function ProfileFriendsCard({
   onCancelOrDeclineFriendRequest,
 }: ProfileFriendsCardProps) {
   const [query, setQuery] = useState("");
-  const [showDiscover, setShowDiscover] = useState(false);
-
+  const [discoverLimit, setDiscoverLimit] = useState(12);
   const normalizedQuery = normalizeText(query);
 
   const filteredFriends = useMemo(() => {
@@ -114,93 +115,76 @@ export function ProfileFriendsCard({
 
   const totalConnectedCount = friends.filter((f) => f.isFriend).length;
   const connectedFriends = filteredFriends.filter((f) => f.isFriend);
-  const discoverFriends = filteredFriends.filter((f) => !f.isFriend);
-  const shouldShowDiscover = showDiscover || normalizedQuery.length > 0;
+  const incomingRequests = filteredFriends.filter(
+    (f) => f.friendshipStatus === "IncomingPending"
+  );
+  const discoverFriends = filteredFriends.filter(
+    (f) => !f.isFriend && f.friendshipStatus !== "IncomingPending"
+  );
+
+  const lista = (itens: FriendActivityDto[]) => (
+    <div className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+      {itens.map((friend) => (
+        <FriendRow
+          key={friend.id}
+          friend={friend}
+          onToggleFriend={onToggleFriend}
+          onAcceptFriendRequest={onAcceptFriendRequest}
+          onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
+        />
+      ))}
+    </div>
+  );
+
+  const vazio = (
+    <p className="text-xs text-slate-400">
+      {hasError
+        ? "Não foi possível carregar seus amigos."
+        : normalizedQuery
+        ? "Nenhum amigo encontrado para essa busca."
+        : "Você ainda não adicionou amigos na comunidade."}
+    </p>
+  );
 
   return (
-    <section
-      id="amigos"
-      data-testid="bento-friends"
-      className="space-y-4"
-    >
-      <div className="space-y-3">
-        <div className="flex items-center gap-2.5 border-b border-[#8B5CF6]/60 pb-2">
-          <Users className="h-4 w-4 shrink-0 text-[#38BDF8]" />
-          <div className="min-w-0 flex-1">
-            <h2 className="truncate text-sm font-semibold text-white">
-              Amigos ({totalConnectedCount})
-            </h2>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <div className="relative w-full">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
-            <input
-              type="search"
-              aria-label="Filtrar jogadores"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar jogador ou jogo..."
-              className="w-full rounded-sm border border-white/[0.08] bg-[#0B0F17] py-1.5 pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
-            />
-          </div>
-
-          {discoverFriends.length > 0 && !normalizedQuery && (
-            <button
-              type="button"
-              onClick={() => setShowDiscover((prev) => !prev)}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-sm border border-white/[0.1] bg-[#0B0F17] px-3 py-1.5 text-[11px] text-zinc-300 transition-colors hover:border-[#38BDF8]/50 hover:text-[#38BDF8]"
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              <span>
-                {showDiscover
-                  ? "Ocultar comunidade"
-                  : `Descobrir (${discoverFriends.length})`}
-              </span>
-            </button>
-          )}
-        </div>
+    <section id="amigos" className="space-y-8">
+      <div className="relative max-w-sm">
+        <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+        <input
+          type="search"
+          aria-label="Filtrar jogadores"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Buscar jogador ou jogo..."
+          className="w-full rounded-sm bg-[#1a2030] py-2 pl-8 pr-3 text-xs text-[#F8FAFC] placeholder:text-slate-400 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#A78BFA]/60"
+        />
       </div>
 
-      {connectedFriends.length === 0 ? (
-        <p className="text-xs text-zinc-400">
-          {hasError
-            ? "Não foi possível carregar seus amigos."
-            : normalizedQuery
-            ? "Nenhum amigo encontrado para essa busca."
-            : "Você ainda não adicionou amigos na comunidade."}
-        </p>
-      ) : (
-        <div className="divide-y divide-slate-800/60">
-          {connectedFriends.map((friend) => (
-            <FriendRow
-              key={friend.id}
-              friend={friend}
-              onToggleFriend={onToggleFriend}
-              onAcceptFriendRequest={onAcceptFriendRequest}
-              onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
-            />
-          ))}
+      {incomingRequests.length > 0 && (
+        <div className="space-y-3">
+          <SectionTitle titulo="Pedidos" total={incomingRequests.length} />
+          {lista(incomingRequests)}
         </div>
       )}
 
-      {shouldShowDiscover && discoverFriends.length > 0 && (
-        <div className="space-y-2.5 border-t border-white/[0.06] pt-3.5">
-          <p className="text-xs text-zinc-400">
-            Descobrir na comunidade
-          </p>
-          <div className="divide-y divide-slate-800/60">
-            {discoverFriends.map((friend) => (
-              <FriendRow
-                key={friend.id}
-                friend={friend}
-                onToggleFriend={onToggleFriend}
-                onAcceptFriendRequest={onAcceptFriendRequest}
-                onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
-              />
-            ))}
-          </div>
+      <div className="space-y-3">
+        <SectionTitle titulo="Amigos" total={totalConnectedCount} />
+        {connectedFriends.length === 0 ? vazio : lista(connectedFriends)}
+      </div>
+
+      {discoverFriends.length > 0 && (
+        <div className="space-y-3">
+          <SectionTitle titulo="Descobrir na comunidade" total={discoverFriends.length} />
+          {lista(discoverFriends.slice(0, discoverLimit))}
+          {discoverFriends.length > discoverLimit && (
+            <button
+              type="button"
+              onClick={() => setDiscoverLimit((n) => n + 24)}
+              className="font-hud-mono text-xs text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]"
+            >
+              Ver mais ({discoverFriends.length - discoverLimit}) →
+            </button>
+          )}
         </div>
       )}
     </section>

@@ -80,6 +80,7 @@ export interface FavoriteGameSummaryDto {
   id: string;
   title: string;
   coverUrl?: string | null;
+  bannerUrl?: string | null;
 }
 
 export interface FavoriteFranchiseSummaryDto {

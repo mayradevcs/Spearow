@@ -1,3 +1,4 @@
+import { SectionTitle } from "./SectionTitle";
 import { useMemo, useState } from "react";
 import type { RecentSessionDto, ShelfEntryDto } from "../../../shared/api/types";
 import {
@@ -50,22 +51,14 @@ export function ProfileSessionsTimeline({
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8B5CF6]/60 pb-2">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-base font-semibold text-white">
-            Histórico de Jogatinas
-          </h2>
-          <span
-            data-testid="sessions-two-weeks-metric"
-            className="text-xs font-semibold text-[#38BDF8] tabular-nums"
-          >
-            {totalMinutes14Days > 0
-              ? formatDurationCompact(totalMinutes14Days)
-              : "0h"}{" "}
-            nas últimas 2 semanas
+      <SectionTitle
+        titulo="Histórico de Jogatinas"
+        total={
+          <span data-testid="sessions-two-weeks-metric" className="tabular-nums">
+            {totalMinutes14Days > 0 ? formatDurationCompact(totalMinutes14Days) : "0h"} nas últimas 2 semanas
           </span>
-        </div>
-
+        }
+      >
         {uniqueGames.length > 1 && (
           <div
             role="group"
@@ -76,10 +69,10 @@ export function ProfileSessionsTimeline({
               type="button"
               aria-pressed={selectedGame === "todos"}
               onClick={() => setSelectedGame("todos")}
-              className={`rounded-sm border px-2.5 py-1 text-[11px] transition-colors ${
+              className={`rounded-sm font-hud-mono px-2.5 py-1 text-[11px] transition-[filter] hover:brightness-125 ${
                 selectedGame === "todos"
-                  ? "border-[#38BDF8]/55 bg-[#38BDF8]/15 text-white"
-                  : "border-white/[0.08] bg-[#0D1017] text-zinc-400 hover:text-zinc-200"
+                  ? "bg-[#8B5CF6]/25 text-[#F8FAFC]"
+                  : "bg-[#1a2030] text-slate-400"
               }`}
             >
               Todos os jogos
@@ -92,10 +85,10 @@ export function ProfileSessionsTimeline({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSelectedGame(title)}
-                  className={`max-w-[180px] truncate rounded-sm border px-2.5 py-1 text-[11px] transition-colors ${
+                  className={`rounded-sm font-hud-mono max-w-[180px] truncate px-2.5 py-1 text-[11px] transition-[filter] hover:brightness-125 ${
                     active
-                      ? "border-[#8B5CF6]/60 bg-[#8B5CF6]/20 text-white"
-                      : "border-white/[0.08] bg-[#0D1017] text-zinc-400 hover:text-zinc-200"
+                      ? "bg-[#8B5CF6]/25 text-[#F8FAFC]"
+                      : "bg-[#1a2030] text-slate-400"
                   }`}
                 >
                   {title}
@@ -104,25 +97,25 @@ export function ProfileSessionsTimeline({
             })}
           </div>
         )}
-      </div>
+      </SectionTitle>
 
       {totalSessions > sessions.length && (
-        <p className="text-xs text-zinc-400">
+        <p className="text-xs text-slate-400">
           Mostrando as {sessions.length} sessões mais recentes de {totalSessions}.
         </p>
       )}
 
       {isLoading ? (
-        <p className="py-8 text-center text-sm text-zinc-400">
+        <p className="py-8 text-center text-sm text-slate-400">
           Carregando sessões...
         </p>
       ) : visibleSessions.length === 0 ? (
         <div className="py-8 text-center">
-          <p className="text-sm font-medium text-zinc-200">
+          <p className="text-sm font-medium text-[#F8FAFC]">
             Nenhuma sessão registrada ainda.
           </p>
           {isOwner && (
-            <p className="mt-1 text-xs text-zinc-400">
+            <p className="mt-1 text-xs text-slate-400">
               Registre o tempo de uma jogatina para construir sua linha do tempo.
             </p>
           )}
@@ -162,9 +155,9 @@ export function ProfileSessionsTimeline({
                         onOpenCampaignDrawer(matchedEntry);
                       }
                     }}
-                    className={`group flex w-full flex-col gap-3.5 rounded-sm border border-transparent px-3 py-2.5 text-left transition-colors sm:flex-row sm:items-center ${
+                    className={`group flex w-full flex-col gap-3.5 rounded-sm px-3 py-2.5 text-left transition-colors sm:flex-row sm:items-center ${
                       canOpen
-                        ? "cursor-pointer hover:border-white/[0.08] hover:bg-[#0E1420]"
+                        ? "cursor-pointer hover:bg-white/[0.03]"
                         : "cursor-default"
                     }`}
                   >
@@ -174,24 +167,24 @@ export function ProfileSessionsTimeline({
                           src={cover}
                           alt={session.gameTitle}
                           loading="lazy"
-                          className="h-16 w-12 shrink-0 rounded-sm border border-white/10 object-cover bg-[#0D1017]"
+                          className="h-[72px] w-12 shrink-0 rounded-md object-cover bg-[#111622]"
                         />
                       ) : (
-                        <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-sm bg-[#0E1420] text-xs font-semibold text-zinc-400">
+                        <div className="flex h-[72px] w-12 shrink-0 items-center justify-center rounded-md bg-[#111622] text-xs font-semibold text-slate-400">
                           SP
                         </div>
                       )}
 
                       <div className="min-w-0 flex-1 space-y-1">
-                        <h3 className="truncate text-sm font-semibold text-zinc-100 group-hover:text-[#38BDF8] transition-colors">
+                        <h3 className="truncate text-sm font-semibold text-[#F8FAFC] group-hover:text-[#D8B4FE] transition-colors">
                           {session.gameTitle}
                         </h3>
                         {session.note ? (
-                          <p className="text-xs leading-relaxed text-zinc-300 line-clamp-2 sm:line-clamp-none">
+                          <p className="text-xs leading-relaxed text-slate-400 line-clamp-2 sm:line-clamp-none">
                             “{session.note}”
                           </p>
                         ) : (
-                          <p className="text-xs italic text-zinc-400">
+                          <p className="text-xs italic text-slate-400">
                             Sessão registrada sem nota de checkpoint.
                           </p>
                         )}
@@ -199,15 +192,15 @@ export function ProfileSessionsTimeline({
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                      <span className="rounded-sm border border-white/[0.1] bg-[#0D1017] px-2 py-0.5 text-xs font-semibold text-zinc-200">
+                      <span className="rounded-sm bg-white/[0.05] px-2 py-0.5 text-xs font-semibold text-[#F8FAFC]">
                         {session.platform}
                       </span>
                       {(session.minutesPlayed ?? 0) > 0 && (
-                        <span className="rounded-sm border border-[#38BDF8]/40 bg-[#38BDF8]/12 px-2 py-0.5 text-xs font-semibold tabular-nums text-[#7DD3FC]">
+                        <span className="rounded-sm bg-[#38BDF8]/12 px-2 py-0.5 text-xs font-semibold tabular-nums text-[#7DD3FC]">
                           {formatDurationCompact(session.minutesPlayed!)}
                         </span>
                       )}
-                      <span className="min-w-[68px] text-right text-[11px] tabular-nums text-zinc-300">
+                      <span className="min-w-[68px] text-right text-[11px] tabular-nums text-slate-400">
                         {formatActivityRelativeDate(
                           session.sessionDate,
                           todayDate

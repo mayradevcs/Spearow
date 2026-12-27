@@ -12,10 +12,10 @@ export interface FriendActionsProps {
   onRemove?: () => Promise<void> | void;
 }
 
-const BASE = "inline-flex items-center gap-1.5 rounded-sm font-medium transition-colors disabled:opacity-50";
-const PRIMARY = `${BASE} bg-[#38BDF8]/15 text-[#7DD3FC] hover:bg-[#38BDF8]/25`;
-const NEUTRAL = `${BASE} bg-white/[0.06] text-slate-300 hover:bg-white/[0.1]`;
-const DANGER = `${BASE} bg-rose-500/15 text-rose-200 hover:bg-rose-500/25`;
+const BASE = "inline-flex items-center gap-1.5 rounded-sm font-hud-mono transition-[filter] hover:brightness-125 disabled:opacity-50";
+const PRIMARY = `${BASE} bg-[#38BDF8]/15 text-[#7DD3FC]`;
+const NEUTRAL = `${BASE} bg-white/[0.06] text-slate-400`;
+const DANGER = `${BASE} bg-rose-500/15 text-rose-200`;
 
 /** Botões de amizade: trava clique duplo, mostra erro e confirma antes de desfazer. */
 export function FriendActions({

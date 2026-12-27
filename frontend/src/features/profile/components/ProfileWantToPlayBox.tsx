@@ -1,15 +1,20 @@
+import { coverSrcSet } from "../../../shared/lib/formatters";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ArrowLeft, ArrowRight, Gamepad2, Play } from "lucide-react";
+import { SectionTitle } from "./SectionTitle";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 
 export interface ProfileWantToPlayBoxProps {
   wantToPlayList: ShelfEntryDto[];
+  /** Falso no perfil de outra pessoa: sem atalhos para a estante e o catálogo de quem está vendo. */
   showViewAllLink?: boolean;
   isLoading?: boolean;
   onStartGame?: (entryId: string) => Promise<void>;
   onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
 }
+
+const SETA = "rounded-sm p-1 text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-40";
 
 export function ProfileWantToPlayBox({
   wantToPlayList,
@@ -40,103 +45,89 @@ export function ProfileWantToPlayBox({
     const observer = new ResizeObserver(updateScrollState);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [updateScrollState, wantToPlayList.length]);
+  }, [updateScrollState, isLoading, wantToPlayList.length]);
 
   const scrollByPage = (direction: 1 | -1) => {
     const el = scrollRef.current;
-    if (!el) return;
-    el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
+    el?.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
   };
 
+  const start = async (entry: ShelfEntryDto) => {
+    if (!onStartGame) return;
+    setStartingEntryId(entry.id);
+    setStartError(null);
+    try {
+      await onStartGame(entry.id);
+    } catch {
+      setStartError(`Não foi possível iniciar ${entry.title}.`);
+    } finally {
+      setStartingEntryId(null);
+    }
+  };
   return (
     <section
       data-testid="profile-want-to-play-box"
-      className="flex flex-col justify-between gap-4"
+      className="flex flex-col gap-4"
     >
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8B5CF6]/60 pb-2">
-          <div>
-            <h2 className="text-sm font-semibold text-white">
-              Quero Jogar ({wantToPlayList.length})
-            </h2>
-          </div>
-          <div className="flex items-center gap-3">
-            {(scrollState.canPrev || scrollState.canNext) && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-label="Jogos anteriores do backlog"
-                  title="Jogos anteriores"
-                  disabled={!scrollState.canPrev}
-                  onClick={() => scrollByPage(-1)}
-                  className="rounded p-1 text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Próximos jogos do backlog"
-                  title="Próximos jogos"
-                  disabled={!scrollState.canNext}
-                  onClick={() => scrollByPage(1)}
-                  className="rounded p-1 text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            )}
-            {showViewAllLink && (
-              <Link
-                to="/estante/quero-jogar"
-                className="inline-flex items-center gap-1 text-xs text-[#38BDF8] hover:underline"
-              >
-                <span>Ver todos</span>
-                <ArrowRight className="h-3 w-3" />
-              </Link>
-            )}
-          </div>
-        </div>
-
-        {startError && (
-          <p role="alert" className="text-xs text-rose-300">
-            {startError}
-          </p>
+      <SectionTitle titulo="Quero Jogar" total={wantToPlayList.length} para={showViewAllLink ? "/estante/quero-jogar" : undefined}>
+        {(scrollState.canPrev || scrollState.canNext) && (
+          <>
+            <button type="button" aria-label="Jogos anteriores" disabled={!scrollState.canPrev} onClick={() => scrollByPage(-1)} className={SETA}>
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <button type="button" aria-label="Próximos jogos" disabled={!scrollState.canNext} onClick={() => scrollByPage(1)} className={SETA}>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </>
         )}
-
+      </SectionTitle>
+      {startError && (
+        <p role="alert" className="text-xs text-rose-300">
+          {startError}
+        </p>
+      )}
         {isLoading ? (
-          <p className="text-xs text-zinc-400">
-            Carregando...
-          </p>
+          <div role="status" aria-label="Carregando Quero Jogar" className="flex gap-4 overflow-hidden">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="aspect-[2/3] w-32 shrink-0 animate-pulse rounded-md bg-white/[0.04] sm:w-40" />
+            ))}
+          </div>
         ) : wantToPlayList.length === 0 ? (
-          <p className="text-xs text-zinc-400">
-            Nenhum jogo na fila.
+          <p className="text-xs text-slate-400">
+            Nenhum jogo na fila.{" "}
+            {showViewAllLink && (
+              <Link to="/catalogo" className="text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]">
+              Escolher no Catálogo →
+            </Link>
+            )}
           </p>
         ) : (
           <div
             ref={scrollRef}
             onScroll={updateScrollState}
-            className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex gap-4 overflow-x-auto pt-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {wantToPlayList.map((entry) => (
-              <div key={entry.id} className="w-28 shrink-0 sm:w-32">
-                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-sm border border-white/[0.08] bg-[#111827]">
+              <div key={entry.id} className="w-32 shrink-0 sm:w-40">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md bg-[#111622] transition-all duration-200 hover:-translate-y-0.5">
                   {onOpenCampaignDrawer ? (
                     <button
                       type="button"
                       onClick={() => onOpenCampaignDrawer(entry)}
                       aria-label={`Ver save slots de ${entry.title}`}
-                      className="block h-full w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+                      className="block h-full w-full cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A78BFA]"
                     >
                       {entry.coverUrl ? (
                         <img
                           loading="lazy"
                           decoding="async"
                           src={entry.coverUrl}
+                          srcSet={coverSrcSet(entry.coverUrl)}
                           alt={entry.title}
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-zinc-500">
+                        <div className="flex h-full w-full items-center justify-center text-slate-400">
                           <Gamepad2 className="h-5 w-5" />
                         </div>
                       )}
@@ -146,22 +137,23 @@ export function ProfileWantToPlayBox({
                       loading="lazy"
                       decoding="async"
                       src={entry.coverUrl}
+                      srcSet={coverSrcSet(entry.coverUrl)}
                       alt={entry.title}
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-zinc-500">
+                    <div className="flex h-full w-full items-center justify-center text-slate-400">
                       <Gamepad2 className="h-5 w-5" />
                     </div>
                   )}
                 </div>
                 <p
                   title={entry.title}
-                  className="mt-1.5 truncate text-xs font-semibold text-zinc-100"
+                  className="mt-2 truncate text-sm font-semibold text-[#F8FAFC]"
                 >
                   {entry.title}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-slate-400">
+                <p className="font-hud-mono truncate text-xs text-slate-400">
                   {[entry.platform, entry.releaseYear > 0 ? entry.releaseYear : null]
                     .filter(Boolean)
                     .join(" · ")}
@@ -170,28 +162,18 @@ export function ProfileWantToPlayBox({
                   <button
                     type="button"
                     disabled={startingEntryId === entry.id}
-                    onClick={async () => {
-                      setStartingEntryId(entry.id);
-                      setStartError(null);
-                      try {
-                        await onStartGame(entry.id);
-                      } catch {
-                        setStartError(`Não foi possível iniciar ${entry.title}.`);
-                      } finally {
-                        setStartingEntryId(null);
-                      }
-                    }}
-                    className="mt-1.5 inline-flex items-center gap-1 rounded-sm border border-[#10B981]/40 bg-[#10B981]/10 px-2 py-1 text-xs font-semibold text-[#34D399] transition-colors hover:bg-[#10B981]/20 disabled:opacity-50"
+                    onClick={() => void start(entry)}
+                    aria-label={`Iniciar ${entry.title}`}
+                    className="font-hud-mono mt-1 inline-flex items-center gap-1 text-xs text-[#34D399] transition-[filter] hover:brightness-125 disabled:opacity-50"
                   >
                     <Play className="h-2.5 w-2.5 fill-current" />
-                    <span>Iniciar</span>
+                    Iniciar
                   </button>
                 )}
               </div>
             ))}
           </div>
         )}
-      </div>
     </section>
   );
 }

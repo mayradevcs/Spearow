@@ -1,4 +1,5 @@
 import { coverSrcSet } from "../../../shared/lib/formatters";
+import { SectionTitle } from "./SectionTitle";
 import { useMemo, useState } from "react";
 import { Plus, Star, Zap } from "lucide-react";
 import type {
@@ -35,13 +36,14 @@ function FourPointSparkleIcon({ className }: { className?: string }) {
 function getGameSubtitle(
   shelf: ShelfEntryDto[],
   gameId: string | null | undefined,
-  preferYear: boolean
+  preferDeveloper: boolean
 ): string | null {
   if (!gameId) return null;
   const entry = shelf.find((item) => item.gameId === gameId);
   if (!entry) return null;
 
-  if (preferYear) {
+  if (preferDeveloper) {
+    if (entry.developer) return entry.developer;
     if (entry.releaseYear > 0) return `${entry.releaseYear}`;
     const runsCount = entry.runs?.length ?? 0;
     if (runsCount > 0) {
@@ -99,8 +101,6 @@ interface SlotCardConfig {
   key: FavoriteSlotKind;
   hudTag: string;
   emptyPrompt: string;
-  accentHex: string;
-  tagTextClass: string;
   title: string | null;
   subtitle: string | null;
   coverUrl: string | null;
@@ -120,8 +120,6 @@ export function ProfileFavoritesRow({
         key: "favoriteGame",
         hudTag: "Jogo favorito",
         emptyPrompt: "Selecionar jogo",
-        accentHex: "#A78BFA",
-        tagTextClass: "text-[#A78BFA]",
         title: favorites?.favoriteGame?.title ?? null,
         subtitle: getGameSubtitle(shelf, favorites?.favoriteGame?.id, false),
         coverUrl: favorites?.favoriteGame?.coverUrl ?? null,
@@ -130,8 +128,6 @@ export function ProfileFavoritesRow({
         key: "favoriteFranchise",
         hudTag: "Franquia favorita",
         emptyPrompt: "Selecionar franquia",
-        accentHex: "#38BDF8",
-        tagTextClass: "text-[#38BDF8]",
         title: favorites?.favoriteFranchise?.name ?? null,
         subtitle: getFranchiseSubtitle(
           shelf,
@@ -144,8 +140,6 @@ export function ProfileFavoritesRow({
         key: "guiltyPleasure",
         hudTag: "Guilty pleasure",
         emptyPrompt: "Selecionar jogo",
-        accentHex: "#38BDF8",
-        tagTextClass: "text-[#38BDF8]",
         title: favorites?.guiltyPleasure?.title ?? null,
         subtitle: getGameSubtitle(shelf, favorites?.guiltyPleasure?.id, true),
         coverUrl: favorites?.guiltyPleasure?.coverUrl ?? null,
@@ -206,13 +200,9 @@ export function ProfileFavoritesRow({
         className="flex flex-col gap-4"
       >
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8B5CF6]/60 pb-2">
-            <h2 className="text-sm font-semibold text-white">
-              Favoritos
-            </h2>
-          </div>
+          <SectionTitle titulo="Favoritos" />
 
-          <div className="mt-4 grid max-w-[600px] grid-cols-3 gap-3 sm:gap-5">
+          <div className="mt-4 grid max-w-[600px] grid-cols-3 gap-3 sm:gap-5 xl:max-w-none">
             {slots.map((slot) => {
               const isFilled = Boolean(slot.title);
               const isEditable = Boolean(isOwner && onUpdateShowcase);
@@ -221,7 +211,7 @@ export function ProfileFavoritesRow({
                 return (
                   <div key={slot.key} className="flex min-w-0 flex-col">
                     <div
-                      className={`mb-2 flex items-center gap-1.5 text-xs font-medium ${slot.tagTextClass}`}
+                      className={`mb-2 flex items-center gap-1.5 font-hud-mono text-[11px] text-slate-400`}
                     >
                       {renderSlotIcon(slot.key, "h-3.5 w-3.5 shrink-0")}
                       <span className="leading-tight">{slot.hudTag}</span>
@@ -231,15 +221,15 @@ export function ProfileFavoritesRow({
                       <button
                         type="button"
                         onClick={() => setEditingSlot(slot.key)}
-                        className="group flex aspect-[2/3] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-white/[0.14] bg-[#0B0F17] p-3 text-center hover:bg-[#0E1420] hover:border-[#8B5CF6]/50 transition-all duration-200"
+                        className="group flex aspect-[2/3] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-white/[0.14] bg-[#111622] p-3 text-center hover:bg-white/[0.03] hover:border-[#8B5CF6]/50 transition-all duration-200"
                       >
-                        <Plus className="h-5 w-5 text-slate-400 transition-[filter] group-hover:brightness-110 group-hover:text-slate-200" />
+                        <Plus className="h-5 w-5 text-slate-400 group-hover:text-slate-200" />
                         <span className="text-xs font-medium text-slate-400 group-hover:text-slate-200">
                           {slot.emptyPrompt}
                         </span>
                       </button>
                     ) : (
-                      <div className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-white/[0.12] bg-[#0B0F17] p-3 text-center">
+                      <div className="flex aspect-[2/3] w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-white/[0.12] bg-[#111622] p-3 text-center">
                         {renderSlotIcon(slot.key, "h-5 w-5 text-slate-600")}
                         <span className="text-xs text-slate-500">
                           Não definido
@@ -253,13 +243,13 @@ export function ProfileFavoritesRow({
               return (
                 <div key={slot.key} className="group flex min-w-0 flex-col">
                   <div
-                    className={`mb-2 flex items-center gap-1.5 text-xs font-medium ${slot.tagTextClass}`}
+                    className={`mb-2 flex items-center gap-1.5 font-hud-mono text-[11px] text-slate-400`}
                   >
                     {renderSlotIcon(slot.key, "h-3.5 w-3.5 shrink-0")}
                     <span className="leading-tight">{slot.hudTag}</span>
                   </div>
 
-                  <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md border border-white/[0.08] bg-[#0B0F17] hover:border-[#8B5CF6]/50 transition-all duration-200">
+                  <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md bg-[#111622] transition-all duration-200 hover:-translate-y-0.5">
                     {isEditable ? (
                       <button
                         type="button"
@@ -275,7 +265,7 @@ export function ProfileFavoritesRow({
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-[#0E1420] text-slate-500">
+                          <div className="flex h-full w-full items-center justify-center bg-[#111622] text-slate-500">
                             {renderSlotIcon(slot.key, "h-6 w-6")}
                           </div>
                         )}
@@ -288,17 +278,17 @@ export function ProfileFavoritesRow({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-[#0E1420] text-slate-500">
+                      <div className="flex h-full w-full items-center justify-center bg-[#111622] text-slate-500">
                         {renderSlotIcon(slot.key, "h-6 w-6")}
                       </div>
                     )}
                   </div>
                   <div className="mt-2 min-w-0">
-                  <p className="line-clamp-2 text-xs font-semibold text-slate-100">
+                  <p className="line-clamp-2 text-sm font-semibold text-[#F8FAFC]">
                     {slot.title}
                   </p>
                   {slot.subtitle && (
-                    <p className="mt-1 text-xs text-slate-400">
+                    <p className="font-hud-mono text-xs text-slate-400">
                       {slot.subtitle}
                     </p>
                   )}

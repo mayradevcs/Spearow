@@ -1,3 +1,4 @@
+import { SectionTitle } from "./SectionTitle";
 import { Compass, Gamepad2 } from "lucide-react";
 import type {
   ArchetypeRarity,
@@ -15,27 +16,27 @@ const ARCHETYPE_RARITY_STYLES: Record<
 > = {
   epico: {
     label: "Épico",
-    badge: "border-[#8B5CF6]/45 bg-[#8B5CF6]/15 text-[#C4B5FD]",
+    badge: "bg-[#8B5CF6]/20 text-[#C4B5FD]",
     accent: "border-[#8B5CF6]",
   },
   raro: {
     label: "Raro",
-    badge: "border-[#38BDF8]/35 bg-[#38BDF8]/10 text-[#7DD3FC]",
+    badge: "bg-[#38BDF8]/15 text-[#7DD3FC]",
     accent: "border-[#38BDF8]",
   },
   incomum: {
     label: "Incomum",
-    badge: "border-[#10B981]/35 bg-[#10B981]/10 text-[#6EE7B7]",
+    badge: "bg-[#10B981]/15 text-[#6EE7B7]",
     accent: "border-[#10B981]",
   },
   comum: {
     label: "Comum",
-    badge: "border-[#94A3B8]/30 bg-[#94A3B8]/10 text-[#CBD5E1]",
+    badge: "bg-[#94A3B8]/15 text-[#CBD5E1]",
     accent: "border-[#94A3B8]",
   },
   inicial: {
     label: "Inicial",
-    badge: "border-white/15 bg-white/[0.04] text-zinc-300",
+    badge: "bg-white/[0.06] text-slate-400",
     accent: "border-white/30",
   },
 };
@@ -70,32 +71,22 @@ export function ProfileArchetypesCard({
   return (
     <section
       data-testid="bento-archetypes"
-      className="relative flex flex-col gap-4"
+      className="relative flex flex-col gap-4 @min-[50rem]:contents"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#8B5CF6]/60 pb-2">
-        <h2 className="text-sm font-semibold text-white">
-          Arquétipos
-        </h2>
-        {completedCount > 0 && (
-          <p className="text-xs text-slate-400">
-            {completedCount}{" "}
-            {completedCount === 1 ? "campanha zerada" : "campanhas zeradas"}
-          </p>
-        )}
-      </div>
+      <SectionTitle titulo="Arquétipos" total={completedCount > 0 ? `${completedCount} ${completedCount === 1 ? "campanha zerada" : "campanhas zeradas"}` : undefined} />
 
       {!primary ? (
         <div
           data-testid="bento-archetypes-empty"
-          className="flex flex-col items-start justify-center gap-3"
+          className="flex flex-col items-start gap-3 @min-[50rem]:col-start-2 @min-[50rem]:row-start-2"
         >
-          <div className="flex items-center gap-2 text-zinc-300">
-            <Compass className="h-4 w-4 shrink-0 text-zinc-400" />
-            <span className="text-xs font-semibold text-zinc-300">
+          <div className="flex items-center gap-2 text-slate-400">
+            <Compass className="h-4 w-4 shrink-0 text-slate-400" />
+            <span className="text-xs font-semibold text-slate-400">
               {archetypes && !archetypes.isCalibrating ? "Sem arquétipo ainda" : "Em calibração"}
             </span>
           </div>
-          <p className="text-sm leading-relaxed text-zinc-300">
+          <p className="text-sm leading-relaxed text-slate-400">
             {archetypes && !archetypes.isCalibrating
               ? "Nenhum padrão forte apareceu nas campanhas zeradas até agora."
               : isOwner
@@ -104,7 +95,7 @@ export function ProfileArchetypesCard({
           </p>
           {archetypes?.isCalibrating && (
             <div className="w-full max-w-xs space-y-1.5 pt-1">
-              <div className="flex items-center justify-between text-[11px] text-zinc-300 tabular-nums">
+              <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
                 <span>Progresso de calibração</span>
                 <span>
                   {completedCount}/{minRequired}
@@ -122,18 +113,18 @@ export function ProfileArchetypesCard({
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 @min-[50rem]:contents">
           <div
             data-testid="bento-archetype-primary"
-            className="space-y-4"
+            className="@container flex flex-col justify-between gap-4 @min-[50rem]:col-start-2 @min-[50rem]:row-start-2"
           >
             <div className="space-y-1.5">
                 <span
-                  className={`inline-flex items-center gap-1 rounded-sm border px-2.5 py-0.5 text-[11px] font-semibold ${primaryTone.badge}`}
+                  className={`inline-flex items-center gap-1 rounded-sm font-hud-mono px-2.5 py-0.5 text-[11px] ${primaryTone.badge}`}
                 >
                   <span>{primary.rarityLabel || primaryTone.label}</span>
                 </span>
-                <h3 className="text-xl font-bold leading-tight text-white">
+                <h3 className="text-xl font-bold leading-tight text-[#F8FAFC]">
                   {primary.label}
                 </h3>
                 <p className="text-sm leading-relaxed text-slate-200">
@@ -153,16 +144,14 @@ export function ProfileArchetypesCard({
                   </h4>
                   <div
                     data-testid="bento-archetype-examples"
-                    className="grid grid-cols-2"
+                    className="grid grid-cols-2 @min-[36rem]:grid-cols-4 @min-[50rem]/coluna:grid-cols-2"
                   >
-                  {exampleGames.map((game, index) => {
+                  {exampleGames.map((game) => {
                     const genres = game.genres?.filter(Boolean).join(" / ");
                     const matchedEntry = shelf?.find(
                       (item) => item.gameId === game.gameId
                     );
-                    const cellClasses = `flex min-w-0 items-center gap-3 border-white/[0.12] py-3 ${
-                      index % 2 === 0 ? "pr-3" : "border-l pl-3"
-                    } ${index >= 2 ? "border-t" : ""}`;
+                    const cellClasses = "flex min-w-0 items-center gap-3 py-2 pr-3";
 
                     const content = (
                       <>
@@ -170,23 +159,23 @@ export function ProfileArchetypesCard({
                           <img
                             src={game.coverUrl}
                             alt={game.title}
-                            className="h-16 w-12 shrink-0 rounded-sm bg-[#0B0F17] object-cover"
+                            className="h-[72px] w-12 shrink-0 rounded-md bg-[#111622] object-cover @min-[75rem]/coluna:h-[108px] @min-[75rem]/coluna:w-[72px]"
                           />
                         ) : (
-                          <div className="flex h-16 w-12 shrink-0 items-center justify-center rounded-sm bg-white/[0.04] text-zinc-500">
+                          <div className="flex h-[72px] w-12 shrink-0 items-center justify-center rounded-md bg-white/[0.04] text-slate-400">
                             <Gamepad2 className="h-5 w-5" />
                           </div>
                         )}
                         <div className="min-w-0 space-y-0.5">
                           <p
                             title={game.title}
-                            className="line-clamp-2 text-[13px] font-semibold leading-snug text-white"
+                            className="line-clamp-2 text-[13px] font-semibold leading-snug text-[#F8FAFC]"
                           >
                             {game.title}
                           </p>
                           <p
                             title={genres}
-                            className="line-clamp-2 text-[11px] leading-snug text-[#C4B5FD]"
+                            className="line-clamp-2 text-[11px] leading-snug text-slate-400"
                           >
                             {genres || "Gênero não informado"}
                           </p>
@@ -200,7 +189,7 @@ export function ProfileArchetypesCard({
                           key={game.gameId}
                           type="button"
                           onClick={() => onOpenCampaignDrawer(matchedEntry)}
-                          className={`${cellClasses} text-left transition-colors hover:bg-white/[0.04]`}
+                          className={`${cellClasses} text-left transition-[filter] hover:brightness-125`}
                         >
                           {content}
                         </button>
@@ -219,7 +208,7 @@ export function ProfileArchetypesCard({
           </div>
 
           {secondary.length > 0 && (
-            <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2 @min-[50rem]:col-span-2 @min-[50rem]:row-start-3 @min-[50rem]:mt-2">
               {secondary.map((tag) => {
                 const tone = resolveArchetypeRarityTone(tag.rarity);
                 return (
@@ -229,19 +218,19 @@ export function ProfileArchetypesCard({
                     className={`space-y-1.5 border-l-2 pl-3 ${tone.accent}`}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-sans text-xs sm:text-[13px] font-semibold text-zinc-100">
+                      <span className="font-sans text-xs sm:text-[13px] font-semibold text-[#F8FAFC]">
                         {tag.label}
                       </span>
                       <span className="text-slate-600" aria-hidden="true">
                         ·
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${tone.badge}`}
+                        className={`inline-flex items-center rounded-sm font-hud-mono px-2 py-0.5 text-[11px] ${tone.badge}`}
                       >
                         {tag.rarityLabel || tone.label}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed text-slate-300">
+                    <p className="text-xs leading-relaxed text-slate-400">
                       {tag.reason}
                     </p>
                   </div>

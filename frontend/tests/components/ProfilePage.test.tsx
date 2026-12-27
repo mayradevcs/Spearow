@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { ProfilePage } from "../../src/features/profile/ProfilePage";
 import type { UpdateProfilePayload } from "../../src/features/profile/components/ProfileEditModal";
 import { ProfileWantToPlayBox } from "../../src/features/profile/components/ProfileWantToPlayBox";
-import { ProfileFriendsCard } from "../../src/features/profile/components/ProfileFriendsCard";
+import { FriendActions } from "../../src/features/profile/components/FriendActions";
 import { ProfileTelemetryCard } from "../../src/features/profile/components/ProfileTelemetryCard";
 import {
   buildDiaryYearGroups,
@@ -62,7 +62,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(screen.getByTestId("profile-primary-platform-badge")).toHaveTextContent("PC");
     expect(screen.getByTestId("favorite-platform-card")).toHaveTextContent("Plataforma favorita");
     expect(screen.getByTestId("favorite-platform-card")).toHaveTextContent("PC");
-    expect(screen.getByTestId("bento-friends")).toHaveTextContent("Amigos (1)");
+    expect(screen.getByRole("button", { name: /Amigos\s*\(1\)/ })).toBeInTheDocument();
 
     expect(screen.getByTestId("bento-archetypes")).toBeInTheDocument();
     expect(screen.getByTestId("bento-telemetry")).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(within(screen.getByTestId("bento-recent-completed")).getByText("Hollow Knight")).toBeInTheDocument();
   });
 
-  test("ProfileWantToPlayBox lista todos os jogos da fila com Iniciar e link Ver todos", () => {
+  test("ProfileWantToPlayBox lista todos os jogos da fila com Iniciar e título que leva à estante", () => {
     const template = mockShelfEntries.find(
       (entry) => entry.status === "quero-jogar"
     )!;
@@ -93,9 +93,9 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
 
     expect(screen.getByText("Jogo da fila 1")).toBeInTheDocument();
     expect(screen.getByText("Jogo da fila 5")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Iniciar" })).toHaveLength(5);
+    expect(screen.getAllByRole("button", { name: /^Iniciar / })).toHaveLength(5);
     expect(
-      screen.getByRole("link", { name: "Ver todos" })
+      screen.getByRole("link", { name: /Quero Jogar/ })
     ).toHaveAttribute("href", "/estante/quero-jogar");
   });
 
@@ -235,22 +235,22 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(container.textContent).not.toMatch(/%/);
   });
 
-  test("caixa de Amigos no perfil exibe quantidade, avatares com iniciais, atividade abaixo do nome e descobrir comunidade", () => {
-    renderProfile("/perfil");
+  test("aba Amigos exibe quantidade, avatares com iniciais, atividade abaixo do nome e a comunidade para descobrir", () => {
+    renderProfile("/perfil?aba=amigos");
 
-    const friendsBox = screen.getByTestId("bento-friends");
-    expect(friendsBox).toHaveTextContent("Amigos (1)");
-    expect(within(friendsBox).getByText("LA")).toBeInTheDocument();
-    expect(within(friendsBox).getByText("Elden Ring")).toBeInTheDocument();
-    expect(within(friendsBox).getAllByRole("button", { name: "Amigo" }).length).toBeGreaterThan(0);
+    const friendsTab = document.getElementById("amigos")!;
+    expect(within(friendsTab).getByRole("heading", { name: /^Amigos\s*1$/ })).toBeInTheDocument();
+    expect(within(friendsTab).getByText("LA")).toBeInTheDocument();
+    expect(within(friendsTab).getByText("Elden Ring")).toBeInTheDocument();
+    // Desfazer a amizade é no perfil do amigo, não na lista.
+    expect(within(friendsTab).queryByRole("button", { name: "Amigo" })).not.toBeInTheDocument();
 
-    fireEvent.click(within(friendsBox).getByRole("button", { name: /Descobrir/i }));
-    expect(within(friendsBox).getByText("Descobrir na comunidade")).toBeInTheDocument();
-    expect(within(friendsBox).getByText("BC")).toBeInTheDocument();
-    expect(within(friendsBox).getByText("Hollow Knight")).toBeInTheDocument();
-    expect(within(friendsBox).getAllByRole("button", { name: "Adicionar" }).length).toBeGreaterThan(0);
+    expect(within(friendsTab).getByRole("heading", { name: /Descobrir na comunidade/ })).toBeInTheDocument();
+    expect(within(friendsTab).getByText("BC")).toBeInTheDocument();
+    expect(within(friendsTab).getByText("Hollow Knight")).toBeInTheDocument();
+    expect(within(friendsTab).getAllByRole("button", { name: "Adicionar" }).length).toBeGreaterThan(0);
 
-    expect(friendsBox.textContent).not.toMatch(/%/);
+    expect(friendsTab.textContent).not.toMatch(/%/);
   });
 
   test("visão geral do perfil exibe Diário de Campanhas Zeradas agrupado por ano com múltiplas runs, Sem data e link para /estante?status=zerado", () => {
@@ -330,7 +330,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     );
 
     const diary = screen.getByTestId("bento-recent-completed");
-    expect(diary).toHaveTextContent("Diário de Campanhas (4)");
+    expect(diary).toHaveTextContent(/Diário de Campanhas →\s*4/);
     expect(
       within(diary).getByTestId("diary-year-group-2026")
     ).toHaveTextContent("Hollow Knight");
@@ -345,7 +345,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     ).toHaveTextContent("Chrono Trigger");
 
     const link = within(diary).getByRole("link", {
-      name: /Estante/i,
+      name: /Diário de Campanhas/,
     });
     expect(link).toHaveAttribute("href", "/estante?status=zerado");
 
@@ -795,40 +795,31 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
   });
 
   test("permite navegar para o perfil dos amigos na aba Amigos e em Descobrir", () => {
-    renderProfile("/perfil");
+    renderProfile("/perfil?aba=amigos");
 
-    const friendsBox = screen.getByTestId("bento-friends");
-    const lucasLink = within(friendsBox).getByRole("link", {
-      name: /Lucas Andrade/i,
-    });
-    expect(lucasLink).toHaveAttribute("href", "/perfil/lucas");
-
-    fireEvent.click(within(friendsBox).getByRole("button", { name: /Descobrir/i }));
-    const biaLink = within(friendsBox).getByRole("link", {
-      name: /Beatriz Costa/i,
-    });
-    expect(biaLink).toHaveAttribute("href", "/perfil/bia");
+    expect(screen.getByRole("link", { name: /Lucas Andrade/i })).toHaveAttribute("href", "/perfil/lucas");
+    expect(screen.getByRole("link", { name: /Beatriz Costa/i })).toHaveAttribute("href", "/perfil/bia");
   });
 
   test("desfazer amizade exige confirmação", async () => {
-    const toggled: string[] = [];
+    let removed = 0;
     render(
-      <MemoryRouter>
-        <ProfileFriendsCard
-          friends={mockFriends}
-          onToggleFriend={async (id) => {
-            toggled.push(id);
-          }}
-        />
-      </MemoryRouter>
+      <FriendActions
+        status="Accepted"
+        name="Lucas Andrade"
+        onAdd={() => {}}
+        onRemove={() => {
+          removed += 1;
+        }}
+      />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Amigo" }));
-    expect(toggled).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Remover amizade" }));
+    expect(removed).toBe(0);
 
     fireEvent.click(
       screen.getByRole("button", { name: "Confirmar remoção de Lucas Andrade" })
     );
-    await waitFor(() => expect(toggled).toEqual([mockFriends[0]!.id]));
+    await waitFor(() => expect(removed).toBe(1));
   });
 });

@@ -1,3 +1,4 @@
+import { SectionTitle } from "./SectionTitle";
 import { useMemo, type ReactNode } from "react";
 import { Link } from "react-router";
 import type {
@@ -210,13 +211,13 @@ export function ProfileTelemetryCard({
     ? telemetrySummary.platformsCount
     : platformDistribution.length;
 
-  const wrapKpiCard = (to: string, toneClass: string, children: ReactNode) => {
-    const baseClass = `block min-w-0 border-l-2 py-0.5 pl-3 text-left ${toneClass}`;
+  const wrapKpiCard = (to: string, children: ReactNode) => {
+    const baseClass = "block min-w-0 text-left";
     if (isOwner) {
       return (
         <Link
           to={to}
-          className={`${baseClass} transition-opacity hover:opacity-85`}
+          className={`${baseClass} transition-[filter] hover:brightness-125`}
         >
           {children}
         </Link>
@@ -229,7 +230,7 @@ export function ProfileTelemetryCard({
     isShelfLoading ? (
       <span
         aria-hidden="true"
-        className="inline-block h-8 w-10 animate-pulse rounded bg-white/[0.06] align-middle"
+        className="inline-block h-7 w-10 animate-pulse rounded bg-white/[0.06] align-middle"
       />
     ) : (
       formatMetricCount(value)
@@ -242,24 +243,24 @@ export function ProfileTelemetryCard({
     formatName: (name: string) => string
   ) => (
     <div className="min-w-0 space-y-2">
-      <p className="text-xs font-semibold text-zinc-200">{heading}</p>
+      <p className="text-xs text-slate-400">{heading}</p>
       {items.length === 0 ? (
-        <p className="text-[11px] text-zinc-400">Sem dados ainda</p>
+        <p className="text-[11px] text-slate-400">Sem dados ainda</p>
       ) : (
         items.map((item) => (
           <div key={item.name} className="flex items-center gap-2 text-[11px]">
-            <span title={item.name} className="w-24 shrink-0 truncate text-zinc-200">
+            <span title={item.name} className="w-24 shrink-0 truncate text-[#F8FAFC]">
               {formatName(item.name)}
             </span>
-            <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-[2px] bg-white/[0.07]">
+            <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.04]">
               <div
-                className={`h-full rounded-[2px] ${barClass}`}
+                className={`h-full rounded-full ${barClass}`}
                 style={{ width: `${Math.max(6, Math.min(100, item.sharePct))}%` }}
               />
             </div>
             <span
               title={`${item.gameCount} ${item.gameCount === 1 ? "jogo" : "jogos"}`}
-              className="w-8 shrink-0 text-right font-hud-mono text-zinc-300"
+              className="w-8 shrink-0 text-right font-hud-mono text-slate-400"
             >
               {item.sharePct}%
             </span>
@@ -271,32 +272,21 @@ export function ProfileTelemetryCard({
 
   return (
     <section data-testid="bento-telemetry" className="space-y-4">
-      <div className="border-b border-[#8B5CF6]/60 flex flex-wrap items-center justify-between gap-2 pb-2">
-        <h2 className="text-sm font-semibold text-white">Telemetria</h2>
-        <p className="text-xs text-slate-400">
-          {totalSessions}{" "}
-          {totalSessions === 1 ? "sessão registrada" : "sessões registradas"}
-        </p>
-      </div>
+      <SectionTitle titulo="Telemetria" total={`${totalSessions} ${totalSessions === 1 ? "sessão registrada" : "sessões registradas"}`} />
 
       <div
         className={`grid grid-cols-1 gap-8 ${
-          showActivityHeatmap ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""
+          showActivityHeatmap ? "xl:grid-cols-[minmax(0,1fr)_260px] 2xl:grid-cols-[minmax(0,1fr)_280px] min-[106rem]:grid-cols-[minmax(0,1fr)_340px]" : ""
         }`}
       >
-        <div className="flex min-w-0 flex-col justify-between gap-4">
+        <div className="flex min-w-0 flex-col justify-between gap-6">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {wrapKpiCard(
               "/estante/jogando-agora",
-              "border-[#10B981]",
               <>
-                <p className="flex items-baseline gap-2">
-                  <span className="font-hud-mono text-3xl font-bold text-[#34D399]">
-                    {renderCount(effectivePlayingCount)}
-                  </span>
-                  <span className="truncate text-xs font-semibold text-white">
-                    Jogando
-                  </span>
+                <p className="text-[11px] text-slate-400">Jogando</p>
+                <p className="font-hud-mono text-2xl font-medium text-[#F8FAFC]">
+                  {renderCount(effectivePlayingCount)}
                 </p>
                 <p className="truncate text-[11px] text-slate-400">
                   {playedThisWeekCount}{" "}
@@ -307,15 +297,10 @@ export function ProfileTelemetryCard({
 
             {wrapKpiCard(
               "/estante/quero-jogar",
-              "border-[#38BDF8]",
               <>
-                <p className="flex items-baseline gap-2">
-                  <span className="font-hud-mono text-3xl font-bold text-[#38BDF8]">
-                    {renderCount(effectiveWantToPlayCount)}
-                  </span>
-                  <span className="truncate text-xs font-semibold text-white">
-                    Quero Jogar
-                  </span>
+                <p className="text-[11px] text-slate-400">Quero Jogar</p>
+                <p className="font-hud-mono text-2xl font-medium text-[#F8FAFC]">
+                  {renderCount(effectiveWantToPlayCount)}
                 </p>
                 <p className="truncate text-[11px] text-slate-400">
                   {pausedCount} {pausedCount === 1 ? "pausado" : "pausados"}
@@ -325,15 +310,10 @@ export function ProfileTelemetryCard({
 
             {wrapKpiCard(
               "/estante?status=zerado",
-              "border-[#8B5CF6]",
               <>
-                <p className="flex items-baseline gap-2">
-                  <span className="font-hud-mono text-3xl font-bold text-[#A78BFA]">
-                    {renderCount(effectiveCompletedCount)}
-                  </span>
-                  <span className="truncate text-xs font-semibold text-white">
-                    Zerados
-                  </span>
+                <p className="text-[11px] text-slate-400">Zerados</p>
+                <p className="font-hud-mono text-2xl font-medium text-[#F8FAFC]">
+                  {renderCount(effectiveCompletedCount)}
                 </p>
                 <p className="truncate text-[11px] text-slate-400">
                   {replayedCompletedCount}{" "}
@@ -346,13 +326,13 @@ export function ProfileTelemetryCard({
 
           <div
             data-testid="telemetry-featured-metrics"
-            className="grid grid-cols-1 gap-3 border-y border-dashed border-white/[0.12] py-3 sm:grid-cols-3"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-3"
           >
-            <div className="min-w-0 pl-3">
+            <div className="min-w-0">
               <p className="text-[11px] text-slate-400">Gênero favorito</p>
               <p
                 title={favoriteGenre?.name}
-                className="truncate text-lg font-bold text-[#A78BFA]"
+                className="truncate text-2xl font-medium text-[#F8FAFC]"
               >
                 {favoriteGenre?.name ?? "—"}
               </p>
@@ -365,11 +345,11 @@ export function ProfileTelemetryCard({
               </p>
             </div>
 
-            <div className="min-w-0 pl-3">
+            <div className="min-w-0">
               <p className="text-[11px] text-slate-400">Mais replays</p>
               <p
                 title={mostReplayedDisplay?.name}
-                className="truncate text-lg font-bold text-[#FBBF24]"
+                className="truncate text-2xl font-medium text-[#F8FAFC]"
               >
                 {mostReplayedDisplay?.name ?? "—"}
               </p>
@@ -380,9 +360,9 @@ export function ProfileTelemetryCard({
               </p>
             </div>
 
-            <div className="min-w-0 pl-3">
+            <div className="min-w-0">
               <p className="text-[11px] text-slate-400">Plataformas jogadas</p>
-              <p className="font-hud-mono text-lg font-bold text-[#38BDF8]">
+              <p className="font-hud-mono text-2xl font-medium text-[#F8FAFC]">
                 {formatMetricCount(platformsCount)}
               </p>
               <p className="truncate text-[11px] text-slate-400">
@@ -398,13 +378,13 @@ export function ProfileTelemetryCard({
             {renderDistribution(
               "Gêneros",
               topGenres,
-              "bg-[#8B5CF6]",
+              "bg-[#8B5CF6]/60",
               (name) => name
             )}
             {renderDistribution(
               "Plataformas",
               topPlatforms,
-              "bg-[#38BDF8]",
+              "bg-[#8B5CF6]/60",
               abbreviatePlatform
             )}
           </div>
