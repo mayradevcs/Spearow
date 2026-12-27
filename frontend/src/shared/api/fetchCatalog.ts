@@ -1,7 +1,6 @@
 import type { ApiClient } from "./apiClient";
 import type { CatalogGameDto } from "./types";
 
-/** `/api/catalog` não envia plataformas, temas nem modos de jogo. */
 export type CatalogListItemDto = Pick<CatalogGameDto, "id" | "title" | "coverUrl" | "releaseYear">;
 
 const PAGE_SIZE = 100;

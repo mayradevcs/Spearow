@@ -37,7 +37,6 @@ export async function fetchMyShelfWithProgression(
   };
 }
 
-/** Muda o status de vários jogos numa única escrita. */
 export function updateShelfStatusBatchRequest(
   apiClient: ApiClient,
   gameIds: string[],
@@ -58,7 +57,6 @@ export async function addGameToShelfRequest(
   checkpointNote?: string | null,
   completionTier?: CompletionTier
 ): Promise<ShelfEntryDto> {
-  // "Quero Jogar" vai sem plataforma; nos outros estados quem chama tem de informar.
   const chosenPlayedPlatform =
     status === "quero-jogar" ? null : normalizeRunPlatform(platform);
   const chosenPlatform =

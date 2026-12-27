@@ -52,7 +52,6 @@ public class ProfileRulesAndOwnerIntegrationTests
             await db.SaveChangesAsync();
         }
 
-        // "hollowknight" vem dos jogos semeados no ambiente de teste.
         var response = await _factory.CreateClient().PostAsJsonAsync("/api/auth/register",
             new RegisterRequest("Jogador", username, "novo@spearow.app", Password));
 
@@ -106,7 +105,6 @@ public class ProfileRulesAndOwnerIntegrationTests
             new LoginRequest("dono@spearow.app", OwnerPassword));
         Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-        // Outra subida, com outra senha no .env, não recria nem troca nada.
         using var second = WithOwner("outra-senha-bem-longa-2026");
         var stillOld = await second.CreateClient().PostAsJsonAsync("/api/auth/login",
             new LoginRequest("dono@spearow.app", OwnerPassword));
@@ -115,7 +113,7 @@ public class ProfileRulesAndOwnerIntegrationTests
         using var scope = second.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var owners = await db.Users.AsNoTracking().Where(u => u.Role == UserRole.Owner).ToListAsync();
-        Assert.That(owners.Select(u => u.Username), Is.EqualTo(new[] { "spearow" }));
+        Assert.That(owners.Select(u => u.Username), Is.EqualTo(["spearow"]));
     }
 
     [Test]

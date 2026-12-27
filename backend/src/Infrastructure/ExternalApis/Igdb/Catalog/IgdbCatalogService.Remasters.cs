@@ -54,12 +54,11 @@ public sealed partial class IgdbCatalogService
     }
 
     private static List<CatalogGameDto> PrioritizeRemakeResults(IReadOnlyList<CatalogGameDto> results) =>
-        results
+        [.. results
             .OrderBy(item =>
             {
                 if (item.GameType == 8) return 0;
                 if (item.Title.Contains("remake", StringComparison.OrdinalIgnoreCase)) return 1;
                 return 2;
-            })
-            .ToList();
+            })];
 }

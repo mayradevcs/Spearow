@@ -37,7 +37,6 @@ public sealed class AuthTokenService(IConfiguration configuration, TimeProvider 
 
     public const string SessionIdClaim = "session_id";
 
-    /// <summary>HMAC do IP: um dump do banco não permite descobrir o endereço.</summary>
     public string ComputeIpHash(string ip)
     {
         var (secret, _, _) = ResolveJwtSettings(configuration);
@@ -45,7 +44,6 @@ public sealed class AuthTokenService(IConfiguration configuration, TimeProvider 
         return Convert.ToHexStringLower(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(ip)));
     }
 
-    /// <summary>HMAC com chave derivada do segredo do servidor: um dump do banco não revela o código.</summary>
     public string ComputeEmailCodeHash(Guid userId, string code)
     {
         var (secret, _, _) = ResolveJwtSettings(configuration);
@@ -67,7 +65,6 @@ public sealed class AuthTokenService(IConfiguration configuration, TimeProvider 
             Audience = audience,
             Subject = new ClaimsIdentity(
             [
-                // Nomes curtos do JWT; o JwtBearer os devolve como NameIdentifier e Name.
                 new Claim("nameid", user.Id.ToString()),
                 new Claim("unique_name", user.Username),
                 new Claim("scope", "spearow.api"),

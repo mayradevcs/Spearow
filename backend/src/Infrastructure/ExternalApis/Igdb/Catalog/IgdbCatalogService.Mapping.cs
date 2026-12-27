@@ -32,7 +32,6 @@ public sealed partial class IgdbCatalogService
         ["Card & Board Game"] = "Cartas & Tabuleiro"
     };
 
-    // O IGDB não indica o gênero principal e o app exibe o primeiro da lista.
     private static readonly string[] GenrePriority =
     [
         "Ação & Combate", "Luta", "Shooter", "RPG", "Estratégia por Turnos", "RTS", "Tático", "Estratégia",
@@ -142,7 +141,6 @@ public sealed partial class IgdbCatalogService
             DurationSource: null,
             VersionParentId: item.VersionParent,
             GameType: item.GameType,
-            // Remaster (9) e expandida (10) são o mesmo jogo para o XP; remake (8) não.
             OriginalIgdbId: item.GameType is 9 or 10 ? item.ParentGame : null,
             FranchiseSlug: franchiseSlug,
             FranchiseName: franchiseName,
@@ -183,14 +181,12 @@ public sealed partial class IgdbCatalogService
         return !GameEditionFilter.IsCommercialEditionTitle(item.Name);
     }
 
-    // Sem a informação na IGDB, o jogo passa.
     private static bool IsMultiplayerOnly(IgdbGamePayload item) =>
         item.GameModes is { Count: > 0 } modes && !GameEditionFilter.HasCampaignMode(modes);
 
     private static List<string> MapGameModes(IReadOnlyList<int>? modes) =>
         modes?.Contains(GameEditionFilter.IgdbCooperativeMode) == true ? [CooperativeModeName] : [];
 
-    // Banner: arte promocional deitada (sem logo, depois com logo); sem ela, captura de tela.
     private static string? MapBannerUrl(IgdbGamePayload item)
     {
         var artwork = (item.Artworks ?? [])
@@ -206,12 +202,11 @@ public sealed partial class IgdbCatalogService
         return imageId is null ? null : $"https://images.igdb.com/igdb/image/upload/t_screenshot_big/{imageId}.jpg";
     }
 
-    // Tipos de arte da IGDB; logos, ícones, capas e infográficos ficam de fora.
     private static int? BannerRank(int? artworkType) => artworkType switch
     {
-        2 => 0, // key art sem logo
-        3 => 1, // key art com logo
-        1 or null => 2, // arte genérica
+        2 => 0,
+        3 => 1,
+        1 or null => 2,
         _ => null
     };
 

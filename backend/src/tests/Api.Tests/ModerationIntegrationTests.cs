@@ -46,7 +46,6 @@ public class ModerationIntegrationTests
         _connection.Dispose();
     }
 
-    // Direto no banco: cadastrar e entrar por HTTP várias vezes esbarra no limite de login.
     private async Task<HttpClient> PlayerAsync(string username, UserRole role = UserRole.Player)
     {
         using var scope = _factory.Services.CreateScope();
@@ -105,7 +104,6 @@ public class ModerationIntegrationTests
 
         Assert.That((await Punish(admin, "jogadora", "Block")).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
 
-        // O token antigo ainda não expirou, mas já não vale.
         Assert.That((await player.GetAsync("/api/profile")).StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
         var login = await _factory.CreateClient().PostAsJsonAsync("/api/auth/login", new LoginRequest("jogadora@spearow.app", Password));
         Assert.That(login.StatusCode, Is.EqualTo(HttpStatusCode.Locked));
@@ -181,7 +179,6 @@ public class ModerationIntegrationTests
     [Test]
     public async Task Ban_NeedsPasswordAndUsername_ErasesTheAccount_AndRefusesSignupAgain()
     {
-        // HTTPS para o cookie de navegador (Secure) voltar no cadastro.
         var browser = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         await PlayerAsync("jogadora");
         await browser.PostAsJsonAsync("/api/auth/login", new LoginRequest("jogadora@spearow.app", Password));
@@ -252,7 +249,6 @@ public class ModerationIntegrationTests
         var check = await owner.GetFromJsonAsync<TextCheckDto>("/api/staff/words/check?field=Bio&text=puro+xablau");
         Assert.That(check!.Problem, Does.Contain("xablau"));
 
-        // Duas tentativas iguais viram uma observação só, e nada é salvo.
         for (var i = 0; i < 2; i++)
         {
             var refused = await player.PutAsJsonAsync("/api/profile", new UpdateProfileRequest("Outro Nome", "puro xablau", null));

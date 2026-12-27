@@ -7,17 +7,14 @@ namespace Api.Features.Shelf;
 
 internal static class VersionXp
 {
-    /// <summary>O jogador já zerou o original ou um remaster deste jogo?</summary>
     public static async Task<bool> CompletedInAnotherVersionAsync(AppDbContext db, UserGame userGame, CancellationToken ct)
     {
-        // FindAsync e Local enxergam o que ainda não foi salvo (onboarding grava vários de uma vez).
         var game = await db.Games.FindAsync([userGame.GameId], ct);
         if (game is null)
         {
             return false;
         }
 
-        // A moderação pode dizer que um remake é o mesmo jogo que o original.
         var sameAs = await db.GameRulings.AsNoTracking()
             .Where(r => r.IgdbId == game.IgdbId)
             .Select(r => r.SameAsIgdbId)

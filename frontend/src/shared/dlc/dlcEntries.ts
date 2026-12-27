@@ -1,10 +1,8 @@
 import type { ShelfEntryDto } from "../api/types";
 import type { DlcMark } from "./dlcApi";
 
-/** O card próprio de uma DLC ainda não zerada: capa e nome dela, ligado ao jogo base. */
 export type ShelfEntryWithDlc = ShelfEntryDto & { dlc?: DlcMark & { baseTitle: string; baseEntryId: string } };
 
-/** DLCs não zeradas marcadas na run mais recente do jogo. */
 function openMarks(entry: ShelfEntryDto, marks: DlcMark[]) {
   const runId = entry.runs?.at(-1)?.id;
   return runId ? marks.filter((mark) => mark.runId === runId && mark.status !== "finalizados") : [];
@@ -30,7 +28,6 @@ export function dlcEntries(shelf: ShelfEntryDto[], marks: DlcMark[]): ShelfEntry
         dlc: { ...mark, baseTitle: entry.title, baseEntryId: entry.id },
         platform: run.platform,
         platforms: run.platform ? [run.platform] : [],
-        // Só a jogatina em andamento: com as runs zeradas do jogo base, o card entraria em Zerados.
         runs: [{ ...run, status: mark.status, completionTier: "None" as const, completedYear: null }],
         completionYear: null,
         completion: null,

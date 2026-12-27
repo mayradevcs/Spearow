@@ -7,7 +7,6 @@ using Domain.Entities;
 using Domain.Enums;
 using Domain.Services;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -55,7 +54,6 @@ public static class GetMyShelf
         bool IsUnreleased = false,
         DateTimeOffset? PauseNoteAt = null,
         bool NoteFromSlot = false,
-        // O save do jogo base que o card mostra, na numeração do diário (que conta os das DLCs).
         int NoteSlotNumber = 0,
         DateTimeOffset? NoteSlotDate = null) : IPublicShelfItem;
 

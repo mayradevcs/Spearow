@@ -34,7 +34,7 @@ public sealed class IgdbUpcomingGamesTests
         var first = await service.GetUpcomingAsync(CancellationToken.None);
         await service.GetUpcomingAsync(CancellationToken.None);
 
-        Assert.That(first.Select(g => g.Title), Is.EqualTo(new[] { "Serie Grande", "Estudio Grande", "Muito Esperado" }));
+        Assert.That(first.Select(g => g.Title), Is.EqualTo(["Serie Grande", "Estudio Grande", "Muito Esperado"]));
         Assert.That(handler.GameQueries, Has.Count.EqualTo(2));
     }
 

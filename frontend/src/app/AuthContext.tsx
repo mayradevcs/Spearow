@@ -61,7 +61,6 @@ export function AuthProvider({
 }: AuthProviderProps) {
   const queryClient = useQueryClient();
 
-  // Token e estado mantidos estritamente em memória (zero localStorage/sessionStorage)
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [player, setPlayer] = useState<PlayerSummaryDto | null>(null);
   const [isInitializing, setIsInitializing] = useState(!disableAutoRefresh);
@@ -89,7 +88,6 @@ export function AuthProvider({
   );
 
   const clearSession = useCallback(() => {
-    // O cache pertence à conta que está saindo (as chaves não são por usuário).
     if (accessTokenRef.current) queryClient.clear();
     accessTokenRef.current = null;
     playerIdRef.current = null;
@@ -103,7 +101,6 @@ export function AuthProvider({
       baseUrl: "",
       getAccessToken: () => accessTokenRef.current,
       onTokenRefreshed: (data) => {
-        // Outra aba pode ter entrado com outra conta: o cache desta é da anterior.
         const switched =
           playerIdRef.current !== null && playerIdRef.current !== data.playerId;
         setSession(data.accessToken, toPlayerSummary(data));

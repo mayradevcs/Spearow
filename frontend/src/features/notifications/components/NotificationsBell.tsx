@@ -12,10 +12,8 @@ import {
   useNotificationsQuery,
 } from "../api/notificationsApi";
 
-/** Avisos em que a frase se basta: não começam com o nome de quem fez. */
 const STANDALONE = ["Warning", "SuggestionsWaiting", "SuggestionApproved", "SuggestionRejected"];
 
-/** Onde o aviso da equipe leva. */
 const STAFF_LINKS: Record<string, string> = {
   SuggestionsWaiting: `${ROUTES.STAFF}?aba=aprovacoes`,
   StaffNoteAdded: `${ROUTES.STAFF}?aba=pessoas&filtro=noted`,
@@ -115,7 +113,7 @@ export function NotificationsBell() {
         {unreadCount > 0 && (
           <span
             data-testid="notifications-unread-count"
-            className="font-hud-mono tabular-nums rounded-[2px] border border-[#38BDF8]/45 bg-[#38BDF8]/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[#7DD3FC]"
+            className="font-hud-mono tabular-nums rounded-[2px] border border-[#38BDF8]/45 bg-[#38BDF8]/15 px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none text-[#7DD3FC]"
           >
             {unreadCount}
           </span>
@@ -130,14 +128,14 @@ export function NotificationsBell() {
           className="absolute right-0 top-full z-50 mt-2 w-[340px] max-w-[calc(100vw-2rem)] rounded-sm border border-white/[0.12] bg-[#111622] shadow-2xl"
         >
           <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] bg-[#0B0F17] px-3.5 py-2.5">
-            <span className="font-hud-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-200">
+            <span className="font-hud-mono text-[0.6875rem] font-semibold uppercase tracking-wider text-zinc-200">
               Notificações
             </span>
             <button
               type="button"
               disabled={unreadCount === 0 || markingAll}
               onClick={() => void handleMarkAll()}
-              className="font-hud-mono inline-flex items-center gap-1 rounded-[2px] border border-white/[0.08] bg-[#111622] px-2 py-1 text-[10px] uppercase tracking-wider text-zinc-300 transition-colors hover:border-[#38BDF8]/45 hover:text-[#7DD3FC] disabled:cursor-not-allowed disabled:opacity-40"
+              className="font-hud-mono inline-flex items-center gap-1 rounded-[2px] border border-white/[0.08] bg-[#111622] px-2 py-1 text-[0.625rem] uppercase tracking-wider text-zinc-300 transition-colors hover:border-[#38BDF8]/45 hover:text-[#7DD3FC] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <CheckCheck className="h-3 w-3" />
               <span>Marcar todas como lidas</span>
@@ -185,7 +183,7 @@ export function NotificationsBell() {
                         <Link
                           to={profilePath}
                           onClick={() => setOpen(false)}
-                          className="font-hud-mono flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-white/10 bg-[#0B0F17] text-[11px] font-bold text-[#7DD3FC] hover:border-[#38BDF8]/50"
+                          className="font-hud-mono flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-white/10 bg-[#0B0F17] text-[0.6875rem] font-bold text-[#7DD3FC] hover:border-[#38BDF8]/50"
                         >
                           {item.actorAvatarUrl ? (
                             <img
@@ -218,7 +216,7 @@ export function NotificationsBell() {
                         </p>
 
                         <div className="mt-1 flex items-center justify-between gap-2">
-                          <span className="font-hud-mono text-[10px] text-zinc-500">
+                          <span className="font-hud-mono text-[0.625rem] text-zinc-500">
                             {!standalone && `@${item.actorUsername} · `}
                             {formatRelativeTimePtBr(item.createdAtUtc)}
                           </span>
@@ -227,7 +225,7 @@ export function NotificationsBell() {
                             <button
                               type="button"
                               onClick={() => void runAction(() => markAsRead(item.id))}
-                              className="font-hud-mono text-[10px] text-[#38BDF8] hover:underline"
+                              className="font-hud-mono text-[0.625rem] text-[#38BDF8] hover:underline"
                             >
                               Marcar lida
                             </button>
@@ -241,7 +239,7 @@ export function NotificationsBell() {
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => void respond(item, acceptRequest)}
-                                className="font-hud-mono inline-flex items-center gap-1 rounded-[2px] border border-[#10B981]/50 bg-[#10B981]/15 px-2.5 py-1 text-[11px] font-semibold text-[#6EE7B7] transition-colors hover:bg-[#10B981]/25 disabled:opacity-50"
+                                className="font-hud-mono inline-flex items-center gap-1 rounded-[2px] border border-[#10B981]/50 bg-[#10B981]/15 px-2.5 py-1 text-[0.6875rem] font-semibold text-[#6EE7B7] transition-colors hover:bg-[#10B981]/25 disabled:opacity-50"
                               >
                                 <Check className="h-3 w-3" />
                                 <span>Aceitar</span>
@@ -250,7 +248,7 @@ export function NotificationsBell() {
                                 type="button"
                                 disabled={isBusy}
                                 onClick={() => void respond(item, declineRequest)}
-                                className="font-hud-mono inline-flex items-center gap-1 rounded-[2px] border border-white/[0.12] bg-[#0B0F17] px-2.5 py-1 text-[11px] font-semibold text-zinc-300 transition-colors hover:border-rose-500/45 hover:text-rose-200 disabled:opacity-50"
+                                className="font-hud-mono inline-flex items-center gap-1 rounded-[2px] border border-white/[0.12] bg-[#0B0F17] px-2.5 py-1 text-[0.6875rem] font-semibold text-zinc-300 transition-colors hover:border-rose-500/45 hover:text-rose-200 disabled:opacity-50"
                               >
                                 <X className="h-3 w-3" />
                                 <span>Recusar</span>

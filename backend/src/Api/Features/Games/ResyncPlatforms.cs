@@ -1,15 +1,10 @@
 using Domain.Services;
 using Application.Contracts;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Games;
 
-/// <summary>
-/// Manutenção sob demanda (<c>dotnet run -- resync-platforms</c>): reconsulta a IGDB em lote e
-/// acrescenta plataformas ausentes nos jogos já salvos. Nunca remove plataformas reconhecidas.
-/// </summary>
 public static class ResyncPlatforms
 {
     public const string CommandName = "resync-platforms";
@@ -29,7 +24,7 @@ public static class ResyncPlatforms
             .Where(g => g.IgdbId > 0 && g.IgdbId <= int.MaxValue)
             .ToListAsync(ct);
 
-        var fetched = (await catalogProvider.GetByIdsAsync(games.Select(g => (int)g.IgdbId).ToList(), ct))
+        var fetched = (await catalogProvider.GetByIdsAsync([.. games.Select(g => (int)g.IgdbId)], ct))
             .DistinctBy(dto => dto.IgdbId)
             .ToDictionary(dto => (long)dto.IgdbId);
 

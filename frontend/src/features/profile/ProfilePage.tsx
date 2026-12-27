@@ -111,7 +111,6 @@ export function ProfilePage({
 
   const [brokenArt, setBrokenArt] = useState<string>();
   const bannerUrl = player.favorites?.favoriteGame?.bannerUrl;
-  // Sem arte, ou com link quebrado, o cabeçalho fica só com a identidade.
   const art = bannerUrl && bannerUrl !== brokenArt ? bannerUrl : null;
 
   const effectiveFriendsCount =
@@ -126,14 +125,11 @@ export function ProfilePage({
       transition={{ duration: 0.22, ease: "easeOut" }}
       className="profile-hud-bg [&_:is(a,button,input):focus-visible]:outline-2 [&_:is(a,button,input):focus-visible]:outline-solid [&_:is(a,button,input):focus-visible]:outline-[#A78BFA] relative -mx-4 -my-8 min-h-[calc(100vh-5rem)] px-4 py-8 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12"
     >
-      {/* Mesmo topo do Início: arte alta que se dissolve no fundo da página. */}
       {art && (
         <img
           key={art}
-          // A IGDB guarda o banner em tamanho médio; o topo do perfil pede o grande.
           src={art.replace("/t_screenshot_big/", "/t_1080p/")}
           alt=""
-          // Some só quando nem a cópia do servidor carregou (ver `imageFallback`).
           onError={(e) => e.currentTarget.dataset.broken && setBrokenArt(art)}
           className="-mt-8 mx-[calc(50%-50vw)] h-[260px] w-screen max-w-none select-none object-cover object-top sm:h-[360px] xl:h-[460px] 2xl:h-[520px] [mask-image:linear-gradient(to_bottom,black_35%,rgb(0_0_0/0.7)_55%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_83%,transparent_95%)]"
         />

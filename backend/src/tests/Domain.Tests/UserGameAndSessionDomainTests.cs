@@ -200,15 +200,12 @@ public class UserGameAndSessionDomainTests
         Assert.That(completedGame.CompletionYear, Is.Null);
         Assert.That(completedGame.LastCheckpointNote, Is.EqualTo("Falta pegar a chave azul"));
 
-        // Pausar sem nova nota preserva o checkpoint anterior
         completedGame.ChangeStatus(GameStatus.Paused, t2, checkpointNote: "   ");
         Assert.That(completedGame.LastCheckpointNote, Is.EqualTo("Falta pegar a chave azul"));
 
-        // Rejeita checkpoint > 140 chars
         Assert.Throws<DomainException>(() =>
             completedGame.ChangeStatus(GameStatus.Paused, t2, checkpointNote: new string('x', 141)));
 
-        // Registrar sessão retoma Paused -> Playing
         completedGame.OnSessionRecorded("Peguei a chave azul", t3);
         Assert.That(completedGame.Status, Is.EqualTo(GameStatus.Playing));
         Assert.That(completedGame.LastCheckpointNote, Is.EqualTo("Peguei a chave azul"));

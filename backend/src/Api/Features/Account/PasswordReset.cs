@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Account;
 
-/// <summary>"Esqueci minha senha": endpoints anônimos do grupo <c>/api/auth</c>.</summary>
 public static class PasswordReset
 {
     public static void MapEndpoint(IEndpointRouteBuilder auth)
@@ -18,7 +17,6 @@ public static class PasswordReset
         auth.MapPost("/reset-password", ResetAsync);
     }
 
-    /// <summary>Responde sempre 202 para não revelar se o e-mail tem conta.</summary>
     public static async Task<Accepted> RequestAsync(
         ForgotPasswordRequest request,
         AppDbContext db,
@@ -68,7 +66,6 @@ public static class PasswordReset
         }
 
         user.SetPasswordHash(hasher.HashPassword(user, request.NewPassword));
-        // O código chegou na caixa de entrada: o endereço está comprovado.
         user.ConfirmEmail();
         await AccountSecurity.RevokeSessionsAsync(db, user.Id, keepFamilyId: null, now, ct);
         await AccountSecurity.ConsumeCodesAsync(db, user.Id, EmailCodePurpose.EmailChange, now, ct);

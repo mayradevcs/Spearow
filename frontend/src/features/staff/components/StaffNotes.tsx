@@ -4,7 +4,6 @@ import { formatAccountDateTimePtBr } from "../../../shared/lib/formatters";
 import { useModeration, type StaffPersonDetail } from "../api";
 import { authorName } from "../labels";
 
-/** Recado interno da equipe sobre alguém. A própria pessoa nunca vê. */
 export function StaffNotes({ detail }: { detail: StaffPersonDetail }) {
   const { addNote } = useModeration(detail.person.username);
   const [text, setText] = useState("");
@@ -16,7 +15,7 @@ export function StaffNotes({ detail }: { detail: StaffPersonDetail }) {
 
   return (
     <div className="space-y-2">
-      <p className="font-hud-mono flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-zinc-400">
+      <p className="font-hud-mono flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-wider text-zinc-400">
         <Eye className="h-3.5 w-3.5" /> Observações da equipe
       </p>
       <ul className="max-h-32 space-y-2 overflow-y-auto">

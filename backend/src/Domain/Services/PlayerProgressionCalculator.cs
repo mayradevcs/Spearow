@@ -36,7 +36,6 @@ public sealed record PlayerProgressionSummary(
 public static class PlayerProgressionCalculator
 {
     public const int SamePlatformReplayXp = 5;
-    /// <summary>Valor fixo de uma DLC zerada. Ela não conta como jogo zerado.</summary>
     public const int CompletedDlcXp = 30;
 
     private sealed record RankDefinition(

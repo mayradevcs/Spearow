@@ -69,7 +69,7 @@ export function ProfileSessionsTimeline({
               type="button"
               aria-pressed={selectedGame === "todos"}
               onClick={() => setSelectedGame("todos")}
-              className={`rounded-sm font-hud-mono px-2.5 py-1 text-[11px] transition-[filter] hover:brightness-125 ${
+              className={`rounded-sm font-hud-mono px-2.5 py-1 text-[0.6875rem] transition-[filter] hover:brightness-125 ${
                 selectedGame === "todos"
                   ? "bg-[#8B5CF6]/25 text-[#F8FAFC]"
                   : "bg-[#1a2030] text-slate-400"
@@ -85,7 +85,7 @@ export function ProfileSessionsTimeline({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSelectedGame(title)}
-                  className={`rounded-sm font-hud-mono max-w-[180px] truncate px-2.5 py-1 text-[11px] transition-[filter] hover:brightness-125 ${
+                  className={`rounded-sm font-hud-mono max-w-[180px] truncate px-2.5 py-1 text-[0.6875rem] transition-[filter] hover:brightness-125 ${
                     active
                       ? "bg-[#8B5CF6]/25 text-[#F8FAFC]"
                       : "bg-[#1a2030] text-slate-400"
@@ -201,7 +201,7 @@ export function ProfileSessionsTimeline({
                           {formatDurationCompact(session.minutesPlayed!)}
                         </span>
                       )}
-                      <span className="min-w-[68px] text-right text-[11px] tabular-nums text-slate-400">
+                      <span className="min-w-[68px] text-right text-[0.6875rem] tabular-nums text-slate-400">
                         {formatActivityRelativeDate(
                           session.sessionDate,
                           todayDate

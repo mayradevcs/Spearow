@@ -1,7 +1,3 @@
-/**
- * Corta no centro na proporção pedida e reduz no navegador, sem ampliar:
- * a imagem sai pequena e sem os metadados do arquivo.
- */
 export async function shrinkImage(file: File, width: number, height: number): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(bitmap.width / width, bitmap.height / height);
@@ -15,7 +11,6 @@ export async function shrinkImage(file: File, width: number, height: number): Pr
   bitmap.close();
   const webp = canvas.toDataURL("image/webp", 0.85);
   if (webp.startsWith("data:image/webp")) return webp;
-  // Navegador que não grava WebP devolve PNG, bem maior: usa JPEG com fundo no lugar da transparência.
   context.globalCompositeOperation = "destination-over";
   context.fillStyle = "#111622";
   context.fillRect(0, 0, canvas.width, canvas.height);

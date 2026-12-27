@@ -6,10 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Account;
 
-/// <summary>
-/// Avisa por e-mail quando um navegador desconhecido entra na conta. O primeiro
-/// navegador registrado não gera aviso, e há um teto diário para poupar a cota de envio.
-/// </summary>
 public static class NewDeviceAlert
 {
     private const string CookieName = Staff.SignupGuard.DeviceCookie;
@@ -69,7 +65,6 @@ public static class NewDeviceAlert
 
     private static string Describe(string userAgent)
     {
-        // A ordem importa: Edge e Opera também se anunciam como Chrome, e o Chrome como Safari.
         var browser = Find(userAgent, ("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"), ("Safari/", "Safari"));
         var system = Find(userAgent, ("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"), ("Windows", "Windows"), ("Mac OS", "macOS"), ("Linux", "Linux"));
         return $"{browser ?? "navegador desconhecido"}, {system ?? "sistema desconhecido"}";

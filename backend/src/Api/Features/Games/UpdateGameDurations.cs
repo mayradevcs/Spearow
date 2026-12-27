@@ -20,7 +20,6 @@ public static class UpdateGameDurations
         string? DurationSource,
         DateTimeOffset? DurationSyncedAtUtc);
 
-    // Altera o catálogo global e não há papel de administrador: só é mapeado fora de produção.
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
         group.MapPatch("/games/{gameId:guid}/durations", HandleAsync)

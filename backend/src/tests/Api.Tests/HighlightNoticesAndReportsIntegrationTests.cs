@@ -6,7 +6,6 @@ using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -78,7 +77,7 @@ public class HighlightNoticesAndReportsIntegrationTests
     }
 
     private static async Task<List<NotificationItemDto>> Bell(HttpClient client) =>
-        (await client.GetFromJsonAsync<NotificationsResponseDto>("/api/notifications"))!.Items.ToList();
+        [.. (await client.GetFromJsonAsync<NotificationsResponseDto>("/api/notifications"))!.Items];
 
     private static Task<HttpResponseMessage> Report(
         HttpClient client, string target, string details, string topic = "Name") =>
@@ -122,7 +121,7 @@ public class HighlightNoticesAndReportsIntegrationTests
             Assert.That(warning.Message, Does.Contain("seja gentil"));
             Assert.That(warning.ActorUsername, Is.Empty);
         });
-        Assert.That((await Bell(owner)).Select(n => n.Type), Is.EquivalentTo(new[] { "StaffNoteAdded" }));
+        Assert.That((await Bell(owner)).Select(n => n.Type), Is.EquivalentTo(["StaffNoteAdded"]));
         Assert.That(await Bell(moderator), Is.Empty);
 
         await contributor.PostAsJsonAsync("/api/games/corrections", new GameCorrectionRequest(EldenRing, MainStoryHours: 50));
@@ -132,7 +131,7 @@ public class HighlightNoticesAndReportsIntegrationTests
 
         var queue = (await admin.GetFromJsonAsync<List<SuggestionDto>>("/api/staff/suggestions"))!;
         await admin.PostAsJsonAsync("/api/staff/suggestions/decide", new DecideSuggestionsRequest(
-            queue.Select(s => new ApprovedSuggestion(s.Id, s.CurrentValue)).ToList(), []));
+            [.. queue.Select(s => new ApprovedSuggestion(s.Id, s.CurrentValue))], []));
 
         Assert.That((await Bell(admin)).Any(n => n.Type == "SuggestionsWaiting"), Is.False);
         Assert.That((await Bell(owner)).Any(n => n.Type == "SuggestionsWaiting"), Is.False);
@@ -154,7 +153,7 @@ public class HighlightNoticesAndReportsIntegrationTests
         Assert.That((await Report(reporter, "jogador.dois", "de novo")).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
 
         var notes = await DbAsync(db => db.StaffNotes.Select(n => n.Text).ToListAsync());
-        Assert.That(notes, Is.EqualTo(new[] { "Denúncia de @jogador.um (Nome ofensivo): nome ofensivo" }));
+        Assert.That(notes, Is.EqualTo(["Denúncia de @jogador.um (Nome ofensivo): nome ofensivo"]));
         Assert.That((await Bell(owner)).Single().Type, Is.EqualTo("Report"));
     }
 
@@ -191,7 +190,6 @@ public class HighlightNoticesAndReportsIntegrationTests
         Assert.That(await DbAsync(db => db.Sanctions.CountAsync()), Is.EqualTo(1), "moderador não é silenciado sozinho");
         Assert.That((await Bell(admin)).Any(n => n.Type == "SanctionByStaff"), Is.True);
 
-        // Quem a equipe liberou não é silenciado de novo pelas mesmas denúncias.
         Assert.That((await admin.DeleteAsync("/api/staff/people/alvo.um/sanction")).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         await Report(reporters[5], "alvo.um", "ofensivo");
         Assert.That(await Silences(), Has.Count.EqualTo(1));

@@ -47,7 +47,7 @@ export function ShelfBulkToolbar({
             <button
               type="button"
               onClick={onSelectAll}
-              className="font-hud-mono rounded-md border border-white/10 bg-[#161C2B] px-2.5 py-1 text-[10px] uppercase tracking-wider text-zinc-300 hover:border-[#38BDF8]/50 hover:text-white"
+              className="font-hud-mono rounded-md border border-white/10 bg-[#161C2B] px-2.5 py-1 text-[0.625rem] uppercase tracking-wider text-zinc-300 hover:border-[#38BDF8]/50 hover:text-white"
             >
               {allSelected ? "Limpar seleção" : "Selecionar todos"}
             </button>
@@ -61,7 +61,7 @@ export function ShelfBulkToolbar({
               onChange={(e) =>
                 onChangeTargetStatus(e.target.value as ShelfStatusSlug)
               }
-              className="font-hud-mono rounded-md border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
+              className="font-hud-mono rounded-md border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[0.6875rem] text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
             >
               <option value="jogando-agora">Jogando Agora</option>
               <option value="pausados">Pausado</option>
@@ -73,7 +73,7 @@ export function ShelfBulkToolbar({
               type="button"
               disabled={selectedCount === 0 || isApplyingBulk}
               onClick={onApplyStatus}
-              className="font-hud-mono rounded-md border border-[#38BDF8]/55 bg-[#38BDF8]/20 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#38BDF8]/30 disabled:opacity-45"
+              className="font-hud-mono rounded-md border border-[#38BDF8]/55 bg-[#38BDF8]/20 px-3 py-1.5 text-[0.6875rem] font-semibold text-white hover:bg-[#38BDF8]/30 disabled:opacity-45"
             >
               Aplicar status
             </button>

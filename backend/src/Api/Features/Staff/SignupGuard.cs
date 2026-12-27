@@ -1,12 +1,10 @@
 using Domain.Enums;
-using Domain.Entities;
 using Infrastructure.Data;
 using Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>Quem foi banido não volta: e-mail e navegador para sempre, IP por 30 dias.</summary>
 public static class SignupGuard
 {
     public const string DeviceCookie = "spearow_device";

@@ -8,7 +8,6 @@ public sealed class GameSession
     public const int MaxDurationMinutes = 1440;
     public const int MaxCheckpointLength = 140;
 
-    // O editor manda a data escolhida ao meio-dia UTC, por isso a folga de um dia.
     private static readonly TimeSpan FutureTolerance = TimeSpan.FromDays(1);
     private static readonly DateTimeOffset MinPlayedAt = new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -31,7 +30,6 @@ public sealed class GameSession
     public Guid UserId { get; private set; }
     public Guid GameId { get; private set; }
     public Guid? CampaignRunId { get; private set; }
-    /// <summary>Preenchido quando a sessão foi jogada numa DLC, e não no jogo base.</summary>
     public Guid? DlcId { get; private set; }
     public int DurationMinutes { get; private set; }
     public DateTimeOffset PlayedAt { get; private set; }

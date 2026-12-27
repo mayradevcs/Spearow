@@ -35,7 +35,6 @@ export function ProfileFavoritePlatformTag({
 
   if (!platform) return null;
 
-  // Visitante não recebe a estante inteira: a contagem vem pronta do servidor.
   const completedCount = serverCompletedCount ?? shelfCompletedCount;
 
   return (

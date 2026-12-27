@@ -11,7 +11,6 @@ import { usePublishHighlight, useTrendingGames } from "../api";
 
 const bannerOf = (game: CatalogGameDto) => game.bannerUrl?.replace("t_screenshot_big", "t_1080p") ?? null;
 
-/** O topo do Início como vai ficar; só publica quando mandar. */
 export function HighlightTab() {
   const current = useCommunityHighlightsQuery().data?.game ?? DEFAULT_FEATURED;
   const trending = useTrendingGames();
@@ -117,7 +116,7 @@ export function HighlightTab() {
             {trending.data.map((item, position) => (
               <li key={item.igdbId} className="linha-some">
                 <button type="button" onClick={() => choose(item)} className="group flex w-full gap-3 py-3 text-left">
-                  <img src={item.coverUrl} alt="" className="aspect-[3/4] w-16 shrink-0 self-start rounded-md object-cover group-hover:brightness-125" />
+                  <img src={item.coverUrl} alt="" className="aspect-[3/4] w-16 shrink-0 self-start rounded-md object-cover" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold text-white">{item.title}</span>
                     <span className="mt-1 grid grid-cols-[5.5rem_minmax(0,1fr)] text-xs leading-5">

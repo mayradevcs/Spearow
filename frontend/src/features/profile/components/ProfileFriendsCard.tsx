@@ -59,7 +59,7 @@ function FriendRow({
             <p className="max-w-full shrink-0 truncate text-sm font-semibold text-[#F8FAFC] transition-colors group-hover:text-[#D8B4FE]">
               {friend.displayName}
             </p>
-            <span className="min-w-0 truncate text-[11px] text-slate-400">
+            <span className="min-w-0 truncate text-[0.6875rem] text-slate-400">
               @{friend.username}
             </span>
           </div>

@@ -8,7 +8,6 @@ export type FetchLike = (
 export interface ApiClientOptions {
   baseUrl: string;
   getAccessToken: () => string | null;
-  /** Devolver `false` indica que a sessão passou a ser de outra conta. */
   onTokenRefreshed?: (response: AuthTokenResponseDto) => boolean | void;
   onAuthFailed?: () => void;
   fetchImpl?: FetchLike;
@@ -49,7 +48,6 @@ export function extractErrorMessage(rawText: string, fallback: string): string {
       return (parsed as { title: string }).title;
     }
   } catch {
-    // Texto plano retornado pelo servidor
   }
   return trimmed;
 }
@@ -60,12 +58,10 @@ export function createApiClient(options: ApiClientOptions) {
   let accountEpoch = 0;
 
   function withSessionLock<T>(task: () => Promise<T>): Promise<T> {
-    // Entre abas: a API trata dois refresh com o mesmo cookie como reuso e encerra a sessão.
     const locks = globalThis.navigator?.locks;
     return locks ? (locks.request("spearow-refresh", task) as Promise<T>) : task();
   }
 
-  /** Espera o refresh em andamento, para a resposta dele não desfazer o que `task` fizer. */
   async function runAfterRefresh<T>(task: () => Promise<T>): Promise<T> {
     await activeRefreshPromise;
     return withSessionLock(task);
@@ -84,7 +80,6 @@ export function createApiClient(options: ApiClientOptions) {
         });
 
         if (!response.ok) {
-          // Só uma recusa encerra a sessão; 5xx e falha de rede tentam de novo depois.
           if ([400, 401, 403].includes(response.status)) {
             options.onAuthFailed?.();
           }

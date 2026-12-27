@@ -178,7 +178,7 @@ export function ProfileFavoriteSelectorModal({
               />
             </div>
 
-            {error && <p className="text-[11px] text-rose-400">{error}</p>}
+            {error && <p className="text-[0.6875rem] text-rose-400">{error}</p>}
 
             <div className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
               {loading ? (
@@ -224,7 +224,7 @@ export function ProfileFavoriteSelectorModal({
                   onClick={() =>
                     void handleConfirm(slot === "favoriteFranchise" ? { franchise: null } : { game: null })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[11px] text-rose-300 hover:bg-rose-500/20"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-[0.6875rem] text-rose-300 hover:bg-rose-500/20"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Limpar seleção</span>

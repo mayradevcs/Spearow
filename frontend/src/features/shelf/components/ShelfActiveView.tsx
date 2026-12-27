@@ -14,7 +14,6 @@ import {
   type ShelfViewProps,
 } from "./shelfViewParts";
 
-/** Só a jogatina atual: onde está jogando e se é de novo. */
 function CurrentPlaythrough({ entry }: { entry: ShelfEntryDto }) {
   const runs = startedRuns(entry);
   const current = [...runs].reverse().find((run) => run.completionTier === "None");
@@ -61,8 +60,8 @@ export function ShelfActiveView({
           type="button"
           disabled={Boolean(entry.isUnreleased)}
           onClick={() => onLogSession(entry)}
-          className={`hud-cut-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[#06110C] transition-[filter] hover:brightness-110 disabled:opacity-45 ${
-            isPaused ? "bg-[#FBBF24]" : "bg-[#34D399]"
+          className={`botao-principal inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.6875rem] font-semibold disabled:opacity-45 ${
+            isPaused ? "[--cor:#fbbf24]" : "[--cor:#34d399]"
           }`}
         >
           <Play className="h-3 w-3 fill-current" />

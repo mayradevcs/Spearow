@@ -85,28 +85,24 @@ public class PlayerProgressionCalculatorTests
     [Test]
     public void AntiFarmBlocking_With300Runs_HoldsAtLowestUnmetRequirement()
     {
-        // 300 runs, 6 platforms, 30 platinums, but only 1 genre -> held at Noob (1/11)
         var missingGenre = PlayerProgressionCalculator.Calculate(
             BuildSyntheticGames(runs: 300, genres: 1, platforms: 6, platinums: 30));
         Assert.That(missingGenre.RankTier, Is.EqualTo(1));
         Assert.That(missingGenre.RankTitle, Is.EqualTo("Noob"));
         Assert.That(missingGenre.NextRankTitle, Is.EqualTo("Casual"));
 
-        // 300 runs, 12 genres, 30 platinums, but only 1 platform -> held at Tryhard (3/11)
         var missingPlatform = PlayerProgressionCalculator.Calculate(
             BuildSyntheticGames(runs: 300, genres: 12, platforms: 1, platinums: 30));
         Assert.That(missingPlatform.RankTier, Is.EqualTo(3));
         Assert.That(missingPlatform.RankTitle, Is.EqualTo("Tryhard"));
         Assert.That(missingPlatform.NextRankTitle, Is.EqualTo("Cria de Lan House"));
 
-        // 300 runs, 12 genres, 6 platforms, 0 platinums -> held at Cria de Lan House (4/11)
         var missingPlatinums = PlayerProgressionCalculator.Calculate(
             BuildSyntheticGames(runs: 300, genres: 12, platforms: 6, platinums: 0));
         Assert.That(missingPlatinums.RankTier, Is.EqualTo(4));
         Assert.That(missingPlatinums.RankTitle, Is.EqualTo("Cria de Lan House"));
         Assert.That(missingPlatinums.NextRankTitle, Is.EqualTo("Parte do Sofá"));
 
-        // 300 runs, 12 genres, 6 platforms, 29 platinums -> held at Sem Família (10/11)
         var missingOnePlatinum = PlayerProgressionCalculator.Calculate(
             BuildSyntheticGames(runs: 300, genres: 12, platforms: 6, platinums: 29));
         Assert.That(missingOnePlatinum.RankTier, Is.EqualTo(10));

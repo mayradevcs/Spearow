@@ -1,6 +1,5 @@
 namespace Domain.Entities;
 
-/// <summary>O jogo do momento no topo do Início. Existe no máximo um; sem ele, vale o padrão do site.</summary>
 public sealed class HomeHighlight
 {
     private HomeHighlight() { }

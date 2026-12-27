@@ -17,7 +17,6 @@ const PRIMARY = `${BASE} bg-[#38BDF8]/15 text-[#7DD3FC]`;
 const NEUTRAL = `${BASE} bg-white/[0.06] text-slate-400`;
 const DANGER = `${BASE} bg-rose-500/15 text-rose-200`;
 
-/** Botões de amizade: trava clique duplo, mostra erro e confirma antes de desfazer. */
 export function FriendActions({
   status,
   name,
@@ -30,7 +29,7 @@ export function FriendActions({
   const [busy, setBusy] = useState(false);
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const size = compact ? "px-2.5 py-1 text-[11px]" : "px-3.5 py-1.5 text-xs";
+  const size = compact ? "px-2.5 py-1 text-[0.6875rem]" : "px-3.5 py-1.5 text-xs";
 
   const run = async (action: () => Promise<void> | void) => {
     setError(null);
@@ -87,7 +86,7 @@ export function FriendActions({
 
         {status === "OutgoingPending" && (
           <>
-            <span className="text-[11px] text-slate-400">Pedido enviado</span>
+            <span className="text-[0.6875rem] text-slate-400">Pedido enviado</span>
             {onCancelOrDecline &&
               button("", NEUTRAL, () => void run(onCancelOrDecline), `Cancelar pedido para ${name}`, <X className="h-3.5 w-3.5" />)}
           </>
@@ -95,7 +94,7 @@ export function FriendActions({
 
         {status === "Accepted" &&
           (!onRemove ? (
-            <span className="text-[11px] text-slate-400">Amigos</span>
+            <span className="text-[0.6875rem] text-slate-400">Amigos</span>
           ) : confirmingRemoval ? (
             <>
               {button("Remover", DANGER, () => void run(onRemove), `Confirmar remoção de ${name}`)}
@@ -106,7 +105,7 @@ export function FriendActions({
           ))}
       </div>
       {error && (
-        <p role="alert" className="text-[11px] text-rose-300">
+        <p role="alert" className="text-[0.6875rem] text-rose-300">
           {error}
         </p>
       )}

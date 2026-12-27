@@ -20,7 +20,7 @@ function FeedView({ items, isLoading, isError = false, now }: FeedViewProps) {
   return (
     <section className="mx-auto max-w-3xl space-y-6">
       <header className="rounded-xl border border-white/10 bg-[#111622] p-5 sm:p-6 space-y-1.5">
-        <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#38BDF8]">
+        <p className="font-hud-mono text-[0.6875rem] uppercase tracking-widest text-[#38BDF8]">
           [ TELEMETRIA // AMIGOS ]
         </p>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">

@@ -32,7 +32,6 @@ export function ProfileCompletedDiaryCard({
     [diaryGroups]
   );
 
-  // Mostra só as linhas inteiras que cabem na altura; o resto abre no diário completo.
   const listRef = useRef<HTMLDivElement>(null);
   const [previewLimit, setPreviewLimit] = useState(9);
   const previewDiaryGroups = useMemo(
@@ -46,11 +45,9 @@ export function ProfileCompletedDiaryCard({
     const height = (selector: string) =>
       list.querySelector<HTMLElement>(selector)?.getBoundingClientRect().height ?? 0;
     const update = () => {
-      // Em coluna única a lista tem teto em vez de altura: mede pelo teto, não pelo conteúdo.
       const teto = parseFloat(getComputedStyle(list).maxHeight);
       const fit = countDiaryRunsThatFit(
         diaryGroups,
-        // O link vem depois das linhas: a altura dele (com o respiro) fica reservada.
         (Number.isNaN(teto) ? list.clientHeight : teto) - height("[data-diary-open]") - 16,
         height("[data-diary-preview-row]"),
         height("[data-diary-preview-group-heading]")
@@ -63,7 +60,6 @@ export function ProfileCompletedDiaryCard({
     return () => observer.disconnect();
   }, [diaryGroups, isLoading]);
 
-  // Lista cortada: a sobra (menor que uma linha) é repartida para o link fechar junto com a coluna ao lado.
   const cortada = previewLimit < totalDiaryRuns;
 
   return (
@@ -105,7 +101,7 @@ export function ProfileCompletedDiaryCard({
             >
               {previewDiaryGroups.map((group) => (
                 <div key={group.key} data-testid={`diary-year-group-${group.key}`} className={cortada ? "contents" : undefined}>
-                  <div data-diary-preview-group-heading="true" className="font-hud-mono flex h-8 items-center gap-2 border-b border-white/[0.14] text-[11px] text-slate-400">
+                  <div data-diary-preview-group-heading="true" className="font-hud-mono flex h-8 items-center gap-2 border-b border-white/[0.14] text-[0.6875rem] text-slate-400">
                     <span className="text-sm font-medium text-[#F8FAFC]">{group.label}</span>
                     <span>
                       {group.totalInYear} {group.totalInYear === 1 ? "zerado" : "zerados"}
@@ -116,7 +112,6 @@ export function ProfileCompletedDiaryCard({
                   ))}
                 </div>
               ))}
-              {/* Tudo daqui é medido junto, para as linhas não empurrarem o link para fora. */}
               <div data-diary-open className="mt-4 shrink-0">
                 {totalDiaryRuns > 0 && (
                   <button
@@ -131,7 +126,6 @@ export function ProfileCompletedDiaryCard({
                     <span aria-hidden="true">→</span>
                   </button>
                 )}
-                {/* Poucos zerados: lembra de registrar os antigos. */}
                 {totalDiaryRuns > 0 && totalDiaryRuns <= 5 && onAddCompleted && (
                   <div className="mt-8 space-y-2">
                     <p className="text-sm font-medium text-[#F8FAFC]">Zerou outros antes?</p>

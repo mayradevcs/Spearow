@@ -48,7 +48,6 @@ public static class PlayerArchetypeCalculator
 
         var ordered = qualified
             .OrderBy(t => ArchetypeCatalog.GetRarityRank(t.Rarity))
-            // Profissional é o mais difícil: vence os outros Épicos qualquer que seja a pontuação.
             .ThenByDescending(t => t.Code == "profissional")
             .ThenByDescending(t => t.Score)
             .ThenBy(t => t.Code, StringComparer.Ordinal)
@@ -56,7 +55,7 @@ public static class PlayerArchetypeCalculator
 
         return new PlayerArchetypeSummary(
             Primary: ordered.FirstOrDefault(),
-            Secondary: ordered.Skip(1).Take(2).ToList(),
+            Secondary: [.. ordered.Skip(1).Take(2)],
             IsCalibrating: isCalibrating,
             CompletedRunsCount: totalCompletedRuns,
             MinimumCompletedRunsRequired: MinimumCompletedRuns);

@@ -66,14 +66,12 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
       await screen.findByText(/SEU DIÁRIO DE CAMPANHAS/i)
     ).toBeInTheDocument();
 
-    // Navbar exclusiva de visitante
     expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
     expect(
       screen.getAllByRole("button", { name: "Cadastre-se já" }).length
     ).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole("button", { name: /@/ })).not.toBeInTheDocument();
 
-    // Feed público offline exibe estado de erro explícito sem mascarar como vazio
     expect(await screen.findByTestId("landing-feed-error")).toBeInTheDocument();
     expect(
       screen.getByText(/Não foi possível carregar o feed público agora/i)

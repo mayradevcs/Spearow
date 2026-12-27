@@ -86,7 +86,7 @@ export function RankCatalogModal({
                       <div className="min-w-0 flex-1 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
-                            <span className="font-hud-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
+                            <span className="font-hud-mono text-[0.625rem] uppercase tracking-widest text-[#38BDF8]">
                               SEU NÍVEL ATUAL · [{progression.rankTier}/
                               {progression.maxRankTier}]
                             </span>
@@ -106,7 +106,7 @@ export function RankCatalogModal({
                         </p>
 
                         <div className="space-y-1.5">
-                          <div className="flex items-center justify-between font-hud-mono text-[10px] uppercase tracking-wider text-zinc-400">
+                          <div className="flex items-center justify-between font-hud-mono text-[0.625rem] uppercase tracking-wider text-zinc-400">
                             <span>
                               {progression.nextRankTitle
                                 ? `Próximo nível: ${progression.nextRankTitle}`
@@ -130,7 +130,7 @@ export function RankCatalogModal({
                               key={counter.label}
                               className="rounded-lg border border-white/[0.08] bg-[#111622] px-2.5 py-1.5"
                             >
-                              <p className="font-hud-mono text-[9px] uppercase tracking-wider text-zinc-500">
+                              <p className="font-hud-mono text-[0.5625rem] uppercase tracking-wider text-zinc-500">
                                 {counter.label}
                               </p>
                               <p className="font-hud-mono text-sm font-bold tabular-nums text-zinc-100">
@@ -142,7 +142,7 @@ export function RankCatalogModal({
                       </div>
                     </div>
 
-                    <p className="mt-3 border-t border-white/[0.07] pt-3 text-[11px] leading-relaxed text-zinc-400">
+                    <p className="mt-3 border-t border-white/[0.07] pt-3 text-[0.6875rem] leading-relaxed text-zinc-400">
                       <strong className="text-zinc-200">Como funciona:</strong>{" "}
                       cada nível exige cumprir simultaneamente os requisitos de{" "}
                       <span className="text-zinc-200">jogos zerados</span>,{" "}
@@ -157,11 +157,11 @@ export function RankCatalogModal({
 
                   <section className="space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <h4 className="font-hud-mono flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-zinc-300">
+                      <h4 className="font-hud-mono flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-widest text-zinc-300">
                         <Trophy className="h-3.5 w-3.5 text-[#8B5CF6]" />
                         <span>Todos os níveis ({RANK_CATALOG.length})</span>
                       </h4>
-                      <span className="font-hud-mono text-[10px] text-zinc-500">
+                      <span className="font-hud-mono text-[0.625rem] text-zinc-500">
                         Noob → Fearow
                       </span>
                     </div>

@@ -16,7 +16,6 @@ public static class TwoFactorLimits
 
 public sealed record RegisterRequest(
     [Required, MaxLength(User.MaxDisplayNameLength)] string DisplayName,
-    // +1 pelo "@" que a normalização tira.
     [Required, MaxLength(User.MaxUsernameLength + 1)] string Username,
     [Required, EmailAddress] string Email,
     [Required, MinLength(8), MaxLength(PasswordLimits.MaxLength)] string Password);

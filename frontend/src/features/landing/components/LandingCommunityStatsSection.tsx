@@ -35,7 +35,7 @@ export function LandingCommunityStatsSection({
       />
       <div className="relative z-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-2 max-w-xl">
-          <p className="font-hud-mono inline-flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#10B981]">
+          <p className="font-hud-mono inline-flex items-center gap-2 text-[0.6875rem] uppercase tracking-widest text-[#10B981]">
             <span className="h-2 w-2 rounded-full bg-[#10B981]" />
             [ COMUNIDADE SPEAROW ]
           </p>
@@ -51,7 +51,7 @@ export function LandingCommunityStatsSection({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:min-w-[440px]">
           <div className="rounded-xl border border-[#38BDF8]/35 bg-[#161C2B]/90 backdrop-blur-sm p-4 hud-glow-cyan">
             <div className="flex items-center justify-between text-[#38BDF8]">
-              <span className="font-hud-mono text-[10px] uppercase tracking-wider">
+              <span className="font-hud-mono text-[0.625rem] uppercase tracking-wider">
                 Membros
               </span>
               <Users className="h-4 w-4" />
@@ -62,14 +62,14 @@ export function LandingCommunityStatsSection({
             >
               {showPlaceholder ? "—" : communityStats.memberCount}
             </p>
-            <p className="font-hud-mono mt-1 text-[10px] text-zinc-400">
+            <p className="font-hud-mono mt-1 text-[0.625rem] text-zinc-400">
               contas criadas
             </p>
           </div>
 
           <div className="rounded-xl border border-white/10 bg-[#161C2B]/90 backdrop-blur-sm p-4">
             <div className="flex items-center justify-between text-[#8B5CF6]">
-              <span className="font-hud-mono text-[10px] uppercase tracking-wider">
+              <span className="font-hud-mono text-[0.625rem] uppercase tracking-wider">
                 Sessões
               </span>
               <Gamepad2 className="h-4 w-4" />
@@ -77,14 +77,14 @@ export function LandingCommunityStatsSection({
             <p className="mt-2 text-3xl sm:text-4xl font-bold text-zinc-100 tabular-nums">
               {showPlaceholder ? "—" : communityStats.totalSessionsLogged}
             </p>
-            <p className="font-hud-mono mt-1 text-[10px] text-zinc-400">
+            <p className="font-hud-mono mt-1 text-[0.625rem] text-zinc-400">
               registradas no diário
             </p>
           </div>
 
           <div className="rounded-xl border border-white/10 bg-[#161C2B]/90 backdrop-blur-sm p-4">
             <div className="flex items-center justify-between text-[#10B981]">
-              <span className="font-hud-mono text-[10px] uppercase tracking-wider">
+              <span className="font-hud-mono text-[0.625rem] uppercase tracking-wider">
                 Zerados
               </span>
               <Trophy className="h-4 w-4" />
@@ -92,7 +92,7 @@ export function LandingCommunityStatsSection({
             <p className="mt-2 text-3xl sm:text-4xl font-bold text-zinc-100 tabular-nums">
               {showPlaceholder ? "—" : communityStats.totalGamesCompleted}
             </p>
-            <p className="font-hud-mono mt-1 text-[10px] text-zinc-400">
+            <p className="font-hud-mono mt-1 text-[0.625rem] text-zinc-400">
               campanhas concluídas
             </p>
           </div>
@@ -106,7 +106,7 @@ export function LandingCommunityStatsSection({
       )}
 
       <div className="relative z-10 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-        <span className="font-hud-mono text-[11px] text-zinc-300">
+        <span className="font-hud-mono text-[0.6875rem] text-zinc-300">
           Crie sua estante gratuita e comece seu primeiro checkpoint hoje.
         </span>
         <motion.button

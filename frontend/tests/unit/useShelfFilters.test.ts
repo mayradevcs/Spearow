@@ -106,7 +106,6 @@ describe("useShelfFilters", () => {
   test("filtra por título/estúdio e combina Plataforma + Gênero + Tema + Estúdio", () => {
     const { result } = renderHook(() => useShelfFilters(richEntries));
 
-    // Busca por estúdio
     act(() => {
       result.current.setQuery("Bloober");
     });
@@ -116,14 +115,12 @@ describe("useShelfFilters", () => {
     expect(result.current.hasActiveFilters).toBe(true);
     expect(result.current.activeFilterChips).toHaveLength(1);
 
-    // Limpar filtros
     act(() => {
       result.current.resetFilters();
     });
     expect(result.current.filteredEntries).toHaveLength(3);
     expect(result.current.hasActiveFilters).toBe(false);
 
-    // Combinação múltipla
     act(() => {
       result.current.setPlatform("PC");
       result.current.setGenre("RPG");

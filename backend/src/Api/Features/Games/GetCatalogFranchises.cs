@@ -57,11 +57,10 @@ public static class GetCatalogFranchises
                 item.Slug.Contains(query, StringComparison.OrdinalIgnoreCase));
         }
 
-        IReadOnlyList<FranchiseItemResponse> result = grouped
+        IReadOnlyList<FranchiseItemResponse> result = [.. grouped
             .OrderByDescending(item => item.Count)
             .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
-            .Take(MaxFranchiseResults)
-            .ToList();
+            .Take(MaxFranchiseResults)];
 
         return TypedResults.Ok(result);
     }

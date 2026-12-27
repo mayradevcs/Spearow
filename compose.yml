@@ -1,8 +1,5 @@
-# Produção. Uso: docker compose -f compose.yml up -d --build
-# Em desenvolvimento use compose.local.yml.
 name: spearow-prod
 
-# Sem rotação, o log padrão do Docker cresce até encher o disco.
 x-logging: &logging
   driver: json-file
   options:
@@ -30,7 +27,6 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:?Defina RESEND_API_KEY}
       RESEND_FROM: ${RESEND_FROM:?Defina RESEND_FROM com um domínio verificado no Resend}
       CatalogSeed__CsvPath: /app/seed/hltb-seed.csv
-      # Só para criar a conta do Dono na primeira subida; depois pode sair do .env.
       Owner__Email: ${Owner__Email:-}
       Owner__Password: ${Owner__Password:-}
     volumes:
@@ -43,7 +39,6 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      # A imagem do ASP.NET não tem curl nem wget. Usa bash: variantes Alpine ou chiseled não têm.
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q ' 200 ' <&3"]
       interval: 30s
       timeout: 5s
@@ -75,11 +70,9 @@ services:
       retries: 3
     networks:
       default:
-      # O Nginx master da VPS alcança o site em http://spearow-web:8080.
       proxy:
         aliases: [spearow-web]
 
-  # Só roda sob demanda, chamado por deploy/backup.sh e deploy/restore.sh.
   backup:
     build: ./deploy/backup
     profiles: [tools]

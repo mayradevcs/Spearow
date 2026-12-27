@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using Api.Features.Games;
-using Api.Features.Sessions;
 using Api.Features.Shelf;
 using Application.Abstractions;
 using Application.Contracts;
@@ -11,7 +10,6 @@ using Infrastructure.Data;
 using Infrastructure.ExternalApis.Durations;
 using Infrastructure.ExternalApis.Igdb;
 using Infrastructure.Persistence.Seed;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -156,14 +154,12 @@ public class HybridDurationCatalogTests
             NullLogger<IgdbTimeToBeatProvider>.Instance);
         var composite = new CompositeGameDurationProvider(seedProvider, igdbProvider);
 
-        // 1. Seed hit must NOT call IGDB
         var fromSeed = await composite.ResolveAsync(14593, "Hollow Knight", 2017, "Team Cherry");
         Assert.That(fromSeed, Is.Not.Null);
         Assert.That(fromSeed!.Source, Is.EqualTo("seed"));
         Assert.That(fromSeed.MainStoryMinutes, Is.EqualTo(1620));
         Assert.That(handler.TimeToBeatRequests, Is.EqualTo(0));
 
-        // 2. Seed miss falls back to IGDB /v4/game_time_to_beats
         var fromIgdb = await composite.ResolveAsync(999001, "Unknown Indie Gem", 2025, "Indie Dev");
         Assert.That(fromIgdb, Is.Not.Null);
         Assert.That(fromIgdb!.Source, Is.EqualTo("igdb"));
@@ -174,7 +170,6 @@ public class HybridDurationCatalogTests
         Assert.That(handler.TokenRequests, Is.EqualTo(1));
         Assert.That(handler.LastTimeToBeatBody, Does.Contain("where game_id = 999001 & count > 0;"));
 
-        // 3. Cached token is reused on subsequent call, and HTTP failure returns null safely
         handler.SimulateServerError = true;
         var failedCall = await composite.ResolveAsync(999002, "Another Missing Game", 2025, null);
         Assert.That(failedCall, Is.Null);
@@ -302,7 +297,6 @@ public class HybridDurationCatalogTests
 
         var client = factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
-        // Lazy sync via AddGameToShelf
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
             new ShelfPost(185258, "Alan Wake 2", "alan-wake-2", null, 2023, Developer: "Remedy Entertainment"));
@@ -315,30 +309,25 @@ public class HybridDurationCatalogTests
         Assert.That(added.CompletionistMinutes, Is.EqualTo(1980));
         Assert.That(added.DurationSource, Is.EqualTo("seed"));
 
-        // Verify GetMyShelf returns duration fields
         var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         var shelfItem = shelf!.Items.Single(s => s.GameId == added.GameId);
         Assert.That(shelfItem.MainStoryMinutes, Is.EqualTo(1140));
         Assert.That(shelfItem.DurationSource, Is.EqualTo("seed"));
 
-        // Verify GetGameDetails returns duration fields
         var details = await client.GetFromJsonAsync<GetGameDetails.Response>($"/api/games/{added.GameId}");
         Assert.That(details, Is.Not.Null);
         Assert.That(details!.DurationSource, Is.EqualTo("seed"));
 
-        // Negative validation returns 400
         var invalidPatch = await client.PatchAsJsonAsync(
             $"/api/games/{added.GameId}/durations",
             new UpdateGameDurations.Request(-10, 1500, 1980));
         Assert.That(invalidPatch.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
-        // Nonexistent game returns 404
         var missingPatch = await client.PatchAsJsonAsync(
             $"/api/games/{Guid.NewGuid()}/durations",
             new UpdateGameDurations.Request(100, 200, 300));
         Assert.That(missingPatch.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
 
-        // Valid manual update sets durationSource = "manual"
         var validPatch = await client.PatchAsJsonAsync(
             $"/api/games/{added.GameId}/durations",
             new UpdateGameDurations.Request(1200, 1620, 2100));
@@ -351,13 +340,11 @@ public class HybridDurationCatalogTests
         Assert.That(updated.CompletionistMinutes, Is.EqualTo(2100));
         Assert.That(updated.DurationSource, Is.EqualTo("manual"));
 
-        // Verify catalog reflects manual update
         var catalog = await client.GetFromJsonAsync<List<Application.DTOs.CatalogListItemDto>>("/api/catalog");
         var catalogItem = catalog!.Single(c => c.Id == added.GameId);
         Assert.That(catalogItem.MainStoryMinutes, Is.EqualTo(1200));
         Assert.That(catalogItem.DurationSource, Is.EqualTo("manual"));
 
-        // Verify LogSession also triggers lazy sync even when no duration exists (DurationSyncedAtUtc != null)
         var sessionResp = await client.PostAsJsonAsync(
             "/api/sessions",
             new SessionPost(IgdbId: 777888, Title: "Unlisted Test Game", Slug: "unlisted-test-game", DurationMinutes: 60));
@@ -418,7 +405,6 @@ public class HybridDurationCatalogTests
         Assert.That(spiderMan.DurationSource, Is.EqualTo("seed"));
         Assert.That(spyDurationProvider.ResolveCallCount, Is.EqualTo(0));
 
-        // Adding a game to shelf must still invoke IGameDurationProvider to enrich durations
         var authClient = factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
         var addResp = await authClient.PostAsJsonAsync(
             "/api/shelf",

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { PlatformIcon } from "./PlatformIcon";
 
-/** Botão de escolha única, igual em toda a ficha e nas janelas da estante. */
 export function ChoiceButton({
   checked,
   disabled,
@@ -29,7 +28,6 @@ export function ChoiceButton({
   );
 }
 
-/** A pergunta "onde você joga?", feita quando o jogo sai de "Quero Jogar". */
 export function PlatformChoice({
   options,
   value,

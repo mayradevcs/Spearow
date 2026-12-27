@@ -22,7 +22,6 @@ public sealed class UserGame
     public string? PlayedPlatform { get; private set; }
     public int? CompletionYear { get; private set; }
     public string? LastCheckpointNote { get; private set; }
-    /// <summary>Quando a nota atual foi escrita ao pausar; nulo se ela veio de outro lugar.</summary>
     public DateTimeOffset? PauseNoteAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public IReadOnlyList<CampaignRun> Runs => _runs;
@@ -162,14 +161,6 @@ public sealed class UserGame
         return run;
     }
 
-    /// <summary>
-    /// Concede XP às runs zeradas que ainda não têm: 100% na primeira conclusão do jogo,
-    /// 50% em replay noutra plataforma e valor fixo em replay numa plataforma já zerada.
-    /// Valores já gravados nunca são recalculados.
-    /// </summary>
-    /// <param name="completedInAnotherVersion">
-    /// O jogador já zerou o original ou um remaster deste jogo: a primeira conclusão aqui vale 50%.
-    /// </param>
     public void AwardRunXp(
         int? mainStoryMinutes,
         int? explorerMinutes,
@@ -199,10 +190,6 @@ public sealed class UserGame
         }
     }
 
-    /// <param name="isLatestSession">
-    /// Falso em sessão retroativa: ela não substitui a última nota nem volta a data da estante.
-    /// </param>
-    /// <param name="platform">Só é usada quando o jogo ainda não tem plataforma (saindo de "Quero Jogar").</param>
     public void OnSessionRecorded(
         string? checkpointNote,
         DateTimeOffset playedAt,
@@ -322,7 +309,6 @@ public sealed class UserGame
 
         if (cleanNote is not null)
         {
-            // Salvar de novo o mesmo texto num jogo já pausado não muda a data da nota.
             if (newStatus != GameStatus.Paused)
             {
                 PauseNoteAt = cleanNote == LastCheckpointNote ? PauseNoteAt : null;

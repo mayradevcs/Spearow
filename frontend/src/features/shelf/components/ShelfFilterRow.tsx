@@ -163,7 +163,7 @@ export function ShelfFilterRow({
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.92 }}
                     onClick={chip.onClear}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2 py-0.5 text-[11px] font-medium text-[#BAE6FD] transition-colors hover:border-[#38BDF8]/65 hover:text-white"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/10 px-2 py-0.5 text-[0.6875rem] font-medium text-[#BAE6FD] transition-colors hover:border-[#38BDF8]/65 hover:text-white"
                   >
                     <span>{chip.label}</span>
                     <X className="h-3 w-3 opacity-80" />
@@ -174,7 +174,7 @@ export function ShelfFilterRow({
               <button
                 type="button"
                 onClick={onResetAllFilters}
-                className="font-hud-mono inline-flex items-center gap-1 text-[11px] text-zinc-400 transition-colors hover:text-[#38BDF8]"
+                className="font-hud-mono inline-flex items-center gap-1 text-[0.6875rem] text-zinc-400 transition-colors hover:text-[#38BDF8]"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>Limpar filtros</span>

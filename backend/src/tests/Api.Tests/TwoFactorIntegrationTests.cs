@@ -29,7 +29,6 @@ public class TwoFactorIntegrationTests
         _connection.Open();
         _emailSender = new CapturingEmailSender();
         _factory = ApiTestHost.CreateFactory(_connection, _emailSender);
-        // O cookie de sessão é Secure: só volta em https, como no site.
         _factory.ClientOptions.BaseAddress = new Uri("https://localhost");
     }
 
@@ -48,7 +47,6 @@ public class TwoFactorIntegrationTests
         Assert.That(await LoginStatusAsync(client, null), Is.EqualTo(HttpStatusCode.PreconditionRequired));
         Assert.That(await LoginStatusAsync(client, "000000x"), Is.EqualTo(HttpStatusCode.UnprocessableEntity));
 
-        // O da ativação já foi gasto; o da janela seguinte ainda é aceito.
         var next = Code(secret, 30);
         Assert.That(await LoginStatusAsync(client, next), Is.EqualTo(HttpStatusCode.OK));
         Assert.That(await LoginStatusAsync(client, next), Is.EqualTo(HttpStatusCode.UnprocessableEntity));

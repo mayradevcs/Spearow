@@ -13,7 +13,6 @@ const ASSIGNABLE: UserRole[] = ["Player", "Contributor", "Moderator", "Admin"];
 
 interface PersonDialogProps {
   username: string;
-  /** Cargo só se muda na aba Equipe. */
   allowRoleChange?: boolean;
   onClose: () => void;
 }
@@ -88,7 +87,7 @@ function PersonDetails({ detail, allowRoleChange }: { detail: StaffPersonDetail;
 
       {detail.canModerate && removable.some(([, , filled]) => filled) && (
         <div className="font-hud-mono flex flex-wrap items-center gap-1 text-xs">
-          <span className="mr-2 text-[11px] uppercase tracking-wider text-zinc-400">Remover do perfil</span>
+          <span className="mr-2 text-[0.6875rem] uppercase tracking-wider text-zinc-400">Remover do perfil</span>
           {removable.filter(([, , filled]) => filled).map(([field, label]) => (
             <button key={field} type="button" disabled={clearContent.isPending} onClick={() => clearContent.mutate(field)} className="hud-cut-sm h-8 bg-white/[0.06] px-3 text-zinc-200 hover:bg-white/[0.14]">
               {label}
@@ -102,7 +101,7 @@ function PersonDetails({ detail, allowRoleChange }: { detail: StaffPersonDetail;
       <form onSubmit={confirm} className="space-y-4">
         {allowRoleChange && detail.canChangeRole && (
           <div className="space-y-2">
-            <p className="font-hud-mono text-[11px] uppercase tracking-wider text-zinc-400">Cargo</p>
+            <p className="font-hud-mono text-[0.6875rem] uppercase tracking-wider text-zinc-400">Cargo</p>
             <div role="group" aria-label="Cargo" className="font-hud-mono grid grid-cols-4 gap-1">
               {ASSIGNABLE.map((option) => (
                 <button key={option} type="button" aria-pressed={option === role} onClick={() => setRole(option)} className={`hud-cut-sm h-9 text-xs ${option === role ? "bg-[#8B5CF6] font-semibold text-white" : "bg-white/[0.05] text-zinc-400 hover:text-white"}`}>

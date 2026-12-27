@@ -2,7 +2,6 @@ using System.Threading.RateLimiting;
 
 namespace Api.Extensions;
 
-/// <summary>A IGDB aceita 4 requisições por segundo por credencial; o excedente espera na fila.</summary>
 internal sealed class IgdbRateLimitHandler : DelegatingHandler
 {
     private static readonly TokenBucketRateLimiter Limiter = new(new TokenBucketRateLimiterOptions

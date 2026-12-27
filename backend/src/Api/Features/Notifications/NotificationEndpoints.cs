@@ -81,7 +81,6 @@ public static class NotificationEndpoints
         var items = rawItems
             .Select(n =>
             {
-                // Quem recebe o aviso não vê qual pessoa da equipe o advertiu ou decidiu a sugestão.
                 var anonymous = n.Type is NotificationType.Warning
                     or NotificationType.SuggestionApproved or NotificationType.SuggestionRejected;
                 return new NotificationItemDto(

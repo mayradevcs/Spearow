@@ -39,7 +39,6 @@ export async function fetchPublicFeed(
   return sortFeedNewestFirst(items);
 }
 
-/** Novidades dos amigos nos últimos 14 dias, já em ordem do servidor. */
 export function useFriendsFeedQuery() {
   const { apiClient } = useAuth();
   return useQuery({

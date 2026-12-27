@@ -21,10 +21,10 @@ public class GameAndShelfDomainTests
             versionParentId: null);
 
         Assert.That(game.Id.Version, Is.EqualTo(7));
-        Assert.That(game.OfficialPlatforms, Is.EquivalentTo(new[] { "PC", "PlayStation 5" }));
+        Assert.That(game.OfficialPlatforms, Is.EquivalentTo(["PC", "PlayStation 5"]));
         Assert.That(
             Game.GetAvailableShelfPlatforms(game.OfficialPlatforms),
-            Is.EqualTo(new[] { "PC", "PlayStation 5", "Portátil", "Emulador" }));
+            Is.EqualTo(["PC", "PlayStation 5", "Portátil", "Emulador"]));
 
         var consoleOnly = Game.Create(
             igdbId: 40001,
@@ -37,10 +37,10 @@ public class GameAndShelfDomainTests
             igdbGameType: 0,
             versionParentId: null);
 
-        Assert.That(consoleOnly.OfficialPlatforms, Is.EqualTo(new[] { "PS2", "PSP", "DS", "Retrô" }));
+        Assert.That(consoleOnly.OfficialPlatforms, Is.EqualTo(["PS2", "PSP", "DS", "Retrô"]));
         Assert.That(
             Game.GetAvailableShelfPlatforms(consoleOnly.OfficialPlatforms),
-            Is.EqualTo(new[] { "PS2", "PSP", "DS", "Retrô", "PC", "Portátil", "Emulador" }));
+            Is.EqualTo(["PS2", "PSP", "DS", "Retrô", "PC", "Portátil", "Emulador"]));
     }
 
     [Test]
@@ -63,7 +63,7 @@ public class GameAndShelfDomainTests
         Assert.That(user.UpdatedAtUtc, Is.EqualTo(completedAt));
         Assert.That(user.Bio, Is.EqualTo("Foco em RPGs"));
         Assert.That(user.FavoritePlatform, Is.EqualTo("PC"));
-        Assert.That(user.OwnedPlatforms, Is.EqualTo(new[] { "PC", "Switch" }));
+        Assert.That(user.OwnedPlatforms, Is.EqualTo(["PC", "Switch"]));
 
         var later = completedAt.AddMinutes(10);
         user.CompleteOnboarding(later);

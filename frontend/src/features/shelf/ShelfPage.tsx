@@ -85,7 +85,6 @@ export function ShelfPage({
     );
   };
 
-  // Os cards de DLC ficam fora da edição em massa: ela mudaria o status do jogo base.
   const baseEntries = ctrl.filteredEntries.filter((e) => !(e as ShelfEntryWithDlc).dlc);
   const bulk = useShelfBulkEdit({
     effectiveShelf: actions.effectiveShelf,

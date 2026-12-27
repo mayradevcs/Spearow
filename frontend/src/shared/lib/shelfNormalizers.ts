@@ -90,7 +90,6 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
       : normalizeRunPlatform(raw.platform) === "Emulador"
         ? "Emulador"
         : null;
-  // "Quero Jogar" não tem plataforma.
   const activePlatform =
     status === "quero-jogar"
       ? ""

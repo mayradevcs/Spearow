@@ -18,7 +18,6 @@ public sealed partial class User
 
     private const string BlockedWordMessage = "tem uma palavra que não é aceita no Spearow.";
 
-    // Nomes que se passariam pelo site ou pela equipe.
     private static readonly HashSet<string> ReservedUsernames =
         ["admin", "suporte", "spearow", "moderador", "contribuidor", "colaborador"];
 
@@ -31,18 +30,15 @@ public sealed partial class User
         "minimal"
     };
 
-    /// <summary>Caminho das fotos enviadas; quem grava o arquivo é o servidor.</summary>
     public const string AvatarPathPrefix = "/api/media/avatars/";
 
     private User() { }
 
-    // Exige ao menos uma letra ou número para "." e ".." não virarem rota.
     [GeneratedRegex("^(?=.*[a-z0-9])[a-z0-9.-]{3,20}$")]
     private static partial Regex UsernamePattern();
 
     public Guid Id { get; private set; }
     public UserRole Role { get; private set; }
-    /// <summary>HMAC do último IP que entrou; usado só se a conta for banida.</summary>
     public string? LastIpHash { get; private set; }
     public string DisplayName { get; private set; } = string.Empty;
     public string Username { get; private set; } = string.Empty;
@@ -99,7 +95,6 @@ public sealed partial class User
         return Build(cleanDisplay, cleanHandle, cleanEmail, createdAtUtc);
     }
 
-    /// <summary>A conta do Dono, criada pelo próprio site: é a única que pode usar o nome reservado.</summary>
     public static User CreateOwner(string email, DateTimeOffset createdAtUtc)
     {
         var owner = Build("Spearow", "spearow", email.Trim().ToLowerInvariant(), createdAtUtc);
@@ -131,9 +126,6 @@ public sealed partial class User
             OnboardingCompletedAtUtc = null
         };
 
-    /// <summary>
-    /// Atualiza dados editáveis do perfil. O Username só muda por <see cref="ChangeUsername"/>.
-    /// </summary>
     public void UpdateProfile(
         string displayName,
         string? bio,
@@ -306,14 +298,12 @@ public sealed partial class User
               ?? throw new DomainException("Escolha uma plataforma da lista.");
 
     private static List<string> NormalizeOwnedPlatforms(IEnumerable<string> ownedPlatforms) =>
-        ownedPlatforms
+        [.. ownedPlatforms
             .Where(p => !string.IsNullOrWhiteSpace(p))
-            // Só a lista do site: o que vier de fora é ignorado.
             .Select(PlatformNormalizer.NormalizeOptionalUserPlatform)
             .OfType<string>()
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Take(20)
-            .ToList();
+            .Take(20)];
 
     private static void EnsureNoBlockedWord(string text, string field, string subject)
     {
@@ -323,7 +313,6 @@ public sealed partial class User
         }
     }
 
-    /// <summary>Por que um campo ("Username", "Nome" ou "Bio") não aceitaria o texto; nulo se aceitaria.</summary>
     public static string? ProblemWith(string field, string text)
     {
         try
@@ -394,7 +383,6 @@ public sealed partial class User
             return null;
         }
 
-        // Só a própria foto: nem link externo, nem o arquivo de outro jogador.
         var trimmed = rawAvatarUrl.Trim();
         if (trimmed.StartsWith($"{AvatarPathPrefix}{Id:N}.webp", StringComparison.Ordinal))
         {
@@ -407,7 +395,6 @@ public sealed partial class User
     public void SetPasswordHash(string passwordHash) => PasswordHash = passwordHash;
     public void RecordIp(string ipHash) => LastIpHash = ipHash;
 
-    /// <summary>A equipe muda o cargo; o de Dono só nasce na criação da conta.</summary>
     public void ChangeRole(UserRole role)
     {
         if (Role == UserRole.Owner || role == UserRole.Owner)
@@ -418,7 +405,6 @@ public sealed partial class User
         Role = role;
     }
 
-    /// <summary>A equipe tira um conteúdo ofensivo sem precisar punir.</summary>
     public void ClearByStaff(bool bio, bool avatar, bool displayName)
     {
         if (bio) Bio = null;
@@ -441,7 +427,6 @@ public sealed partial class User
         FriendListVisibility = friendListVisibility;
     }
 
-    /// <summary>Troca o username; o anterior fica livre para qualquer pessoa.</summary>
     public void ChangeUsername(string raw, DateTimeOffset now)
     {
         var handle = NormalizeUsername(raw);
@@ -462,7 +447,6 @@ public sealed partial class User
         UsernameChangedAtUtc = now.ToUniversalTime();
     }
 
-    /// <summary>Aplica um e-mail cujo código de confirmação já foi validado.</summary>
     public void ChangeEmail(string confirmedEmail)
     {
         Email = confirmedEmail;

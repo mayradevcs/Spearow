@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-/** Fileira que rola para o lado: diz se há para onde ir e avança uma fração da largura visível. */
 export function useRowScroll<T extends HTMLElement>(step: number) {
   const track = useRef<T>(null);
   const [edges, setEdges] = useState({ start: true, end: false });

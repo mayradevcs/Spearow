@@ -4,7 +4,6 @@ namespace Domain.Entities;
 
 public sealed partial class Game
 {
-    /// <summary>Plataformas corrigidas pela equipe: o catálogo não mexe mais nelas.</summary>
     public bool PlatformsLocked { get; private set; }
 
     public void CorrectPlatforms(IReadOnlyCollection<string> current, IEnumerable<string> add, IEnumerable<string> remove)

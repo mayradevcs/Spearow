@@ -44,24 +44,20 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         var (clientB, authB) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "bob_req@spearow.app", "bob.req", "Bob");
         var (clientC, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "carol_req@spearow.app", "carol.req", "Carol");
 
-        // Bloqueia auto-amizade
         var selfReq = await clientA.PostAsync($"/api/friends/requests/{authA.PlayerId}", null);
         Assert.That(selfReq.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
-        // A envia pedido para B -> Pending + notificação
         var createResp = await clientA.PostAsync($"/api/friends/requests/{authB.PlayerId}", null);
         Assert.That(createResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         var created = await createResp.Content.ReadFromJsonAsync<FriendRequestDto>();
         Assert.That(created, Is.Not.Null);
         Assert.That(created!.Status, Is.EqualTo("Pending"));
 
-        // Duplicidade A -> B e inversão B -> A bloqueadas
         var dupResp = await clientA.PostAsync($"/api/friends/requests/{authB.PlayerId}", null);
         var invResp = await clientB.PostAsync($"/api/friends/requests/{authA.PlayerId}", null);
         Assert.That(dupResp.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
         Assert.That(invResp.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
 
-        // GET /api/friends/requests retorna outgoing para A e incoming para B
         var reqA = await clientA.GetFromJsonAsync<FriendRequestsResponseDto>("/api/friends/requests");
         var reqB = await clientB.GetFromJsonAsync<FriendRequestsResponseDto>("/api/friends/requests");
         Assert.That(reqA!.Outgoing.Count, Is.EqualTo(1));
@@ -69,26 +65,22 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(reqB!.Incoming.Count, Is.EqualTo(1));
         Assert.That(reqB.Outgoing.Count, Is.EqualTo(0));
 
-        // Notificação FriendRequestReceived criada para B
         var notifB = await clientB.GetFromJsonAsync<NotificationsResponseDto>("/api/notifications");
         Assert.That(notifB!.UnreadCount, Is.EqualTo(1));
         Assert.That(notifB.Items[0].Type, Is.EqualTo("FriendRequestReceived"));
         Assert.That(notifB.Items[0].CanRespond, Is.True);
 
-        // Somente AddresseeId (B) pode aceitar (A e C recebem 403)
         var acceptByA = await clientA.PostAsync($"/api/friends/requests/{created.Id}/accept", null);
         var acceptByC = await clientC.PostAsync($"/api/friends/requests/{created.Id}/accept", null);
         Assert.That(acceptByA.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(acceptByC.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
 
-        // B aceita
         var acceptByB = await clientB.PostAsync($"/api/friends/requests/{created.Id}/accept", null);
         Assert.That(acceptByB.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var accepted = await acceptByB.Content.ReadFromJsonAsync<FriendRequestDto>();
         Assert.That(accepted!.Status, Is.EqualTo("Accepted"));
         Assert.That(accepted.RespondedAtUtc, Is.Not.Null);
 
-        // Notificação pendente de B marcada como lida; A recebe FriendRequestAccepted
         var notifBAfter = await clientB.GetFromJsonAsync<NotificationsResponseDto>("/api/notifications");
         Assert.That(notifBAfter!.UnreadCount, Is.EqualTo(0));
         Assert.That(notifBAfter.Items[0].IsRead, Is.True);
@@ -98,7 +90,6 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(notifA!.UnreadCount, Is.EqualTo(1));
         Assert.That(notifA.Items[0].Type, Is.EqualTo("FriendRequestAccepted"));
 
-        // PATCH read e read-all
         var readAllResp = await clientA.PatchAsync("/api/notifications/read-all", null);
         Assert.That(readAllResp.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         var notifAAfter = await clientA.GetFromJsonAsync<NotificationsResponseDto>("/api/notifications");
@@ -115,11 +106,9 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         var createResp = await clientA.PostAsync($"/api/friends/requests/{authB.PlayerId}", null);
         var created = await createResp.Content.ReadFromJsonAsync<FriendRequestDto>();
 
-        // Terceiro não pode cancelar/recusar
         var deleteByC = await clientC.DeleteAsync($"/api/friends/requests/{created!.Id}");
         Assert.That(deleteByC.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
 
-        // B recusa -> apaga pedido e notificação
         var declineByB = await clientB.DeleteAsync($"/api/friends/requests/{created.Id}");
         Assert.That(declineByB.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
 
@@ -127,7 +116,6 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(notifB!.UnreadCount, Is.EqualTo(0));
         Assert.That(notifB.Items, Is.Empty);
 
-        // A envia novamente e depois cancela
         var createResp2 = await clientA.PostAsync($"/api/friends/requests/{authB.PlayerId}", null);
         var created2 = await createResp2.Content.ReadFromJsonAsync<FriendRequestDto>();
 
@@ -159,17 +147,14 @@ public class FriendshipAndProfileVisibilityIntegrationTests
             await db.SaveChangesAsync();
         }
 
-        // Perfil público retorna dados básicos, mas sem TimelineByYear e com canViewFullProfile=false
         var publicViewer = await viewerClient.GetFromJsonAsync<PublicProfileDto>("/api/profiles/owner");
         Assert.That(publicViewer, Is.Not.Null);
         Assert.That(publicViewer!.CanViewFullProfile, Is.False);
         Assert.That(publicViewer.FriendshipStatus, Is.EqualTo("None"));
         Assert.That(publicViewer.TimelineByYear, Is.Null);
-        // Perfil público mostra o "jogando agora" a qualquer visitante.
         Assert.That(publicViewer.PlayingNow!.Title, Is.EqualTo("Elden Ring"));
         Assert.That(publicViewer.TelemetrySummary, Is.Null);
 
-        // Anônimo e não-amigo: sessões e amigos fechados; da estante só vem a fila (aqui vazia)
         Assert.That((await anonClient.GetAsync("/api/profiles/owner/sessions")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That(await anonClient.GetStringAsync("/api/profiles/owner/shelf"), Does.Contain("\"items\":[]"));
         Assert.That((await anonClient.GetAsync("/api/profiles/owner/friends")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
@@ -177,12 +162,10 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(await viewerClient.GetStringAsync("/api/profiles/owner/shelf"), Does.Contain("\"items\":[]"));
         Assert.That((await viewerClient.GetAsync("/api/profiles/owner/friends")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
 
-        // Dono recebe 200 nos próprios endpoints
         Assert.That((await ownerClient.GetAsync("/api/profiles/owner/sessions")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That((await ownerClient.GetAsync("/api/profiles/owner/shelf")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That((await ownerClient.GetAsync("/api/profiles/owner/friends")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-        // Viewer envia pedido (Pending) -> continua sem ver a atividade
         var reqResp = await viewerClient.PostAsync($"/api/friends/requests/{ownerAuth.PlayerId}", null);
         var createdReq = await reqResp.Content.ReadFromJsonAsync<FriendRequestDto>();
 
@@ -193,7 +176,6 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(await viewerClient.GetStringAsync("/api/profiles/owner/shelf"), Does.Contain("\"items\":[]"));
         Assert.That((await viewerClient.GetAsync("/api/profiles/owner/friends")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
 
-        // Dono aceita pedido -> viewer passa a receber 200 com dados completos
         var acceptResp = await ownerClient.PostAsync($"/api/friends/requests/{createdReq!.Id}/accept", null);
         Assert.That(acceptResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
@@ -217,7 +199,6 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(friendsPayload!.TotalFriends, Is.EqualTo(1));
         Assert.That(friendsPayload.Friends[0].Username, Is.EqualTo("viewer"));
 
-        // Após desfazer amizade, volta a receber 403
         var unfriendResp = await viewerClient.DeleteAsync($"/api/friends/{ownerAuth.PlayerId}");
         Assert.That(unfriendResp.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         Assert.That((await viewerClient.GetAsync("/api/profiles/owner/sessions")).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
@@ -251,7 +232,6 @@ public class FriendshipAndProfileVisibilityIntegrationTests
             var fPending = Friendship.CreatePending(pendingUser.Id, targetAuth.PlayerId, now);
             db.Friendships.AddRange(f1, f2, fPending);
 
-            // Jogos do target (8 zerados para calibrar arquétipo, 1 jogando, 1 quero jogar, 1 pausado, >4 gêneros e >4 plataformas)
             var g1 = Game.Create(90101, "Resident Evil 4", "re4", null, 2005, genres: ["Survival Horror"], officialPlatforms: ["PS2", "PC"], franchiseSlug: "resident-evil", franchiseName: "Resident Evil");
             var g2 = Game.Create(90102, "Resident Evil 2", "re2", null, 2019, genres: ["Survival Horror"], officialPlatforms: ["PC"], franchiseSlug: "resident-evil", franchiseName: "Resident Evil");
             var g3 = Game.Create(90103, "Elden Ring", "elden-ring-pub", null, 2022, genres: ["Action RPG"], officialPlatforms: ["PS5", "PC"]);
@@ -300,7 +280,6 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         var rawJson = await response.Content.ReadAsStringAsync();
         var dto = JsonSerializer.Deserialize<PublicProfileDto>(rawJson, JsonSerializerOptions.Web)!;
 
-        // Favoritos e Arquétipo do usuário alvo (nunca do viewer)
         Assert.That(dto.Favorites, Is.Not.Null);
         Assert.That(dto.Favorites!.FavoriteGame?.Title, Is.EqualTo("Elden Ring"));
         Assert.That(dto.Favorites.FavoriteFranchise?.Name, Is.EqualTo("Resident Evil"));
@@ -311,10 +290,8 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(dto.Archetypes.CompletedRunsCount, Is.EqualTo(9));
         Assert.That(dto.Archetypes.Primary, Is.Not.Null);
 
-        // FriendsCount conta apenas Accepted
         Assert.That(dto.FriendsCount, Is.EqualTo(2));
 
-        // Quem não é amigo não recebe telemetria; o dono confere os números do alvo.
         Assert.That(dto.TelemetrySummary, Is.Null);
         var own = (await targetClient.GetFromJsonAsync<PublicProfileDto>("/api/profiles/target.pub"))!;
         Assert.That(own.TelemetrySummary, Is.Not.Null);
@@ -331,7 +308,6 @@ public class FriendshipAndProfileVisibilityIntegrationTests
         Assert.That(own.TelemetrySummary.Genres.Count, Is.EqualTo(4));
         Assert.That(own.TelemetrySummary.Platforms.Count, Is.EqualTo(4));
 
-        // Privacidade: não vaza dados do viewer, nem wantToPlay/estante/sessões/amigos
         Assert.That(dto.TimelineByYear, Is.Null);
         Assert.That(rawJson, Does.Not.Contain("Jogo Exclusivo Do Viewer"));
         Assert.That(rawJson, Does.Not.Contain("Silksong"));

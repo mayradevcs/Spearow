@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bunx vite",
+    "preview:mock": "bunx vite --mode mock",
     "build": "tsc -b && bunx vite build",
     "test": "bun test"
   },

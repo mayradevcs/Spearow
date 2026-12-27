@@ -4,7 +4,6 @@ using System.Threading.RateLimiting;
 using Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Api.Extensions;
@@ -45,11 +44,9 @@ public static class AuthAndCorsExtensions
         services.AddAuthorizationBuilder()
             .AddPolicy("ApiScope", policy => policy.RequireClaim("scope", "spearow.api"));
 
-        // O nginx do compose chega por rede privada; sem isto todos os usuários dividem o IP do proxy no rate limit.
         services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
-            // Em produção são dois proxies privados: o Nginx master da VPS e o do compose.
             options.ForwardLimit = 2;
             foreach (var network in PrivateProxyNetworks)
             {
@@ -129,10 +126,9 @@ public static class AuthAndCorsExtensions
             rawAllowedOrigins = environment.IsDevelopment() ? DefaultDevOrigin : string.Empty;
         }
 
-        return rawAllowedOrigins
+        return [.. rawAllowedOrigins
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(origin => origin.TrimEnd('/'))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 }

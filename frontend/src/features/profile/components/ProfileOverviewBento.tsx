@@ -41,9 +41,7 @@ export function ProfileOverviewBento({
 
   return (
     <div data-testid="bento-shelf-highlights">
-      {/* O diário fica em pé ao lado; em monitor grande, o calendário da Telemetria fica alinhado embaixo dele. */}
       <div className="grid grid-cols-1 items-start gap-x-8 gap-y-12 lg:grid-cols-[minmax(0,1fr)_280px] min-[106rem]:grid-cols-[minmax(0,1fr)_340px]">
-        {/* Havendo largura, Arquétipos vai ao lado dos Favoritos e os secundários ocupam a linha de baixo. */}
         <div className="@container/coluna min-w-0">
           <div className="grid grid-cols-1 gap-12 @min-[50rem]:grid-cols-[minmax(0,min(62%,740px))_minmax(0,1fr)] @min-[50rem]:grid-rows-[auto_1fr_auto] @min-[50rem]:gap-x-8 @min-[50rem]:gap-y-4">
             <div className="min-w-0 @min-[50rem]:col-start-1 @min-[50rem]:row-span-2 @min-[50rem]:row-start-1">
@@ -52,7 +50,6 @@ export function ProfileOverviewBento({
             {asideTopSlot}
           </div>
         </div>
-        {/* Sem altura própria: o diário acompanha a coluna ao lado e mostra as linhas que cabem. */}
         <aside className="min-w-0 lg:relative lg:self-stretch 2xl:row-span-2">
           <ProfileCompletedDiaryCard onAddCompleted={onAddCompleted} shelf={shelf} isLoading={isShelfLoading} onOpenCampaignDrawer={onOpenCampaignDrawer} />
         </aside>

@@ -1,7 +1,3 @@
-/**
- * Contexto A — Perfil / Onboarding (`ONDE VOCÊ JOGA`, `PLATAFORMA PRINCIPAL` e edição de perfil).
- * Lista enxuta oficial: sem `PS1` (coberto por `Retrô`), com `PS2` e Xbox moderno.
- */
 export const PROFILE_PLATFORMS = [
   "PC",
   "PS5",
@@ -25,11 +21,6 @@ export const PROFILE_PLATFORMS = [
 
 export type ProfilePlatform = (typeof PROFILE_PLATFORMS)[number];
 
-/**
- * Contexto B — Run / Registro de Jogo.
- * Opções universais que SEMPRE devem estar disponíveis na seleção de plataforma de uma run,
- * independentemente do que a IGDB retornar para o jogo.
- */
 export const UNIVERSAL_RUN_PLATFORMS = [
   "PC",
   "Emulador",
@@ -178,10 +169,6 @@ const PLATFORM_ALIASES: Record<string, string> = {
   retro: "Retrô",
 };
 
-/**
- * Normaliza uma plataforma para o contexto de Perfil/Onboarding.
- * Retorna null se o valor não fizer parte das opções selecionáveis de Perfil (ex.: PS1 legado).
- */
 export function normalizeProfilePlatform(
   value?: string | null
 ): ProfilePlatform | null {
@@ -194,12 +181,6 @@ export function normalizeProfilePlatform(
   return canonical as ProfilePlatform;
 }
 
-/**
- * Normaliza uma plataforma no contexto de Run / Catálogo.
- * Preserva plataformas originais da IGDB (PS1, SNES, N64, Atari 2600, etc.) e
- * descarta plataformas não suportadas (ex.: Linux, Stadia) por padrão.
- * Use `preserveUnknown: true` para manter rótulos legados/customizados já salvos em runs.
- */
 export function normalizeRunPlatform(
   value?: string | null,
   options: { preserveUnknown?: boolean } = {}
@@ -217,10 +198,6 @@ export function compareCanonicalPlatforms(a: string, b: string): number {
   return ia - ib || a.localeCompare(b, "pt-BR");
 }
 
-/**
- * Filtra, normaliza e ordena plataformas oficiais de jogos (IGDB / banco local).
- * Por padrão remove "Emulador" e "Portátil" da lista oficial, pois são opções universais de execução da run.
- */
 export function filterOfficialPlatforms(
   values?: readonly (string | null | undefined)[] | null,
   options: { includeUniversalExecution?: boolean } = {}
@@ -247,12 +224,6 @@ export function filterOfficialPlatforms(
   return Array.from(unique.values()).sort(compareCanonicalPlatforms);
 }
 
-/**
- * Monta as opções selecionáveis de plataforma para uma Run / Registro de Jogo:
- * - Prioriza as plataformas oficiais vindas da IGDB para aquele jogo (preservando clássicos como PS1, SNES, N64, etc.).
- * - Garante que "PC", "Emulador" e "Portátil" SEMPRE apareçam disponíveis, sem duplicar.
- * - Preserva `currentPlatform` caso a run já tenha sido salva com um valor legado fora da lista.
- */
 export function buildRunPlatformOptions(
   officialPlatforms?: readonly (string | null | undefined)[] | null,
   currentPlatform?: string | null

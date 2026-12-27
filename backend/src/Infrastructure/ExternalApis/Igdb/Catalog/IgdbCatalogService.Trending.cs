@@ -7,7 +7,6 @@ namespace Infrastructure.ExternalApis.Igdb;
 public sealed partial class IgdbCatalogService
 {
     private const string TrendingCacheKey = "igdb:trending:v1";
-    /// <summary>PopScore "Playing" da IGDB.</summary>
     private const int PlayingPopularityType = 3;
     private const int TrendingWindowDays = 90;
     private const int TrendingCount = 4;
@@ -42,11 +41,10 @@ public sealed partial class IgdbCatalogService
         var items = await PostIgdbAsync<List<IgdbGamePayload>>("games", body, token, ct) ?? [];
         var byId = items.Where(IsCatalogEligiblePayload).DistinctBy(i => i.Id).ToDictionary(i => i.Id);
 
-        IReadOnlyList<CatalogGameDto> results = ranked
+        IReadOnlyList<CatalogGameDto> results = [.. ranked
             .Where(byId.ContainsKey)
             .Select(id => MapGamePayload(byId[id], now, null))
-            .Take(TrendingCount)
-            .ToList();
+            .Take(TrendingCount)];
 
         if (results.Count > 0)
         {

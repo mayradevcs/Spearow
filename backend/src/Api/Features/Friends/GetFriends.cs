@@ -66,10 +66,9 @@ public static class GetFriends
             })
             .ToListAsync(ct);
 
-        otherUsers = otherUsers
+        otherUsers = [.. otherUsers
             .OrderBy(u => u.DisplayName, StringComparer.Ordinal)
-            .ThenBy(u => u.Id)
-            .ToList();
+            .ThenBy(u => u.Id)];
 
         if (otherUsers.Count == 0)
         {
@@ -132,7 +131,6 @@ public static class GetFriends
             var userGames = gamesByUser[u.Id];
 
             var latestSession = isFriend ? userSessions.FirstOrDefault() : null;
-            // Quem não é amigo vê a fila, não o que está sendo jogado.
             var activeOrPlayedUserGame = !isFriend ? null : userGames
                 .Where(ug => ug.Status is GameStatus.Playing or GameStatus.Completed or GameStatus.Paused)
                 .OrderByDescending(ug => ug.Status == GameStatus.Playing)

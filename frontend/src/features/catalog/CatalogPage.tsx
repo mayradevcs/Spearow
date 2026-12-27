@@ -31,10 +31,8 @@ export interface CatalogPageProps {
 }
 
 const QUICK_SEARCH_SUGGESTIONS = ["Zelda", "God of War", "It Takes Two", "Hollow Knight"];
-/** A capa acompanha a altura da tela, para caber mais de uma fileira no notebook. */
 const ROW_CARD_CLASS = "w-[clamp(8rem,20vh,12rem)] shrink-0 snap-start";
 const GRID_CLASS = "grid gap-3 grid-cols-[repeat(auto-fill,minmax(clamp(8rem,20vh,12rem),1fr))]";
-/** Mesmos cortes de duração do Quero Jogar da estante, em horas de história. */
 const DURATIONS = [
   { value: "curtos", label: "Curtos (até 12h)", fits: (hours: number) => hours <= 12 },
   { value: "medios", label: "Médios (12h a 40h)", fits: (hours: number) => hours > 12 && hours <= 40 },
@@ -69,7 +67,6 @@ export function CatalogPage({
   const [sort, setSort] = useState("populares");
   const [notice, setNotice] = useState<{ text: string; link?: string } | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
-  // Salvos nesta visita: ficam à vista, marcados, até a pessoa sair da tela.
   const [recentIds, setRecentIds] = useState<string[]>([]);
 
   const discovery = useCatalogDiscovery({
@@ -83,7 +80,6 @@ export function CatalogPage({
   useAutoDismiss(notice, () => setNotice(null));
 
   const allGames = [...discovery.igdbResults, ...sections.flatMap((s) => s.games)];
-  // Fileiras e abas servem para descobrir: o que já está na estante só aparece na busca.
   const toDiscover = (games: CatalogGameDto[]) =>
     games.filter((game) => recentIds.includes(game.id) || !findShelfEntry(game));
 
@@ -93,7 +89,6 @@ export function CatalogPage({
       (game) =>
         (filters.platform === "all" || game.officialPlatforms.includes(filters.platform)) &&
         (filters.year === "all" || String(game.releaseYear) === filters.year) &&
-        // Sem estimativa de tempo, o jogo não entra em nenhuma faixa.
         (!duration || Boolean(game.mainStoryMinutes && duration.fits(game.mainStoryMinutes / 60))) &&
         (filters.mode === "all" || isCooperative(game) === (filters.mode === "coop"))
     );
@@ -115,7 +110,6 @@ export function CatalogPage({
 
   const addToBacklog = async (game: CatalogGameDto) => {
     const payload = { gameId: game.id, game, platform: "", status: "quero-jogar" as const };
-    // Sem conta, quem responde é o pedido de cadastro.
     if (!isAuthenticated) return onAddToShelf(payload);
     setSavingId(game.id);
     try {
@@ -152,7 +146,6 @@ export function CatalogPage({
     />
   );
 
-  // Na visão geral, um jogo aparece só na primeira seção em que entra.
   const isOverview = activeGenreSlug === "all";
   const seen = new Set<string>();
   const visibleSections = sections
@@ -185,7 +178,6 @@ export function CatalogPage({
 
   return (
     <div className="space-y-3 pb-10">
-      {/* Mesmo topo da estante: título, abas com a linha roxa, busca à esquerda e filtros à direita. */}
       <header className="space-y-3">
         <h1 className="text-xl font-bold tracking-tight text-zinc-100 sm:text-2xl">Catálogo</h1>
         <nav aria-label="Filtrar por gênero" className="flex flex-wrap items-center gap-x-6 border-b border-white/10">
@@ -242,7 +234,6 @@ export function CatalogPage({
               </button>
             )}
           </label>
-          {/* Só antes de digitar, para nunca cobrir os resultados. */}
           {isSearchFocused && !discovery.query && (
             <div role="listbox" aria-label="Buscas rápidas" className="hud-cut-sm absolute left-0 right-0 top-full z-30 mt-2 bg-white/20 p-px">
               <div className="hud-cut-sm flex flex-wrap gap-x-5 bg-[#0B0F17] px-3 py-1">
@@ -294,7 +285,6 @@ export function CatalogPage({
             )}
           </div>
         ) : loading ? (
-          // Silhuetas no formato das capas: a página não pula quando os jogos chegam.
           <div role="status" aria-label="Carregando jogos" className={`${GRID_CLASS} animate-pulse motion-reduce:animate-none`}>
             {Array.from({ length: 12 }, (_, i) => (
               <div key={i} className="aspect-[3/4] rounded-lg bg-[#111622]" />

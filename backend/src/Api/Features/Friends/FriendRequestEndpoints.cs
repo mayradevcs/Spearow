@@ -278,7 +278,6 @@ public static class FriendRequestEndpoints
         db.Notifications.RemoveRange(relatedNotifications);
         db.Friendships.Remove(friendship);
         await db.SaveChangesAsync(ct);
-        // Só conta quando quem recebeu recusa; cancelar o próprio pedido não é recusa.
         if (friendship.AddresseeId == userId)
         {
             await AbuseWatch.FriendRequestRefusedAsync(db, friendship.RequesterId, timeProvider.GetUtcNow(), ct);

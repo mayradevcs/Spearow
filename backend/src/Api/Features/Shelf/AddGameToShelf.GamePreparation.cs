@@ -4,7 +4,6 @@ using Application.Abstractions;
 using Application.Contracts;
 using Domain.Entities;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Shelf;

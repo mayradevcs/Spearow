@@ -45,7 +45,6 @@ public class SqliteSchemaAndMigrationsTests
         _db.Users.Add(user);
         _db.Games.Add(game);
 
-        // 10:00 em -03:00 é 13:00 UTC: mais recente que 12:00 UTC.
         var t1 = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
         var t2 = new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.FromHours(-3));
         var t3 = new DateTimeOffset(2026, 12, 3, 15, 0, 0, TimeSpan.Zero);
@@ -65,7 +64,7 @@ public class SqliteSchemaAndMigrationsTests
 
         Assert.That(
             ordered.Select(s => s.CheckpointNote),
-            Is.EqualTo(new[] { "Sessão 4", "Sessão 3", "Sessão 2", "Sessão 1" }));
+            Is.EqualTo(["Sessão 4", "Sessão 3", "Sessão 2", "Sessão 1"]));
     }
 
     [Test]
@@ -109,29 +108,24 @@ public class SqliteSchemaAndMigrationsTests
         _db.Games.Add(g1);
         await _db.SaveChangesAsync();
 
-        // Duplicate NormalizedUsername
         _db.Users.Add(User.Create("Ana 2", "ANA.UNIQUE", "ana2@spearow.app", DateTimeOffset.UtcNow));
         await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
         _db.ChangeTracker.Clear();
 
-        // Duplicate NormalizedEmail
         _db.Users.Add(User.Create("Ana 3", "ana3", "ANA@spearow.app", DateTimeOffset.UtcNow));
         await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
         _db.ChangeTracker.Clear();
 
-        // Duplicate IgdbId
         _db.Games.Add(Game.Create(9003, "Chrono Trigger 2", "chrono-trigger-2", null, 1995));
         await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
         _db.ChangeTracker.Clear();
 
-        // Duplicate UserGame (UserId, GameId)
         _db.UserGames.Add(UserGame.CreateInWantToPlay(u1.Id, g1.Id, DateTimeOffset.UtcNow));
         await _db.SaveChangesAsync();
         _db.UserGames.Add(UserGame.CreateInWantToPlay(u1.Id, g1.Id, DateTimeOffset.UtcNow));
         await Assert.ThrowsAsync<DbUpdateException>(async () => await _db.SaveChangesAsync());
         _db.ChangeTracker.Clear();
 
-        // Duplicate Friendship (RequesterId, AddresseeId) and bidirectional pair (AddresseeId, RequesterId)
         var now = DateTimeOffset.UtcNow;
         _db.Friendships.Add(Friendship.CreatePending(u1.Id, u2.Id, now));
         await _db.SaveChangesAsync();
@@ -259,7 +253,6 @@ public class SqliteSchemaAndMigrationsTests
             VALUES ({gameId}, {7711}, {"Legacy Game"}, {"legacy-game"}, {""}, {2020}, {"[]"}, {"[]"}, {"[]"}, {"[]"}, {1});
             """);
 
-        // u1: IsPublicProfile=0, IsProfilePublic=1 (divergente), CreatedAt=NULL, tem sessão em tSession
         await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO Users (Id, DisplayName, Username, NormalizedUsername, Email, NormalizedEmail, PasswordHash, EmailConfirmed, BannerStyle, OwnedPlatforms, IsPublicProfile, IsProfilePublic, CreatedAt, LastLoginAt)
             VALUES ({u1Id}, {"U1"}, {"u1_leg"}, {"u1_leg"}, {"u1@spearow.app"}, {"u1@spearow.app"}, {"h"}, {1}, {"ambient"}, {"[]"}, {0}, {1}, {null}, {null});
@@ -273,7 +266,6 @@ public class SqliteSchemaAndMigrationsTests
             VALUES ({session1Id}, {u1Id}, {gameId}, {45}, {(long)toBinary(tSession)!}, {"Primeira sessão"});
             """);
 
-        // u2: IsPublicProfile=1, CreatedAt=NULL, apenas UserGame + CampaignRun em tRun
         await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO Users (Id, DisplayName, Username, NormalizedUsername, Email, NormalizedEmail, PasswordHash, EmailConfirmed, BannerStyle, OwnedPlatforms, IsPublicProfile, IsProfilePublic, CreatedAt, LastLoginAt)
             VALUES ({u2Id}, {"U2"}, {"u2_leg"}, {"u2_leg"}, {"u2@spearow.app"}, {"u2@spearow.app"}, {"h"}, {1}, {"ambient"}, {"[]"}, {1}, {1}, {null}, {null});
@@ -287,13 +279,11 @@ public class SqliteSchemaAndMigrationsTests
             VALUES ({run2Id}, {ug2Id}, {"PC"}, {0}, {0}, {0}, {(long)toBinary(tRun)!});
             """);
 
-        // u3: sem atividade (CreatedAt=NULL) -> cai no fallback bitwise do SQLite
         await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO Users (Id, DisplayName, Username, NormalizedUsername, Email, NormalizedEmail, PasswordHash, EmailConfirmed, BannerStyle, OwnedPlatforms, IsPublicProfile, IsProfilePublic, CreatedAt, LastLoginAt)
             VALUES ({u3Id}, {"U3"}, {"u3_leg"}, {"u3_leg"}, {"u3@spearow.app"}, {"u3@spearow.app"}, {"h"}, {1}, {"ambient"}, {"[]"}, {1}, {1}, {null}, {null});
             """);
 
-        // u4: CreatedAt e LastLoginAt já preenchidos
         await legacyDb.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO Users (Id, DisplayName, Username, NormalizedUsername, Email, NormalizedEmail, PasswordHash, EmailConfirmed, BannerStyle, OwnedPlatforms, IsPublicProfile, IsProfilePublic, CreatedAt, LastLoginAt)
             VALUES ({u4Id}, {"U4"}, {"u4_leg"}, {"u4_leg"}, {"u4@spearow.app"}, {"u4@spearow.app"}, {"h"}, {1}, {"ambient"}, {"[]"}, {1}, {1}, {(long)toBinary(tCreated4)!}, {(long)toBinary(tLogin4)!});
@@ -314,7 +304,6 @@ public class SqliteSchemaAndMigrationsTests
         Assert.That(users[u2Id].CreatedAtUtc, Is.EqualTo(tRun));
         Assert.That(users[u2Id].OnboardingCompletedAtUtc, Is.EqualTo(tRun));
 
-        // Round-trip da fórmula bitwise do SQLite lida pelo EF Core
         Assert.That(users[u3Id].CreatedAtUtc, Is.Not.EqualTo(DateTimeOffset.MinValue));
         Assert.That(users[u3Id].CreatedAtUtc.Offset, Is.EqualTo(TimeSpan.Zero));
         Assert.That(users[u3Id].CreatedAtUtc, Is.GreaterThanOrEqualTo(beforeMigrate.AddSeconds(-5)));

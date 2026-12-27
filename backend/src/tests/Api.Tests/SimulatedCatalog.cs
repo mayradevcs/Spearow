@@ -8,11 +8,6 @@ using Microsoft.AspNetCore.Http;
 
 namespace Api.Tests;
 
-/// <summary>
-/// Faz o papel da IGDB para IDs inventados pelos testes: "conhece" o jogo descrito na requisição,
-/// como o catálogo real conheceria o jogo que a busca devolveu ao app. Testes sobre o que o
-/// catálogo não sabe registram o próprio <see cref="IGameCatalogProvider"/> por cima deste.
-/// </summary>
 internal sealed class SimulatedCatalog : IGameCatalogProvider, IStartupFilter
 {
     private readonly StubGameCatalogProvider _stub = new();

@@ -92,7 +92,6 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
       screen.getByText(/Ato II — combate por turnos incrível\./)
     ).toBeInTheDocument();
 
-    // Estritamente proibido exibir notas, estrelas, porcentagens parciais de progresso ou cronômetro ao vivo
     expect(container.textContent).not.toMatch(/\b[1-9]\d?%\b/);
     expect(container.textContent).not.toMatch(/estrelas|avaliação|cronômetro/i);
   });
@@ -215,7 +214,6 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
       </QueryProvider>
     );
 
-    // O jogo aparece em cada ano em que foi zerado, sempre com todas as runs
     const cards = screen.getAllByTestId("shelf-card-ug-re4-5runs");
     expect(cards).toHaveLength(5);
     const card = cards[0]!;
@@ -262,10 +260,8 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
       </QueryProvider>
     );
 
-    // Abre o menu suspenso customizado de status
     fireEvent.click(screen.getByRole("button", { name: "Alterar status" }));
 
-    // Seleciona a opção "Zerado"
     fireEvent.click(screen.getByRole("option", { name: /Zerado/i }));
 
     expect(
@@ -300,17 +296,14 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
 
-    // Filtro de gênero: Shooter -> apenas The Last of Us Part II
     fireEvent.click(screen.getByRole("button", { name: "Filtrar por gênero" }));
     fireEvent.click(screen.getByRole("option", { name: /Shooter/i }));
     expect(screen.getByText("The Last of Us Part II")).toBeInTheDocument();
     expect(screen.queryByText("Chrono Trigger")).not.toBeInTheDocument();
 
-    // Limpa filtros
     fireEvent.click(screen.getByRole("button", { name: /Limpar filtros/i }));
     expect(screen.getByText("Chrono Trigger")).toBeInTheDocument();
 
-    // Filtro de plataforma: PS5 -> apenas The Last of Us Part II
     fireEvent.click(
       screen.getByRole("button", { name: "Filtrar por plataforma" })
     );
@@ -318,7 +311,6 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     expect(screen.getByText("The Last of Us Part II")).toBeInTheDocument();
     expect(screen.queryByText("Chrono Trigger")).not.toBeInTheDocument();
 
-    // Alternar para visualização em lista
     fireEvent.click(
       screen.getByRole("button", { name: "Visualização em lista" })
     );
@@ -375,10 +367,8 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     expect(screen.getByText(/Naughty Dog/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
 
-    // Limite de até 2 tags visíveis sem contador +N
     expect(screen.queryAllByText(/^\+\d+$/).length).toBe(0);
 
-    // Combina Estúdio + Tema
     fireEvent.click(screen.getByRole("button", { name: "Filtrar por estúdio" }));
     fireEvent.click(screen.getByRole("option", { name: /Naughty Dog/i }));
 
@@ -389,7 +379,6 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     expect(screen.getByText("The Last of Us Part II")).toBeInTheDocument();
     expect(screen.queryByText("Chrono Trigger")).not.toBeInTheDocument();
 
-    // Limpar filtros restaura todos
     fireEvent.click(screen.getByRole("button", { name: /Limpar filtros/i }));
     expect(screen.getAllByTestId(/^shelf-card-/)).toHaveLength(3);
     expect(screen.getByText("Chrono Trigger")).toBeInTheDocument();
@@ -438,7 +427,6 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     const input = screen.getByLabelText("Onde você parou?") as HTMLTextAreaElement;
     expect(input).toHaveAttribute("maxLength", "140");
 
-    // Testa limite rígido de 140 caracteres
     fireEvent.change(input, { target: { value: "x".repeat(165) } });
     expect(input.value).toHaveLength(140);
     expect(screen.getByTestId("pause-checkpoint-counter")).toHaveTextContent(

@@ -22,7 +22,6 @@ export interface TimeColumn {
 
 export interface ShelfCardViewModel {
   checkpoint: string | null;
-  /** No máximo duas: sem Explorar (ou igual à História), entra a de 100%. */
   estimates: TimeColumn[];
   playedTime: TimeColumn | null;
   slotLabel: string | null;

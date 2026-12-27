@@ -45,7 +45,6 @@ export function SelectCheckbox({
   );
 }
 
-/** Todas as runs em colunas alinhadas. */
 export function RunRows({ entry }: { entry: ShelfEntryDto }) {
   const runs = startedRuns(entry);
   if (!runs.length) return null;
@@ -99,7 +98,7 @@ export function GameRow({
       <ShelfCardCoverButton
         entry={entry}
         onOpenCampaignDrawer={selection.onOpen}
-        className="group aspect-[3/4] w-20 shrink-0 sm:w-28 self-start overflow-hidden rounded-md border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+        className="aspect-[3/4] w-20 shrink-0 sm:w-28 self-start overflow-hidden rounded-md border border-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
       />
       <div className="min-w-0 flex-1">
         <button
@@ -109,7 +108,7 @@ export function GameRow({
         >
           {entry.title}
         </button>
-        <p className="truncate text-[13px] text-slate-300" title={meta}>
+        <p className="truncate text-[0.8125rem] text-slate-300" title={meta}>
           {meta}
         </p>
         {children}
@@ -174,7 +173,6 @@ export function FilterTabs<T extends string | null>({
   );
 }
 
-/** Divisória de grupo dentro das listas. */
 export function GroupBand({ title, subtitle }: { title: ReactNode; subtitle: string }) {
   return (
     <h2 className="font-hud-mono border-y border-l-4 border-white/10 border-l-[#8B5CF6] bg-white/[0.03] px-4 py-2 text-base font-medium text-white">
@@ -184,7 +182,6 @@ export function GroupBand({ title, subtitle }: { title: ReactNode; subtitle: str
   );
 }
 
-/** Modo lista de Jogando, Pausados e Quero Jogar. */
 export function ShelfTable({
   columns,
   headings,
@@ -199,7 +196,7 @@ export function ShelfTable({
 }) {
   return (
     <div className="hud-panel rounded-lg">
-      <div className={`font-hud-mono hidden gap-x-4 px-4 py-2 text-[10px] uppercase tracking-widest text-zinc-400 md:grid ${columns}`}>
+      <div className={`font-hud-mono hidden gap-x-4 px-4 py-2 text-[0.625rem] uppercase tracking-widest text-zinc-400 md:grid ${columns}`}>
         <span className="col-span-2">Jogo</span>
         {headings.map((heading) => (
           <span key={heading}>{heading}</span>
@@ -241,7 +238,6 @@ export function ShelfTable({
   );
 }
 
-/** Tempos em colunas: nome em cima, valor embaixo. */
 export function TimeColumns({ played = null, estimates }: { played?: TimeColumn | null; estimates: TimeColumn[] }) {
   const columns = played ? [played, ...estimates] : estimates;
   if (columns.length === 0) return null;
@@ -249,7 +245,7 @@ export function TimeColumns({ played = null, estimates }: { played?: TimeColumn 
     <dl className="font-hud-mono flex flex-wrap gap-x-7 gap-y-1">
       {columns.map((column) => (
         <div key={column.name}>
-          <dt className="text-[11px] text-zinc-400">{column.name}</dt>
+          <dt className="text-[0.6875rem] text-zinc-400">{column.name}</dt>
           <dd className={`text-sm ${column === played ? "text-white" : "text-zinc-200"}`}>{column.value}</dd>
         </div>
       ))}

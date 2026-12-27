@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using Api.Features.Sessions;
-using Api.Features.Shelf;
 using Domain.Entities;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -26,7 +25,6 @@ public class CatalogIntegrityIntegrationTests
     {
         _connection = new SqliteConnection("DataSource=:memory:");
         _connection.Open();
-        // Catálogo que só conhece os jogos do stub: o ID inventado não existe para ele.
         _factory = ApiTestHost.CreateFactory(
             _connection,
             configureServices: services => services.AddSingleton<IGameCatalogProvider, StubGameCatalogProvider>());
@@ -60,7 +58,7 @@ public class CatalogIntegrityIntegrationTests
     public async Task BackdatedSession_KeepsTheLatestCheckpoint_AndFutureDateIsRejected()
     {
         var now = DateTimeOffset.UtcNow;
-        SessionPost Session(DateTimeOffset playedAt, string note) => new(
+        static SessionPost Session(DateTimeOffset playedAt, string note) => new(
             IgdbId: 119133, Title: "Elden Ring", Slug: "elden-ring",
             DurationMinutes: 60, PlayedAt: playedAt, CheckpointNote: note);
 

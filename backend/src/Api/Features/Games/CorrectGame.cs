@@ -16,9 +16,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Games;
 
-/// <summary>
-/// Correção proposta na ficha do jogo. De contribuidor para cima vai para a fila; a do Dono vale na hora.
-/// </summary>
 public static class CorrectGame
 {
     public static void MapEndpoint(IEndpointRouteBuilder api) =>
@@ -84,7 +81,6 @@ public static class CorrectGame
                     game.Id, userId, actor.Username, c.Field, c.Old, c.New, request.Note, now, c.Id))
                 .ToList();
 
-            // A sugestão nova da mesma pessoa toma o lugar da que ainda esperava.
             var pending = await db.GameSuggestions
                 .Where(s => s.GameId == game.Id && s.AuthorId == userId && s.Status == SuggestionStatus.Pending)
                 .ToListAsync(ct);
@@ -98,7 +94,6 @@ public static class CorrectGame
                 db.ModerationLog.Add(ModerationLogEntry.Create(actor.Username, $"corrigiu {game.Title}", now));
             }
 
-            // O arquivo vem antes: o registro nunca aponta para uma imagem que não existe.
             if (cover is not null)
             {
                 await media.WriteCoverAsync(rows.Single(r => r.Field == SuggestionField.Cover).Id, cover, ct);
@@ -127,10 +122,6 @@ public static class CorrectGame
         }
     }
 
-    /// <summary>
-    /// A ficha completa o jogo com o que vem do catálogo sem gravar. Isso precisa estar gravado antes de
-    /// corrigir, senão mudar um campo apagaria os outros que a pessoa estava vendo.
-    /// </summary>
     private static async Task MatchWhatTheSheetShowsAsync(
         Game game,
         CatalogGameDto catalog,
@@ -155,7 +146,6 @@ public static class CorrectGame
     private static void AddHours(List<Change> changes, Game game, SuggestionField field, int? hours)
     {
         var current = GameCorrections.CurrentValue(field, game);
-        // Igual ao que a ficha já mostra (horas arredondadas) não é correção.
         if (hours is null
             || (current is not null && (int)Math.Round(int.Parse(current, CultureInfo.InvariantCulture) / 60.0) == hours))
         {

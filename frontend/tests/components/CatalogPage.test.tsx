@@ -69,7 +69,6 @@ describe("CatalogPage (/catalogo)", () => {
     expect(screen.queryByText(mockCatalogGames[1]!.title)).not.toBeInTheDocument();
     expect(screen.getByAltText(mockCatalogGames[0]!.title).parentElement).toHaveClass("aspect-[3/4]");
 
-    // Adicionar pelo card não informa plataforma.
     fireEvent.click(screen.getAllByRole("button", { name: "Quero jogar" })[0]!);
     expect(await screen.findByText(/entrou em Quero Jogar/)).toBeInTheDocument();
     expect(added).toEqual([{ platform: "", status: "quero-jogar" }]);
@@ -151,7 +150,6 @@ describe("CatalogPage (/catalogo)", () => {
       })
     );
 
-    // Modal de dossiê exibe sinopse, tempos médios e plataformas oficiais
     expect(
       await screen.findByText(/Explore livremente o vasto reino de Hyrule\./)
     ).toBeInTheDocument();
@@ -159,7 +157,6 @@ describe("CatalogPage (/catalogo)", () => {
     expect(within(dialog).getAllByText(/Nintendo EPD/).length).toBeGreaterThan(0);
     expect(within(dialog).getByText("~50h")).toBeInTheDocument();
 
-    // Nada vem marcado, e a plataforma só é pedida fora de Quero Jogar.
     expect(screen.getByRole("button", { name: "Salvar Campanha" })).toBeDisabled();
     expect(screen.queryByRole("radiogroup", { name: "Selecionar plataforma" })).not.toBeInTheDocument();
     chooseStatus("Jogando Agora");
@@ -312,7 +309,6 @@ describe("CatalogPage (/catalogo)", () => {
     const indieDialog = await screen.findByRole("dialog");
     expect(within(indieDialog).getByText("~19h")).toBeInTheDocument();
     expect(within(indieDialog).getByText("~31h")).toBeInTheDocument();
-    // Sem estimativa de explorador, a coluna não aparece.
     expect(within(indieDialog).queryByText("Explorar")).not.toBeInTheDocument();
   });
 
@@ -348,12 +344,10 @@ describe("CatalogPage (/catalogo)", () => {
 
     const searchInput = screen.getByLabelText("Buscar campanhas no catálogo");
 
-    // Menos de 3 caracteres após trim: não deve disparar busca
     fireEvent.change(searchInput, { target: { value: "  ab  " } });
     await new Promise((r) => setTimeout(r, 420));
     expect(calls).toHaveLength(0);
 
-    // Debounce padrão de 350ms: antes de 350ms não dispara
     fireEvent.change(searchInput, { target: { value: "Hollow" } });
     await new Promise((r) => setTimeout(r, 250));
     expect(calls).toHaveLength(0);
@@ -362,7 +356,6 @@ describe("CatalogPage (/catalogo)", () => {
     expect(calls[0]!.query).toBe("Hollow");
     expect(calls[0]!.signal?.aborted).toBe(false);
 
-    // Alterar termo aborta requisição in-flight e ignora AbortError sem exibir alerta
     fireEvent.change(searchInput, { target: { value: "Zelda" } });
     await waitFor(() => expect(calls).toHaveLength(2), { timeout: 1000 });
     expect(calls[0]!.signal?.aborted).toBe(true);

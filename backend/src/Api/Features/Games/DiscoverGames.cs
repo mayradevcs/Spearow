@@ -43,9 +43,7 @@ public static class DiscoverGames
         var enrichedSections = sections
             .Select(section => section with
             {
-                Games = section.Games
-                    .Select(g => resolvedByIgdbId.TryGetValue(g.IgdbId, out var resolved) ? resolved : g)
-                    .ToList()
+                Games = [.. section.Games.Select(g => resolvedByIgdbId.TryGetValue(g.IgdbId, out var resolved) ? resolved : g)]
             })
             .ToList();
 

@@ -6,10 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Notifications;
 
-/// <summary>Avisos da equipe no sininho. Ninguém é avisado do que ele mesmo fez.</summary>
 public static class StaffNotices
 {
-    /// <summary>Quem tem o cargo mínimo e não está punido.</summary>
     private static Task<List<Guid>> StaffAsync(AppDbContext db, UserRole minimum, DateTimeOffset now, CancellationToken ct) =>
         db.Users.AsNoTracking()
             .Where(u => u.Role >= minimum
@@ -31,10 +29,6 @@ public static class StaffNotices
         }
     }
 
-    /// <summary>
-    /// Um aviso só com o total esperando. Chame depois de gravar a fila: com <paramref name="actorId"/>,
-    /// há sugestão nova dele; sem, só corrige o número de quem já tem o aviso.
-    /// </summary>
     public static async Task RefreshWaitingAsync(AppDbContext db, Guid? actorId, DateTimeOffset now, CancellationToken ct)
     {
         var unread = await db.Notifications
@@ -43,7 +37,7 @@ public static class StaffNotices
         var waiting = await db.GameSuggestions.CountAsync(s => s.Status == SuggestionStatus.Pending, ct);
         var recipients = actorId is { } actor
             ? (await StaffAsync(db, UserRole.Admin, now, ct)).Where(id => id != actor).ToList()
-            : unread.Select(n => n.RecipientUserId).ToList();
+            : [.. unread.Select(n => n.RecipientUserId)];
 
         db.Notifications.RemoveRange(unread.Where(n => recipients.Contains(n.RecipientUserId)));
         if (waiting > 0)

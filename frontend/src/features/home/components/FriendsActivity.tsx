@@ -35,10 +35,10 @@ export function FriendsActivity({
               type="button"
               aria-label={`Ver ${item.dlcName ?? item.gameTitle}`}
               onClick={() => onViewGame(item)}
-              className="group w-[4.5rem] shrink-0 self-start overflow-hidden rounded-md"
+              className="w-[4.5rem] shrink-0 self-start overflow-hidden rounded-md"
             >
               {item.gameCoverUrl ? (
-                <img src={item.dlcCoverUrl ?? item.gameCoverUrl} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover transition-[filter] duration-300 group-hover:brightness-110" />
+                <img src={item.dlcCoverUrl ?? item.gameCoverUrl} alt="" loading="lazy" className="aspect-[3/4] w-full object-cover" />
               ) : (
                 <span className="block aspect-[3/4] w-full bg-[#161C2B]" />
               )}

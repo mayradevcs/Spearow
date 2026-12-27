@@ -8,8 +8,7 @@ import { PROFILE_PLATFORMS } from "../../../shared/constants/platforms";
 import { shrinkImage } from "../../../shared/lib/shrinkImage";
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 
-const LABEL = "font-hud-mono text-[11px] uppercase leading-5 tracking-wider text-zinc-400";
-// Emulador, portátil e retrô são jeitos de jogar, não plataformas em que o jogo saiu.
+const LABEL = "font-hud-mono text-[0.6875rem] uppercase leading-5 tracking-wider text-zinc-400";
 const RELEASE_PLATFORMS = PROFILE_PLATFORMS.filter((p) => !["Emulador", "Portátil", "Retrô"].includes(p));
 const HOURS = [
   ["mainStoryHours", "História", "mainStoryMinutes"],
@@ -19,13 +18,11 @@ const HOURS = [
 
 interface CorrectGameFormProps {
   game: CatalogGameDto;
-  /** O Dono salva direto; os demais mandam para aprovação. */
   direct: boolean;
   onBack: () => void;
   onClose: () => void;
 }
 
-/** A própria ficha em modo de correção: o que já está lá vira editável no mesmo lugar. */
 export function CorrectGameForm({ game, direct, onBack, onClose }: CorrectGameFormProps) {
   const { apiClient } = useAuth();
   const queryClient = useQueryClient();

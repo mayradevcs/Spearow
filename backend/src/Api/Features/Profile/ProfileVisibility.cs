@@ -44,7 +44,6 @@ internal static class ProfileVisibility
                 ct);
     }
 
-    /// <summary>Lista de amigos: o próprio jogador sempre; os demais conforme a escolha dele.</summary>
     internal static bool CanViewFriends(
         FriendListVisibility visibility,
         bool isOwner,
@@ -57,7 +56,6 @@ internal static class ProfileVisibility
             _ => false
         };
 
-    /// <summary>Estante e diário: o próprio jogador, ou amigos quando ele compartilha a atividade.</summary>
     internal static async Task<bool> CanViewActivityAsync(
         AppDbContext db,
         Guid? viewerUserId,

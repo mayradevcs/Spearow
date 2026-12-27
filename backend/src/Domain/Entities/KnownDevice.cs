@@ -1,6 +1,5 @@
 namespace Domain.Entities;
 
-/// <summary>Navegador que já entrou na conta, identificado pelo hash de um cookie próprio.</summary>
 public sealed class KnownDevice
 {
     private KnownDevice() { }

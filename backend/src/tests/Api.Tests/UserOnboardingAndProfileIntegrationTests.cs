@@ -91,7 +91,7 @@ public class UserOnboardingAndProfileIntegrationTests
         Assert.That(firstProfile.UpdatedAtUtc, Is.Not.Null);
         Assert.That(firstProfile.Bio, Is.EqualTo("Curto JRPGs clássicos"));
         Assert.That(firstProfile.FavoritePlatform, Is.EqualTo("Xbox Series"));
-        Assert.That(firstProfile.OwnedPlatforms, Is.EqualTo(new[] { "Xbox Series", "Switch", "PC" }));
+        Assert.That(firstProfile.OwnedPlatforms, Is.EqualTo(["Xbox Series", "Switch", "PC"]));
         Assert.That(firstProfile.Favorites?.FavoriteGame?.Id, Is.EqualTo(favGameId));
         Assert.That(firstProfile.Favorites?.FavoriteFranchise?.Slug, Is.EqualTo("chrono"));
         Assert.That(firstProfile.Favorites?.FavoriteFranchise?.Name, Is.EqualTo("Chrono"));
@@ -99,7 +99,6 @@ public class UserOnboardingAndProfileIntegrationTests
 
         await Task.Delay(25);
 
-        // Segunda chamada deve ser idempotente no OnboardingCompletedAtUtc (precisão de 0.1ms do DateTimeOffsetToBinaryConverter)
         var secondResp = await client.PostAsJsonAsync("/api/me/onboarding/complete", new { });
         Assert.That(secondResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var secondProfile = await secondResp.Content.ReadFromJsonAsync<PlayerProfileDto>();
@@ -113,7 +112,6 @@ public class UserOnboardingAndProfileIntegrationTests
     {
         var (client1, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "skip_empty@spearow.app", "skipempty");
 
-        // Corpo totalmente vazio (Content = null)
         var emptyReq = new HttpRequestMessage(HttpMethod.Post, "/api/me/onboarding/complete");
         var emptyResp = await client1.SendAsync(emptyReq);
         Assert.That(emptyResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -121,7 +119,6 @@ public class UserOnboardingAndProfileIntegrationTests
         var p1 = await emptyResp.Content.ReadFromJsonAsync<PlayerProfileDto>();
         Assert.That(p1!.OnboardingCompletedAtUtc, Is.Not.Null);
 
-        // Objeto JSON vazio ({})
         var (client2, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "skip_obj@spearow.app", "skipobj");
         var objResp = await client2.PostAsJsonAsync("/api/me/onboarding/complete", new { });
         Assert.That(objResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -248,7 +245,6 @@ public class UserOnboardingAndProfileIntegrationTests
             await db.SaveChangesAsync();
         }
 
-        // Acesso anônimo ao perfil público
         var anonClient = _factory.CreateClient();
         var publicResp = await anonClient.GetAsync("/api/profiles/pubpriv");
         Assert.That(publicResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -269,7 +265,6 @@ public class UserOnboardingAndProfileIntegrationTests
             Assert.That(root.GetProperty("totalGamesCount").GetInt32(), Is.EqualTo(1));
         }
 
-        // Tornando perfil privado -> visitante recebe só o cabeçalho
         var makePrivate = await authClient.PutAsJsonAsync("/api/account/privacy",
             new UpdatePrivacyRequest(false, true, true, true, FriendListVisibility.Friends));
         Assert.That(makePrivate.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
@@ -296,7 +291,6 @@ public class UserOnboardingAndProfileIntegrationTests
         var (friendClient, friendAuth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "friend_onb@spearow.app", "friend.onb");
         var (strangerClient, _) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "stranger_onb@spearow.app", "stranger.onb");
 
-        // Amigo possui favoritos próprios diferentes para garantir que nunca haja vazamento do viewer
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -374,7 +368,6 @@ public class UserOnboardingAndProfileIntegrationTests
         });
         Assert.That(completeResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-        // 1. GET /api/profiles/{username} retorna os 3 favoritos do alvo para amigo e não-amigo (nunca do viewer)
         foreach (var viewerClient in new[] { friendClient, strangerClient })
         {
             var publicProfile = await viewerClient.GetFromJsonAsync<PublicProfileDto>("/api/profiles/lucas.onb");
@@ -385,7 +378,6 @@ public class UserOnboardingAndProfileIntegrationTests
             Assert.That(publicProfile.Favorites?.GuiltyPleasure?.Title, Is.EqualTo("Resident Evil 6"));
         }
 
-        // 2. GET /api/profiles/{username}/shelf retorna os 2 jogos em WantToPlay + 1 Playing para amigo Accepted
         var friendShelfResp = await friendClient.GetAsync("/api/profiles/lucas.onb/shelf");
         Assert.That(friendShelfResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var friendShelf = await friendShelfResp.Content.ReadFromJsonAsync<GetMyShelf.Response>();
@@ -396,14 +388,13 @@ public class UserOnboardingAndProfileIntegrationTests
             .Where(item => item.Status == GameStatus.WantToPlay)
             .Select(item => item.Title)
             .ToList();
-        Assert.That(wantToPlayTitles, Is.EquivalentTo(new[] { "Hollow Knight", "Chrono Trigger" }));
+        Assert.That(wantToPlayTitles, Is.EquivalentTo(["Hollow Knight", "Chrono Trigger"]));
         Assert.That(
             friendShelf.Items.Count(item => item.Status == GameStatus.Playing && item.Title == "Pokémon FireRed Version"),
             Is.EqualTo(1));
 
-        // 3. Não-amigo vê só a fila "Quero Jogar"
         var strangerShelf = await strangerClient.GetFromJsonAsync<GetMyShelf.Response>("/api/profiles/lucas.onb/shelf");
-        Assert.That(strangerShelf!.Items.Select(i => i.Title), Is.EquivalentTo(new[] { "Hollow Knight", "Chrono Trigger" }));
+        Assert.That(strangerShelf!.Items.Select(i => i.Title), Is.EquivalentTo(["Hollow Knight", "Chrono Trigger"]));
     }
 
     [Test]
@@ -432,7 +423,6 @@ public class UserOnboardingAndProfileIntegrationTests
             existingGameId = existingGame.Id;
         }
 
-        // Envia jogo já existente na estante + duplicado no payload + 1 jogo novo em WantToPlay
         var resp = await targetClient.PostAsJsonAsync("/api/me/onboarding/complete", new
         {
             wantToPlayGameIds = new[] { existingGameId, existingGameId },
@@ -469,7 +459,6 @@ public class UserOnboardingAndProfileIntegrationTests
         Assert.That(shelfResp.Items.Count(i => i.Title == "Elden Ring" && i.Status == GameStatus.Playing), Is.EqualTo(1));
         Assert.That(shelfResp.Items.Count(i => i.Title == "Celeste" && i.Status == GameStatus.WantToPlay), Is.EqualTo(1));
 
-        // Usuário sem jogos em Quero Jogar concluindo onboarding -> estante vazia retorna 200 OK para amigo Accepted
         var emptyCompleteResp = await emptyTargetClient.PostAsJsonAsync("/api/me/onboarding/complete", new { });
         Assert.That(emptyCompleteResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 

@@ -5,7 +5,6 @@ using Domain.Services;
 
 namespace Api.Features.Profile;
 
-/// <summary>Jogo em andamento ou pausado aparece enxuto; os demais, como item de estante.</summary>
 [JsonDerivedType(typeof(PublicShelfActiveGameDto))]
 [JsonDerivedType(typeof(GetMyShelf.ShelfItemResponse))]
 public interface IPublicShelfItem;

@@ -105,11 +105,11 @@ export function SaveSlotEditForm({
     >
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-hud-mono text-[10px] uppercase tracking-wider text-zinc-400">
+          <span className="font-hud-mono text-[0.625rem] uppercase tracking-wider text-zinc-400">
             Duração da sessão
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-hud-mono text-[10px] uppercase tracking-wider text-zinc-400 mr-0.5">
+            <span className="font-hud-mono text-[0.625rem] uppercase tracking-wider text-zinc-400 mr-0.5">
               Presets
             </span>
             {QUICK_DURATION_PRESETS.map((preset) => (
@@ -118,7 +118,7 @@ export function SaveSlotEditForm({
                 type="button"
                 disabled={isMutating}
                 onClick={() => setEditMinutes(preset.minutes)}
-                className={`font-hud-mono rounded-md border px-2 py-0.5 text-[11px] transition-colors ${
+                className={`font-hud-mono rounded-md border px-2 py-0.5 text-[0.6875rem] transition-colors ${
                   editMinutes === preset.minutes
                     ? "border-[#38BDF8]/70 bg-[#38BDF8]/20 text-white"
                     : "border-white/10 bg-[#161C2B] text-zinc-400 hover:text-zinc-200"
@@ -203,7 +203,7 @@ export function SaveSlotEditForm({
       </div>
 
       <div className="space-y-1">
-        <div className="flex items-center justify-between text-[11px]">
+        <div className="flex items-center justify-between text-[0.6875rem]">
           <label
             htmlFor={`edit-note-${session.id}`}
             className="font-hud-mono uppercase tracking-wider text-zinc-400"
@@ -239,7 +239,7 @@ export function SaveSlotEditForm({
       {editError && (
         <p
           role="alert"
-          className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-200"
+          className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[0.6875rem] text-rose-200"
         >
           {editError}
         </p>

@@ -35,13 +35,13 @@ export function DiaryListRow({
       }`}
     >
       <div
-        className={`flex shrink-0 flex-col items-center justify-center gap-1 text-[11px] font-semibold tabular-nums text-zinc-300 ${
+        className={`flex shrink-0 flex-col items-center justify-center gap-1 text-[0.6875rem] font-semibold tabular-nums text-zinc-300 ${
           compact ? "w-11" : "w-10"
         }`}
       >
         <span>#{runNumber}</span>
         {run.isReplay && (
-          <span className="flex items-center gap-0.5 text-[9px] font-medium text-[#A78BFA]">
+          <span className="flex items-center gap-0.5 text-[0.5625rem] font-medium text-[#A78BFA]">
             <RotateCcw className="h-2.5 w-2.5" aria-hidden="true" />
             Replay
           </span>
@@ -61,7 +61,7 @@ export function DiaryListRow({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-[8px] text-zinc-600">
+          <div className="flex h-full w-full items-center justify-center text-[0.5rem] text-zinc-600">
             SP
           </div>
         )}
@@ -73,13 +73,13 @@ export function DiaryListRow({
             {entry.title}
           </span>
           {!compact && entry.releaseYear > 0 && (
-            <span className="shrink-0 text-[11px] tabular-nums text-zinc-300">
+            <span className="shrink-0 text-[0.6875rem] tabular-nums text-zinc-300">
               {entry.releaseYear}
             </span>
           )}
         </div>
         <div
-          className={`truncate text-[11px] ${
+          className={`truncate text-[0.6875rem] ${
             compact ? "text-[#94A3B8]" : "text-zinc-300"
           }`}
         >
@@ -90,7 +90,7 @@ export function DiaryListRow({
       </div>
       {!compact && tierLabel && (
         <span
-          className={`shrink-0 pl-1 text-[11px] ${
+          className={`shrink-0 pl-1 text-[0.6875rem] ${
             isPlatinum ? "font-semibold text-[#C4B5FD]" : "text-zinc-300"
           }`}
         >

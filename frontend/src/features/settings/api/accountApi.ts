@@ -61,7 +61,6 @@ export function useAccountMutations() {
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.profile });
   const refreshSessions = () =>
     queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
-  // O perfil diz se o cargo está suspenso por falta das duas etapas.
   const refreshTwoFactor = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: TWO_FACTOR_KEY }),
@@ -110,7 +109,6 @@ export function useAccountMutations() {
         newUsername,
         currentPassword,
       });
-      // O username também vive na sessão em memória e em caches por perfil.
       await apiClient.refreshToken();
       await queryClient.invalidateQueries();
     },

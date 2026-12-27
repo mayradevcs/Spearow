@@ -8,7 +8,6 @@ import { completedDlcs } from "./dlcEntries";
 const STATUSES: ShelfStatusSlug[] = ["quero-jogar", "jogando-agora", "pausados", "finalizados"];
 const CURRENT_YEAR = new Date().getFullYear();
 
-/** Escolhas ainda não salvas, por DLC. `null` tira a marcação. */
 export type DlcDraft = Record<number, { status: ShelfStatusSlug; completedYear: number | null } | null>;
 
 interface Editing {
@@ -22,14 +21,12 @@ function DlcRow({ dlc, run, editing }: { dlc: Dlc; run?: CampaignRun; editing?: 
   const remove = useRemoveDlcMark();
   const drafted = editing?.draft[dlc.igdbId];
   const mark = drafted === undefined ? saved : (drafted ?? undefined);
-  // Dentro de um formulário a escolha espera o "Salvar"; fora dele grava na hora.
   const choose = (next: DlcDraft[number]) => {
     if (!run) return;
     if (editing) editing.onDraftChange({ ...editing.draft, [dlc.igdbId]: next });
     else if (next) save.mutate({ runId: run.id, igdbId: dlc.igdbId, ...next });
     else if (saved) remove.mutate({ runId: run.id, igdbId: dlc.igdbId });
   };
-  // Com o jogo base na fila, a DLC só pode entrar na fila também.
   const statuses = run?.status === "quero-jogar" ? STATUSES.slice(0, 1) : STATUSES;
   const firstYear = Math.min(dlc.releaseYear ?? CURRENT_YEAR, CURRENT_YEAR);
   const years = Array.from({ length: CURRENT_YEAR - firstYear + 1 }, (_, i) => String(CURRENT_YEAR - i));
@@ -81,7 +78,6 @@ function DlcRow({ dlc, run, editing }: { dlc: Dlc; run?: CampaignRun; editing?: 
   );
 }
 
-/** "+2 DLC" ao lado da run que zerou expansões. */
 export function DlcBadge({ runId, className = "" }: { runId: string; className?: string }) {
   const done = completedDlcs(useDlcMarks(), runId);
   if (!done.length) return null;
@@ -92,15 +88,12 @@ export function DlcBadge({ runId, className = "" }: { runId: string; className?:
   );
 }
 
-/**
- * As DLCs do jogo. Sem `run`, é só a lista (jogo fora da estante).
- */
 export function DlcList({ igdbId, run, editing }: { igdbId?: number; run?: CampaignRun; editing?: Editing }) {
   const dlcs = useGameDlcs(igdbId);
   if (!dlcs.length) return null;
   return (
     <div className="mt-2">
-      <p className="font-hud-mono text-[11px] uppercase tracking-wider text-[#C4B5FD]">Expansões</p>
+      <p className="font-hud-mono text-[0.6875rem] uppercase tracking-wider text-[#C4B5FD]">Expansões</p>
       {!run && <p className="mt-1 text-xs text-zinc-400">Adicione o jogo à estante para marcar uma expansão.</p>}
       <ul className="linhas-somem mt-1 [&>li:last-child]:bg-none!">
         {dlcs.map((dlc) => (
@@ -111,7 +104,6 @@ export function DlcList({ igdbId, run, editing }: { igdbId?: number; run?: Campa
   );
 }
 
-/** Só leitura, na gaveta: o que foi marcado na run. */
 export function DlcSummary({ runId }: { runId: string }) {
   const marks = useDlcMarks().filter((mark) => mark.runId === runId);
   if (!marks.length) return null;
@@ -122,7 +114,7 @@ export function DlcSummary({ runId }: { runId: string }) {
           {mark.coverUrl && <img src={mark.coverUrl} alt="" className="aspect-[3/4] w-8 shrink-0 object-cover" />}
           <div className="min-w-0">
             <p className="break-words text-xs text-white">{mark.name}</p>
-            <p className="font-hud-mono text-[11px] text-[#C4B5FD]">
+            <p className="font-hud-mono text-[0.6875rem] text-[#C4B5FD]">
               DLC ·{" "}
               {mark.status === "finalizados"
                 ? `Zerada${mark.completedYear ? ` em ${mark.completedYear}` : ""}`

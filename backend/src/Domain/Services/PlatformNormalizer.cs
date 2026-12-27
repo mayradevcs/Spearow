@@ -2,7 +2,6 @@ using System.Collections.Frozen;
 
 namespace Domain.Services;
 
-/// <summary>Nomes canônicos de plataforma do produto e os apelidos aceitos para cada um.</summary>
 public static class PlatformNormalizer
 {
     private sealed record PlatformDefinition(string Name, string[] Aliases);
@@ -52,14 +51,14 @@ public static class PlatformNormalizer
 
     private static readonly FrozenDictionary<string, string> LabelAliases = Platforms
         .SelectMany(platform => platform.Aliases.Append(platform.Name)
-            .Select(alias => (Alias: alias, Name: platform.Name)))
+            .Select(alias => (Alias: alias, platform.Name)))
         .ToFrozenDictionary(
             entry => entry.Alias,
             entry => entry.Name,
             StringComparer.OrdinalIgnoreCase);
 
     private static readonly FrozenDictionary<string, int> OrderIndex = Platforms
-        .Select((platform, index) => (Name: platform.Name, Index: index))
+        .Select((platform, index) => (platform.Name, Index: index))
         .ToFrozenDictionary(
             entry => entry.Name,
             entry => entry.Index,
@@ -121,7 +120,6 @@ public static class PlatformNormalizer
         return NormalizeLabel(trimmed);
     }
 
-    /// <summary>Plataforma informada como "jogada": canônica quando conhecida, senão o texto digitado.</summary>
     public static string? NormalizePlayedPlatform(string? raw) =>
         NormalizeOptionalUserPlatform(raw) ?? (string.IsNullOrWhiteSpace(raw) ? null : raw.Trim());
 
@@ -149,7 +147,5 @@ public static class PlatformNormalizer
     }
 
     public static List<string> OrderCanonical(IEnumerable<string> values) =>
-        values
-            .OrderBy(v => OrderIndex.TryGetValue(v, out var idx) ? idx : int.MaxValue)
-            .ToList();
+        [.. values.OrderBy(v => OrderIndex.TryGetValue(v, out var idx) ? idx : int.MaxValue)];
 }

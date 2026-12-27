@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Profile;
 
-/// <summary>Apaga a conta e o que é dela. Punições ficam, presas só ao hash do e-mail.</summary>
 public static class AccountEraser
 {
     public static async Task EraseAsync(AppDbContext db, MediaStore media, User player, CancellationToken ct)
@@ -26,7 +25,6 @@ public static class AccountEraser
         db.KnownDevices.RemoveRange(await db.KnownDevices.Where(d => d.UserId == userId).ToListAsync(ct));
         db.UserSignals.RemoveRange(await db.UserSignals.Where(s => s.UserId == userId).ToListAsync(ct));
         db.StaffNotes.RemoveRange(await db.StaffNotes.Where(n => n.UserId == userId).ToListAsync(ct));
-        // O que já foi decidido fica no histórico do jogo.
         db.GameSuggestions.RemoveRange(await db.GameSuggestions
             .Where(s => s.AuthorId == userId && s.Status == SuggestionStatus.Pending).ToListAsync(ct));
 

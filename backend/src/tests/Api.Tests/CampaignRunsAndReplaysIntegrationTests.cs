@@ -40,7 +40,6 @@ public class CampaignRunsAndReplaysIntegrationTests
     {
         var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
 
-        // 1. Cadastrar God of War (2005) zerado no PS2 em 2011 (CompletionTier None -> assume MainStory)
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
             new ShelfPost(
@@ -63,9 +62,8 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(created.Runs, Is.Not.Null.And.Count.EqualTo(1));
         Assert.That(created.Runs![0].IsReplay, Is.False);
         Assert.That(created.Runs[0].CompletedYear, Is.EqualTo(2011));
-        Assert.That(created.RegisteredPlatforms, Is.EqualTo(new[] { "PS2" }));
+        Assert.That(created.RegisteredPlatforms, Is.EqualTo(["PS2"]));
 
-        // 2. Registrar Replay histórico no PC zerado em 2021 com Platinum
         var replayResp = await client.PostAsJsonAsync(
             $"/api/shelf/{created.Id}/replays",
             new RegisterReplay.Request(
@@ -84,9 +82,8 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(replay.ReplayCount, Is.EqualTo(1));
         Assert.That(replay.Run.IsReplay, Is.True);
         Assert.That(replay.Runs.Count, Is.EqualTo(2));
-        Assert.That(replay.RegisteredPlatforms, Is.EqualTo(new[] { "PS2", "PC" }));
+        Assert.That(replay.RegisteredPlatforms, Is.EqualTo(["PS2", "PC"]));
 
-        // 3. Apenas 1 UserGame no banco, com 2 CampaignRuns preservadas
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -97,18 +94,17 @@ public class CampaignRunsAndReplaysIntegrationTests
             Assert.That(runsCount, Is.EqualTo(2));
         }
 
-        // 4. GetMyShelf retorna runs ordenadas, registeredPlatforms e progression
         var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         var gowShelf = shelf!.Items.Single(s => s.GameId == created.GameId);
         Assert.That(gowShelf.UserGameId, Is.EqualTo(created.Id));
         Assert.That(gowShelf.ReplayCount, Is.EqualTo(1));
-        Assert.That(gowShelf.RegisteredPlatforms, Is.EqualTo(new[] { "PS2", "PC" }));
+        Assert.That(gowShelf.RegisteredPlatforms, Is.EqualTo(["PS2", "PC"]));
         Assert.That(gowShelf.Runs!.Select(r => (r.Platform, r.CompletedYear, r.CompletionTier, r.IsReplay)).ToList(),
-            Is.EqualTo(new[]
-            {
+            Is.EqualTo(
+            [
                 ("PS2", (int?)2011, CompletionTier.MainStory, false),
                 ("PC", (int?)2021, CompletionTier.Platinum, true)
-            }));
+            ]));
         Assert.That(shelf.Progression.TotalCompletedRuns, Is.EqualTo(2));
         Assert.That(shelf.Progression.TotalUniqueCompletedGames, Is.EqualTo(1));
         Assert.That(shelf.Progression.TotalReplays, Is.EqualTo(1));
@@ -117,17 +113,15 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(shelf.Progression.TotalXp, Is.GreaterThan(0));
         Assert.That(shelf.Progression.RankTitle, Is.EqualTo("Noob"));
 
-        // 5. GetGameDetails retorna runs e registeredPlatforms
         var details = await client.GetFromJsonAsync<GetGameDetails.Response>($"/api/games/{created.GameId}");
         Assert.That(details, Is.Not.Null);
-        Assert.That(details!.RegisteredPlatforms, Is.EqualTo(new[] { "PS2", "PC" }));
+        Assert.That(details!.RegisteredPlatforms, Is.EqualTo(["PS2", "PC"]));
         Assert.That(details.Runs!.Count, Is.EqualTo(2));
 
-        // 6. SearchGames (autenticado) retorna runs e registeredPlatforms do jogo local
         var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=God%20of%20War");
         var searchItem = search!.Items.Single(i => i.IgdbId == 551);
         Assert.That(searchItem.UserGameId, Is.EqualTo(created.Id));
-        Assert.That(searchItem.RegisteredPlatforms, Is.EqualTo(new[] { "PS2", "PC" }));
+        Assert.That(searchItem.RegisteredPlatforms, Is.EqualTo(["PS2", "PC"]));
         Assert.That(searchItem.Runs!.Count, Is.EqualTo(2));
     }
 
@@ -203,7 +197,6 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(pcRunAfter.Status, Is.EqualTo(GameStatus.Playing));
         Assert.That(pcRunAfter.CompletionTier, Is.EqualTo(CompletionTier.None));
 
-        // IDOR bloqueado para outro usuário
         var idorResp = await clientB.PatchAsJsonAsync(
             $"/api/runs/{ps2RunId}",
             new UpdateCampaignRun.Request(CompletionTier: CompletionTier.Platinum));
@@ -328,11 +321,9 @@ public class CampaignRunsAndReplaysIntegrationTests
         var replay = await replayResp.Content.ReadFromJsonAsync<RegisterReplay.Response>();
         var pcRunId = replay!.Run.Id;
 
-        // PS2 foi concluída antes de o jogo ter durações (100 XP, mantidos) + PC (replay, Platinum, 50%: 160 XP) = 260 XP
         var initialShelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         Assert.That(initialShelf!.Progression.TotalXp, Is.EqualTo(260));
 
-        // 1. Editar o ano não redistribui o XP já concedido
         var patchPcYearResp = await client.PatchAsJsonAsync(
             $"/api/runs/{pcRunId}",
             new UpdateCampaignRun.Request(CompletedYear: 2009));
@@ -341,7 +332,6 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(patchedPc!.Run.CompletedYear, Is.EqualTo(2009));
         Assert.That(patchedPc.Progression!.TotalXp, Is.EqualTo(260));
 
-        // 2. Editar o nível também não
         var patchPs2TierResp = await client.PatchAsJsonAsync(
             $"/api/runs/{ps2RunId}",
             new UpdateCampaignRun.Request(CompletionTier: CompletionTier.Explorer));
@@ -350,7 +340,6 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(patchedPs2!.Run.CompletionTier, Is.EqualTo(CompletionTier.Explorer));
         Assert.That(patchedPs2.Progression!.TotalXp, Is.EqualTo(260));
 
-        // 3. Limpar CompletedYear via PATCH (ClearCompletedYear: true)
         var clearPatchResp = await client.PatchAsJsonAsync(
             $"/api/runs/{ps2RunId}",
             new UpdateCampaignRun.Request(ClearCompletedYear: true));
@@ -388,7 +377,7 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(okAlias.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var updated = await okAlias.Content.ReadFromJsonAsync<UpdateCampaignRun.Response>();
         Assert.That(updated!.Run.Platform, Is.EqualTo("PS5"));
-        Assert.That(updated.RegisteredPlatforms, Is.EqualTo(new[] { "PS2", "PS5" }));
+        Assert.That(updated.RegisteredPlatforms, Is.EqualTo(["PS2", "PS5"]));
     }
 
     [Test]
@@ -397,7 +386,6 @@ public class CampaignRunsAndReplaysIntegrationTests
         var clientA = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
         var clientB = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
-        // Criar 4 jogos (1 run cada) + 1 jogo com 2 runs = 5 runs zeradas em 2 gêneros => Casual (Tier 2)
         for (var i = 1; i <= 3; i++)
         {
             var resp = await clientA.PostAsJsonAsync(
@@ -463,11 +451,9 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(shelfBefore.Progression.RankTier, Is.EqualTo(2));
         Assert.That(shelfBefore.Progression.RankTitle, Is.EqualTo("Casual"));
 
-        // IDOR bloqueado para outro usuário
         var idorDelete = await clientB.DeleteAsync($"/api/runs/{pcRunId}");
         Assert.That(idorDelete.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
 
-        // Excluir run PC mantendo UserGame com run PS2
         var deleteResp = await clientA.DeleteAsync($"/api/runs/{pcRunId}");
         Assert.That(deleteResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var deleted = await deleteResp.Content.ReadFromJsonAsync<DeleteCampaignRun.Response>();
@@ -479,13 +465,11 @@ public class CampaignRunsAndReplaysIntegrationTests
         Assert.That(deleted.Progression.RankTier, Is.EqualTo(1));
         Assert.That(deleted.Progression.RankTitle, Is.EqualTo("Noob"));
 
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            Assert.That(await db.UserGames.CountAsync(ug => ug.Id == gow.Id), Is.EqualTo(1));
-            Assert.That(await db.CampaignRuns.CountAsync(r => r.UserGameId == gow.Id), Is.EqualTo(1));
-            Assert.That(await db.GameSessions.CountAsync(s => s.GameId == gow.GameId), Is.EqualTo(1));
-        }
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.That(await db.UserGames.CountAsync(ug => ug.Id == gow.Id), Is.EqualTo(1));
+        Assert.That(await db.CampaignRuns.CountAsync(r => r.UserGameId == gow.Id), Is.EqualTo(1));
+        Assert.That(await db.GameSessions.CountAsync(s => s.GameId == gow.GameId), Is.EqualTo(1));
     }
 
     [Test]

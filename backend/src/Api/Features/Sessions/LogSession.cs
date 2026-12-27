@@ -10,7 +10,6 @@ using Domain.Enums;
 using Domain.Exceptions;
 using Domain.Services;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -142,7 +141,6 @@ public static class LogSession
                 ?? userGame.GetActiveRun();
             var targetRunId = targetRun?.Id;
 
-            // Sessão de DLC não mexe no jogo base: nem status, nem nota do card.
             Guid? dlcId = null;
             if (request.DlcIgdbId is { } dlcIgdbId)
             {
@@ -174,7 +172,6 @@ public static class LogSession
                     playedAt,
                     isLatestSession: !hasNewerSession,
                     platform: PlatformNormalizer.NormalizePlayedPlatform(request.Platform));
-                // A primeira sessão pode ter criado a plataforma da run ativa.
                 targetRunId = userGame.Runs.FirstOrDefault(r => r.Id == request.CampaignRunId)?.Id
                     ?? userGame.GetActiveRun()?.Id;
             }

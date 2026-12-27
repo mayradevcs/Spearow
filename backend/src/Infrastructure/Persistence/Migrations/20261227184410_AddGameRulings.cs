@@ -34,7 +34,6 @@ namespace Infrastructure.Persistence.Migrations
                 column: "IgdbId",
                 unique: true);
 
-            // The Last of Us Part I é remake só no nome: vale, para o XP, como o mesmo jogo de 2013.
             migrationBuilder.InsertData(
                 table: "GameRulings",
                 columns: ["Id", "IgdbId", "Title", "IsHidden", "SameAsIgdbId", "UpdatedBy", "UpdatedAtUtc"],

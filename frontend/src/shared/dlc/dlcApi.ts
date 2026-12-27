@@ -11,7 +11,6 @@ export interface Dlc {
   releaseYear: number | null;
 }
 
-/** A DLC marcada numa run do jogo base. */
 export interface DlcMark extends Dlc {
   userGameId: string;
   gameId: string;
@@ -34,13 +33,11 @@ export interface SaveDlcMark {
   completedYear?: number | null;
 }
 
-/** Fica dentro da chave da estante: o que atualiza a estante atualiza as DLCs junto. */
 const MARKS_KEY = [...QUERY_KEYS.shelf, "dlcs"] as const;
 const NO_MARKS: DlcMark[] = [];
 const NO_DLCS: Dlc[] = [];
 
 export function useDlcMarks(): DlcMark[] {
-  // A gaveta também abre fora de uma sessão logada (perfil); aí não há o que buscar.
   const auth = useOptionalAuth();
   const isAuthenticated = Boolean(auth?.isAuthenticated);
   const query = useQuery({
@@ -69,7 +66,6 @@ export function useGameDlcs(igdbId: number | null | undefined): Dlc[] {
 const toCountMap = (raw: { items: { igdbId: number; total: number }[] }) =>
   new Map(raw.items.map((item) => [item.igdbId, item.total]));
 
-/** Quantas expansões o jogo tem. Uma busca só, compartilhada por todos os cards. */
 export function useDlcCount(igdbId: number): number {
   const auth = useOptionalAuth();
   const isAuthenticated = Boolean(auth?.isAuthenticated);

@@ -26,7 +26,6 @@ public sealed record StaffPersonDto(
 
 public sealed record StaffPeopleDto(IReadOnlyList<StaffPersonDto> Items, IReadOnlyDictionary<string, int> Counts);
 
-/// <summary>Uma pessoa vista pela equipe. As listas "Can*" dizem o que quem pediu pode fazer.</summary>
 public sealed record StaffPersonDetailDto(
     StaffPersonDto Person,
     string? Bio,
@@ -40,7 +39,6 @@ public sealed record StaffPersonDetailDto(
     bool CanModerate,
     bool CanChangeRole);
 
-/// <summary>Banir usa a rota própria; lá o <c>Kind</c> é ignorado.</summary>
 public sealed record ApplySanctionRequest(
     [Required] string Kind,
     [Required, MaxLength(300)] string Reason,
@@ -68,7 +66,6 @@ public sealed record AddBlockedTermRequest([Required, MaxLength(40)] string Term
 
 public sealed record TextCheckDto(string? Problem);
 
-/// <summary>Só o que mudou. Tempos em horas.</summary>
 public sealed record GameCorrectionRequest(
     [Range(1, int.MaxValue)] int IgdbId,
     [Range(1, 2000)] int? MainStoryHours = null,

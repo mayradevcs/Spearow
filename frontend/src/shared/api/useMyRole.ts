@@ -4,7 +4,6 @@ import type { UserRole } from "../lib/roles";
 import { QUERY_KEYS } from "./queryKeys";
 import type { PlayerProfileDto } from "./types";
 
-/** O cargo de quem está logado, do mesmo perfil que o site já carrega. */
 export function useMyRole(): UserRole {
   const { apiClient, isAuthenticated } = useAuth();
   const { data } = useQuery({

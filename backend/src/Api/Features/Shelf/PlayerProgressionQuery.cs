@@ -47,7 +47,7 @@ internal static class PlayerProgressionQuery
             })
             .ToListAsync(ct))
             .GroupBy(x => x.UserGameId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<CompletedRunInput>)g.Select(x => x.Input).ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<CompletedRunInput>)[.. g.Select(x => x.Input)]);
 
         return PlayerProgressionCalculator.Calculate(
             userGames.Select(ug => new GameProgressionInput(

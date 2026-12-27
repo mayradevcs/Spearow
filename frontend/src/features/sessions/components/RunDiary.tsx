@@ -9,7 +9,6 @@ interface RunDiaryProps extends Omit<SaveSlotsTimelineProps, "collapsePrevious">
   runNumber: number;
 }
 
-/** O save mais recente da run; o resto abre numa janela própria. */
 export function RunDiary({ run, runNumber, ...timeline }: RunDiaryProps) {
   const { entry, displayedSlots } = timeline;
   return (
@@ -20,7 +19,7 @@ export function RunDiary({ run, runNumber, ...timeline }: RunDiaryProps) {
       />
       {displayedSlots.length > 1 && (
         <Dialog.Root>
-          <Dialog.Trigger className="font-hud-mono text-[11px] text-[#38BDF8] hover:underline">
+          <Dialog.Trigger className="font-hud-mono text-[0.6875rem] text-[#38BDF8] hover:underline">
             Abrir diário completo · {displayedSlots.length} saves
           </Dialog.Trigger>
           <Dialog.Portal>

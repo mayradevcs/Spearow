@@ -57,22 +57,22 @@ export function RankTierRow({ rank, progression }: RankTierRowProps) {
 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-hud-mono text-[10px] font-bold text-zinc-400">
+            <span className="font-hud-mono text-[0.625rem] font-bold text-zinc-400">
               [{String(rank.tier).padStart(2, "0")}/{RANK_CATALOG.length}]
             </span>
             {isCurrent && (
-              <span className="font-hud-mono rounded-sm border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#7DD3FC]">
+              <span className="font-hud-mono rounded-sm border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-1.5 py-0.5 text-[0.5625rem] font-bold uppercase tracking-wider text-[#7DD3FC]">
                 Atual
               </span>
             )}
             {isUnlocked && (
-              <span className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-[#10B981]/45 bg-[#10B981]/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#6EE7B7]">
+              <span className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-[#10B981]/45 bg-[#10B981]/15 px-1.5 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-wider text-[#6EE7B7]">
                 <CheckCircle2 className="h-2.5 w-2.5" />
                 <span>Alcançado</span>
               </span>
             )}
             {!isCurrent && !isUnlocked && (
-              <span className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-zinc-500">
+              <span className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[0.5625rem] uppercase tracking-wider text-zinc-500">
                 <Lock className="h-2.5 w-2.5" />
                 <span>Bloqueado</span>
               </span>
@@ -94,7 +94,7 @@ export function RankTierRow({ rank, progression }: RankTierRowProps) {
             return (
               <span
                 key={chip.label}
-                className={`font-hud-mono inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[10px] tabular-nums ${
+                className={`font-hud-mono inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[0.625rem] tabular-nums ${
                   showMetHighlight
                     ? "border-[#10B981]/40 bg-[#10B981]/10 text-[#6EE7B7]"
                     : "border-white/[0.08] bg-[#111622] text-zinc-300"

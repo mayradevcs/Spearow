@@ -35,26 +35,26 @@ export function CampaignStatusPanel({
       className="shrink-0 space-y-3 border-b border-white/[0.08] bg-[#111622] px-5 py-3.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-hud-mono text-[10px] font-semibold uppercase tracking-wider text-[#38BDF8]">
+        <span className="font-hud-mono text-[0.625rem] font-semibold uppercase tracking-wider text-[#38BDF8]">
           ALTERAR ESTADO DE JOGO
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="font-hud-mono text-[10px] uppercase text-zinc-400 hover:text-zinc-200"
+          className="font-hud-mono text-[0.625rem] uppercase text-zinc-400 hover:text-zinc-200"
         >
           Fechar
         </button>
       </div>
 
       {entry.isUnreleased && (
-        <p className="font-hud-mono rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+        <p className="font-hud-mono rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5 text-[0.6875rem] text-amber-200">
           {formatUnreleasedTag(entry.releaseYear, entry.firstReleaseDate)} — apenas Quero Jogar disponível até o lançamento.
         </p>
       )}
 
       {isCompleted && (
-        <p className="rounded-lg border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-[#E9D5FF]">
+        <p className="rounded-lg border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 px-2.5 py-1.5 text-[0.6875rem] leading-relaxed text-[#E9D5FF]">
           Alterar o estado muda a run atual. Para rejogar mantendo este zerado no
           histórico, use <strong>Rejogar</strong>.
         </p>
@@ -63,7 +63,7 @@ export function CampaignStatusPanel({
       {error && (
         <p
           role="alert"
-          className="font-hud-mono rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-200"
+          className="font-hud-mono rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[0.6875rem] text-rose-200"
         >
           {error}
         </p>
@@ -72,7 +72,7 @@ export function CampaignStatusPanel({
       {confirming && (
         <p
           role="alert"
-          className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-100"
+          className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 text-[0.6875rem] leading-relaxed text-amber-100"
         >
           {COMPLETED_CHANGE_WARNING} Toque de novo para confirmar.
         </p>
@@ -140,7 +140,7 @@ export function CampaignStatusPanel({
                 <span className="block truncate text-xs font-semibold leading-tight">
                   {item.label}
                 </span>
-                <span className="block truncate text-[10px] text-zinc-400">
+                <span className="block truncate text-[0.625rem] text-zinc-400">
                   {description}
                 </span>
               </span>

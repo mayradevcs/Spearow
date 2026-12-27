@@ -3,10 +3,6 @@ using Domain.Exceptions;
 
 namespace Domain.Entities;
 
-/// <summary>
-/// Advertência, silêncio, bloqueio ou banimento. Nada é apagado: retirar só marca a data.
-/// Sobrevive à exclusão da conta pelo hash do e-mail.
-/// </summary>
 public sealed class Sanction
 {
     public const int MaxReasonLength = 300;
@@ -56,7 +52,6 @@ public sealed class Sanction
         };
     }
 
-    /// <summary>Silêncio curto que o site aplica sozinho, até a equipe olhar.</summary>
     public static Sanction AutomaticSilence(
         Guid userId, string emailHash, string username, string reason, DateTimeOffset now, TimeSpan duration)
     {
@@ -75,23 +70,19 @@ public sealed class Sanction
 
     public void MarkSeen(DateTimeOffset now) => SeenAtUtc ??= now.ToUniversalTime();
 
-    /// <summary>A conta foi apagada: a punição fica presa só ao e-mail.</summary>
     public void Detach(string currentEmailHash)
     {
         UserId = null;
         EmailHash = currentEmailHash;
     }
 
-    /// <summary>O mesmo e-mail voltou a ter conta.</summary>
     public void Attach(Guid userId) => UserId = userId;
 }
 
-/// <summary>Recado interno da equipe sobre alguém. A própria pessoa nunca vê.</summary>
 public sealed class StaffNote
 {
     public const int MaxLength = 300;
     public const string SystemAuthor = "Sistema";
-    /// <summary>A observação automática carrega o texto recusado inteiro.</summary>
     public const int MaxSystemLength = 400;
 
     private StaffNote() { }
@@ -136,7 +127,6 @@ public enum SignupBlockKind
     Ip = 1
 }
 
-/// <summary>Navegador ou IP de quem foi banido: não cria conta nova. Guarda só o hash.</summary>
 public sealed class SignupBlock
 {
     private SignupBlock() { }
@@ -151,7 +141,6 @@ public sealed class SignupBlock
         new() { Id = Guid.CreateVersion7(), SanctionId = sanctionId, Kind = kind, Hash = hash, UntilUtc = until?.ToUniversalTime() };
 }
 
-/// <summary>O que a equipe fez, e quem fez.</summary>
 public sealed class ModerationLogEntry
 {
     private ModerationLogEntry() { }
@@ -165,7 +154,6 @@ public sealed class ModerationLogEntry
         new() { Id = Guid.CreateVersion7(), ActorUsername = actorUsername, Action = action, CreatedAtUtc = now.ToUniversalTime() };
 }
 
-/// <summary>Um termo da lista de palavras que o site não aceita.</summary>
 public sealed class BlockedTerm
 {
     private BlockedTerm() { }

@@ -40,11 +40,10 @@ const TIERS = [
   ["Platinum", "100%"],
 ] as const;
 
-/** Uma linha do formulário: o nome na mesma coluna de Gênero e Temas, o controle ao lado. */
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
-      <span className="linha-nova font-hud-mono text-[11px] uppercase leading-8 tracking-wider text-zinc-400">{label}</span>
+      <span className="linha-nova font-hud-mono text-[0.6875rem] uppercase leading-8 tracking-wider text-zinc-400">{label}</span>
       <div className="linha-nova flex min-w-0 flex-wrap gap-1.5">{children}</div>
     </>
   );
@@ -148,7 +147,7 @@ export function AddToShelfForm({
       </div>
 
       {isUnreleased && (
-        <p className="font-hud-mono text-[11px] text-amber-200/90">
+        <p className="font-hud-mono text-[0.6875rem] text-amber-200/90">
           {formatUnreleasedTag(releaseYear, firstReleaseDate)} — apenas Quero Jogar disponível até o lançamento.
         </p>
       )}

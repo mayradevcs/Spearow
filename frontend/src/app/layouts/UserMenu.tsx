@@ -53,7 +53,7 @@ export function UserMenu({ player, onLogout, showStaffPanel }: UserMenuProps) {
             className="h-6 w-6 rounded-md border border-white/15 object-cover"
           />
         ) : (
-          <span className="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-[#172033] font-hud-mono text-[11px] font-bold text-[#7DD3FC]">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md border border-white/10 bg-[#172033] font-hud-mono text-[0.6875rem] font-bold text-[#7DD3FC]">
             {getAvatarInitials(player.displayName)}
           </span>
         )}

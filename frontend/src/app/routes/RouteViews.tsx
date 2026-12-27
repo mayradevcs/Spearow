@@ -114,7 +114,6 @@ function ProfileLoadError({ onRetry }: { onRetry: () => void }) {
 }
 
 export function ProfileRoute() {
-  // Sem o perfil real do servidor não há o que editar: um perfil parcial salvaria campos vazios.
   const { profileQuery } = useProfileQuery();
   const { shelf, shelfProgression, isShelfLoading, isShelfError, refetchShelf } =
     useShelfQuery();

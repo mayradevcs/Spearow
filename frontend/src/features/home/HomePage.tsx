@@ -53,7 +53,6 @@ export function HomePage({
   const { viewedGame, viewGame, viewCatalogGame, closeViewer } = useGameViewer(shelf);
   const { data: highlights, isPending: isHighlightPending } = useCommunityHighlightsQuery();
   const { data: upcoming = [] } = useUpcomingGamesQuery();
-  // Uma DLC em aberto aparece com capa própria, ao lado do jogo base.
   const marks = useDlcMarks();
   const saveDlc = useSaveDlcMark();
   const playable: ShelfEntryWithDlc[] = [...shelf, ...dlcEntries(shelf, marks)];
@@ -85,14 +84,12 @@ export function HomePage({
 
   return (
     <div className="pb-10 [&_button:not(:disabled)]:cursor-pointer">
-      {/* Espera saber qual é o destaque, para não mostrar um jogo e trocar por outro. */}
       {isHighlightPending ? (
         <div className="h-[420px] xl:h-[620px]" />
       ) : (
         <FeaturedGame game={highlights?.game ?? DEFAULT_FEATURED} shelf={shelf} numbers={highlights?.featured} onOpen={open} onSearchIgdb={onSearchIgdb} onAddToShelf={onAddToShelf} />
       )}
 
-      {/* Em telas grandes, Amigos vai para o lado; a coluna principal mantém o tamanho. */}
       <div className="mx-auto mt-12 grid max-w-4xl gap-12 2xl:max-w-[84rem] 2xl:grid-cols-[minmax(0,56rem)_minmax(0,1fr)] 2xl:items-start">
         <div className="min-w-0 space-y-12">
         {shelf.length === 0 ? (
@@ -114,7 +111,7 @@ export function HomePage({
                   <ShelfCardCoverButton
                     entry={current}
                     onOpenCampaignDrawer={open}
-                    className="peer group aspect-[3/4] w-24 shrink-0 self-start overflow-hidden rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] sm:w-28"
+                    className="peer aspect-[3/4] w-24 shrink-0 self-start overflow-hidden rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] sm:w-28"
                   />
                   <div className="flex min-w-0 flex-1 flex-col gap-3 peer-hover:[&>button:first-child]:text-[#D8B4FE]">
                     <button type="button" onClick={() => open(current)} className="text-left text-xl font-bold text-white hover:text-[#D8B4FE]">
@@ -161,7 +158,6 @@ export function HomePage({
                 jogos={playable}
                 onAbrir={open}
                 onJogar={play}
-                // A ficha é sempre a do jogo base.
                 onVer={(entry) => void viewGame(shelf.find((base) => base.gameId === entry.gameId) ?? entry)}
               />
             </HomeSection>

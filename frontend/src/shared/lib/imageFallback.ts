@@ -4,10 +4,6 @@ const PLACEHOLDER = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 3"><rect width="2" height="3" fill="#1a2030"/></svg>'
 )}`;
 
-/**
- * Capa ou banner que não carrega: tenta o tamanho normal, depois a cópia do nosso servidor e, por fim,
- * um quadro liso. `data-broken` marca a imagem que ficou sem nada para mostrar.
- */
 function recover(image: HTMLImageElement) {
   if (image.srcset) {
     image.removeAttribute("srcset");
@@ -23,7 +19,6 @@ function recover(image: HTMLImageElement) {
   }
 }
 
-/** Um ouvinte na captura atende o site todo, sem cada tela tratar o erro. */
 export function installImageFallback() {
   document.addEventListener(
     "error",

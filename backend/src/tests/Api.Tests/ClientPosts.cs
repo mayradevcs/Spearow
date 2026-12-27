@@ -2,8 +2,6 @@ using Domain.Enums;
 
 namespace Api.Tests;
 
-// O que um cliente pode enviar, inclusive metadados que a API ignora: o SimulatedCatalog aprende
-// o jogo a partir deles e os testes de integridade confirmam que não são gravados.
 internal sealed record ShelfPost(
     int IgdbId,
     string Title,
@@ -53,5 +51,4 @@ internal sealed record SessionPost(
     Guid? CampaignRunId = null,
     int? VersionParent = null,
     DateTimeOffset? FirstReleaseDate = null,
-    // Quem tira um jogo de "Quero Jogar" sempre informa onde joga.
     string? Platform = "PC");

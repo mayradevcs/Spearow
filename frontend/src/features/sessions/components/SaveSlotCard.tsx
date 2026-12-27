@@ -20,7 +20,6 @@ export interface SaveSlotCardProps {
   totalSlotsCount: number;
   isFirst: boolean;
   isLast: boolean;
-  /** Nome da DLC, quando o save é dela. */
   dlcName?: string;
   showBaseLabel?: boolean;
   entryStatus: ShelfStatusSlug;
@@ -90,7 +89,7 @@ export function SaveSlotCard({
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-hud-mono flex flex-wrap items-center gap-1.5 text-[11px]">
+          <div className="font-hud-mono flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
             <span className={`inline-flex items-center gap-1.5 ${entryStatus === "pausados" ? "text-[#FBBF24]" : "text-[#34D399]"}`}>
               <Ps2MemoryCardIcon className="h-4 w-4 shrink-0" />
               SLOT #{formatSlotNumber(slotNumber)}
@@ -167,7 +166,7 @@ export function SaveSlotCard({
             {deleteError && (
               <p
                 role="alert"
-                className="rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-200"
+                className="rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[0.6875rem] text-rose-200"
               >
                 {deleteError}
               </p>

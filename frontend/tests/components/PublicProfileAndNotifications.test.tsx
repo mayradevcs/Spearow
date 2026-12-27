@@ -167,7 +167,6 @@ describe("PublicProfilePage e NotificationsBell", () => {
       "12 amigos"
     );
 
-    // Visão geral exibe Favoritos, Arquétipo e Telemetria sem heatmap de 28 dias
     expect(screen.getByText("Favoritos")).toBeInTheDocument();
     expect(screen.getByText("Bloodborne")).toBeInTheDocument();
     expect(screen.getByText("Soulsborne")).toBeInTheDocument();
@@ -179,18 +178,14 @@ describe("PublicProfilePage e NotificationsBell", () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId("activity-matrix")).not.toBeInTheDocument();
 
-    // A fila "Quero Jogar" é pública
     expect(await screen.findByTestId("profile-want-to-play-box")).toBeInTheDocument();
 
-    // Aba Sessões bloqueada
     fireEvent.click(screen.getByRole("button", { name: /Sessões/i }));
     expect(await screen.findByText("Acesso restrito")).toBeInTheDocument();
 
-    // Aba Estante bloqueada
     fireEvent.click(screen.getByRole("button", { name: /Estante/i }));
     expect(await screen.findByText("Acesso restrito")).toBeInTheDocument();
 
-    // Aba Amigos bloqueada
     fireEvent.click(screen.getByRole("button", { name: /^Amigos/i }));
     expect(await screen.findByText("Acesso restrito")).toBeInTheDocument();
 
@@ -375,7 +370,6 @@ describe("PublicProfilePage e NotificationsBell", () => {
     fireEvent.click(screen.getByRole("button", { name: /Visão geral/i }));
     expect(screen.queryByTestId("activity-matrix")).not.toBeInTheDocument();
 
-    // Não existe aba Quero Jogar; a caixa # BACKLOG / Quero Jogar aparece na Visão geral para amigo Accepted mesmo com (0)
     expect(
       screen.queryByRole("button", { name: /Quero Jogar/i })
     ).not.toBeInTheDocument();

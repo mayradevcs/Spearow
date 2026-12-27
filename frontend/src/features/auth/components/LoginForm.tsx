@@ -19,7 +19,6 @@ export function LoginForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  // Senha conferida: falta o código das duas etapas.
   const [askingCode, setAskingCode] = useState(false);
   const [usingRecovery, setUsingRecovery] = useState(false);
   const [code, setCode] = useState("");
@@ -127,12 +126,11 @@ export function LoginForm({
         <div className="space-y-1.5">
           <label
             htmlFor="login-code"
-            className="font-hud-mono block text-[11px] font-medium uppercase tracking-wider text-zinc-400"
+            className="font-hud-mono block text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-400"
           >
             {usingRecovery ? "Código de recuperação" : "Código de 6 dígitos"}
           </label>
           <input
-            // A chave recria o campo na troca, para o foco voltar a ele.
             key={usingRecovery ? "recovery" : "app"}
             id="login-code"
             autoFocus
@@ -212,7 +210,7 @@ export function LoginForm({
       <div className="space-y-1.5">
         <label
           htmlFor="login-email"
-          className="font-hud-mono block text-[11px] font-medium uppercase tracking-wider text-zinc-400"
+          className="font-hud-mono block text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-400"
         >
           E-mail
         </label>
@@ -231,7 +229,7 @@ export function LoginForm({
       <div className="space-y-1.5">
         <label
           htmlFor="login-password"
-          className="font-hud-mono block text-[11px] font-medium uppercase tracking-wider text-zinc-400"
+          className="font-hud-mono block text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-400"
         >
           Senha
         </label>

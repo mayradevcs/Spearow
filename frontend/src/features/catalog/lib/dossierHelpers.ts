@@ -17,9 +17,6 @@ export interface GameDossierAddPayload {
   checkpointNote?: string | null;
 }
 
-/**
- * Deduplica nomes de plataforma preservando a ordem original e ignorando vazios/case.
- */
 function dedupePlatforms(
   items: ReadonlyArray<string | null | undefined>
 ): string[] {

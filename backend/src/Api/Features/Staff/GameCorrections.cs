@@ -4,7 +4,6 @@ using Domain.Services;
 
 namespace Api.Features.Staff;
 
-/// <summary>Leva para o jogo o que foi aceito: usado pelo Dono (direto) e pela aprovação.</summary>
 internal static class GameCorrections
 {
     public static string? CurrentValue(SuggestionField field, int? mainStory, int? explorer, int? completionist, string coverUrl) =>

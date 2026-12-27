@@ -8,10 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Media;
 
-/// <summary>
-/// Guarda uma cópia das capas e banners dos jogos do banco, para o site ter o que mostrar se o link da
-/// IGDB parar de funcionar. O endereço da cópia repete o da IGDB: <c>igdb/{tamanho}/{imagem}.jpg</c>.
-/// </summary>
 public sealed partial class CatalogArtMirror(
     IServiceScopeFactory scopeFactory,
     IHttpClientFactory httpClientFactory,
@@ -43,7 +39,6 @@ public sealed partial class CatalogArtMirror(
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    /// <summary>Jogo salvo sem banner ganha o da IGDB em lote, sem depender de alguém abri-lo.</summary>
     public async Task FillMissingBannersAsync(CancellationToken ct)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -104,7 +99,6 @@ public sealed partial class CatalogArtMirror(
             await Task.Delay(Pause, ct);
         }
 
-        // A cópia antiga só sai depois que todas as atuais foram baixadas.
         var folder = Path.Combine(media.RootPath, "igdb");
         if (complete && Directory.Exists(folder))
         {
@@ -116,7 +110,6 @@ public sealed partial class CatalogArtMirror(
         }
     }
 
-    /// <summary>Só endereços de imagem da própria IGDB viram download.</summary>
     private IEnumerable<(string Source, string File)> Copies(string? url)
     {
         var match = IgdbImage().Match(url ?? string.Empty);

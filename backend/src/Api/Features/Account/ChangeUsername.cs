@@ -73,7 +73,6 @@ public static class ChangeUsername
         }
         catch (DbUpdateException)
         {
-            // Outra pessoa ficou com o nome entre a checagem e a gravação (índice único).
             return TypedResults.Conflict(Taken);
         }
 

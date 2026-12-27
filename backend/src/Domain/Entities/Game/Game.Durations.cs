@@ -32,7 +32,6 @@ public sealed partial class Game
         }
     }
 
-    /// <summary>Completa só o que está vazio, sem tocar no que já foi gravado.</summary>
     public void FillMissingDurations(
         int? mainStoryMinutes,
         int? explorerMinutes,

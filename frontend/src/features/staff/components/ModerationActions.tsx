@@ -23,7 +23,6 @@ const LIFT_LABEL: Partial<Record<SanctionKind, string>> = { Silence: "Tirar sil�
 const BUTTON = "hud-cut-sm h-9 whitespace-nowrap px-2";
 const FIELD = "w-full border-b border-white/[0.12] bg-transparent py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#8B5CF6] focus:outline-none";
 
-/** Punir e desfazer, iguais no perfil e no painel. O servidor diz o que cada um pode. */
 export function ModerationActions({ detail }: { detail: StaffPersonDetail }) {
   const { username, sanction: current } = detail.person;
   const { sanction, lift } = useModeration(username);
@@ -63,7 +62,7 @@ export function ModerationActions({ detail }: { detail: StaffPersonDetail }) {
 
   return (
     <div className="font-hud-mono space-y-2 text-xs">
-      <p className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-zinc-400">
+      <p className="flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-wider text-zinc-400">
         <Shield className="h-3.5 w-3.5" /> Moderação
       </p>
       <div className="grid auto-cols-fr grid-flow-col gap-1 max-sm:grid-flow-row max-sm:grid-cols-2">

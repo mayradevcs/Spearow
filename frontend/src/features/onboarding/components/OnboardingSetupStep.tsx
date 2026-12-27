@@ -56,12 +56,12 @@ export function OnboardingSetupStep({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="onboarding-display-name"
-              className="font-hud-mono inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-300"
+              className="font-hud-mono inline-flex items-center gap-1.5 text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-300"
             >
               <UserRound className="h-3.5 w-3.5 text-[#38BDF8]" />
               <span>Como quer ser chamado</span>
             </label>
-            <span className="font-hud-mono text-[10px] tabular-nums text-zinc-500">
+            <span className="font-hud-mono text-[0.625rem] tabular-nums text-zinc-500">
               {displayName.length}/{MAX_DISPLAY_NAME_LENGTH}
             </span>
           </div>
@@ -80,7 +80,7 @@ export function OnboardingSetupStep({
             placeholder="Ex.: Mayra, KratosBR..."
             className="w-full rounded-xl border border-white/10 bg-[#111622] px-3.5 py-2.5 text-sm font-medium text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
           />
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-[0.6875rem] text-zinc-500">
             Seu nome de exibição aparece no perfil, na estante e nos cards da
             comunidade.
           </p>
@@ -88,11 +88,11 @@ export function OnboardingSetupStep({
 
         <div className="lg:col-span-7">
           <div className="mb-1.5 flex items-center justify-between">
-            <span className="font-hud-mono inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-zinc-400">
+            <span className="font-hud-mono inline-flex items-center gap-1.5 text-[0.625rem] uppercase tracking-widest text-zinc-400">
               <Sparkles className="h-3 w-3 text-[#38BDF8]" />
               Cartão de Jogador · Preview ao vivo
             </span>
-            <span className="font-hud-mono text-[10px] text-zinc-500">
+            <span className="font-hud-mono text-[0.625rem] text-zinc-500">
               HUD Perfil
             </span>
           </div>
@@ -142,12 +142,12 @@ export function OnboardingSetupStep({
 
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                   {favoritePlatform ? (
-                    <span className="font-hud-mono inline-flex items-center gap-1 rounded-md border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2 py-0.5 text-[10px] font-medium text-[#7DD3FC]">
+                    <span className="font-hud-mono inline-flex items-center gap-1 rounded-md border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2 py-0.5 text-[0.625rem] font-medium text-[#7DD3FC]">
                       <Gamepad2 className="h-3 w-3" />
                       {favoritePlatform}
                     </span>
                   ) : (
-                    <span className="font-hud-mono rounded-md border border-white/[0.08] bg-[#0B0F17]/70 px-2 py-0.5 text-[10px] text-zinc-500">
+                    <span className="font-hud-mono rounded-md border border-white/[0.08] bg-[#0B0F17]/70 px-2 py-0.5 text-[0.625rem] text-zinc-500">
                       Plataforma principal
                     </span>
                   )}
@@ -158,7 +158,7 @@ export function OnboardingSetupStep({
                     .map((plat) => (
                       <span
                         key={`preview-${plat}`}
-                        className="font-hud-mono rounded-md border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 px-2 py-0.5 text-[10px] text-zinc-200"
+                        className="font-hud-mono rounded-md border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 px-2 py-0.5 text-[0.625rem] text-zinc-200"
                       >
                         {plat}
                       </span>
@@ -173,10 +173,10 @@ export function OnboardingSetupStep({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B0F17]/60 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-hud-mono text-[11px] font-medium uppercase tracking-wider text-zinc-300">
+            <span className="font-hud-mono text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-300">
               Onde você joga
             </span>
-            <span className="font-hud-mono text-[11px] text-zinc-500">
+            <span className="font-hud-mono text-[0.6875rem] text-zinc-500">
               {ownedPlatforms.length}{" "}
               {ownedPlatforms.length === 1 ? "selecionada" : "selecionadas"}
             </span>
@@ -208,10 +208,10 @@ export function OnboardingSetupStep({
 
         <div className="space-y-3 rounded-2xl border border-white/[0.08] bg-[#0B0F17]/60 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-hud-mono text-[11px] font-medium uppercase tracking-wider text-zinc-300">
+            <span className="font-hud-mono text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-300">
               Plataforma principal
             </span>
-            <span className="font-hud-mono text-[11px] text-zinc-500">
+            <span className="font-hud-mono text-[0.6875rem] text-zinc-500">
               Opcional
             </span>
           </div>
@@ -252,11 +252,11 @@ export function OnboardingSetupStep({
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="onboarding-bio"
-            className="font-hud-mono text-[11px] font-medium uppercase tracking-wider text-zinc-300"
+            className="font-hud-mono text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-300"
           >
             Bio curta
           </label>
-          <span className="font-hud-mono text-[11px] tabular-nums text-zinc-500">
+          <span className="font-hud-mono text-[0.6875rem] tabular-nums text-zinc-500">
             {bio.length}/{MAX_BIO_LENGTH}
           </span>
         </div>

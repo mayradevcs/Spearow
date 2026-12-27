@@ -97,7 +97,7 @@ internal static class ArchetypeMatchers
         IEnumerable<ArchetypeGameInput> games,
         int maxCount = 4)
     {
-        return games
+        return [.. games
             .Where(g => !string.IsNullOrWhiteSpace(g.Title))
             .DistinctBy(g => g.GameId)
             .OrderBy(g => g.CurrentStatus switch
@@ -121,8 +121,7 @@ internal static class ArchetypeMatchers
                     GameStatus.Completed => "finalizados",
                     GameStatus.Paused => "pausados",
                     _ => "quero-jogar"
-                }))
-            .ToList();
+                }))];
     }
 
     public static double RoundScore(double score) =>

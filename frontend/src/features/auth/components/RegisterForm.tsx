@@ -119,7 +119,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
         <div className="space-y-1.5">
           <label
             htmlFor="register-display-name"
-            className="font-hud-mono block text-[11px] font-medium uppercase tracking-wider text-zinc-400"
+            className="font-hud-mono block text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-400"
           >
             Nome de exibição
           </label>
@@ -137,7 +137,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
         <div className="space-y-1.5">
           <label
             htmlFor="register-username"
-            className="font-hud-mono block text-[11px] font-medium uppercase tracking-wider text-zinc-400"
+            className="font-hud-mono block text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-400"
           >
             Username
           </label>
@@ -153,7 +153,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
             placeholder="seu.usuario"
             className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
           />
-          <p id="register-username-ajuda" className="text-[11px] leading-4 text-zinc-500">
+          <p id="register-username-ajuda" className="text-[0.6875rem] leading-4 text-zinc-500">
             3 a 20: letras sem acento, números, ponto e hífen.
           </p>
         </div>
@@ -207,7 +207,7 @@ export function RegisterForm({ onSwitchToLogin }: RegisterFormProps) {
         {submitting ? "Criando conta..." : "Criar conta"}
       </button>
 
-      <p className="text-center text-[11px] text-zinc-400">
+      <p className="text-center text-[0.6875rem] text-zinc-400">
         Ao criar sua conta, você concorda com nossa{" "}
         <Link
           to={ROUTES.PRIVACY}

@@ -12,7 +12,6 @@ public sealed class CampaignRun
 
     public Guid Id { get; private set; }
     public Guid UserGameId { get; private set; }
-    /// <summary>Vazia em "Quero Jogar": a plataforma só é escolhida quando o jogo sai da fila.</summary>
     public string Platform { get; private set; } = string.Empty;
     public GameStatus Status { get; private set; }
     public CompletionTier CompletionTier { get; private set; }
@@ -21,7 +20,6 @@ public sealed class CampaignRun
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset? CompletedAtUtc { get; private set; }
 
-    /// <summary>XP gravado na primeira conclusão da run; nulo enquanto ela nunca foi zerada.</summary>
     public int? XpAwarded { get; private set; }
 
     public static CampaignRun Create(
@@ -180,12 +178,7 @@ public sealed class CampaignRun
 
     public static string NormalizePlatform(string? platform)
     {
-        var clean = string.IsNullOrWhiteSpace(platform) ? null : platform.Trim();
-        if (clean is null)
-        {
-            throw new DomainException("Plataforma é obrigatória.");
-        }
-
+        var clean = (string.IsNullOrWhiteSpace(platform) ? null : platform.Trim()) ?? throw new DomainException("Plataforma é obrigatória.");
         if (clean.Length > MaxPlatformLength)
         {
             throw new DomainException($"A plataforma deve ter no máximo {MaxPlatformLength} caracteres.");

@@ -33,7 +33,6 @@ if (!builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddHostedService<CatalogArtMirror>();
 }
 
-// O maior corpo legítimo é o perfil com a foto enviada em data URL (~500 KB).
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 1_000_000);
 
 var app = builder.Build();
@@ -64,7 +63,6 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     {
         BadHttpRequestException badRequest => badRequest.StatusCode,
         UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
-        // Duas requisições criando o mesmo registro ao mesmo tempo (índice único ou chave primária).
         DbUpdateException { InnerException: SqliteException { SqliteExtendedErrorCode: 2067 or 1555 } } =>
             StatusCodes.Status409Conflict,
         _ => StatusCodes.Status500InternalServerError
@@ -77,7 +75,6 @@ app.Use((context, next) =>
     context.Response.Headers["Referrer-Policy"] = "no-referrer";
     return next(context);
 });
-// Fotos e cópias das artes são públicas, como os links de capa.
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(app.Services.GetRequiredService<MediaStore>().RootPath),

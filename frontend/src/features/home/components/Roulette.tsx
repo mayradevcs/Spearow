@@ -12,18 +12,14 @@ import {
 } from "../../shelf";
 
 const CAPA_MINIMA = 112;
-/** No celular passa uma capa grande por vez. */
 const CAPA_CELULAR = 240;
-/** Capas na fileira no computador, sempre as mesmas para a esteira não mudar de tamanho. */
 const FILEIRA = 7;
 const LARGURA_CELULAR = 500;
-/** Teto para listas curtas: 3 capas não viram 3 pôsteres gigantes. */
 const CAPA_MAXIMA = 180;
 const VAO = 8;
 const PARADA = 34;
 const MINIMO = 3;
 
-/** Máximo de jogos que passam num giro. Todos da disputa podem ser sorteados. */
 const LIMITE = 16;
 
 function embaralhar(jogos: ShelfEntryDto[]) {
@@ -33,7 +29,6 @@ function embaralhar(jogos: ShelfEntryDto[]) {
     .map(({ jogo }) => jogo);
 }
 
-/** Sorteia o elenco do giro e passa por todo ele antes de repetir algum. */
 function montarFita(bolo: ShelfEntryDto[], tamanho: number) {
   const elenco = embaralhar(bolo).slice(0, LIMITE);
   const fita: ShelfEntryDto[] = [];
@@ -80,27 +75,22 @@ export function Roulette({
     return () => observador.disconnect();
   }, [moldura]);
 
-  // Embaralha uma vez por visita, para não aparecerem sempre as mesmas capas paradas.
   const [ordem] = useState(() => embaralhar(jogos).map((j) => j.id));
   const disponiveis = (status: ShelfStatusSlug) => jogos.filter((j) => j.status === status && !j.isUnreleased);
   const bolo = listas.flatMap(disponiveis);
   const suficiente = bolo.length >= MINIMO;
   const girando = giro !== null && !giro.parou;
   const celular = largura < LARGURA_CELULAR;
-  // Só capas inteiras, em número ímpar, para a do meio ficar no centro. Não depende das listas ligadas.
   const cabem = celular ? 1 : Math.min(FILEIRA, Math.floor((largura + VAO) / (CAPA_MINIMA + VAO)));
   const visiveis = Math.max(1, cabem % 2 === 0 ? cabem - 1 : cabem);
-  // As capas crescem até a fileira ocupar a largura toda.
   const capaNaFileira = Math.min(celular ? CAPA_CELULAR : CAPA_MAXIMA, (largura - VAO * (visiveis - 1)) / visiveis);
   const capa = largura ? capaNaFileira : CAPA_MINIMA;
   const passo = capa + VAO;
   const altura = (capa * 4) / 3;
   const repouso = (visiveis - 1) / 2;
-  // Parada, a fileira não repete jogo: com poucos, eles ficam centralizados na mesma moldura.
   const paradas = [...bolo].sort((a, b) => ordem.indexOf(a.id) - ordem.indexOf(b.id)).slice(0, visiveis);
   const meio = giro ? PARADA : repouso;
   const forade = jogos.filter((j) => listas.includes(j.status) && j.isUnreleased).length;
-  // Relê da estante: depois de "Começar", o jogo sorteado muda de lista.
   const parado = giro?.parou ? giro.fita[PARADA] : null;
   const sorteado = parado && (jogos.find((j) => j.id === parado.id) ?? parado);
   const vm = sorteado && buildShelfCardViewModel(sorteado);
@@ -126,7 +116,6 @@ export function Roulette({
 
   const desenharCapa = (jogo: ShelfEntryDto, i: number) => (
     <motion.div
-      // Parada, a chave é o jogo: só a capa que entra anima, e as outras deslizam para abrir espaço.
       key={giro ? i : jogo.id}
       layout={!giro}
       initial={giro ? false : { opacity: 0, scale: 0.7 }}
@@ -137,12 +126,11 @@ export function Roulette({
       style={{ width: capa, height: altura }}
     >
       {celular && !giro ? (
-        // Antes do primeiro sorteio, uma capa sozinha pareceria uma recomendação pronta.
         <span aria-hidden="true" className="flex h-full items-center justify-center text-7xl font-bold text-[#8B5CF6]">?</span>
       ) : (
-        <button type="button" disabled={giro !== null} onClick={() => onVer(jogo)} aria-label={jogo.title} className="group block h-full w-full overflow-hidden">
+        <button type="button" disabled={giro !== null} onClick={() => onVer(jogo)} aria-label={jogo.title} className="block h-full w-full overflow-hidden">
           {jogo.coverUrl ? (
-            <img loading="lazy" decoding="async" src={jogo.coverUrl} alt="" className="h-full w-full object-cover transition-[filter] duration-300 group-enabled:group-hover:brightness-110" />
+            <img loading="lazy" decoding="async" src={jogo.coverUrl} alt="" className="h-full w-full object-cover" />
           ) : (
             <span className="block p-2 text-xs text-zinc-300">{jogo.title}</span>
           )}
@@ -175,7 +163,6 @@ export function Roulette({
         })}
       </div>
 
-      {/* "wait": o que entra só aparece depois que o anterior recua e some. */}
       <AnimatePresence initial={false} mode="wait">
       {!suficiente ? (
         <motion.p key="aviso" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="font-hud-mono text-xs text-amber-300">
@@ -193,7 +180,7 @@ export function Roulette({
           <ShelfCardCoverButton
             entry={sorteado}
             onOpenCampaignDrawer={onVer}
-            className="group aspect-[3/4] w-32 shrink-0 self-start overflow-hidden rounded-md border-[3px] border-[#8B5CF6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] sm:w-48"
+            className="aspect-[3/4] w-32 shrink-0 self-start overflow-hidden rounded-md border-[3px] border-[#8B5CF6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] sm:w-48"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-3">
             <p className="font-hud-mono text-xs uppercase tracking-wider text-[#D8B4FE]">Saiu na roleta</p>
@@ -201,7 +188,7 @@ export function Roulette({
               <button type="button" onClick={() => onVer(sorteado)} className="text-left text-2xl font-bold text-white hover:text-[#D8B4FE]">
                 {sorteado.title}
               </button>
-              <p className="mt-0.5 text-[13px] text-slate-400">{getEntryMetaLine(sorteado)}</p>
+              <p className="mt-0.5 text-[0.8125rem] text-slate-400">{getEntryMetaLine(sorteado)}</p>
             </div>
             <p className="font-hud-mono flex items-center gap-1.5 text-xs text-zinc-200">
               {sorteado.platform && (
@@ -253,7 +240,6 @@ export function Roulette({
             <div className="mx-auto max-w-full border-y border-white/[0.12] py-3" style={{ width: visiveis * passo - VAO }}>
             <div className="relative overflow-hidden" style={{ height: altura }}>
               {giro ? (
-                // AnimatePresence próprio: o de fora tem initial={false}, que desligaria o primeiro giro.
                 <AnimatePresence>
                   <motion.div
                     key={giro.vez}
@@ -273,7 +259,6 @@ export function Roulette({
                   </AnimatePresence>
                 </div>
               )}
-              {/* Marcador do meio, só durante o giro: parado, pareceria um sorteio já feito. */}
               {girando && (
                 <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 border-[3px] border-[#8B5CF6]" style={{ width: capa }} />
               )}

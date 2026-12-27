@@ -30,10 +30,6 @@ export interface RadialDurationPickerProps {
   disabled?: boolean;
 }
 
-/**
- * Seletor radial SVG para duração manual de sessão (15m a 1440m),
- * com suporte a múltiplas voltas via PointerEvents e snap de 15 minutos.
- */
 export function RadialDurationPicker({
   value,
   onChange,
@@ -180,7 +176,7 @@ export function RadialDurationPicker({
         </svg>
 
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="font-hud-mono text-[10px] font-medium uppercase tracking-widest text-zinc-400">
+          <span className="font-hud-mono text-[0.625rem] font-medium uppercase tracking-widest text-zinc-400">
             Duração
           </span>
           <span
@@ -211,7 +207,7 @@ export function RadialDurationPicker({
           onClick={() => onChange(MIN_DURATION_MINUTES)}
           aria-label="Reiniciar duração para 15m"
           title="Reiniciar para 15m"
-          className="font-hud-mono col-span-2 flex items-center justify-center gap-1.5 py-1 text-[11px] text-zinc-400 hover:text-white disabled:opacity-40"
+          className="font-hud-mono col-span-2 flex items-center justify-center gap-1.5 py-1 text-[0.6875rem] text-zinc-400 hover:text-white disabled:opacity-40"
         >
           <RotateCcw className="h-3 w-3" />
           Zerar em 15m

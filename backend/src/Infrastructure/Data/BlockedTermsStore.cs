@@ -4,10 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Data;
 
-/// <summary>Mantém o filtro em memória igual à lista do banco.</summary>
 public static class BlockedTermsStore
 {
-    /// <summary>Na primeira subida, grava a lista inicial.</summary>
     public static async Task InitializeAsync(AppDbContext db, CancellationToken ct)
     {
         if (!await db.BlockedTerms.AnyAsync(ct))

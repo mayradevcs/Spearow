@@ -17,10 +17,6 @@ public enum SuggestionStatus
     Rejected = 2
 }
 
-/// <summary>
-/// Uma mudança proposta num jogo. Tempos guardam minutos; plataforma guarda o nome que entra ou sai;
-/// capa guarda o caminho da imagem. A decisão fica junto, como histórico.
-/// </summary>
 public sealed class GameSuggestion
 {
     public const int MaxNoteLength = 300;

@@ -40,7 +40,6 @@ public static class GetGameDlcs
         return TypedResults.Ok(new Response(items));
     }
 
-    /// <summary>Quantas expansões cada jogo tem, de uma vez só, para o selo dos cards.</summary>
     public static async Task<Ok<CountsResponse>> CountAsync(AppDbContext db, CancellationToken ct)
     {
         var rows = await db.Dlcs.AsNoTracking()

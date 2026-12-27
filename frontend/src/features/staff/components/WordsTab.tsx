@@ -6,7 +6,6 @@ import { useBlockedWords, useTextCheck, type CheckedField } from "../api";
 const FIELDS: [CheckedField, number][] = [["Username", 20], ["Nome", 60], ["Bio", 280]];
 const INPUT = "hud-cut-sm h-10 w-full min-w-0 bg-white/[0.06] px-3 text-sm text-white placeholder:text-zinc-500 focus:outline-none";
 
-/** Nome, username ou bio com algo daqui não é salvo, e a tentativa vira observação do Sistema. */
 export function WordsTab() {
   const { words, add, remove } = useBlockedWords();
   const [term, setTerm] = useState("");
@@ -49,7 +48,6 @@ export function WordsTab() {
       {(add.error ?? remove.error) && <p role="alert" className="font-hud-mono text-xs text-rose-300">{(add.error ?? remove.error)!.message}</p>}
       {words.isError && <p role="alert" className="text-sm text-rose-300">Não foi possível carregar a lista.</p>}
 
-      {/* Fechada por padrão: ninguém precisa ficar olhando para isso. */}
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="hud-cut-sm font-hud-mono inline-flex h-9 items-center gap-2 bg-white/[0.06] px-4 text-xs text-zinc-300 hover:text-white">
         {open ? "Esconder" : "Ver"} palavras ({list.length})
         <ChevronDown className={`h-3.5 w-3.5 ${open ? "rotate-180" : ""}`} />

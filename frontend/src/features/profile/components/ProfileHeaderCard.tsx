@@ -15,12 +15,9 @@ import {
   type UpdateProfilePayload,
 } from "./ProfileEditModal";
 import { ProfileFavoritePlatformTag } from "./ProfileFavoritePlatformTag";
-import {
-  ProfileHeaderFooterMeta,
-  ProfileHeaderPlayingNowCard,
-  ProfileHeaderRankPanel,
-  resolveRecentPlayingNow,
-} from "./ProfileHeaderHudMeta";
+import { ProfileHeaderFooterMeta } from "./ProfileHeaderFooterMeta";
+import { ProfileHeaderPlayingNowCard, resolveRecentPlayingNow } from "./ProfileHeaderPlayingNowCard";
+import { ProfileHeaderRankPanel } from "./ProfileHeaderRankPanel";
 
 type ProfileHeaderPlayer = PlayerProfileDto | PublicProfileDto;
 
@@ -87,7 +84,6 @@ export function ProfileHeaderCard({
     return list;
   }, [primaryPlatform, player.ownedPlatforms]);
 
-  // Perfil de outro jogador usa o "jogando agora" do servidor: a estante pública é resumida.
   const recentPlayingNow = useMemo(
     () =>
       isShelfLoading || !isOwner

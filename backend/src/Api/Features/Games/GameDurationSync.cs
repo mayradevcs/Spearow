@@ -5,7 +5,6 @@ namespace Api.Features.Games;
 
 internal static class GameDurationSync
 {
-    /// <summary>Preenche as durações quando o jogo precisa; devolve se alterou a entidade.</summary>
     public static async Task<bool> ApplyIfNeededAsync(
         Game game,
         IGameDurationProvider durationProvider,

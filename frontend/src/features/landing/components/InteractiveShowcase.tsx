@@ -76,7 +76,7 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
         <div>
-          <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#38BDF8]">
+          <p className="font-hud-mono text-[0.6875rem] uppercase tracking-widest text-[#38BDF8]">
             [ SIMULADOR HUD // TESTE AO VIVO ]
           </p>
           <h2 className="mt-1 text-xl sm:text-2xl font-bold text-zinc-100">
@@ -111,13 +111,12 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-center">
-        {/* Painel Esquerdo: Seletor Radial SVG real */}
         <div className="rounded-xl border border-white/[0.08] bg-[#161C2B] p-5">
           <div className="mb-3 flex items-center justify-between">
-            <span className="font-hud-mono text-[11px] uppercase tracking-wider text-zinc-400">
+            <span className="font-hud-mono text-[0.6875rem] uppercase tracking-wider text-zinc-400">
               01 // Tempo da jogatina
             </span>
-            <span className="font-hud-mono rounded border border-[#8B5CF6]/35 bg-[#8B5CF6]/10 px-2 py-0.5 text-[10px] text-[#8B5CF6]">
+            <span className="font-hud-mono rounded border border-[#8B5CF6]/35 bg-[#8B5CF6]/10 px-2 py-0.5 text-[0.625rem] text-[#8B5CF6]">
               SNAP 15M
             </span>
           </div>
@@ -127,7 +126,6 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
           />
         </div>
 
-        {/* Painel Direito: Save Slot (140 chars) + Cartão ao vivo */}
         <div className="space-y-4">
           <div className="rounded-xl border border-white/[0.08] bg-[#161C2B] p-4 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -135,14 +133,14 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
                 <h3 className="text-base font-semibold text-zinc-100">
                   {preset.title}
                 </h3>
-                <p className="font-hud-mono text-[11px] text-zinc-400">
+                <p className="font-hud-mono text-[0.6875rem] text-zinc-400">
                   {preset.platform} • {preset.genre} • {preset.year}
                 </p>
               </div>
 
               <span
                 data-testid="showcase-status-badge"
-                className={`font-hud-mono inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${
+                className={`font-hud-mono inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-wider ${
                   isPromotedToPlaying
                     ? "border-[#10B981]/50 bg-[#10B981]/15 text-[#10B981] hud-glow-emerald"
                     : "border-[#38BDF8]/35 bg-[#38BDF8]/10 text-[#38BDF8]"
@@ -166,7 +164,7 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
             </div>
 
             <div className="rounded-lg border-l-2 border-l-[#8B5CF6] bg-[#111622] px-3 py-2.5">
-              <div className="mb-1 flex items-center gap-1.5 font-hud-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              <div className="mb-1 flex items-center gap-1.5 font-hud-mono text-[0.625rem] uppercase tracking-wider text-zinc-400">
                 <BookmarkCheck className="h-3 w-3 text-[#8B5CF6]" />
                 <span>Save Slot // Último checkpoint</span>
               </div>
@@ -192,7 +190,7 @@ export function InteractiveShowcase({ onOpenRegister }: InteractiveShowcaseProps
               </label>
               <span
                 data-testid="showcase-checkpoint-counter"
-                className={`font-hud-mono text-[11px] tabular-nums ${
+                className={`font-hud-mono text-[0.6875rem] tabular-nums ${
                   note.length >= MAX_CHECKPOINT_LENGTH
                     ? "text-amber-300"
                     : "text-zinc-400"

@@ -41,7 +41,7 @@ export function AuthModal() {
               >
                 <div className="mb-5 flex items-start justify-between gap-4">
                   <div>
-                    <p className="font-hud-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
+                    <p className="font-hud-mono text-[0.625rem] uppercase tracking-widest text-[#38BDF8]">
                       [ ACESSO // SPEAROW HUD ]
                     </p>
                     <Dialog.Title className="mt-1 text-xl font-bold tracking-tight text-zinc-100">

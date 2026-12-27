@@ -145,7 +145,7 @@ export function ShelfFilterDropdown({
                 if (group.options.length === 0) return null;
                 return (
                   <div key={group.label}>
-                    <div className="font-hud-mono px-2.5 pb-1 pt-1.5 text-[9px] font-semibold uppercase tracking-widest text-zinc-500">
+                    <div className="font-hud-mono px-2.5 pb-1 pt-1.5 text-[0.5625rem] font-semibold uppercase tracking-widest text-zinc-500">
                       {group.label}
                     </div>
                     <div className="space-y-0.5">
@@ -173,14 +173,14 @@ export function ShelfFilterDropdown({
                             <span className="min-w-0 flex-1 truncate">
                               <span>{opt.label}</span>
                               {opt.hint && (
-                                <span className="ml-1.5 text-[10px] text-zinc-500">
+                                <span className="ml-1.5 text-[0.625rem] text-zinc-500">
                                   {opt.hint}
                                 </span>
                               )}
                             </span>
                             <span className="inline-flex shrink-0 items-center gap-1.5">
                               {opt.count !== undefined && (
-                                <span className="font-hud-mono rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-400">
+                                <span className="font-hud-mono rounded bg-white/[0.06] px-1.5 py-0.5 text-[0.625rem] tabular-nums text-zinc-400">
                                   {opt.count}
                                 </span>
                               )}

@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Cópia consistente do SQLite, validada e compactada, mais as fotos de perfil. Rode antes de cada deploy.
-# As artes dos jogos ficam de fora: o servidor baixa de novo da IGDB.
-#   BACKUP_DIR (padrão ./backups), BACKUP_KEEP (padrão 14),
-#   BACKUP_REMOTE (opcional, destino rsync fora do servidor).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,7 +11,6 @@ out="$dir/spearow-$stamp.db.gz"
 photos="$dir/spearow-$stamp.fotos.tar.gz"
 trap 'rm -f "$out.tmp" "$photos.tmp"' EXIT
 
-# O `run` construiria a imagem escrevendo no stdout, ou seja, dentro do backup.
 docker compose -f compose.yml build backup >&2
 docker compose -f compose.yml run --rm -T backup sh -euc '
   test -f /data/spearow.db

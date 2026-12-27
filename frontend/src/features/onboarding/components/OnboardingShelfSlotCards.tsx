@@ -111,17 +111,17 @@ export function SlotCard({
 
       <div className="relative z-10 flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-0.5">
-          <p className="font-hud-mono inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-200">
+          <p className="font-hud-mono inline-flex items-center gap-1.5 text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-200">
             {icon}
             <span className="truncate">{title}</span>
           </p>
-          <p className="text-[11px] leading-snug text-zinc-500">{hint}</p>
+          <p className="text-[0.6875rem] leading-snug text-zinc-500">{hint}</p>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
           {isActive && (
             <span
-              className={`font-hud-mono rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${
+              className={`font-hud-mono rounded-md px-1.5 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-wider ${
                 accent === "cyan"
                   ? "bg-[#38BDF8]/20 text-[#7DD3FC]"
                   : "bg-[#8B5CF6]/25 text-violet-200"
@@ -205,15 +205,15 @@ export function WantToPlaySlotCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 space-y-0.5">
-          <p className="font-hud-mono inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-200">
+          <p className="font-hud-mono inline-flex items-center gap-1.5 text-[0.6875rem] font-medium uppercase tracking-wider text-zinc-200">
             <Bookmark className="h-3.5 w-3.5 text-[#10B981]" />
             <span>Quero Jogar</span>
           </p>
-          <p className="text-[11px] leading-snug text-zinc-500">
+          <p className="text-[0.6875rem] leading-snug text-zinc-500">
             Até {MAX_WANT_TO_PLAY_GAMES} jogos para sua fila.
           </p>
         </div>
-        <span className="font-hud-mono shrink-0 rounded-md border border-white/10 bg-[#111622] px-1.5 py-0.5 text-[10px] tabular-nums text-zinc-300">
+        <span className="font-hud-mono shrink-0 rounded-md border border-white/10 bg-[#111622] px-1.5 py-0.5 text-[0.625rem] tabular-nums text-zinc-300">
           {games.length}/{MAX_WANT_TO_PLAY_GAMES}
         </span>
       </div>

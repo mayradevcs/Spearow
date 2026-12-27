@@ -5,13 +5,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>Observações que o próprio site anota. Nunca punem: quem julga o contexto é a equipe.</summary>
 public static class SystemNotes
 {
     public static async Task RefusedTextAsync(
         AppDbContext db, Guid userId, RefusedText refused, DateTimeOffset now, CancellationToken ct)
     {
-        // O que o pedido recusado deixou pela metade não pode ser gravado junto.
         db.ChangeTracker.Clear();
 
         var note = StaffNote.FromSystem(

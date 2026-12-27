@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Games;
 
-/// <summary>Capa e plataformas corrigidas pela equipe valem também no que vem direto da IGDB.</summary>
 internal static class StaffEdits
 {
     public static async Task<IReadOnlyList<CatalogGameDto>> ApplyAsync(
@@ -24,7 +23,7 @@ internal static class StaffEdits
             .ToDictionary(g => g.IgdbId);
         if (edited.Count == 0) return items;
 
-        return items
+        return [.. items
             .Select(item => !edited.TryGetValue(item.IgdbId, out var game)
                 ? item
                 : item with
@@ -35,7 +34,6 @@ internal static class StaffEdits
                     Platforms = game.PlatformsLocked
                         ? PlatformNormalizer.NormalizeLabels(game.OfficialPlatforms)
                         : item.Platforms
-                })
-            .ToList();
+                })];
     }
 }

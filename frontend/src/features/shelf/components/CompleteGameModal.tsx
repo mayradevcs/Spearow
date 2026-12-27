@@ -40,7 +40,6 @@ export function CompleteGameModal({
     setCompletionYear(
       existingYear !== null ? String(existingYear) : String(currentYear)
     );
-    // Vindo de "Quero Jogar" não há plataforma: a pessoa escolhe.
     setPlatform(entry.playedPlatform?.trim() || entry.platform.trim());
     setErrorMessage(null);
     setIsSubmitting(false);
@@ -99,7 +98,7 @@ export function CompleteGameModal({
       open={open}
       onOpenChange={onOpenChange}
       badge={
-        <p className="font-hud-mono inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#8B5CF6]">
+        <p className="font-hud-mono inline-flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-widest text-[#8B5CF6]">
           <Trophy className="h-3 w-3" />
           <span>[ DIÁRIO DE CONCLUSÃO // ZERADO ]</span>
         </p>
@@ -110,7 +109,7 @@ export function CompleteGameModal({
       <form onSubmit={handleSubmit} className="space-y-4 p-6">
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <label className="block space-y-1.5">
-            <span className="font-hud-mono block text-[10px] uppercase tracking-wider text-zinc-400">
+            <span className="font-hud-mono block text-[0.625rem] uppercase tracking-wider text-zinc-400">
               Ano em que zerou
             </span>
             <select
@@ -130,7 +129,7 @@ export function CompleteGameModal({
           </label>
 
           <label className="block space-y-1.5">
-            <span className="font-hud-mono block text-[10px] uppercase tracking-wider text-zinc-400">
+            <span className="font-hud-mono block text-[0.625rem] uppercase tracking-wider text-zinc-400">
               Plataforma em que zerou
             </span>
             <select

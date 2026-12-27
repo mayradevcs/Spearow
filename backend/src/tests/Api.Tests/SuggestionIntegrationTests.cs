@@ -4,7 +4,6 @@ using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -85,8 +84,8 @@ public class SuggestionIntegrationTests
     private static Task<HttpResponseMessage> Decide(
         HttpClient client, IEnumerable<SuggestionDto> approve, IEnumerable<SuggestionDto>? reject = null) =>
         client.PostAsJsonAsync("/api/staff/suggestions/decide", new DecideSuggestionsRequest(
-            approve.Select(s => new ApprovedSuggestion(s.Id, s.CurrentValue)).ToList(),
-            (reject ?? []).Select(s => s.Id).ToList()));
+            [.. approve.Select(s => new ApprovedSuggestion(s.Id, s.CurrentValue))],
+            [.. (reject ?? []).Select(s => s.Id)]));
 
     [Test]
     public async Task ContributorSuggests_AnotherAdminApproves()
@@ -120,7 +119,6 @@ public class SuggestionIntegrationTests
             Assert.That(game.CoverUrl, Does.StartWith("/api/media/covers/"));
         });
 
-        // A do admin espera o Dono (ou outro admin), e soma em cima do que já entrou.
         var owner = await OwnerAsync();
         Assert.That((await Decide(owner, await Queue(owner))).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         game = await GameAsync();
@@ -177,7 +175,6 @@ public class SuggestionIntegrationTests
         var game = await GameAsync();
         Assert.That(game.MainStoryMinutes, Is.EqualTo(3600));
 
-        // Nem a sincronização nem a busca na IGDB desfazem a correção.
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();

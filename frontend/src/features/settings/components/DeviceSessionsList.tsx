@@ -2,7 +2,6 @@ import { formatAccountDateTimePtBr } from "../../../shared/lib/formatters";
 import { useAccountMutations, useDeviceSessionsQuery } from "../api/accountApi";
 import { FeedbackMessage, useSubmit } from "./fields";
 
-// A ordem importa: Edge e Opera também se anunciam como Chrome, e o Chrome como Safari.
 const BROWSERS = [
   ["Edg/", "Edge"],
   ["OPR/", "Opera"],

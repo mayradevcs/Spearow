@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# deploy/restore.sh ARQUIVO.db.gz --verify   testa a cópia sem tocar no banco
-# deploy/restore.sh ARQUIVO.db.gz --apply    substitui o banco de produção
-# Se houver o ARQUIVO.fotos.tar.gz ao lado, o --apply devolve as fotos de perfil também.
 set -euo pipefail
 
 usage() { echo "uso: $0 ARQUIVO.db.gz --verify|--apply" >&2; exit 2; }

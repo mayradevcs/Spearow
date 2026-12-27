@@ -2,7 +2,6 @@ namespace Domain.Entities;
 
 public sealed partial class Game
 {
-    /// <summary>Id na IGDB do original, quando este é um remaster ou uma edição expandida.</summary>
     public long? OriginalIgdbId { get; private set; }
 
     public void LinkOriginal(long? igdbId)
@@ -35,7 +34,6 @@ public sealed partial class Game
             CoverUrl = coverUrl.Trim();
         }
 
-        // Diferente da capa, o banner acompanha o catálogo: quando a arte muda, vale a nova.
         var cleanBanner = NormalizeOptionalText(bannerUrl, 500);
         if (cleanBanner is not null) BannerUrl = cleanBanner;
 
@@ -118,21 +116,19 @@ public sealed partial class Game
     }
 
     private static List<string> NormalizeList(IEnumerable<string> values) =>
-        values
+        [.. values
             .Where(v => !string.IsNullOrWhiteSpace(v))
             .Select(v => v.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
 
     private static List<string> NormalizePlatforms(IEnumerable<string> values) =>
-        values
+        [.. values
             .Where(v => !string.IsNullOrWhiteSpace(v))
             .Select(v => v.Trim())
             .Where(v =>
                 !string.Equals(v, GenericEmulatorPlatform, StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(v, GenericPortablePlatform, StringComparison.OrdinalIgnoreCase))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .Distinct(StringComparer.OrdinalIgnoreCase)];
 
     private static int? NormalizeDuration(int? minutes) =>
         minutes is > 0 ? minutes : null;

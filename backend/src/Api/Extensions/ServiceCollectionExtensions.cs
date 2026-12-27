@@ -33,7 +33,6 @@ public static class ServiceCollectionExtensions
         var isDevOrTesting = IsDevOrTesting(environment);
 
         services.AddSingleton(TimeProvider.System);
-        // Cada entrada vale 1: o teto impede que termos de busca cresçam sem fim na memória.
         services.AddMemoryCache(options => options.SizeLimit = 5_000);
         services.AddValidation();
 
@@ -62,7 +61,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IBackgroundEmail>(sp => sp.GetRequiredService<BackgroundEmailQueue>());
         services.AddHostedService(sp => sp.GetRequiredService<BackgroundEmailQueue>());
 
-        RegisterEmailSender(services, configuration, environment, isDevOrTesting);
+        RegisterEmailSender(services, configuration, isDevOrTesting);
 
         return hasTwitchCredentials;
     }
@@ -87,7 +86,6 @@ public static class ServiceCollectionExtensions
         return DefaultDevConnectionString;
     }
 
-    // Novas tentativas e circuit breaker; o limitador fica por dentro para contar cada tentativa.
     private static void AddIgdbResilience(this IHttpClientBuilder builder)
     {
         builder.AddStandardResilienceHandler(options =>
@@ -180,7 +178,6 @@ public static class ServiceCollectionExtensions
     private static void RegisterEmailSender(
         IServiceCollection services,
         IConfiguration configuration,
-        IWebHostEnvironment environment,
         bool isDevOrTesting)
     {
         if (isDevOrTesting)

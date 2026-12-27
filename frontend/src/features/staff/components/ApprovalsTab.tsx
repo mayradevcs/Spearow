@@ -19,7 +19,6 @@ const isPlatform = (field: SuggestionField) => field === "PlatformAdd" || field 
 const hours = (minutes: string | null) => (minutes ? `${Math.round(Number(minutes) / 60)}h` : "vazio");
 const valueLabel = (s: SuggestionDto) =>
   s.field === "PlatformAdd" ? `+ ${s.newValue}` : s.field === "PlatformRemove" ? `− ${s.newValue}` : hours(s.newValue);
-// Plataformas se somam (cada uma é uma escolha); nos outros campos só um valor vale.
 const decisionKey = (s: SuggestionDto) => (isPlatform(s.field) ? `${s.field}:${s.newValue}` : s.field);
 
 export function ApprovalsTab({ isOwner }: { isOwner: boolean }) {
@@ -29,7 +28,6 @@ export function ApprovalsTab({ isOwner }: { isOwner: boolean }) {
   const groups = groupByGame(pending.data ?? []);
   const wanted = tab === "Aprovadas" ? "Approved" : tab === "Recusadas" ? "Rejected" : null;
 
-  // Um envio é uma pessoa, num jogo, num momento, com o mesmo resultado.
   const history = groupBy(
     (decided.data ?? []).filter((s) => !wanted || s.status === wanted),
     (s) => [s.gameId, s.authorUsername, s.createdAtUtc, s.status, s.decidedByUsername].join()
@@ -67,20 +65,16 @@ export function ApprovalsTab({ isOwner }: { isOwner: boolean }) {
   );
 }
 
-/** Um jogo com tudo que chegou sobre ele: iguais somam, diferentes pedem escolha. */
 function PendingGame({ group, isOwner }: { group: SuggestionDto[]; isOwner: boolean }) {
   const decide = useDecideSuggestions();
   const { gameTitle, gameCoverUrl } = group[0]!;
-  // Ninguém aprova a própria sugestão (o Dono salva direto no jogo).
   const open = group.filter((s) => isOwner || !s.isMine);
   const decisions = [...groupBy(open, decisionKey)].map(([key, rows]) => ({
     key,
     rows,
-    // Capas são sempre opções diferentes; o resto junta quem sugeriu o mesmo.
     options: [...groupBy(rows, (s) => s.newValue).values()],
   }));
 
-  // Começa marcado o mais sugerido; no empate ninguém, para a escolha ser sua.
   const [choices, setChoices] = useState<Record<string, string | undefined>>(() =>
     Object.fromEntries(
       decisions.map(({ key, options }) => {
@@ -130,7 +124,7 @@ function PendingGame({ group, isOwner }: { group: SuggestionDto[]; isOwner: bool
                   return (
                     <button key={first.id} type="button" aria-pressed={marked} onClick={() => setChoices((c) => ({ ...c, [key]: marked ? undefined : first.newValue }))} className={`hud-cut-sm font-hud-mono px-3 py-2 text-left ${marked ? "bg-[#8B5CF6] text-white" : "bg-white/[0.05] text-zinc-400 hover:text-white"}`}>
                       {field === "Cover" ? <img src={first.newValue} alt="Capa sugerida" className="aspect-[3/4] w-20 object-cover" /> : <span className="block text-base font-semibold">{valueLabel(first)}</span>}
-                      <span className="block text-[11px] opacity-80">{option.map((s) => `@${s.authorUsername}`).join(", ")}</span>
+                      <span className="block text-[0.6875rem] opacity-80">{option.map((s) => `@${s.authorUsername}`).join(", ")}</span>
                     </button>
                   );
                 })}
@@ -182,7 +176,7 @@ function DecidedEntry({ rows }: { rows: SuggestionDto[] }) {
         <div>
           <p className="flex flex-wrap items-center gap-2 text-xl font-bold text-white">
             {first.gameTitle}
-            <span className={`hud-cut-sm font-hud-mono px-2 py-0.5 text-[11px] uppercase tracking-wider text-[#14100A] ${approved ? "bg-emerald-400" : "bg-rose-400"}`}>{approved ? "Aprovada" : "Recusada"}</span>
+            <span className={`hud-cut-sm font-hud-mono px-2 py-0.5 text-[0.6875rem] uppercase tracking-wider text-[#14100A] ${approved ? "bg-emerald-400" : "bg-rose-400"}`}>{approved ? "Aprovada" : "Recusada"}</span>
           </p>
           {first.note && <p className="text-sm text-zinc-400">“{first.note}”</p>}
         </div>

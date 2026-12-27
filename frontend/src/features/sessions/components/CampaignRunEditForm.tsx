@@ -112,7 +112,6 @@ export function CampaignRunEditForm({
           editStatus === "finalizados" ? yearValidation.parsedYear : null,
         completionTier: editStatus === "finalizados" ? editTier : "None",
       });
-      // Depois da run: a DLC só pode avançar se o jogo base já saiu da fila.
       for (const [id, mark] of Object.entries(dlcDraft)) {
         const dlc = { runId: run.id, igdbId: Number(id) };
         if (mark) await saveDlc.mutateAsync({ ...dlc, ...mark });
@@ -133,21 +132,21 @@ export function CampaignRunEditForm({
       className="mt-3 space-y-3 border-t border-white/[0.08] pt-3"
     >
       {editError && (
-        <p role="alert" className="font-hud-mono text-[10px] text-rose-300">
+        <p role="alert" className="font-hud-mono text-[0.625rem] text-rose-300">
           {editError}
         </p>
       )}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         {editStatus !== "quero-jogar" && (
           <label className="block space-y-1">
-            <span className="font-hud-mono block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span className="font-hud-mono block text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-400">
               PLATAFORMA
             </span>
             <select
               aria-label="Plataforma da run"
               value={editPlatform}
               onChange={(e) => setEditPlatform(e.target.value)}
-              className="w-full rounded-lg border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
+              className="w-full rounded-lg border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[0.6875rem] text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
             >
               {!editPlatform && <option value="">Selecione</option>}
               {editRunPlatforms.map((plat) => (
@@ -160,7 +159,7 @@ export function CampaignRunEditForm({
         )}
 
         <label className="block space-y-1">
-          <span className="font-hud-mono block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+          <span className="font-hud-mono block text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-400">
             STATUS
           </span>
           <select
@@ -176,7 +175,7 @@ export function CampaignRunEditForm({
                 setEditYear(String(yearOptions[0] ?? maxYear));
               }
             }}
-            className="w-full rounded-lg border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[11px] text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
+            className="w-full rounded-lg border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[0.6875rem] text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
           >
             <option value="quero-jogar">Quero Jogar</option>
             <option
@@ -204,7 +203,7 @@ export function CampaignRunEditForm({
       {editStatus === "finalizados" && (
         <>
           <div className="space-y-1">
-            <span className="font-hud-mono block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span className="font-hud-mono block text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-400">
               ANO DE CONCLUSÃO
             </span>
             <select
@@ -212,7 +211,7 @@ export function CampaignRunEditForm({
               value={editYear}
               onChange={(e) => setEditYear(e.target.value)}
               required
-              className="font-hud-mono w-full rounded-md border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[11px] tabular-nums text-zinc-100 focus:border-[#8B5CF6] focus:outline-none"
+              className="font-hud-mono w-full rounded-md border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[0.6875rem] tabular-nums text-zinc-100 focus:border-[#8B5CF6] focus:outline-none"
             >
               {yearOptions.map((year) => (
                 <option key={year} value={String(year)}>
@@ -223,7 +222,7 @@ export function CampaignRunEditForm({
           </div>
 
           <div className="space-y-1">
-            <span className="font-hud-mono block text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span className="font-hud-mono block text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-400">
               ESTILO DE JOGO
             </span>
             <CompletionTierButtons
@@ -249,7 +248,7 @@ export function CampaignRunEditForm({
             type="button"
             onClick={onStartDelete}
             aria-label={`Excluir campanha ${runNumber}`}
-            className="font-hud-mono text-[10px] text-zinc-500 underline underline-offset-4 transition-colors hover:text-zinc-300"
+            className="font-hud-mono text-[0.625rem] text-zinc-500 underline underline-offset-4 transition-colors hover:text-zinc-300"
           >
             Excluir campanha
           </button>
@@ -260,14 +259,14 @@ export function CampaignRunEditForm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-white/10 bg-[#161C2B] px-2.5 py-1.5 text-[10px] text-zinc-300 transition-colors hover:text-white"
+            className="rounded-md border border-white/10 bg-[#161C2B] px-2.5 py-1.5 text-[0.625rem] text-zinc-300 transition-colors hover:text-white"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isSaving}
-            className="rounded-md border border-[#10B981]/60 bg-[#10B981]/20 px-3 py-1.5 text-[10px] font-semibold text-[#6EE7B7] transition-colors hover:bg-[#10B981]/30 disabled:opacity-50"
+            className="rounded-md border border-[#10B981]/60 bg-[#10B981]/20 px-3 py-1.5 text-[0.625rem] font-semibold text-[#6EE7B7] transition-colors hover:bg-[#10B981]/30 disabled:opacity-50"
           >
             {isSaving ? "Salvando..." : "Salvar Alterações"}
           </button>

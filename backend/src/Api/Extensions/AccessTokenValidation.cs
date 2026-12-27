@@ -6,10 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Extensions;
 
-/// <summary>
-/// Recusa um access token ainda dentro dos 15 minutos quando a conta foi excluída
-/// ou a sessão que o emitiu foi revogada.
-/// </summary>
 internal static class AccessTokenValidation
 {
     public static async Task RejectRevokedAsync(TokenValidatedContext context)

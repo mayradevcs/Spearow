@@ -58,7 +58,7 @@ export function ShelfStatusMenu({
         aria-expanded={open}
         aria-controls={listboxId}
         onClick={() => setOpen(!open)}
-        className={`inline-flex max-w-full items-center justify-between gap-1 border px-2 py-1.5 text-[11px] font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/70 ${current.triggerClass} border-transparent! bg-transparent! hover:bg-white/[0.06]!`}
+        className={`inline-flex max-w-full items-center justify-between gap-1 border px-2 py-1.5 text-[0.6875rem] font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]/70 ${current.triggerClass} border-transparent! bg-transparent! hover:bg-white/[0.06]!`}
       >
         <span className="inline-flex items-center gap-1.5 truncate">
           <span
@@ -100,7 +100,7 @@ export function ShelfStatusMenu({
             className={`absolute left-0 top-full mt-2 z-50 hud-cut-sm w-48 bg-white/20 p-px`}
           >
             <div className="hud-cut-sm bg-[#0B0F17] py-1">
-            <div className="font-hud-mono px-3 pb-1 pt-1.5 text-[9px] font-semibold uppercase tracking-widest text-zinc-500">
+            <div className="font-hud-mono px-3 pb-1 pt-1.5 text-[0.5625rem] font-semibold uppercase tracking-widest text-zinc-500">
               Mover status
             </div>
             <div>
@@ -130,7 +130,7 @@ export function ShelfStatusMenu({
                         onSelectStatus(item.slug);
                       }
                     }}
-                    className={`font-hud-mono flex w-full items-center gap-2.5 px-3 py-2 text-left text-[11px] uppercase tracking-wider transition-colors ${
+                    className={`font-hud-mono flex w-full items-center gap-2.5 px-3 py-2 text-left text-[0.6875rem] uppercase tracking-wider transition-colors ${
                       isDisabled
                         ? "text-zinc-600 cursor-not-allowed"
                         : isSelected

@@ -7,7 +7,6 @@ import type { ShelfEntryDto } from "../../../shared/api/types";
 
 export interface ProfileWantToPlayBoxProps {
   wantToPlayList: ShelfEntryDto[];
-  /** Falso no perfil de outra pessoa: sem atalhos para a estante e o catálogo de quem está vendo. */
   showViewAllLink?: boolean;
   isLoading?: boolean;
   onStartGame?: (entryId: string) => Promise<void>;
@@ -109,7 +108,7 @@ export function ProfileWantToPlayBox({
           >
             {wantToPlayList.map((entry) => (
               <div key={entry.id} className="w-32 shrink-0 sm:w-40">
-                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md bg-[#111622] transition-all duration-200 hover:-translate-y-0.5">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md bg-[#111622]">
                   {onOpenCampaignDrawer ? (
                     <button
                       type="button"

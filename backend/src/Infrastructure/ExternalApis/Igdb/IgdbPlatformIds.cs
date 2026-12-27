@@ -3,7 +3,6 @@ using Domain.Services;
 
 namespace Infrastructure.ExternalApis.Igdb;
 
-/// <summary>Traduz os IDs de plataforma da IGDB para os nomes canônicos do domínio.</summary>
 public static class IgdbPlatformIds
 {
     private static readonly FrozenDictionary<int, string> IdAllowlist = new (int Id, string Name)[]

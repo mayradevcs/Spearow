@@ -128,10 +128,8 @@ export interface WarningDto {
 
 export interface PlayerProfileDto extends PlayerSummaryDto {
   role?: UserRole;
-  /** O cargo está suspenso até ativar as duas etapas. */
   twoFactorRequired?: boolean;
   silencedUntilUtc?: string | null;
-  /** Advertências ainda não lidas. */
   warnings?: WarningDto[] | null;
   email: string;
   emailConfirmed: boolean;
@@ -245,7 +243,6 @@ export interface ProfileSessionsResponseDto {
 
 export interface PublicProfileDto extends PlayerSummaryDto {
   silencedUntilUtc?: string | null;
-  /** O Dono não pode ser denunciado. */
   canBeReported?: boolean;
   bio: string | null;
   favoritePlatform: string | null;
@@ -373,9 +370,7 @@ export interface ShelfEntryDto {
   updatedAt?: string | null;
   lastNote: string | null;
   lastCheckpointNote?: string | null;
-  /** Data da nota atual quando ela foi escrita ao pausar. */
   pauseNoteAt?: string | null;
-  /** A nota atual é a do último save slot. */
   noteFromSlot?: boolean;
   timeToBeatHastilyMinutes?: number | null;
   timeToBeatNormallyMinutes?: number | null;
@@ -395,10 +390,8 @@ export interface ShelfEntryDto {
   runs: CampaignRun[];
   replayCount: number;
   registeredPlatforms?: string[];
-  /** Presentes apenas nos itens "jogando agora" / "pausados" da estante de amigos. */
   runNumber?: number;
   isReplay?: boolean;
-  /** O save que o card mostra, quando difere da contagem de sessões (há DLC no jogo). */
   noteSlotNumber?: number;
   noteSlotDate?: string | null;
 }
@@ -415,9 +408,7 @@ export interface LogSessionRequestDto {
   igdbId?: number;
   title?: string;
   slug?: string;
-  /** Só quando o jogo sai de "Quero Jogar" e ainda não tem plataforma. */
   platform?: string;
-  /** Sessão jogada numa DLC, e não no jogo base. */
   dlcIgdbId?: number;
 }
 
@@ -577,13 +568,10 @@ export interface FeedSessionItemDto {
   gameTitle: string;
   gameCoverUrl: string;
   platform: string;
-  /** Nulo quando a novidade não é uma jogatina. */
   durationMinutes: number | null;
   checkpointNote: string | null;
   playedAt: string;
-  /** Ausente equivale a "LoggedSession". */
   action?: FeedAction;
-  /** Sessão numa DLC: o jogo continua em gameTitle. */
   dlcName?: string | null;
   dlcCoverUrl?: string | null;
 }
@@ -634,7 +622,6 @@ export interface NotificationItemDto {
   isRead: boolean;
   createdAtUtc: string;
   canRespond: boolean;
-  /** Frase pronta dos avisos da equipe. */
   message?: string | null;
 }
 

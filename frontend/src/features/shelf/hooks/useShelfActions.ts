@@ -13,7 +13,6 @@ import type {
 } from "../../../shared/api/types";
 import { fetchMyShelfWithProgression } from "../api/shelfApi";
 
-/** Jogo saindo de "Quero Jogar", à espera da plataforma. */
 export interface PendingPlatform {
   entry: ShelfEntryDto;
   status: Exclude<ShelfStatusSlug, "quero-jogar" | "finalizados">;

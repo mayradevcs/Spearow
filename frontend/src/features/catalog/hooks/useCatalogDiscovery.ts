@@ -65,7 +65,6 @@ export function useCatalogDiscovery({
     const controller = new AbortController();
     setIsSearching(true);
     setSearchError(null);
-    // Os resultados do termo anterior não podem aparecer sob o novo.
     setIgdbResults([]);
 
     onSearchIgdb(trimmedDebounced, controller.signal)

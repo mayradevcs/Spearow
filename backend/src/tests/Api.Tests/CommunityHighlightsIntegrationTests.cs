@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using Api.Features.Community;
-using Api.Features.Sessions;
 using Api.Features.Shelf;
 using Domain.Enums;
 using Infrastructure.Data;

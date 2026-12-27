@@ -42,7 +42,7 @@ export function CompletionTierButtons({
         const sizeClasses =
           size === "md"
             ? "px-2.5 py-1.5 text-xs whitespace-nowrap"
-            : "px-2 py-1 text-[10px]";
+            : "px-2 py-1 text-[0.625rem]";
         return (
           <button
             key={tier.value}
@@ -58,7 +58,7 @@ export function CompletionTierButtons({
           >
             <span>{label}</span>
             {durationLabel && (
-              <span className="text-[9px] font-normal tabular-nums text-zinc-400">
+              <span className="text-[0.5625rem] font-normal tabular-nums text-zinc-400">
                 ~{durationLabel}
               </span>
             )}

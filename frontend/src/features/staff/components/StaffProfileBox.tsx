@@ -2,7 +2,6 @@ import { useStaffPerson } from "../api";
 import { ModerationActions } from "./ModerationActions";
 import { StaffNotes } from "./StaffNotes";
 
-/** No próprio perfil da pessoa: aparece só para quem está acima dela. */
 export function StaffProfileBox({ username }: { username: string }) {
   const { data } = useStaffPerson(username);
   if (!data?.canModerate) return null;

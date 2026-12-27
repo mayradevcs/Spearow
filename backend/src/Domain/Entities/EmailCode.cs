@@ -4,7 +4,6 @@ using Domain.Enums;
 
 namespace Domain.Entities;
 
-/// <summary>Código de uso único enviado por e-mail (redefinição de senha e troca de e-mail).</summary>
 public sealed class EmailCode
 {
     public const int MaxFailedAttempts = 5;

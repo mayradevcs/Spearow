@@ -24,7 +24,6 @@ import {
   mockShelfEntries,
 } from "../fixtures/mockData";
 
-// No app há sempre um QueryClient em volta das telas; os testes precisam do mesmo.
 const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: QueryProvider });
 
 function renderProfile(
@@ -246,7 +245,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(within(friendsTab).getByRole("heading", { name: /^Amigos\s*1$/ })).toBeInTheDocument();
     expect(within(friendsTab).getByText("LA")).toBeInTheDocument();
     expect(within(friendsTab).getByText("Elden Ring")).toBeInTheDocument();
-    // Desfazer a amizade é no perfil do amigo, não na lista.
     expect(within(friendsTab).queryByRole("button", { name: "Amigo" })).not.toBeInTheDocument();
 
     expect(within(friendsTab).getByRole("heading", { name: /Descobrir na comunidade/ })).toBeInTheDocument();
@@ -353,7 +351,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     });
     expect(link).toHaveAttribute("href", "/estante?status=zerado");
 
-    // Abre o Modal Diário Completo pelo rodapé do card
     fireEvent.click(
       within(diary).getByRole("button", {
         name: /Abrir diário completo \(4 zerados\)/i,
@@ -365,7 +362,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       "4 campanhas"
     );
 
-    // Filtrar por 2021 via menu suspenso
     const yearSelect = within(modal).getByLabelText(
       "Filtrar diário completo por ano"
     );
@@ -380,7 +376,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       within(modal).queryByTestId("diary-modal-group-2011")
     ).not.toBeInTheDocument();
 
-    // Voltar para Todos
     fireEvent.change(yearSelect, { target: { value: "todos" } });
     expect(
       within(modal).getByTestId("diary-modal-group-2011")
@@ -389,7 +384,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       within(modal).getByTestId("diary-modal-group-sem-data")
     ).toHaveTextContent("Sem data");
 
-    // Fechar com Esc
     fireEvent.keyDown(modal, { key: "Escape" });
     expect(
       screen.queryByTestId("completed-diary-modal")
@@ -540,7 +534,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(modal).toHaveTextContent("SEU NÍVEL ATUAL · [5/11]");
     expect(modal).toHaveTextContent("Atual");
 
-    // Verifica todos os 11 níveis, badges e resumos
     for (const rank of RANK_CATALOG) {
       const row = screen.getByTestId(`rank-tier-row-${rank.tier}`);
       expect(row.textContent).toContain(rank.title);
@@ -550,7 +543,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       ).toBeInTheDocument();
     }
 
-    // Requisitos específicos da tabela
     const noobRow = screen.getByTestId("rank-tier-row-1");
     expect(noobRow.textContent).toContain("Zerados:0–4");
     expect(noobRow.textContent).toContain("Gêneros:—");
@@ -776,7 +768,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(footerMeta).toHaveTextContent("5 jogos cadastrados");
     expect(footerMeta).toHaveTextContent("Última sessão");
 
-    // Sem jogos em Jogando Agora nas últimas 2 semanas, o card não aparece
     rerender(
       <MemoryRouter initialEntries={["/perfil"]}>
         <ProfilePage

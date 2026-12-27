@@ -109,7 +109,7 @@ export function ShelfControlBar({
             type="button"
             aria-expanded={filtersExpanded}
             onClick={onToggleFiltersExpanded}
-            className={`font-hud-mono inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+            className={`font-hud-mono inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.6875rem] font-medium transition-colors ${
               filtersExpanded
                 ? "border-[#38BDF8]/40 bg-[#38BDF8]/10 text-[#BAE6FD]"
                 : "border-white/10 bg-[#111622] text-zinc-300 hover:text-white"
@@ -135,7 +135,7 @@ export function ShelfControlBar({
               type="button"
               aria-pressed={isBulkEditing}
               onClick={onToggleBulkMode}
-              className={`font-hud-mono inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+              className={`font-hud-mono inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.6875rem] font-medium transition-colors ${
                 isBulkEditing
                   ? "border-[#38BDF8]/65 bg-[#38BDF8]/20 text-white"
                   : "border-white/10 bg-[#111622] text-zinc-300 hover:border-[#38BDF8]/50 hover:text-white"

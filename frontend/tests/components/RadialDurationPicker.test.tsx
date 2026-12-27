@@ -37,13 +37,12 @@ describe("RadialDurationPicker", () => {
     const svg = screen.getByTestId("radial-duration-svg");
     const display = screen.getByTestId("radial-duration-display");
 
-    // Centro fallback (120, 120): 12h=(120,20), 3h=(220,120), 6h=(120,220), 9h=(20,120)
     fireEvent.pointerDown(svg, { pointerId: 1, clientX: 120, clientY: 20 });
-    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 220, clientY: 120 }); // +15m -> 75m
-    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 120, clientY: 220 }); // +15m -> 90m
-    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 20, clientY: 120 });  // +15m -> 105m
-    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 120, clientY: 20 });  // +15m -> 120m (1 volta completa)
-    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 220, clientY: 120 }); // +15m -> 135m
+    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 220, clientY: 120 });
+    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 120, clientY: 220 });
+    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 20, clientY: 120 });
+    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 120, clientY: 20 });
+    fireEvent.pointerMove(svg, { pointerId: 1, clientX: 220, clientY: 120 });
     fireEvent.pointerUp(svg, { pointerId: 1, clientX: 220, clientY: 120 });
 
     expect(display).toHaveTextContent("2h 15m");

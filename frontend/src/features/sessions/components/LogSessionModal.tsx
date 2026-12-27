@@ -56,14 +56,12 @@ export function LogSessionModal({
 
   const run = entry.runs?.at(-1);
   const runMarks = marks.filter((mark) => mark.runId === run?.id);
-  // No card da DLC não há o que escolher; no do jogo, só entram as DLCs ainda não zeradas.
   const openDlcs =
     entry.status === "quero-jogar"
       ? []
       : gameDlcs.filter((dlc) => runMarks.find((mark) => mark.igdbId === dlc.igdbId)?.status !== "finalizados");
   const baseCompleted = !cardDlc && run?.status === "finalizados";
   const playingDlc = openDlcs.find((dlc) => runMarks.some((mark) => mark.igdbId === dlc.igdbId && mark.status === "jogando-agora"));
-  // 0 é o jogo base: o padrão, a não ser que ele já esteja zerado.
   const dlcIgdbId = cardDlc?.igdbId ?? choice ?? (baseCompleted ? (playingDlc ?? openDlcs[0])?.igdbId : 0) ?? 0;
   const options = [
     ...(baseCompleted ? [] : [{ id: 0, label: "Jogo base" }]),
@@ -141,7 +139,7 @@ export function LogSessionModal({
                     )}
                   </Dialog.Description>
                   {isAutoPromote && (
-                    <p className={`font-hud-mono mt-0.5 text-[11px] ${cor}`}>
+                    <p className={`font-hud-mono mt-0.5 text-[0.6875rem] ${cor}`}>
                       {isPausedResume ? "Retoma para Jogando Agora" : "Move para Jogando Agora"}
                     </p>
                   )}
@@ -173,7 +171,7 @@ export function LogSessionModal({
 
                 {needsPlatform && (
                   <div className="space-y-1.5">
-                    <p className="font-hud-mono text-[11px] uppercase tracking-wider text-zinc-400">Onde você está jogando?</p>
+                    <p className="font-hud-mono text-[0.6875rem] uppercase tracking-wider text-zinc-400">Onde você está jogando?</p>
                     <PlatformChoice
                       options={buildRunPlatformOptions(
                         entry.officialPlatforms?.length ? entry.officialPlatforms : entry.platforms
@@ -190,7 +188,7 @@ export function LogSessionModal({
                   disabled={logSessionMutation.isPending}
                 />
 
-                <p className="font-hud-mono text-center text-[11px] text-zinc-400">
+                <p className="font-hud-mono text-center text-[0.6875rem] text-zinc-400">
                   {cardDlc ? "Total na DLC" : "Total no jogo"}: {formatDurationCompact(entry.totalMinutes)} →{" "}
                   <span className="text-white">{formatDurationCompact(entry.totalMinutes + durationMinutes)}</span>
                 </p>
@@ -203,7 +201,7 @@ export function LogSessionModal({
                 )}
 
                 <div className={`hud-cut-sm px-3 py-2.5 ${isPausedResume ? "bg-[#FBBF24]/10" : "bg-[#34D399]/10"}`}>
-                  <div className={`font-hud-mono flex items-center justify-between text-[11px] ${cor}`}>
+                  <div className={`font-hud-mono flex items-center justify-between text-[0.6875rem] ${cor}`}>
                     <label htmlFor="checkpoint-note-input" className="flex items-center gap-1.5">
                       <Ps2MemoryCardIcon className="h-4 w-4 shrink-0" />
                       SLOT #{String(slot).padStart(2, "0")} · Onde você parou? (opcional)

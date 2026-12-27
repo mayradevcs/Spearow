@@ -71,7 +71,7 @@ public static partial class SearchGames
             })
             .ToListAsync(ct))
             .GroupBy(x => x.UserGameId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<CampaignRunDto>)g.Select(x => x.Dto).ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<CampaignRunDto>)[.. g.Select(x => x.Dto)]);
 
         var byIgdb = userGames
             .DistinctBy(x => x.IgdbId)
@@ -81,7 +81,7 @@ public static partial class SearchGames
                     x.UserGameId,
                     Runs: runsByUserGameId.TryGetValue(x.UserGameId, out var r) ? r : []));
 
-        return items
+        return [.. items
             .Select(item =>
             {
                 if (item.IgdbId <= 0 || !byIgdb.TryGetValue(item.IgdbId, out var match))
@@ -104,16 +104,14 @@ public static partial class SearchGames
                     Runs = match.Runs,
                     RegisteredPlatforms = registeredPlatforms
                 };
-            })
-            .ToList();
+            })];
     }
 
     private static List<CatalogGameDto> WithEmptyRuns(IReadOnlyList<CatalogGameDto> items) =>
-        items
+        [.. items
             .Select(i => i with
             {
                 Runs = [],
                 RegisteredPlatforms = []
-            })
-            .ToList();
+            })];
 }

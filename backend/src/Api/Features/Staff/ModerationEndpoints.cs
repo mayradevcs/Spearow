@@ -14,7 +14,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>Punir, desfazer, anotar, limpar conteúdo e dar cargo. A hierarquia é checada aqui, no servidor.</summary>
 public static class ModerationEndpoints
 {
     private static readonly TimeSpan IpBlock = TimeSpan.FromDays(30);
@@ -39,7 +38,6 @@ public static class ModerationEndpoints
     public static void MapEndpoints(IEndpointRouteBuilder api)
     {
         var staff = api.MapGroup("/staff").RequireRole(UserRole.Moderator);
-        // Ações que pedem senha usam o limite de autenticação contra tentativa e erro.
         staff.MapPost("/people/{username}/sanctions", SanctionAsync).RequireRateLimiting("api-write");
         staff.MapPost("/people/{username}/ban", BanAsync).RequireRole(UserRole.Owner).RequireRateLimiting("auth-strict");
         staff.MapDelete("/people/{username}/sanction", LiftAsync).RequireRateLimiting("api-write");
@@ -110,7 +108,6 @@ public static class ModerationEndpoints
         if (!StaffRules.CanApply(actor.Role, target.Role, kind)) return TypedResults.Forbid();
 
         var current = await Restrictions.CurrentAsync(db, target.Id, now, ct);
-        // O silêncio automático é provisório: a equipe pode trocar pelo prazo que decidir.
         var replacesAutomatic = kind == SanctionKind.Silence && current is { Kind: SanctionKind.Silence, IsAutomatic: true };
         if (!replacesAutomatic && !StaffRules.Aggravates(kind, current?.Kind))
         {
@@ -143,7 +140,6 @@ public static class ModerationEndpoints
             return TypedResults.BadRequest(ex.Message);
         }
 
-        // A mais pesada substitui as que estavam valendo.
         if (kind != SanctionKind.Warning)
         {
             var lighter = await Restrictions.Active(db, now).Where(s => s.UserId == target.Id).ToListAsync(ct);

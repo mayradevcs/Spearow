@@ -10,7 +10,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Account;
 
-/// <summary>Ativar, desativar e renovar os códigos da verificação em duas etapas.</summary>
 public static class TwoFactor
 {
     private const string WrongPassword = "Senha incorreta.";
@@ -20,7 +19,6 @@ public static class TwoFactor
     {
         var group = api.MapGroup("/account/two-factor");
         group.MapGet("/", GetStatusAsync).RequireRateLimiting("api-read");
-        // Tudo que confere senha ou código usa o limite contra tentativa e erro.
         group.MapPost("/setup", SetupAsync).RequireRateLimiting("auth-strict");
         group.MapPost("/enable", EnableAsync).RequireRateLimiting("auth-strict");
         group.MapPost("/disable", DisableAsync).RequireRateLimiting("auth-strict");
@@ -86,7 +84,6 @@ public static class TwoFactor
         var (codes, hashes) = twoFactor.CreateRecoveryCodes(user.Id);
         entry.Enable(hashes, now);
 
-        // Quem já estava dentro sem o segundo fator sai; só a sessão atual fica.
         var current = await AccountSecurity.FindCurrentSessionAsync(db, user.Id, httpRequest, ct);
         await AccountSecurity.RevokeSessionsAsync(db, user.Id, current, now, ct);
         await db.SaveChangesAsync(ct);

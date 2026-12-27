@@ -11,7 +11,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Profile;
 
-/// <summary>Denunciar um perfil: vira observação para a equipe e aviso para o Dono. Muitas seguidas silenciam por pouco tempo.</summary>
 public static class ReportPlayer
 {
     private const int MaxPerDay = 10;
@@ -77,7 +76,6 @@ public static class ReportPlayer
             .Where(s => s.UserId == userId && (s.Kind == SignalKind.Report || s.Kind == SignalKind.SeriousReport) && s.AtUtc >= since)
             .Select(s => s.Key)
             .ToListAsync(ct);
-        // Repetir a denúncia no mesmo dia responde igual, sem anotar de novo.
         if (recent.Contains(target.Id.ToString()))
         {
             return TypedResults.NoContent();

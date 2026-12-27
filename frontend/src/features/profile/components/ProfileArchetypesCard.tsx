@@ -95,7 +95,7 @@ export function ProfileArchetypesCard({
           </p>
           {archetypes?.isCalibrating && (
             <div className="w-full max-w-xs space-y-1.5 pt-1">
-              <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
+              <div className="flex items-center justify-between text-[0.6875rem] text-slate-400 tabular-nums">
                 <span>Progresso de calibração</span>
                 <span>
                   {completedCount}/{minRequired}
@@ -120,7 +120,7 @@ export function ProfileArchetypesCard({
           >
             <div className="space-y-1.5">
                 <span
-                  className={`inline-flex items-center gap-1 rounded-sm font-hud-mono px-2.5 py-0.5 text-[11px] ${primaryTone.badge}`}
+                  className={`inline-flex items-center gap-1 rounded-sm font-hud-mono px-2.5 py-0.5 text-[0.6875rem] ${primaryTone.badge}`}
                 >
                   <span>{primary.rarityLabel || primaryTone.label}</span>
                 </span>
@@ -169,13 +169,13 @@ export function ProfileArchetypesCard({
                         <div className="min-w-0 space-y-0.5">
                           <p
                             title={game.title}
-                            className="line-clamp-2 text-[13px] font-semibold leading-snug text-[#F8FAFC]"
+                            className="line-clamp-2 text-[0.8125rem] font-semibold leading-snug text-[#F8FAFC]"
                           >
                             {game.title}
                           </p>
                           <p
                             title={genres}
-                            className="line-clamp-2 text-[11px] leading-snug text-slate-400"
+                            className="line-clamp-2 text-[0.6875rem] leading-snug text-slate-400"
                           >
                             {genres || "Gênero não informado"}
                           </p>
@@ -189,7 +189,7 @@ export function ProfileArchetypesCard({
                           key={game.gameId}
                           type="button"
                           onClick={() => onOpenCampaignDrawer(matchedEntry)}
-                          className={`${cellClasses} text-left transition-[filter] hover:brightness-125`}
+                          className={`${cellClasses} text-left`}
                         >
                           {content}
                         </button>
@@ -218,14 +218,14 @@ export function ProfileArchetypesCard({
                     className={`space-y-1.5 border-l-2 pl-3 ${tone.accent}`}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-sans text-xs sm:text-[13px] font-semibold text-[#F8FAFC]">
+                      <span className="font-sans text-xs sm:text-[0.8125rem] font-semibold text-[#F8FAFC]">
                         {tag.label}
                       </span>
                       <span className="text-slate-600" aria-hidden="true">
                         ·
                       </span>
                       <span
-                        className={`inline-flex items-center rounded-sm font-hud-mono px-2 py-0.5 text-[11px] ${tone.badge}`}
+                        className={`inline-flex items-center rounded-sm font-hud-mono px-2 py-0.5 text-[0.6875rem] ${tone.badge}`}
                       >
                         {tag.rarityLabel || tone.label}
                       </span>

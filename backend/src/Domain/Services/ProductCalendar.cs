@@ -1,6 +1,5 @@
 namespace Domain.Services;
 
-/// <summary>"Hoje" do produto é o dia de Brasília: em UTC o dia viraria às 21h.</summary>
 public static class ProductCalendar
 {
     public static TimeZoneInfo TimeZone { get; } = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");

@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>Repetições que viram observação do "Sistema". Só as denúncias chegam a silenciar, por pouco tempo.</summary>
 public static class AbuseWatch
 {
     private const int RequestsInBurst = 15;
@@ -22,10 +21,6 @@ public static class AbuseWatch
     private static readonly TimeSpan Week = TimeSpan.FromDays(7);
     private static readonly TimeSpan Day = TimeSpan.FromDays(1);
 
-    /// <summary>
-    /// Pessoas diferentes denunciando em um dia silenciam até a equipe conferir: poucas bastam em assunto
-    /// grave. Não vale para moderador para cima, para um grupo não conseguir desligar a moderação.
-    /// </summary>
     public static async Task ReportedAsync(AppDbContext db, Guid targetId, DateTimeOffset now, CancellationToken ct)
     {
         var target = await db.Users.AsNoTracking()
@@ -33,13 +28,11 @@ public static class AbuseWatch
             .Select(u => new { u.Username, u.NormalizedEmail })
             .FirstOrDefaultAsync(ct);
         var current = await Restrictions.CurrentAsync(db, targetId, now, ct);
-        // Punição dada por uma pessoa da equipe não é mexida.
         if (target is null || current is { IsAutomatic: false })
         {
             return;
         }
 
-        // Denúncias que a equipe já liberou, ou que já viraram um silêncio encerrado, não contam de novo.
         var since = now - Day;
         if (current is null)
         {
@@ -70,7 +63,6 @@ public static class AbuseWatch
         var duration = serious ? SeriousReportSilence : ReportSilence;
         if (current is not null)
         {
-            // Já está silenciado: só troca se o prazo novo for maior.
             if (current.EndsAtUtc - current.CreatedAtUtc >= duration)
             {
                 return;
@@ -118,7 +110,6 @@ public static class AbuseWatch
         }
     }
 
-    /// <summary>Conta nova: o IP já foi de um banido, ou é o terceiro cadastro dele no dia.</summary>
     public static async Task SignupAsync(AppDbContext db, Guid userId, string ipHash, DateTimeOffset now, CancellationToken ct)
     {
         var since = now - Day;
@@ -127,7 +118,6 @@ public static class AbuseWatch
         db.UserSignals.Add(UserSignal.Create(userId, SignalKind.Signup, now, ipHash));
         await db.SaveChangesAsync(ct);
 
-        // O bloqueio por IP vence em 30 dias; depois disso a conta passa, mas a equipe fica sabendo.
         if (await db.SignupBlocks.AnyAsync(b => b.Kind == SignupBlockKind.Ip && b.Hash == ipHash, ct))
         {
             await NoteAsync(db, userId, "Conta criada num IP que já foi de uma pessoa banida", now, ct);
@@ -155,7 +145,6 @@ public static class AbuseWatch
         }
     }
 
-    /// <summary>A data no texto faz a mesma observação aparecer no máximo uma vez por dia.</summary>
     private static async Task NoteAsync(AppDbContext db, Guid userId, string text, DateTimeOffset now, CancellationToken ct)
     {
         var note = StaffNote.FromSystem(userId, $"{text} ({ProductCalendar.ToLocal(now):dd/MM/yyyy}).", now);

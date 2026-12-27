@@ -36,7 +36,7 @@ internal static class ProfileTelemetryQuery
 
         var userGameIds = userGames.Select(x => x.UserGameId).Distinct().ToList();
         var runsByUserGameId = userGameIds.Count == 0
-            ? new Dictionary<Guid, List<(GameStatus Status, bool IsReplay)>>()
+            ? []
             : (await db.CampaignRuns
                 .AsNoTracking()
                 .Where(r => userGameIds.Contains(r.UserGameId))
@@ -154,7 +154,7 @@ internal static class ProfileTelemetryQuery
         }
 
         var total = eligible.Count;
-        return buckets
+        return [.. buckets
             .Select(kvp => new
             {
                 Name = kvp.Key,
@@ -165,8 +165,7 @@ internal static class ProfileTelemetryQuery
             .OrderByDescending(x => x.Count)
             .ThenByDescending(x => x.TotalMinutes)
             .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(x => new TelemetryRankingItemDto(x.Name, x.SharePct, x.Count))
-            .ToList();
+            .Select(x => new TelemetryRankingItemDto(x.Name, x.SharePct, x.Count))];
     }
 
     private static TelemetryMostReplayedDto? ComputeMostReplayedFranchise(
@@ -177,7 +176,7 @@ internal static class ProfileTelemetryQuery
             .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
             .Select(g => new
             {
-                Name = g.First().Name,
+                g.First().Name,
                 CampaignsCount = g.Sum(x => x.CampaignsCount),
                 ReplayRuns = g.Sum(x => x.ReplayRuns)
             })

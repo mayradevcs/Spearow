@@ -80,7 +80,6 @@ export function classifyGameStyles(entry: ShelfEntryDto): string[] {
   return Array.from(styles);
 }
 
-/** Limites de campanha curta e média, em horas; acima da média é longa. */
 export const SHORT_CAMPAIGN_HOURS = 12;
 export const MEDIUM_CAMPAIGN_HOURS = 40;
 

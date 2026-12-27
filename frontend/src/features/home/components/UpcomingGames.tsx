@@ -9,7 +9,6 @@ import { HomeSection } from "./HomeSection";
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const ARROW_CLASS = "rounded-md bg-[#1a2030] px-3 py-1 text-zinc-200 hover:text-white disabled:opacity-30";
 
-/** Lê a data do texto, sem passar pelo fuso: o lançamento não muda de dia conforme o país. */
 const shortDate = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 
 export function UpcomingGames({
@@ -27,7 +26,6 @@ export function UpcomingGames({
 }) {
   const [addingId, setAddingId] = useState<string | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
-  // Uma largura visível mais o vão entre as capas: o encaixe para na quinta seguinte.
   const { track, edges, measure, scroll } = useRowScroll<HTMLUListElement>(1);
 
   const wantToPlay = async (game: CatalogGameDto) => {
@@ -61,9 +59,9 @@ export function UpcomingGames({
           const onShelf = findOnShelf(shelf, game);
           return (
             <li key={game.id} className="flex w-[44%] shrink-0 snap-start flex-col gap-2 sm:w-[calc((100%-3rem)/5)]">
-              <button type="button" aria-label={`Ver ${game.title}`} onClick={() => onViewGame(game)} className="group block overflow-hidden rounded-md bg-[#161C2B]">
+              <button type="button" aria-label={`Ver ${game.title}`} onClick={() => onViewGame(game)} className="block overflow-hidden rounded-md bg-[#161C2B]">
                 {game.coverUrl ? (
-                  <img loading="lazy" decoding="async" src={game.coverUrl} alt="" className="aspect-[3/4] w-full object-cover transition-[filter] duration-300 group-hover:brightness-110" />
+                  <img loading="lazy" decoding="async" src={game.coverUrl} alt="" className="aspect-[3/4] w-full object-cover" />
                 ) : (
                   <span className="block aspect-[3/4] w-full" />
                 )}
@@ -72,14 +70,13 @@ export function UpcomingGames({
                 {game.firstReleaseDate && (
                   <span className="font-hud-mono text-xs uppercase tracking-wider text-[#D8B4FE]">{shortDate(game.firstReleaseDate)}</span>
                 )}
-                {/* Duas linhas sempre reservadas: os botões ficam alinhados. */}
                 <span className="line-clamp-2 min-h-10 text-sm font-semibold text-white group-hover:text-[#D8B4FE]">{game.title}</span>
               </button>
               <button
                 type="button"
                 disabled={addingId === game.id}
                 onClick={() => (onShelf ? onOpen(onShelf) : void wantToPlay(game))}
-                className="botao-principal inline-flex items-center justify-center gap-1 whitespace-nowrap py-1 text-[11px] font-semibold [--cor:#a78bfa] disabled:opacity-45"
+                className="botao-principal inline-flex items-center justify-center gap-1 whitespace-nowrap py-1 text-[0.6875rem] font-semibold [--cor:#a78bfa] disabled:opacity-45"
               >
                 {onShelf ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
                 {onShelf ? "Na sua lista" : "Quero jogar"}

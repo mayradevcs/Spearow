@@ -58,7 +58,7 @@ internal static class PlayerArchetypeQuery
             })
             .ToListAsync(ct))
             .GroupBy(x => x.UserGameId)
-            .ToDictionary(g => g.Key, g => (IReadOnlyList<ArchetypeRunInput>)g.Select(x => x.Input).ToList());
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<ArchetypeRunInput>)[.. g.Select(x => x.Input)]);
 
         var sessionAggregatesByGameId = (await db.GameSessions
             .AsNoTracking()

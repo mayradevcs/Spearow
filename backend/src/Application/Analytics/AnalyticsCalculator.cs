@@ -1,6 +1,5 @@
 using Domain.Services;
 using Application.DTOs;
-using Domain.Entities;
 using Domain.Enums;
 
 namespace Application.Analytics;
@@ -161,7 +160,7 @@ public static class AnalyticsCalculator
 
         var genreDistribution = BuildStatusDistribution(shelf, minutesByGame, e => e.PrimaryGenre);
         var platformDistribution = BuildStatusDistribution(
-            shelf.Where(e => e.Platform.Length > 0).ToList(), minutesByGame, e => e.Platform);
+            [.. shelf.Where(e => e.Platform.Length > 0)], minutesByGame, e => e.Platform);
         var dominantGenre = genreDistribution.FirstOrDefault()?.Name;
 
         var sessionRhythm = BuildSessionRhythm(timedLogs, today, yesterday);
@@ -240,7 +239,7 @@ public static class AnalyticsCalculator
         }
 
         var totalGames = eligible.Count;
-        return buckets
+        return [.. buckets
             .Select(kvp =>
             {
                 var share = (int)Math.Round((kvp.Value.Games * 100.0) / totalGames);
@@ -248,8 +247,7 @@ public static class AnalyticsCalculator
             })
             .OrderByDescending(x => x.GameCount)
             .ThenByDescending(x => x.TotalMinutes)
-            .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     private static List<DailyRhythmBarDto> BuildSessionRhythm(
@@ -268,7 +266,7 @@ public static class AnalyticsCalculator
         if (grouped.Count == 0) return [];
         var maxMinutes = grouped.Max(x => x.Minutes);
 
-        return grouped
+        return [.. grouped
             .Select(x =>
             {
                 var rawPct = maxMinutes > 0 ? (int)Math.Round((x.Minutes * 100.0) / maxMinutes) : 15;
@@ -279,8 +277,7 @@ public static class AnalyticsCalculator
                         ? "Ontem"
                         : x.Date.ToString("dd/MM");
                 return new DailyRhythmBarDto(x.Date, label, x.Minutes, heightPct);
-            })
-            .ToList();
+            })];
     }
 
     private static RecommendationDto? BuildRecommendation(
@@ -307,7 +304,7 @@ public static class AnalyticsCalculator
 
         if (candidates.Count > 0)
         {
-            var best = candidates
+            var (Game, Genre, Score) = candidates
                 .Select(g =>
                 {
                     var gameGenre = g.Genres.FirstOrDefault() ?? "Outros";
@@ -319,14 +316,14 @@ public static class AnalyticsCalculator
                 .First();
 
             return new RecommendationDto(
-                best.Game.Id,
-                best.Game.Title,
-                best.Game.CoverUrl,
-                best.Game.ReleaseYear,
-                best.Genre,
+                Game.Id,
+                Game.Title,
+                Game.CoverUrl,
+                Game.ReleaseYear,
+                Genre,
                 $"Combina com seu perfil focado em {dominant.Name} ({dominant.SharePct}%).",
                 true,
-                playerGenres.Take(3).ToList());
+                [.. playerGenres.Take(3)]);
         }
 
         return null;

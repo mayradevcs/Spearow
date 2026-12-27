@@ -102,7 +102,6 @@ export function buildDisplayCampaignRuns(
         continue;
       }
 
-      // Sessão sem run gravada: a data é a melhor pista.
       const slotDate = extractIsoDatePart(slot.session.playedAt);
       let matchedIndex = -1;
 

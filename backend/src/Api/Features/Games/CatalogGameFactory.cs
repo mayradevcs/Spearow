@@ -1,14 +1,9 @@
 using Domain.Services;
 using Application.Contracts;
 using Domain.Entities;
-using Infrastructure.ExternalApis.Igdb;
 
 namespace Api.Features.Games;
 
-/// <summary>
-/// Único caminho para criar um <see cref="Game"/> global a partir de uma requisição: só com dados
-/// do catálogo. Metadados enviados pelo cliente nunca entram na tabela compartilhada.
-/// </summary>
 internal static class CatalogGameFactory
 {
     public const string UnavailableMessage =

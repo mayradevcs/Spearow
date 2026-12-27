@@ -54,8 +54,8 @@ export function OverviewTab({ onOpen }: OverviewTabProps) {
           <ul className="flex gap-4 overflow-x-auto pb-1">
             {groupByGame(pending.data).map(([first, ...others]) => (
               <li key={first!.id} className="w-28 shrink-0">
-                <button type="button" onClick={() => onOpen("aprovacoes")} className="group w-full text-left">
-                  <img src={first!.gameCoverUrl} alt="" className="aspect-[3/4] w-full rounded-md object-cover group-hover:brightness-125 [clip-path:polygon(0_0,calc(100%-10px)_0,100%_10px,100%_100%,10px_100%,0_calc(100%-10px))]" />
+                <button type="button" onClick={() => onOpen("aprovacoes")} className="w-full text-left">
+                  <img src={first!.gameCoverUrl} alt="" className="aspect-[3/4] w-full rounded-md object-cover [clip-path:polygon(0_0,calc(100%-10px)_0,100%_10px,100%_100%,10px_100%,0_calc(100%-10px))]" />
                   <span className="mt-2 block truncate text-sm font-semibold text-white">{first!.gameTitle}</span>
                   <span className="font-hud-mono block truncate text-xs text-zinc-400">{others.length ? `${others.length + 1} mudanças` : `@${first!.authorUsername}`}</span>
                 </button>

@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Shelf;
 
-/// <summary>As DLCs marcadas nas runs de quem está logado.</summary>
 public static class DlcMarks
 {
     public sealed record Request(GameStatus Status, int? CompletedYear = null);
@@ -120,7 +119,6 @@ public static class DlcMarks
             return TypedResults.NotFound();
         }
 
-        // As horas continuam no diário do jogo; só deixam de pertencer à DLC.
         var sessions = await db.GameSessions
             .Where(s => s.UserId == userId && s.CampaignRunId == runId && s.DlcId == mark.DlcId)
             .ToListAsync(ct);
@@ -131,7 +129,6 @@ public static class DlcMarks
         return TypedResults.NoContent();
     }
 
-    /// <summary>A DLC de campanha visível que pertence a este jogo, ou nulo.</summary>
     internal static async Task<Dlc?> FindForGameAsync(AppDbContext db, long igdbId, Guid gameId, CancellationToken ct)
     {
         var gameIgdbId = await db.Games.Where(g => g.Id == gameId).Select(g => g.IgdbId).FirstOrDefaultAsync(ct);
@@ -159,7 +156,6 @@ public static class DlcMarks
             .Where(s => s.UserId == userId)
             .Select(s => new { s.Id, s.GameId, s.CampaignRunId, s.DlcId, s.DurationMinutes, s.PlayedAt, s.CheckpointNote })
             .ToListAsync(ct);
-        // O número do save é o do diário do jogo: conta os do jogo base e os das DLCs juntos.
         var slotNumbers = allSessions
             .GroupBy(s => s.GameId)
             .SelectMany(g => g.OrderBy(s => s.PlayedAt).ThenBy(s => s.Id).Select((s, i) => (s.Id, Number: i + 1)))
@@ -168,7 +164,7 @@ public static class DlcMarks
             .Where(s => s.DlcId != null)
             .ToLookup(s => (s.CampaignRunId, s.DlcId!.Value));
 
-        return rows
+        return [.. rows
             .OrderBy(x => x.Mark.CreatedAtUtc)
             .ThenBy(x => x.Mark.Id)
             .Select(x =>
@@ -192,7 +188,6 @@ public static class DlcMarks
                     played.FirstOrDefault()?.PlayedAt,
                     played.Select(s => s.CheckpointNote).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)),
                     played.Count > 0 ? slotNumbers[played[0].Id] : 0);
-            })
-            .ToList();
+            })];
     }
 }

@@ -8,10 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Account;
 
-/// <summary>
-/// Cópia dos dados do titular (LGPD). Senha, códigos e tokens ficam de fora:
-/// são credenciais, não dados úteis a quem exporta.
-/// </summary>
 public static class ExportAccountData
 {
     public static void MapEndpoint(IEndpointRouteBuilder group)

@@ -12,7 +12,7 @@ interface ModerationSheet {
   dlcs: { igdbId: number; name: string; coverUrl: string | null; releaseYear: number | null; listed: boolean }[];
 }
 
-const LABEL = "font-hud-mono text-[11px] uppercase leading-5 tracking-wider text-zinc-400";
+const LABEL = "font-hud-mono text-[0.6875rem] uppercase leading-5 tracking-wider text-zinc-400";
 const BACK = "font-hud-mono text-xs text-zinc-400 hover:text-white";
 
 function Option({ checked, title, effect, onClick }: { checked: boolean; title: string; effect: string; onClick: () => void }) {
@@ -29,7 +29,6 @@ function Option({ checked, title, effect, onClick }: { checked: boolean; title: 
   );
 }
 
-/** A própria ficha em modo de moderação. Nada vale antes de salvar. */
 export function ModerateGameForm({ igdbId, onBack }: { igdbId: number; onBack: () => void }) {
   const { apiClient } = useAuth();
   const sheet = useQuery({
@@ -68,7 +67,6 @@ function SheetForm({ igdbId, sheet, onBack }: { igdbId: number; sheet: Moderatio
       }
     },
     onSuccess: onBack,
-    // Mesmo quando falha no meio, o que já foi gravado precisa aparecer.
     onSettled: () =>
       Promise.all(
         [
@@ -131,7 +129,7 @@ function SheetForm({ igdbId, sheet, onBack }: { igdbId: number; sheet: Moderatio
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={`block text-sm ${on ? "text-white" : "text-zinc-400"}`}>{dlc.name}</span>
-                      <span className="font-hud-mono block text-[11px] text-zinc-500">{dlc.releaseYear}</span>
+                      <span className="font-hud-mono block text-[0.6875rem] text-zinc-500">{dlc.releaseYear}</span>
                     </span>
                     <span className={`hud-cut-sm font-hud-mono shrink-0 px-3 py-1 text-xs ${on ? "bg-[#8B5CF6] font-semibold text-white" : "bg-white/[0.05] text-zinc-400"}`}>
                       {on ? "Entra" : "Fora"}

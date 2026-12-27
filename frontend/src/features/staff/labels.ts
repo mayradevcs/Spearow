@@ -31,5 +31,4 @@ export const SANCTION_BG: Record<SanctionKind, string> = {
   Ban: "bg-rose-500",
 };
 
-/** O "Sistema" não é uma conta: aparece sem o @. */
 export const authorName = (username: string) => (username === "Sistema" ? username : `@${username}`);

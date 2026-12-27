@@ -38,12 +38,10 @@ describe("platforms (Perfil vs. Run)", () => {
       "Portátil",
     ]);
 
-    // Não duplica PC quando o jogo já vem com PC da IGDB
     const pcAndConsoleOptions = buildRunPlatformOptions(["PC", "PS5"]);
     expect(pcAndConsoleOptions).toEqual(["PC", "PS5", "Emulador", "Portátil"]);
     expect(pcAndConsoleOptions.filter((p) => p === "PC")).toHaveLength(1);
 
-    // Preserva plataforma legada/customizada em edição de run antiga
     const withLegacyCurrent = buildRunPlatformOptions(["PC", "PS5"], "Retrô");
     expect(withLegacyCurrent).toContain("Retrô");
   });

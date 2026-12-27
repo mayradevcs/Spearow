@@ -41,7 +41,6 @@ function describeDay(day: DayPoint): string {
   }`;
 }
 
-/** Calendário dos últimos 28 dias, alinhado aos dias da semana reais (aritmética em UTC). */
 export function ProfileActivityCalendar({ days }: { days: DayPoint[] }) {
   const [inspectedDate, setInspectedDate] = useState<string | null>(null);
 
@@ -63,7 +62,7 @@ export function ProfileActivityCalendar({ days }: { days: DayPoint[] }) {
     <div className="w-full max-w-[320px] space-y-2 xl:flex xl:max-w-none xl:flex-col">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs font-semibold text-[#F8FAFC]">Últimos 28 dias</p>
-        <p className="font-hud-mono text-[11px] text-slate-400">
+        <p className="font-hud-mono text-[0.6875rem] text-slate-400">
           {formatDayMonth(firstDate)} – {formatDayMonth(lastDate)}{" "}
           {lastDate.getUTCFullYear()}
         </p>
@@ -71,7 +70,7 @@ export function ProfileActivityCalendar({ days }: { days: DayPoint[] }) {
 
       <div
         aria-hidden="true"
-        className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-500"
+        className="grid grid-cols-7 gap-1 text-center text-[0.6875rem] font-semibold text-slate-500"
       >
         {WEEKDAY_INITIALS.map((initial, index) => (
           <span key={index}>{initial}</span>
@@ -95,7 +94,7 @@ export function ProfileActivityCalendar({ days }: { days: DayPoint[] }) {
               onMouseEnter={() => setInspectedDate(day.date)}
               onFocus={() => setInspectedDate(day.date)}
               onClick={() => setInspectedDate(day.date)}
-              className={`font-hud-mono aspect-[5/4] rounded-[3px] xl:aspect-auto text-[11px] transition-[filter] hover:brightness-125 focus:outline-none focus-visible:ring-1 focus-visible:ring-white ${getDayColor(
+              className={`font-hud-mono aspect-[5/4] rounded-[3px] xl:aspect-auto text-[0.6875rem] transition-[filter] hover:brightness-125 focus:outline-none focus-visible:ring-1 focus-visible:ring-white ${getDayColor(
                 day.minutes
               )} ${day === last ? "ring-1 ring-white/50" : ""}`}
             >
@@ -108,7 +107,7 @@ export function ProfileActivityCalendar({ days }: { days: DayPoint[] }) {
           <span
             key={date.toISOString()}
             aria-hidden="true"
-            className="font-hud-mono flex aspect-[5/4] xl:aspect-auto items-center justify-center text-[11px] text-slate-500"
+            className="font-hud-mono flex aspect-[5/4] xl:aspect-auto items-center justify-center text-[0.6875rem] text-slate-500"
           >
             {date.getUTCDate()}
           </span>
@@ -126,7 +125,7 @@ export function ProfileActivityCalendar({ days }: { days: DayPoint[] }) {
                 activeDaysCount === 1 ? "dia ativo" : "dias ativos"
               }`}
         </p>
-        <ul className="flex shrink-0 items-center gap-2 text-[11px] text-slate-400">
+        <ul className="flex shrink-0 items-center gap-2 text-[0.6875rem] text-slate-400">
           {LEGEND.map(({ label, minutes }) => (
             <li key={label} className="flex items-center gap-1">
               <span

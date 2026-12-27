@@ -32,7 +32,6 @@ export interface SaveSlotsTimelineProps {
   onConfirmDelete: (sessionId: string) => Promise<void>;
 }
 
-/** Quantos saves aparecem antes de "ver mais". */
 const VISIVEIS = 6;
 
 export function SaveSlotsTimeline({
@@ -56,7 +55,6 @@ export function SaveSlotsTimeline({
     mode: "edit" | "delete";
   } | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
-  // Só quando há slot de DLC no jogo é que os do jogo base precisam dizer quem são.
   const gameMarks = useDlcMarks().filter((mark) => mark.gameId === entry.gameId);
   const hasDlcSlots = gameMarks.some((mark) => mark.totalMinutes > 0);
 
@@ -84,7 +82,7 @@ export function SaveSlotsTimeline({
           <button
             type="button"
             onClick={onRetry}
-            className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-[11px] font-semibold text-rose-100 transition-colors hover:bg-rose-500/25"
+            className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-[0.6875rem] font-semibold text-rose-100 transition-colors hover:bg-rose-500/25"
           >
             <RotateCcw className="h-3 w-3" />
             <span>Tentar novamente</span>
@@ -100,7 +98,7 @@ export function SaveSlotsTimeline({
       <div className="space-y-3">
         {lastCheckpointNote ? (
           <figure className={`hud-cut-sm px-3 py-2 ${entry.status === "pausados" ? "bg-[#FBBF24]/10" : "bg-[#34D399]/10"}`}>
-            <figcaption className={`font-hud-mono flex items-center gap-1.5 text-[11px] ${entry.status === "pausados" ? "text-[#FBBF24]" : "text-[#34D399]"}`}>
+            <figcaption className={`font-hud-mono flex items-center gap-1.5 text-[0.6875rem] ${entry.status === "pausados" ? "text-[#FBBF24]" : "text-[#34D399]"}`}>
               {entry.pauseNoteAt || entry.status === "pausados" ? (
                 <CirclePause className="h-4 w-4 shrink-0" />
               ) : (
@@ -179,7 +177,7 @@ export function SaveSlotsTimeline({
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
-          className="font-hud-mono inline-flex items-center text-[11px] font-medium text-[#38BDF8] transition-colors hover:text-[#7DD3FC] hover:underline focus:outline-none"
+          className="font-hud-mono inline-flex items-center text-[0.6875rem] font-medium text-[#38BDF8] transition-colors hover:text-[#7DD3FC] hover:underline focus:outline-none"
         >
           {isExpanded
             ? "Ocultar saves anteriores"

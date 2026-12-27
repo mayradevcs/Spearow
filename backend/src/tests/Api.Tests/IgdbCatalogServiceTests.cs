@@ -60,8 +60,8 @@ public class IgdbCatalogServiceTests
         Assert.That(game.Slug, Is.EqualTo("silent-hill-2"));
         Assert.That(game.CoverUrl, Is.EqualTo("https://images.igdb.com/igdb/image/upload/t_cover_big/co891v.jpg"));
         Assert.That(game.ReleaseYear, Is.EqualTo(2024));
-        Assert.That(game.Genres, Is.EquivalentTo(new[] { "Aventura", "Puzzle" }));
-        Assert.That(game.Platforms, Is.EquivalentTo(new[] { "PC", "PS5" }));
+        Assert.That(game.Genres, Is.EquivalentTo(["Aventura", "Puzzle"]));
+        Assert.That(game.Platforms, Is.EquivalentTo(["PC", "PS5"]));
         Assert.That(game.TimeToBeatHastilyMinutes, Is.Null);
         Assert.That(game.TimeToBeatNormallyMinutes, Is.Null);
         Assert.That(game.TimeToBeatCompletelyMinutes, Is.Null);
@@ -264,14 +264,14 @@ public class IgdbCatalogServiceTests
 
         Assert.That(
             results.Select(r => r.Title).ToArray(),
-            Is.EqualTo(new[]
-            {
+            Is.EqualTo(
+            [
                 "The Legend of Zelda: Breath of the Wild",
                 "Uncharted: The Lost Legacy",
                 "Final Fantasy VII Remake",
                 "The Last of Us Remastered",
                 "Persona 5 Royal"
-            }));
+            ]));
     }
 
     [Test]
@@ -290,7 +290,7 @@ public class IgdbCatalogServiceTests
         var service = new IgdbCatalogService(httpClient, cache, options);
         var results = await service.SearchAsync("pokemon", CancellationToken.None);
 
-        Assert.That(results.Select(r => r.IgdbId), Is.EqualTo(new[] { 2, 1 }));
+        Assert.That(results.Select(r => r.IgdbId), Is.EqualTo([2, 1]));
     }
 
     [Test]
@@ -330,13 +330,13 @@ public class IgdbCatalogServiceTests
     {
         var result = IgdbPlatformIds.Normalize([170, 39, 34, 3, 137, 130, 7, 37, 6, 48, 167]);
 
-        Assert.That(result, Is.EqualTo(new[] { "PC", "PS5", "PS4", "PS1", "Switch", "3DS", "Mobile" }));
+        Assert.That(result, Is.EqualTo(["PC", "PS5", "PS4", "PS1", "Switch", "3DS", "Mobile"]));
 
         var onlyUnsupported = IgdbPlatformIds.Normalize([3, 170]);
         Assert.That(onlyUnsupported, Is.Empty);
 
         var mobileOnly = IgdbPlatformIds.Normalize([34, 39]);
-        Assert.That(mobileOnly, Is.EqualTo(new[] { "Mobile" }));
+        Assert.That(mobileOnly, Is.EqualTo(["Mobile"]));
 
         Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("Portátil"), Is.EqualTo("Portátil"));
         Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("Portatil"), Is.EqualTo("Portátil"));
@@ -351,10 +351,10 @@ public class IgdbCatalogServiceTests
     public void PlatformNormalizer_PreservesClassicConsolesForRuns_AndMapsXboxModern()
     {
         var retroOnly = IgdbPlatformIds.Normalize([19, 24, 29, 59]);
-        Assert.That(retroOnly, Is.EqualTo(new[] { "SNES", "GBA", "Mega Drive", "Atari 2600" }));
+        Assert.That(retroOnly, Is.EqualTo(["SNES", "GBA", "Mega Drive", "Atari 2600"]));
 
         var mixed = IgdbPlatformIds.Normalize([19, 6, 24, 167, 29, 169, 49, 12]);
-        Assert.That(mixed, Is.EqualTo(new[] { "PC", "PS5", "Xbox Series", "Xbox One", "Xbox 360", "SNES", "GBA", "Mega Drive" }));
+        Assert.That(mixed, Is.EqualTo(["PC", "PS5", "Xbox Series", "Xbox One", "Xbox 360", "SNES", "GBA", "Mega Drive"]));
 
         Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("Retrô"), Is.EqualTo("Retrô"));
         Assert.That(PlatformNormalizer.NormalizeOptionalUserPlatform("Retro"), Is.EqualTo("Retrô"));
@@ -409,8 +409,8 @@ public class IgdbCatalogServiceTests
         var results = await service.SearchAsync("Retro", CancellationToken.None);
 
         Assert.That(results.Count, Is.EqualTo(2));
-        Assert.That(results[0].Platforms, Is.EqualTo(new[] { "PS1", "Switch", "Mobile" }));
-        Assert.That(results[1].Platforms, Is.EqualTo(new[] { "Mobile" }));
+        Assert.That(results[0].Platforms, Is.EqualTo(["PS1", "Switch", "Mobile"]));
+        Assert.That(results[1].Platforms, Is.EqualTo(["Mobile"]));
     }
 
     [Test]
@@ -458,7 +458,6 @@ public class IgdbCatalogServiceTests
 
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("limit 500;"));
 
-        // Slim search must not populate ByIdCacheKeyPrefix; GetByIdsAsync must still fetch full GameFields
         var fullById = await service.GetByIdsAsync([215206], CancellationToken.None);
         Assert.That(handler.PrimaryGamesRequestCount, Is.EqualTo(2));
         Assert.That(handler.LastPrimaryGamesBody, Does.Contain("summary"));
@@ -499,7 +498,7 @@ public class IgdbCatalogServiceTests
         var results = await service.SearchAsync("Abbreviation", CancellationToken.None);
 
         Assert.That(results, Has.Count.EqualTo(1));
-        Assert.That(results[0].Platforms, Is.EqualTo(new[] { "PC", "PS5" }));
+        Assert.That(results[0].Platforms, Is.EqualTo(["PC", "PS5"]));
     }
 
     [Test]
@@ -574,7 +573,7 @@ public class IgdbCatalogServiceTests
 
         Assert.That(results, Has.Count.EqualTo(6));
         var gow2Results = results.Where(r => r.Title == "God of War II").Select(r => (r.IgdbId, r.ReleaseYear));
-        Assert.That(gow2Results, Is.EquivalentTo(new[] { (552, (int?)2007), (99552, (int?)2009) }));
+        Assert.That(gow2Results, Is.EquivalentTo([(552, (int?)2007), (99552, (int?)2009)]));
         Assert.That(results.Any(r => r.Title == "God of War: Chains of Olympus"), Is.True);
         Assert.That(results.Any(r => r.Title == "God of War: Ghost of Sparta"), Is.True);
         Assert.That(results.Any(r => r.Title == "God of War: Ascension"), Is.True);
@@ -657,15 +656,15 @@ public class IgdbCatalogServiceTests
         var service = new IgdbCatalogService(httpClient, cache, options);
         var results = await service.SearchAsync("resident evil", CancellationToken.None);
 
-        Assert.That(results.Select(r => (r.IgdbId, r.Title, r.ReleaseYear)).ToArray(), Is.EqualTo(new[]
-        {
+        Assert.That(results.Select(r => (r.IgdbId, r.Title, r.ReleaseYear)).ToArray(), Is.EqualTo(
+        [
             (974, "Resident Evil 2", (int?)1998),
             (19686, "Resident Evil 2", (int?)2019),
             (976, "Resident Evil 4", (int?)2005),
             (135400, "Resident Evil 4", (int?)2023),
             (99010, "Resident Evil HD Remaster", (int?)2015),
             (115289, "Resident Evil Village", (int?)2021)
-        }));
+        ]));
     }
 
     [Test]
@@ -814,7 +813,7 @@ public class IgdbCatalogServiceTests
         Assert.That(handler.ChildPlatformsRequestCount, Is.EqualTo(1));
         Assert.That(results, Has.Count.EqualTo(1));
         Assert.That(results[0].IgdbId, Is.EqualTo(26192));
-        Assert.That(results[0].Platforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
+        Assert.That(results[0].Platforms, Is.EqualTo(["PC", "PS5", "PS4"]));
     }
 
     [Test]
@@ -876,7 +875,7 @@ public class IgdbCatalogServiceTests
         Assert.That(results, Has.Count.EqualTo(1));
         Assert.That(results[0].IgdbId, Is.EqualTo(19565));
         Assert.That(results[0].Title, Is.EqualTo("Marvel's Spider-Man"));
-        Assert.That(results[0].Platforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
+        Assert.That(results[0].Platforms, Is.EqualTo(["PC", "PS5", "PS4"]));
     }
 
     [Test]
@@ -928,7 +927,7 @@ public class IgdbCatalogServiceTests
         var results = await service.GetByIdsAsync([19565], CancellationToken.None);
 
         Assert.That(results, Has.Count.EqualTo(1));
-        Assert.That(results[0].Platforms, Is.EqualTo(new[] { "PC", "PS5", "PS4", "Mobile" }));
+        Assert.That(results[0].Platforms, Is.EqualTo(["PC", "PS5", "PS4", "Mobile"]));
     }
 
     [Test]

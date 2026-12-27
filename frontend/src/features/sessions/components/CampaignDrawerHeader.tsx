@@ -60,7 +60,7 @@ export function CampaignDrawerHeader({
       <div className="shrink-0 border-b border-white/[0.08] bg-[#111622] px-5 pb-4 pt-5">
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-hud-mono inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-widest text-[#38BDF8]">
+            <span className="font-hud-mono inline-flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-widest text-[#38BDF8]">
               <Ps2MemoryCardIcon className="h-3.5 w-3.5" />
               <span>Memory Card · Save Slots</span>
             </span>
@@ -82,7 +82,7 @@ export function CampaignDrawerHeader({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-[10px] text-zinc-500">
+                <div className="flex h-full w-full items-center justify-center text-[0.625rem] text-zinc-500">
                   SEM CAPA
                 </div>
               )}
@@ -92,7 +92,7 @@ export function CampaignDrawerHeader({
               <Dialog.Title className="line-clamp-2 text-xl font-bold leading-snug text-zinc-100">
                 {entry.title}
               </Dialog.Title>
-              <p className="font-hud-mono flex flex-wrap items-center gap-x-2 text-[11px] text-zinc-400">
+              <p className="font-hud-mono flex flex-wrap items-center gap-x-2 text-[0.6875rem] text-zinc-400">
                 <span>{subtitleParts.join(" · ")}</span>
                 {playedOn && (
                   <span className="inline-flex items-center gap-1.5 text-zinc-200">
@@ -105,7 +105,7 @@ export function CampaignDrawerHeader({
                 Linha do tempo cronológica de save slots e sessões da campanha.
               </Dialog.Description>
 
-              <div className="font-hud-mono flex items-center text-[10px]">
+              <div className="font-hud-mono flex items-center text-[0.625rem]">
                 <span
                   className={`text-xs uppercase tracking-wider ${SHELF_STATUS_TEXT_CLASS[entry.status]}`}
                 >
@@ -123,7 +123,7 @@ export function CampaignDrawerHeader({
             <button
               type="button"
               onClick={() => onOpenLogSession?.(entry)}
-              className={`hud-cut-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[#06101A] hover:brightness-110 ${
+              className={`hud-cut-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.6875rem] font-semibold text-[#06101A] hover:brightness-110 ${
                 entry.status === "pausados" ? "bg-[#FBBF24]" : "bg-[#38BDF8]"
               }`}
             >
@@ -141,7 +141,7 @@ export function CampaignDrawerHeader({
               </span>
             </button>
           ) : !showChangeStatusButton && !canStartReplay ? (
-            <span className="font-hud-mono text-[10px] uppercase tracking-wider text-zinc-500">
+            <span className="font-hud-mono text-[0.625rem] uppercase tracking-wider text-zinc-500">
               Memória da campanha
             </span>
           ) : null}
@@ -151,7 +151,7 @@ export function CampaignDrawerHeader({
               type="button"
               aria-expanded={activePanel === "status"}
               onClick={onToggleStatusPanel}
-              className={`font-hud-mono inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
+              className={`font-hud-mono inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[0.6875rem] font-semibold transition-colors ${
                 activePanel === "status"
                   ? "border-[#38BDF8]/65 bg-[#38BDF8]/20 text-white"
                   : "border-white/10 bg-[#111622] text-zinc-100 hover:border-[#38BDF8]/55 hover:text-white"

@@ -29,7 +29,6 @@ const GROUPS: { title: string; subtitle: string; color: string; matches: (e: She
 
 const platformsLine = (e: ShelfEntryDto) => buildShelfCardViewModel(e).wantToPlayPlatforms.join(" · ");
 
-/** Os tempos em colunas; sem eles, a data de lançamento ou o aviso. */
 function renderTime(entry: ShelfEntryDto) {
   const estimates = entry.isUnreleased ? [] : buildShelfCardViewModel(entry).estimates;
   if (estimates.length) return <TimeColumns estimates={estimates} />;
@@ -51,7 +50,6 @@ export function ShelfBacklogView({
   const groups = GROUPS.map((group) => ({ ...group, entries: props.entries.filter(group.matches) })).filter(
     (group) => group.entries.length
   );
-  // Um filtro da estante pode esvaziar a faixa escolhida; aí volta para "Todos".
   const selected = groups.some((group) => group.title === duration) ? duration : null;
   const visible = groups.filter((group) => !selected || group.title === selected);
 
@@ -60,7 +58,7 @@ export function ShelfBacklogView({
       <button
         type="button"
         onClick={() => onStart(entry)}
-        className="botao-principal inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-semibold [--cor:#a78bfa]"
+        className="botao-principal inline-flex items-center gap-1 px-3 py-1.5 text-[0.6875rem] font-semibold [--cor:#a78bfa]"
       >
         <Play className="h-3 w-3 fill-current" />
         Começar

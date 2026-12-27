@@ -71,7 +71,7 @@ export function PauseGameModal({ entry, open, onOpenChange, onConfirm }: PauseGa
                 </label>
 
                 <div className="hud-cut-sm bg-[#FBBF24]/10 px-3 py-2.5">
-                  <div className="font-hud-mono flex items-center justify-between text-[11px] text-[#FBBF24]">
+                  <div className="font-hud-mono flex items-center justify-between text-[0.6875rem] text-[#FBBF24]">
                     <span>Nota de pausa (opcional)</span>
                     <span data-testid="pause-checkpoint-counter" className="text-zinc-400">
                       {note.length}/{MAX_CHECKPOINT_LENGTH}
@@ -96,7 +96,7 @@ export function PauseGameModal({ entry, open, onOpenChange, onConfirm }: PauseGa
                       type="button"
                       disabled={isSubmitting}
                       onClick={() => setNote((n) => (n.trim() ? `${n.trimEnd()} ${prompt.toLowerCase()}` : prompt).slice(0, MAX_CHECKPOINT_LENGTH))}
-                      className="hud-cut-sm font-hud-mono bg-white/[0.07] px-2.5 py-1 text-[11px] text-zinc-300 hover:bg-white/[0.14] hover:text-white"
+                      className="hud-cut-sm font-hud-mono bg-white/[0.07] px-2.5 py-1 text-[0.6875rem] text-zinc-300 hover:bg-white/[0.14] hover:text-white"
                     >
                       + {prompt.trim()}
                     </button>

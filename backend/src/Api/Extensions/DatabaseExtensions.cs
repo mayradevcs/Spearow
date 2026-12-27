@@ -1,6 +1,5 @@
 using Domain.Entities;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Durations;
 using Infrastructure.Persistence.Seed;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +33,6 @@ public static class DatabaseExtensions
             await seedImporter.ImportAsync(app.Environment.ContentRootPath);
         }
 
-        // Nos testes a tabela começa vazia: cada um cria as DLCs de que precisa.
         if (!isTesting)
         {
             var dlcImporter = scope.ServiceProvider.GetRequiredService<DlcCatalogSeedImporter>();

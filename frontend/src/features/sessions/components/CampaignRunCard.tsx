@@ -176,7 +176,7 @@ export function CampaignRunCard({
           </div>
 
           {isActiveRun && (
-            <p className="font-hud-mono text-[10px] text-zinc-400">
+            <p className="font-hud-mono text-[0.625rem] text-zinc-400">
               {tierLabel
                 ? `Sessão atual em andamento · Estilo: ${tierLabel}`
                 : "Sessão atual em andamento"}
@@ -189,7 +189,7 @@ export function CampaignRunCard({
             type="button"
             onClick={onStartEdit}
             aria-label={`Editar run ${runNumber}`}
-            className="font-hud-mono inline-flex shrink-0 items-center gap-1 text-[11px] text-zinc-400 hover:text-white"
+            className="font-hud-mono inline-flex shrink-0 items-center gap-1 text-[0.6875rem] text-zinc-400 hover:text-white"
           >
             <Pencil className="h-2.5 w-2.5" />
             <span>Editar</span>
@@ -227,11 +227,11 @@ export function CampaignRunCard({
       {activeAction === "delete" && onDeleteRun && (
         <div className="mt-2.5 space-y-2 border-t border-rose-500/25 pt-2.5">
           {deleteError && (
-            <p role="alert" className="font-hud-mono text-[10px] text-rose-300">
+            <p role="alert" className="font-hud-mono text-[0.625rem] text-rose-300">
               {deleteError}
             </p>
           )}
-          <p className="text-[11px] leading-relaxed text-rose-200">
+          <p className="text-[0.6875rem] leading-relaxed text-rose-200">
             {totalRunsCount > 1
               ? "Excluir esta campanha removerá também os checkpoints/notas e as expansões marcadas nela, e recalculará seu XP."
               : "Esta é a única campanha deste jogo. Excluir também removerá o jogo da sua estante, apagará as expansões marcadas e recalculará seu XP."}
@@ -241,7 +241,7 @@ export function CampaignRunCard({
               type="button"
               disabled={isDeleting}
               onClick={onCancelAction}
-              className="rounded-md border border-white/10 bg-[#161C2B] px-2.5 py-1 text-[10px] text-zinc-300 hover:text-white"
+              className="rounded-md border border-white/10 bg-[#161C2B] px-2.5 py-1 text-[0.625rem] text-zinc-300 hover:text-white"
             >
               Cancelar
             </button>
@@ -249,7 +249,7 @@ export function CampaignRunCard({
               type="button"
               disabled={isDeleting}
               onClick={() => void handleConfirmDelete()}
-              className="font-hud-mono rounded-md border border-rose-500/60 bg-rose-500/20 px-2.5 py-1 text-[10px] font-semibold text-rose-100 hover:bg-rose-500/30 disabled:opacity-50"
+              className="font-hud-mono rounded-md border border-rose-500/60 bg-rose-500/20 px-2.5 py-1 text-[0.625rem] font-semibold text-rose-100 hover:bg-rose-500/30 disabled:opacity-50"
             >
               {isDeleting ? "Excluindo..." : "Confirmar exclusão"}
             </button>

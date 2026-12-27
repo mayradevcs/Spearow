@@ -4,9 +4,6 @@ using SkiaSharp;
 
 namespace Infrastructure.Media;
 
-/// <summary>
-/// Imagens guardadas no disco do servidor e servidas em <see cref="RequestPath"/>. O banco guarda só o caminho.
-/// </summary>
 public sealed class MediaStore
 {
     public const string RequestPath = "/api/media";
@@ -16,7 +13,6 @@ public sealed class MediaStore
     private const int CoverHeight = 704;
     private const int BannerWidth = 1600;
     private const int BannerHeight = 900;
-    /// <summary>Maior que o das outras, e ainda dentro do limite de 1 MB do pedido.</summary>
     private const int MaxBannerDataUrlLength = 900_000;
     private const int MaxImageDataUrlLength = 500_000;
     private const int MaxSourceSide = 4096;
@@ -30,13 +26,10 @@ public sealed class MediaStore
 
     public string RootPath { get; }
 
-    /// <summary>Recria a imagem enviada: o que vai para o disco é sempre um WebP gerado aqui.</summary>
     public static byte[] EncodeAvatar(string dataUrl) => Encode(dataUrl, AvatarSize, AvatarSize);
 
-    /// <summary>Capa de jogo, cortada em 3:4.</summary>
     public static byte[] EncodeCover(string dataUrl) => Encode(dataUrl, CoverWidth, CoverHeight);
 
-    /// <summary>Arte do topo do Início, cortada em 16:9.</summary>
     public static byte[] EncodeBanner(string dataUrl) => Encode(dataUrl, BannerWidth, BannerHeight, MaxBannerDataUrlLength);
 
     public static string BannerUrl(Guid artId) => $"{RequestPath}/banners/{artId:N}.webp";
@@ -44,7 +37,6 @@ public sealed class MediaStore
     public Task WriteBannerAsync(Guid artId, byte[] image, CancellationToken ct) =>
         WriteAsync(Path.Combine(RootPath, "banners", $"{artId:N}.webp"), image, ct);
 
-    /// <summary>Corta no centro na proporção pedida, sem nunca ampliar.</summary>
     private static byte[] Encode(string dataUrl, int width, int height, int maxLength = MaxImageDataUrlLength)
     {
         var comma = dataUrl.IndexOf(',');
@@ -61,7 +53,6 @@ public sealed class MediaStore
 
         using var data = SKData.CreateCopy(buffer.AsSpan(0, length));
         using var codec = SKCodec.Create(data);
-        // Dimensões conferidas antes de decodificar: arquivo pequeno pode pedir memória enorme.
         if (codec is null || codec.Info.Width > MaxSourceSide || codec.Info.Height > MaxSourceSide)
         {
             throw InvalidImage();
@@ -87,7 +78,6 @@ public sealed class MediaStore
     public Task WriteCoverAsync(Guid suggestionId, byte[] image, CancellationToken ct) =>
         WriteAsync(Path.Combine(RootPath, "covers", $"{suggestionId:N}.webp"), image, ct);
 
-    /// <summary>Um arquivo por jogador: a troca sobrescreve. A versão no endereço fura o cache do navegador.</summary>
     public static string AvatarUrl(Guid userId, long version) =>
         $"{User.AvatarPathPrefix}{userId:N}.webp?v={version}";
 
@@ -96,7 +86,6 @@ public sealed class MediaStore
 
     public void DeleteAvatar(Guid userId) => File.Delete(AvatarFile(userId));
 
-    /// <summary>Grava num temporário e renomeia, para ninguém ler um arquivo pela metade.</summary>
     public async Task WriteAsync(string path, byte[] content, CancellationToken ct)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

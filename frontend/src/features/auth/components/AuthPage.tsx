@@ -30,7 +30,7 @@ export function AuthPage({ initialMode }: AuthPageProps) {
     <div className="mx-auto flex min-h-[calc(100vh-10rem)] max-w-md items-center py-8">
       <section className="w-full rounded-2xl border border-white/10 bg-[#111622] p-6 shadow-2xl">
         <div className="mb-5">
-          <p className="font-hud-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
+          <p className="font-hud-mono text-[0.625rem] uppercase tracking-widest text-[#38BDF8]">
             [ ACESSO // SPEAROW HUD ]
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-zinc-100">

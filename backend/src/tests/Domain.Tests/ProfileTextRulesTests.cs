@@ -132,7 +132,7 @@ public class ProfileTextRulesTests
         user.UpdateProfile("Jogador", null, "PlayStation 5", ownedPlatforms: ["PC", "R36S", "porra", "<script>"]);
 
         Assert.That(user.FavoritePlatform, Is.EqualTo("PS5"));
-        Assert.That(user.OwnedPlatforms, Is.EqualTo(new[] { "PC" }));
+        Assert.That(user.OwnedPlatforms, Is.EqualTo(["PC"]));
     }
 
     [Test]

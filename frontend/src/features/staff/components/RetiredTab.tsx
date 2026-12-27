@@ -8,7 +8,7 @@ function Row({ item, busy, onRestore }: { item: RetiredItem; busy: boolean; onRe
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm text-white">{item.name}</span>
-        <span className="font-hud-mono block text-[11px] text-zinc-500">{item.kind}</span>
+        <span className="font-hud-mono block text-[0.6875rem] text-zinc-500">{item.kind}</span>
       </span>
       <button type="button" disabled={busy} onClick={onRestore} aria-label={`Devolver ${item.name}`} className="hud-cut-sm font-hud-mono bg-white/[0.06] px-3 py-1.5 text-xs text-zinc-300 hover:text-white disabled:opacity-40">
         Devolver
@@ -17,7 +17,6 @@ function Row({ item, busy, onRestore }: { item: RetiredItem; busy: boolean; onRe
   );
 }
 
-/** O que a moderação tirou do catálogo, para poder voltar. */
 export function RetiredTab() {
   const { list, restore } = useRetired();
 

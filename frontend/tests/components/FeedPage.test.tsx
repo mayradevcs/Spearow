@@ -17,7 +17,7 @@ const sampleSessions: FeedSessionItemDto[] = [
     platform: "Nintendo Switch",
     durationMinutes: 90,
     checkpointNote: null,
-    playedAt: "2026-12-08T12:00:00.000Z", // 2 dias atrás
+    playedAt: "2026-12-08T12:00:00.000Z",
   },
   {
     id: "sess-newer",
@@ -30,7 +30,7 @@ const sampleSessions: FeedSessionItemDto[] = [
     platform: "PC",
     durationMinutes: 120,
     checkpointNote: "Derrotei Morgott em Leyndell e liberei o caminho.",
-    playedAt: "2026-12-10T10:00:00.000Z", // 2 horas atrás
+    playedAt: "2026-12-10T10:00:00.000Z",
   },
 ];
 

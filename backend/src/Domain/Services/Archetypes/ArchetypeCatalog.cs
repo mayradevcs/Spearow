@@ -104,12 +104,10 @@ internal static class ArchetypeCatalog
     private static readonly Dictionary<string, (string Rarity, string Label, int Rank)> RarityByCode =
         new(StringComparer.Ordinal)
         {
-            // Épico
                         ["hunter_100"] = ("epico", "Épico", 0),
             ["profissional"] = ("epico", "Épico", 0),
             ["zerador"] = ("epico", "Épico", 0),
 
-            // Raro
             ["sadico"] = ("raro", "Raro", 1),
             ["horror_fan"] = ("raro", "Raro", 1),
             ["franchise_fan"] = ("raro", "Raro", 1),
@@ -117,7 +115,6 @@ internal static class ArchetypeCatalog
             ["nostalgico"] = ("raro", "Raro", 1),
             ["fanboy"] = ("raro", "Raro", 1),
 
-            // Incomum
             ["retro"] = ("incomum", "Incomum", 2),
             ["sem_fanboy"] = ("incomum", "Incomum", 2),
             ["explorador_mundos"] = ("incomum", "Incomum", 2),
@@ -126,7 +123,6 @@ internal static class ArchetypeCatalog
             ["de_lua"] = ("incomum", "Incomum", 2),
             ["turista"] = ("incomum", "Incomum", 2),
 
-            // Comum
             ["so_a_historia"] = ("comum", "Comum", 3),
             ["ninguem_vence"] = ("comum", "Comum", 3),
             ["enjoado"] = ("comum", "Comum", 3),

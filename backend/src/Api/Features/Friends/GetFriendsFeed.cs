@@ -8,9 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Friends;
 
-/// <summary>
-/// Atividades dos amigos aceitos nos últimos 14 dias, derivadas do estado atual da estante e das sessões.
-/// </summary>
 public static class GetFriendsFeed
 {
     private const int MaxItems = 50;
@@ -72,7 +69,6 @@ public static class GetFriendsFeed
             .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
             .ToListAsync(ct);
 
-        // Quem está silenciado some do feed enquanto durar.
         var silenced = Restrictions.SilencedIds(db, timeProvider.GetUtcNow());
         friendIds = await db.Users
             .AsNoTracking()
@@ -101,7 +97,6 @@ public static class GetFriendsFeed
                 s.DurationMinutes,
                 s.CheckpointNote,
                 s.DlcId,
-                // Sessão sem run usa a plataforma em que a pessoa joga o título.
                 Platform = db.UserGames
                     .Where(ug => ug.UserId == s.UserId && ug.GameId == s.GameId)
                     .SelectMany(ug => ug.Runs)
@@ -115,7 +110,6 @@ public static class GetFriendsFeed
             })
             .ToListAsync(ct);
 
-        // Ano de conclusão anterior à janela é cadastro de histórico, não novidade.
         var completions = await db.UserGames
             .AsNoTracking()
             .Where(ug => friendIds.Contains(ug.UserId))

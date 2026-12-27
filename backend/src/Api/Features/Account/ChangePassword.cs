@@ -34,7 +34,6 @@ public static class ChangePassword
             return TypedResults.NotFound();
         }
 
-        // 400 e não 401: o cliente trata 401 como sessão expirada.
         if (hasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword) == PasswordVerificationResult.Failed)
         {
             return TypedResults.BadRequest("Senha atual incorreta.");
@@ -42,7 +41,6 @@ public static class ChangePassword
 
         user.SetPasswordHash(hasher.HashPassword(user, request.NewPassword));
 
-        // Derruba os outros dispositivos e qualquer troca de e-mail pendente.
         var now = timeProvider.GetUtcNow();
         var currentSession = await AccountSecurity.FindCurrentSessionAsync(db, userId, httpRequest, ct);
         await AccountSecurity.RevokeSessionsAsync(db, userId, currentSession, now, ct);

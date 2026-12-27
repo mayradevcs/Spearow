@@ -4,14 +4,11 @@ namespace Domain.Entities;
 
 public enum DlcKind
 {
-    /// <summary>Aparece dentro do jogo base, nunca como jogo solto.</summary>
     Campaign = 0,
 
-    /// <summary>Expansão que se joga sem o original: card próprio no catálogo.</summary>
     Standalone = 1
 }
 
-/// <summary>Curadoria das DLCs da IGDB. A carga inicial só insere; o estado daí em diante é do banco.</summary>
 public sealed class Dlc
 {
     public const string NotAGameMessage =
@@ -29,7 +26,6 @@ public sealed class Dlc
     public bool IsHidden { get; private set; }
     public string? CoverUrl { get; private set; }
     public int? ReleaseYear { get; private set; }
-    /// <summary>Outras versões do jogo (remaster, remake) que também trazem esta DLC.</summary>
     public List<long> AlsoInIgdbIds { get; private set; } = [];
 
     public static Dlc Create(
@@ -72,15 +68,12 @@ public sealed class Dlc
     }
 
     public void LinkVersions(IEnumerable<long> igdbIds) =>
-        AlsoInIgdbIds = igdbIds.Where(id => id > 0 && id != ParentIgdbId).Distinct().Order().ToList();
+        AlsoInIgdbIds = [.. igdbIds.Where(id => id > 0 && id != ParentIgdbId).Distinct().Order()];
 
     public void Hide() => IsHidden = true;
 
     public void Show() => IsHidden = false;
 
-    /// <summary>
-    /// Se o item da IGDB aparece como jogo. Expansão (2 e 4) fora da curadoria fica oculta até alguém aprovar.
-    /// </summary>
     public static bool ShowsAsGame(Dlc? entry, int? igdbGameType) =>
         entry is null
             ? igdbGameType is not (2 or 4)

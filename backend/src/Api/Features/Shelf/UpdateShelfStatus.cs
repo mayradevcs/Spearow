@@ -40,7 +40,6 @@ public static class UpdateShelfStatus
         int? ExplorerMinutes,
         int? CompletionistMinutes);
 
-    /// <summary>Regra de mudança de status, compartilhada com a edição em massa.</summary>
     internal static async Task ApplyAsync(
         UserGame userGame,
         GameInfo? gameInfo,

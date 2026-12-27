@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Extensions;
 
-/// <summary>Apaga tokens e códigos que já não servem nem para detectar reuso.</summary>
 internal sealed class ExpiredCredentialCleanup(
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
@@ -27,7 +26,6 @@ internal sealed class ExpiredCredentialCleanup(
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
-            // Desligamento normal.
         }
     }
 
@@ -41,7 +39,6 @@ internal sealed class ExpiredCredentialCleanup(
 
             await db.RefreshTokens.Where(t => t.ExpiresAt < cutoff).ExecuteDeleteAsync(ct);
             await db.EmailVerificationTokens.Where(t => t.ExpiresAt < cutoff).ExecuteDeleteAsync(ct);
-            // Os códigos da última hora contam para o limite de pedidos; a folga de um dia os preserva.
             await db.EmailCodes.Where(c => c.ExpiresAt < cutoff).ExecuteDeleteAsync(ct);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)

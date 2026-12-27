@@ -177,7 +177,6 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
 
     renderApp("/onboarding", mockFetch);
 
-    // "Amigos" só existe no Início: espera o perfil carregar e o guard redirecionar.
     expect(
       await screen.findByRole("heading", { name: "Amigos" })
     ).toBeInTheDocument();
@@ -353,7 +352,6 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
 
     await screen.findByRole("heading", { name: "Seu setup" });
 
-    // Lista enxuta sem PS1, com PS2 e Xbox moderno, e avatar sólido plano
     expect(screen.queryByRole("button", { name: "PS1" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "PS2" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Xbox Series" })).toBeInTheDocument();
@@ -362,12 +360,11 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
     const previewAvatar = screen.getByTestId("onboarding-preview-avatar");
     expect(previewAvatar.className).not.toContain("bg-gradient");
 
-    // Passo 1: seleciona plataformas (ownedPlatforms -> habilita favoritePlatform) e bio
     fireEvent.click(screen.getByRole("button", { name: "PC" }));
     fireEvent.click(screen.getByRole("button", { name: "Switch" }));
     const pcButtons = screen.getAllByRole("button", { name: "PC" });
     expect(pcButtons).toHaveLength(2);
-    fireEvent.click(pcButtons[1]); // Plataforma principal -> PC
+    fireEvent.click(pcButtons[1]);
 
     fireEvent.change(screen.getByLabelText("Bio curta"), {
       target: { value: "Fã de RPGs e metroidvanias" },
@@ -375,7 +372,6 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Continuar/i }));
 
-    // Passo 2: seleciona Jogo Favorito, Franquia Favorita, Guilty Pleasure e Jogando Agora
     await screen.findByText("Hollow Knight");
     await screen.findByText("Chrono Trigger");
 
@@ -454,7 +450,6 @@ describe("Fluxo de Onboarding (/onboarding)", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Erro ao salvar onboarding no servidor.");
 
-    // Volta para o Passo 1 e confirma que o texto preenchido foi preservado
     fireEvent.click(screen.getByRole("button", { name: /Voltar/i }));
     expect(screen.getByLabelText("Bio curta")).toHaveValue(
       "Minha bio preservada"

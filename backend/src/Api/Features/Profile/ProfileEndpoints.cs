@@ -237,7 +237,6 @@ public static partial class ProfileEndpoints
 
         try
         {
-            // Foto nova chega como data URL; a atual volta como o caminho que o servidor deu.
             var avatarUrl = request.AvatarUrl?.Trim();
             byte[]? upload = null;
             if (avatarUrl?.StartsWith("data:", StringComparison.OrdinalIgnoreCase) == true)
@@ -258,7 +257,6 @@ public static partial class ProfileEndpoints
                 request.OwnedPlatforms,
                 timeProvider.GetUtcNow());
 
-            // Silenciado ainda ajusta plataformas e banner, mas não nome, bio nem foto.
             if (silencedUntil is { } until && before != (player.DisplayName, player.Bio, player.AvatarUrl))
             {
                 return TypedResults.BadRequest(Restrictions.SilencedMessage(until));
@@ -266,7 +264,6 @@ public static partial class ProfileEndpoints
 
             await db.SaveChangesAsync(ct);
 
-            // O arquivo só muda depois que o perfil foi aceito e salvo.
             if (upload is not null) await media.WriteAvatarAsync(userId, upload, ct);
             else if (player.AvatarUrl is null) media.DeleteAvatar(userId);
         }

@@ -22,8 +22,8 @@ public sealed class IgdbTrendingGamesTests
         var first = await service.GetTrendingAsync(CancellationToken.None);
         await service.GetTrendingAsync(CancellationToken.None);
 
-        Assert.That(first.Select(g => g.Title), Is.EqualTo(new[] { "Segundo Id", "Primeiro Id" }));
-        Assert.That(handler.Requests, Is.EqualTo(new[] { "popularity_primitives", "games" }));
+        Assert.That(first.Select(g => g.Title), Is.EqualTo(["Segundo Id", "Primeiro Id"]));
+        Assert.That(handler.Requests, Is.EqualTo(["popularity_primitives", "games"]));
     }
 
     private sealed class Handler : HttpMessageHandler

@@ -19,7 +19,6 @@ namespace Api.Tests;
 [TestFixture]
 public class DlcMarksIntegrationTests
 {
-    // Jogos do seed da jogadora padrão: Expedition 33 está Jogando e Elden Ring em Quero Jogar.
     private const long PlayingIgdbId = 250616;
     private const long QueuedIgdbId = 119133;
     private const long PlayingDlc = 900001;
@@ -131,7 +130,6 @@ public class DlcMarksIntegrationTests
         var entry = shelf!.Items.Single(e => e.GameId == gameId);
         var profile = await _client.GetFromJsonAsync<ProfileSessionsResponseDto>("/api/profiles/mayra/sessions");
 
-        // A sessão da DLC é a mais nova: o card do jogo base continua apontando o save anterior.
         Assert.That((await MarksAsync()).Single().LastSlotNumber, Is.EqualTo(entry.SessionCount));
         Assert.That(entry.NoteSlotNumber, Is.EqualTo(entry.SessionCount - 1));
         Assert.That(profile!.Sessions.Select(s => s.DlcName), Does.Contain("Expansão do jogado"));

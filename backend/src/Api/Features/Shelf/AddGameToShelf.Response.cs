@@ -2,7 +2,6 @@ using Domain.Services;
 using Api.Features.Games;
 using Application.Contracts;
 using Domain.Entities;
-using Infrastructure.ExternalApis.Igdb;
 
 namespace Api.Features.Shelf;
 

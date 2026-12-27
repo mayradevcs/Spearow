@@ -64,7 +64,6 @@ public class AnalyticsAndRecommendationTests
         var ug5 = UserGame.CreateInWantToPlay(userId, g5.Id, now);
         ug5.ChangeStatus(GameStatus.Paused, now, platform: "Switch");
 
-        // Minutos altos no emulador não devem pesar na distribuição (conta jogos, não tempo)
         var longSession = GameSession.Create(userId, g3.Id, 500, now.AddDays(-1), "Muito tempo no emulador");
 
         var result = Compute(

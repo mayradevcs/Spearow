@@ -3,7 +3,6 @@ using Infrastructure.Email;
 
 namespace Api.Features.Account;
 
-/// <summary>Avisos que não podem atrasar (nem denunciar, pelo tempo) a resposta da requisição.</summary>
 public interface IBackgroundEmail
 {
     void Enqueue(string toEmail, string subject, string text);
@@ -23,13 +22,13 @@ public sealed class BackgroundEmailQueue(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await foreach (var mail in _channel.Reader.ReadAllAsync(stoppingToken))
+        await foreach (var (To, Subject, Text) in _channel.Reader.ReadAllAsync(stoppingToken))
         {
             try
             {
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var sender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
-                await sender.SendAsync(mail.To, mail.Subject, mail.Text, stoppingToken);
+                await sender.SendAsync(To, Subject, Text, stoppingToken);
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {

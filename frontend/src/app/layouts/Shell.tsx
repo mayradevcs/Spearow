@@ -117,7 +117,7 @@ export function Shell({
                   >
                     <Search className="h-3.5 w-3.5 text-[#38BDF8]" />
                     <span>Registrar Jogatina</span>
-                    <kbd className="font-hud-mono rounded border border-white/[0.1] bg-[#0B0F17] px-1.5 py-0.5 text-[10px] text-zinc-400">
+                    <kbd className="font-hud-mono rounded border border-white/[0.1] bg-[#0B0F17] px-1.5 py-0.5 text-[0.625rem] text-zinc-400">
                       Ctrl+K
                     </kbd>
                   </button>
@@ -166,7 +166,7 @@ export function Shell({
             <span className="text-zinc-400">Um site para gamers metódicos</span>
           </div>
 
-          <div className="font-hud-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400">
+          <div className="font-hud-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-zinc-400">
             <span>
               Criado por{" "}
               <strong className="font-semibold text-zinc-200">

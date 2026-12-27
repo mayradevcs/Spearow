@@ -42,7 +42,6 @@ export function OnboardingGuard() {
     return null;
   }
 
-  // Sem o perfil não dá para saber se o onboarding já foi feito.
   if (profileQuery.isError) {
     return <Navigate to={ROUTES.HOME} replace />;
   }

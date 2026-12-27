@@ -11,7 +11,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>A fila de correções: admin para cima aprova ou recusa, nunca a própria.</summary>
 public static class SuggestionEndpoints
 {
     private const int MaxPending = 300;
@@ -30,7 +29,6 @@ public static class SuggestionEndpoints
         var userId = EndpointHelpers.GetUserId(principal);
         var suggestions = db.GameSuggestions.AsNoTracking()
             .Where(s => (s.Status == SuggestionStatus.Pending) != decided);
-        // Versão 7 do Guid ordena por criação; o SQLite não ordena DateTimeOffset.
         var page = decided
             ? suggestions.OrderByDescending(s => s.DecidedAtUtc).Take(MaxDecided)
             : suggestions.OrderBy(s => s.Id).Take(MaxPending);
@@ -109,7 +107,6 @@ public static class SuggestionEndpoints
                 return TypedResults.BadRequest("Escolha um valor só para cada campo.");
             }
 
-            // Quem aprova decidiu olhando um valor: se o jogo mudou desde então, não sobrescreve.
             if (single.Any(r => seen[r.Id] != GameCorrections.CurrentValue(r.Field, game)))
             {
                 return TypedResults.Conflict("O jogo mudou depois que você abriu a fila. Confira de novo.");

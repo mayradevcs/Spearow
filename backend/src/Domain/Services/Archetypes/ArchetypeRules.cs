@@ -187,10 +187,6 @@ internal static class ArchetypeRules
         }
     }
 
-    /// <summary>
-    /// Arquétipo provisório, tirado das escolhas do perfil enquanto as campanhas zeradas não bastam.
-    /// A pontuação só define qual escolha pesa mais.
-    /// </summary>
     public static void EvaluateInitialArchetypes(
         IReadOnlyList<ArchetypeGameInput> gameList,
         ArchetypeProfileInput profile,
@@ -222,7 +218,6 @@ internal static class ArchetypeRules
             .OrderByDescending(g => g.Count())
             .Take(2)
             .ToList();
-        // Empate ou um jogo só não mostra preferência nenhuma.
         if (genres.Count > 0 && genres[0].Count() >= 2 && (genres.Count == 1 || genres[0].Count() > genres[1].Count()))
         {
             var topGenre = genres[0];
@@ -401,7 +396,7 @@ internal static class ArchetypeRules
             {
                 Platform = x.Display,
                 x.Games,
-                Count = x.Games.Count,
+                x.Games.Count,
                 Share = (double)x.Games.Count / playedTotal
             })
             .OrderByDescending(x => x.Count)
@@ -465,7 +460,7 @@ internal static class ArchetypeRules
             {
                 x.Display,
                 x.Games,
-                Count = x.Games.Count,
+                x.Games.Count,
                 Share = (double)x.Games.Count / playedTotal
             })
             .OrderByDescending(x => x.Count)
@@ -554,7 +549,6 @@ internal static class ArchetypeRules
         int currentYear,
         List<PlayerArchetypeTag> qualified)
     {
-        // O ano corrente está pela metade e pareceria sempre o mais fraco.
         var yearCounts = completedRuns
             .Where(x => x.Run.CompletedYear < currentYear)
             .GroupBy(x => x.Run.CompletedYear!.Value)
@@ -615,14 +609,14 @@ internal static class ArchetypeRules
 
         var cutoffUtc = effectiveNow.AddMonths(-12);
         var recentCompletedRuns = completedRuns.Count(x => IsWithinLast12Months(x.Run, cutoffUtc, effectiveNow));
-        if (recentCompletedRuns < 5)
+        if (recentCompletedRuns < 20)
         {
             return;
         }
 
         var score = RoundScore(
             ((completedUniqueRatio - 0.85) * 100.0) +
-            Math.Min(15.0, (recentCompletedRuns - 5) * 2.0));
+            Math.Min(15.0, (recentCompletedRuns - 20) * 2.0));
 
         qualified.Add(CreateTag(
             code: "zerador",

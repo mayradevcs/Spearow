@@ -1,6 +1,5 @@
 import type { CommunityTopGameDto } from "../../../shared/api/highlightsApi";
 
-/** "Ana e Bia jogando agora", "Ana, Bia e mais 3 jogando agora" ou só a contagem, se ninguém puder ser nomeado. */
 function PlayingNow({ count, names }: { count: number; names: string[] }) {
   if (count === 0) return null;
   const others = count - names.length;
@@ -34,7 +33,7 @@ export function CommunityTopGames({
             <span className="w-8 shrink-0 text-lg font-bold text-[#D8B4FE] md:w-6">{i + 1}º</span>
             <span className="block w-16 shrink-0 overflow-hidden rounded-md bg-[#161C2B]">
               {game.coverUrl ? (
-                <img loading="lazy" decoding="async" src={game.coverUrl} alt="" className="aspect-[3/4] w-full object-cover transition-[filter] duration-300 group-hover:brightness-110" />
+                <img loading="lazy" decoding="async" src={game.coverUrl} alt="" className="aspect-[3/4] w-full object-cover" />
               ) : (
                 <span className="block aspect-[3/4] w-full" />
               )}

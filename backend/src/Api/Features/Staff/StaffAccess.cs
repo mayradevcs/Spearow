@@ -11,7 +11,6 @@ public sealed record StaffActor(Guid Id, string Username, string PasswordHash, U
 
 public static class StaffAccess
 {
-    /// <summary>Dono, admin e moderador só usam o cargo com as duas etapas ativas.</summary>
     public static async Task<bool> MissingTwoFactorAsync(
         AppDbContext db,
         Guid userId,
@@ -20,9 +19,6 @@ public static class StaffAccess
         StaffRules.RequiresTwoFactor(role)
         && !await db.UserTwoFactors.AnyAsync(t => t.UserId == userId && t.EnabledAtUtc != null, ct);
 
-    /// <summary>
-    /// Quem está pedindo. Equipe punida ou sem as duas etapas obrigatórias vale como jogador enquanto durar.
-    /// </summary>
     public static async Task<StaffActor?> ActorAsync(
         AppDbContext db,
         ClaimsPrincipal principal,
@@ -44,7 +40,6 @@ public static class StaffAccess
         return suspended ? user with { Role = UserRole.Player } : user;
     }
 
-    /// <summary>Barra a rota para quem não tem o cargo mínimo. O cargo vem do banco, não do token.</summary>
     public static TBuilder RequireRole<TBuilder>(this TBuilder builder, UserRole minimum)
         where TBuilder : IEndpointConventionBuilder =>
         builder.AddEndpointFilter(async (context, next) =>

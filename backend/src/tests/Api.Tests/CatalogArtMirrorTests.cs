@@ -45,7 +45,6 @@ public sealed class CatalogArtMirrorTests
                 1, "Jogo", "jogo",
                 "https://images.igdb.com/igdb/image/upload/t_cover_big/capa1.jpg", 2020,
                 bannerUrl: "https://images.igdb.com/igdb/image/upload/t_screenshot_big/arte1.jpg"));
-            // Endereço fora da IGDB nunca vira download.
             db.Games.Add(Game.Create(2, "Outro", "outro", "https://exemplo.com/t_cover_big/x.jpg", 2020));
             await db.SaveChangesAsync();
         }

@@ -78,7 +78,6 @@ public class ShelfAndSessionsIntegrationTests
         var duplicateResp = await client.PostAsJsonAsync(
             "/api/shelf",
             new ShelfPost(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
-        // Jogo em Quero Jogar não aceita nova run até a primeira ser iniciada.
         Assert.That(duplicateResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
         var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
@@ -148,10 +147,9 @@ public class ShelfAndSessionsIntegrationTests
         var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         var item = shelf!.Items.Single(s => s.IgdbId == 185258);
         Assert.That(item.Platform, Is.EqualTo("PS5"));
-        Assert.That(item.Genres, Is.EquivalentTo(new[] { "Aventura", "Shooter" }));
-        Assert.That(item.OfficialPlatforms, Is.EquivalentTo(new[] { "PC", "PS5" }));
-        // Jogo novo: os temas do catálogo vencem os enviados pelo cliente
-        Assert.That(item.Themes, Is.EquivalentTo(new[] { "Terror", "Suspense", "Mistério" }));
+        Assert.That(item.Genres, Is.EquivalentTo(["Aventura", "Shooter"]));
+        Assert.That(item.OfficialPlatforms, Is.EquivalentTo(["PC", "PS5"]));
+        Assert.That(item.Themes, Is.EquivalentTo(["Terror", "Suspense", "Mistério"]));
         Assert.That(item.TimeToBeatNormallyMinutes, Is.EqualTo(1500));
         Assert.That(item.Developer, Is.EqualTo("Remedy Entertainment"));
     }
@@ -333,7 +331,6 @@ public class ShelfAndSessionsIntegrationTests
             new ShelfPost(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC", Status: GameStatus.Playing));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
-        // Pausar com checkpoint de despedida
         var pauseResp = await client.PatchAsJsonAsync(
             $"/api/shelf/{added!.GameId}/status",
             new UpdateShelfStatus.Request(
@@ -351,7 +348,6 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(item.PauseNoteAt, Is.Not.Null);
         Assert.That(item.NoteFromSlot, Is.False);
 
-        // Pausar sem nota preserva o checkpoint anterior
         var pauseAgainResp = await client.PatchAsJsonAsync(
             $"/api/shelf/{added.GameId}/status",
             new UpdateShelfStatus.Request(GameStatus.Paused, CheckpointNote: null));
@@ -359,13 +355,11 @@ public class ShelfAndSessionsIntegrationTests
         var pausedAgain = await pauseAgainResp.Content.ReadFromJsonAsync<UpdateShelfStatus.Response>();
         Assert.That(pausedAgain!.LastCheckpointNote, Is.EqualTo("Parei antes da dungeon de água — falta pegar a chave azul"));
 
-        // Checkpoint > 140 chars retorna 400 BadRequest
         var oversizedResp = await client.PatchAsJsonAsync(
             $"/api/shelf/{added.GameId}/status",
             new UpdateShelfStatus.Request(GameStatus.Paused, CheckpointNote: new string('a', 141)));
         Assert.That(oversizedResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
-        // Registrar sessão retoma Paused -> Playing
         var resumeResp = await client.PostAsJsonAsync(
             "/api/sessions",
             new SessionPost(
@@ -381,7 +375,6 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(resumed!.Status, Is.EqualTo(GameStatus.Playing));
         Assert.That(resumed.LastCheckpointNote, Is.EqualTo("Peguei a chave azul e avancei"));
 
-        // A nota da sessão substitui a de pausa e passa a ser do save slot
         var shelfAfter = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         var itemAfter = shelfAfter!.Items.Single(s => s.LastCheckpointNote == "Peguei a chave azul e avancei");
         Assert.That(itemAfter.PauseNoteAt, Is.Null);
@@ -403,7 +396,6 @@ public class ShelfAndSessionsIntegrationTests
         var day2 = new DateTimeOffset(2026, 12, 2, 20, 0, 0, TimeSpan.Zero);
         var day3 = new DateTimeOffset(2026, 12, 3, 20, 0, 0, TimeSpan.Zero);
 
-        // Registra fora de ordem cronológica: Dia 2, Dia 1, Dia 3
         await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
             119134, "Elden Ring", "elden-ring", null, 2022, 90, day2, "Dia 2: Derrotei Margit"));
         await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
@@ -418,14 +410,13 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(timeline, Is.Not.Null);
         Assert.That(timeline!.SessionCount, Is.EqualTo(3));
         Assert.That(timeline.TotalMinutes, Is.EqualTo(270));
-        Assert.That(timeline.Sessions.Select(s => s.CheckpointNote).ToList(), Is.EqualTo(new[]
-        {
+        Assert.That(timeline.Sessions.Select(s => s.CheckpointNote).ToList(), Is.EqualTo(
+        [
             "Dia 1: Comecei, tutorial bem lento",
             "Dia 2: Derrotei Margit",
             "Dia 3: Zerei no hard, final absurdo"
-        }));
+        ]));
 
-        // IDOR bloqueado para outro usuário
         var idorResp = await clientB.GetAsync($"/api/shelf/{added.GameId}/sessions");
         Assert.That(idorResp.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
@@ -451,7 +442,6 @@ public class ShelfAndSessionsIntegrationTests
             new DateTimeOffset(2026, 12, 2, 18, 0, 0, TimeSpan.Zero), "Slot 2"));
         var s2 = await s2Resp.Content.ReadFromJsonAsync<LogSession.Response>();
 
-        // Edita última sessão -> atualiza TotalMinutes e LastCheckpointNote
         var editResp = await clientA.PutAsJsonAsync(
             $"/api/sessions/{s2!.SessionId}",
             new UpdateSession.Request(150, "  Slot 2 revisado  "));
@@ -462,7 +452,6 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(edited.TotalMinutes, Is.EqualTo(210));
         Assert.That(edited.LastCheckpointNote, Is.EqualTo("Slot 2 revisado"));
 
-        // Limpa a nota da última sessão -> faz fallback para a nota da sessão anterior
         var clearResp = await clientA.PutAsJsonAsync(
             $"/api/sessions/{s2.SessionId}",
             new UpdateSession.Request(150, "   "));
@@ -474,7 +463,6 @@ public class ShelfAndSessionsIntegrationTests
         var shelf = await clientA.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         Assert.That(shelf!.Items.Single(x => x.GameId == added!.GameId).LastCheckpointNote, Is.EqualTo("Slot 1"));
 
-        // Validações de limites
         var invalidShort = await clientA.PutAsJsonAsync(
             $"/api/sessions/{s1!.SessionId}",
             new UpdateSession.Request(10, "Curto"));
@@ -485,7 +473,6 @@ public class ShelfAndSessionsIntegrationTests
             new UpdateSession.Request(60, new string('a', 141)));
         Assert.That(invalidLong.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
-        // IDOR
         var idorResp = await clientB.PutAsJsonAsync(
             $"/api/sessions/{s1.SessionId}",
             new UpdateSession.Request(60, "Hack"));
@@ -513,11 +500,9 @@ public class ShelfAndSessionsIntegrationTests
             new DateTimeOffset(2026, 12, 2, 18, 0, 0, TimeSpan.Zero), "Ato II"));
         var s2 = await s2Resp.Content.ReadFromJsonAsync<LogSession.Response>();
 
-        // IDOR
         var idorResp = await clientB.DeleteAsync($"/api/sessions/{s2!.SessionId}");
         Assert.That(idorResp.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
 
-        // Apaga sessão mais recente -> LastCheckpointNote volta para "Ato I"
         var del2Resp = await clientA.DeleteAsync($"/api/sessions/{s2.SessionId}");
         Assert.That(del2Resp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var del2 = await del2Resp.Content.ReadFromJsonAsync<DeleteSession.Response>();
@@ -525,7 +510,6 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(del2.TotalMinutes, Is.EqualTo(60));
         Assert.That(del2.LastCheckpointNote, Is.EqualTo("Ato I"));
 
-        // Apaga única sessão restante -> 0 sessões, LastCheckpointNote null, Status mantido Playing
         var del1Resp = await clientA.DeleteAsync($"/api/sessions/{s1!.SessionId}");
         Assert.That(del1Resp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var del1 = await del1Resp.Content.ReadFromJsonAsync<DeleteSession.Response>();
@@ -591,13 +575,12 @@ public class ShelfAndSessionsIntegrationTests
         var created = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
         Assert.That(created, Is.Not.Null);
         Assert.That(created!.PlayedPlatform, Is.EqualTo("Emulador"));
-        // Jogo já existe no catálogo: as plataformas do request não sobrescrevem as persistidas
-        Assert.That(created.Platforms, Is.EqualTo(new[] { "PC", "DS" }));
+        Assert.That(created.Platforms, Is.EqualTo(["PC", "DS"]));
 
         var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         var item = shelf!.Items.Single(s => s.IgdbId == 11169);
         Assert.That(item.PlayedPlatform, Is.EqualTo("Emulador"));
-        Assert.That(item.Platforms, Is.EqualTo(new[] { "PC", "DS" }));
+        Assert.That(item.Platforms, Is.EqualTo(["PC", "DS"]));
 
         var patchResp = await client.PatchAsJsonAsync(
             $"/api/shelf/{created.GameId}/status",
@@ -612,7 +595,6 @@ public class ShelfAndSessionsIntegrationTests
     {
         var client = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
-        // Adiciona jogo com metadados mínimos; AddGameToShelf resolve metadados locais/catálogo na gravação
         var addResp = await client.PostAsJsonAsync(
             "/api/shelf",
             new ShelfPost(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
@@ -637,20 +619,19 @@ public class ShelfAndSessionsIntegrationTests
 
         Assert.That(item.Status, Is.EqualTo(GameStatus.Playing));
         Assert.That(item.Developer, Is.EqualTo("Remedy Entertainment"));
-        Assert.That(item.Genres, Is.EquivalentTo(new[] { "Aventura", "Shooter" }));
-        Assert.That(item.Themes, Is.EquivalentTo(new[] { "Terror", "Suspense", "Mistério" }));
-        Assert.That(item.Platforms, Is.EquivalentTo(new[] { "PC", "PS5" }));
+        Assert.That(item.Genres, Is.EquivalentTo(["Aventura", "Shooter"]));
+        Assert.That(item.Themes, Is.EquivalentTo(["Terror", "Suspense", "Mistério"]));
+        Assert.That(item.Platforms, Is.EquivalentTo(["PC", "PS5"]));
         Assert.That(item.Summary, Is.Not.Null.And.Not.Empty);
         Assert.That(item.SessionCount, Is.EqualTo(1));
         Assert.That(item.TotalMinutes, Is.EqualTo(90));
         Assert.That(item.LastSessionDate, Is.EqualTo(playedAt));
 
-        // Confirma que os dados estão persistidos no banco local sem depender de hidratação no GET /api/shelf
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var persisted = await db.Games.AsNoTracking().SingleAsync(g => g.IgdbId == 185258);
         Assert.That(persisted.Developer, Is.EqualTo("Remedy Entertainment"));
-        Assert.That(persisted.Genres, Is.EquivalentTo(new[] { "Aventura", "Shooter" }));
+        Assert.That(persisted.Genres, Is.EquivalentTo(["Aventura", "Shooter"]));
     }
 
     [Test]
@@ -794,7 +775,6 @@ public class ShelfAndSessionsIntegrationTests
 
         var client = customFactory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
-        // Seed 5 rich local games of the same franchise on the user's shelf
         foreach (var game in externalGames.Take(5))
         {
             var resp = await client.PostAsJsonAsync(
@@ -817,11 +797,9 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(search, Is.Not.Null);
         Assert.That(spyProvider.SearchCallCount, Is.EqualTo(1));
 
-        // All 8 unique games returned without duplicates
         Assert.That(search!.Items.Count, Is.EqualTo(8));
         Assert.That(search.Items.Select(i => i.IgdbId).Distinct().Count(), Is.EqualTo(8));
 
-        // Shelf games carry UserGameId + Runs; non-shelf games have null UserGameId and empty Runs
         var shelfIgdbIds = externalGames.Take(5).Select(g => g.IgdbId).ToHashSet();
         foreach (var item in search.Items)
         {
@@ -924,7 +902,6 @@ public class ShelfAndSessionsIntegrationTests
         var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=god%20of%20war");
         Assert.That(search, Is.Not.Null);
 
-        // O remaster de 2009 é card próprio; o selo da estante fica só no original.
         Assert.That(search!.Items.Single(i => i.IgdbId == 99552).UserGameId, Is.Null);
         var gow2Items = search.Items.Where(i => i.IgdbId == 552).ToList();
         Assert.That(gow2Items, Has.Count.EqualTo(1));
@@ -965,12 +942,12 @@ public class ShelfAndSessionsIntegrationTests
         var search = await client.GetFromJsonAsync<SearchGames.Response>("/api/games/search?q=resident%20evil");
         Assert.That(search, Is.Not.Null);
         Assert.That(search!.Items, Has.Count.EqualTo(3));
-        Assert.That(search.Items.Select(i => (i.IgdbId, i.ReleaseYear)).ToArray(), Is.EqualTo(new[]
-        {
+        Assert.That(search.Items.Select(i => (i.IgdbId, i.ReleaseYear)).ToArray(), Is.EqualTo(
+        [
             (974, (int?)1998),
             (19686, (int?)2019),
             (99010, (int?)2015)
-        }));
+        ]));
     }
 
     [Test]
@@ -1177,18 +1154,17 @@ public class ShelfAndSessionsIntegrationTests
         var initialShelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         Assert.That(initialShelf, Is.Not.Null);
         var initialItem = initialShelf!.Items.Single(i => i.IgdbId == 9926192);
-        Assert.That(initialItem.OfficialPlatforms, Is.EqualTo(new[] { "PS4" }));
+        Assert.That(initialItem.OfficialPlatforms, Is.EqualTo(["PS4"]));
 
-        // A primeira leitura só agenda a sincronização; a resposta seguinte já vem atualizada.
         await client.GetFromJsonAsync<GetGameDetails.Response>($"/api/games/{initialItem.GameId}");
         var details = await client.GetFromJsonAsync<GetGameDetails.Response>($"/api/games/{initialItem.GameId}");
         Assert.That(details, Is.Not.Null);
-        Assert.That(details!.OfficialPlatforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
+        Assert.That(details!.OfficialPlatforms, Is.EqualTo(["PC", "PS5", "PS4"]));
 
         var shelfAfterSync = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
         Assert.That(shelfAfterSync, Is.Not.Null);
         var syncedItem = shelfAfterSync!.Items.Single(i => i.IgdbId == 9926192);
-        Assert.That(syncedItem.OfficialPlatforms, Is.EqualTo(new[] { "PC", "PS5", "PS4" }));
+        Assert.That(syncedItem.OfficialPlatforms, Is.EqualTo(["PC", "PS5", "PS4"]));
     }
 
     [Test]
@@ -1218,11 +1194,11 @@ public class ShelfAndSessionsIntegrationTests
             .OrderBy(g => g.IgdbId)
             .Select(g => new { g.Title, g.CoverUrl })
             .ToListAsync();
-        Assert.That(games.Select(g => (g.Title, g.CoverUrl)), Is.EqualTo(new[]
-        {
+        Assert.That(games.Select(g => (g.Title, g.CoverUrl)), Is.EqualTo(
+        [
             ("Título do Catálogo A", (string?)"https://img/catalogo-a.jpg"),
             ("Título do Catálogo B", (string?)"https://img/catalogo-b.jpg")
-        }));
+        ]));
     }
 
     private sealed class SpySearchCatalogProvider(IReadOnlyList<CatalogGameDto> games) : IGameCatalogProvider
@@ -1241,7 +1217,7 @@ public class ShelfAndSessionsIntegrationTests
         public Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(IEnumerable<int> igdbIds, CancellationToken ct)
         {
             var ids = igdbIds.ToHashSet();
-            IReadOnlyList<CatalogGameDto> matches = games.Where(g => ids.Contains(g.IgdbId)).ToList();
+            IReadOnlyList<CatalogGameDto> matches = [.. games.Where(g => ids.Contains(g.IgdbId))];
             return Task.FromResult(matches);
         }
     }
@@ -1269,7 +1245,7 @@ public class ShelfAndSessionsIntegrationTests
         public Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(IEnumerable<int> igdbIds, CancellationToken ct)
         {
             var ids = igdbIds.ToHashSet();
-            IReadOnlyList<CatalogGameDto> matches = games.Where(g => ids.Contains(g.IgdbId)).ToList();
+            IReadOnlyList<CatalogGameDto> matches = [.. games.Where(g => ids.Contains(g.IgdbId))];
             return Task.FromResult(matches);
         }
     }

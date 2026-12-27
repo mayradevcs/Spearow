@@ -38,7 +38,6 @@ public static class UpdateShelfStatusBatch
             return TypedResults.BadRequest($"Selecione de 1 a {MaxGames} jogos.");
         }
 
-        // Quem já está no destino fica como está (ano e nível preservados).
         var userGames = await db.UserGames
             .Include(ug => ug.Runs)
             .Where(ug => ug.UserId == userId && gameIds.Contains(ug.GameId) && ug.Status != request.Status)
@@ -65,7 +64,6 @@ public static class UpdateShelfStatusBatch
             }
             catch (DomainException ex)
             {
-                // Tudo ou nada: nenhum jogo é salvo se um deles for recusado.
                 return TypedResults.BadRequest($"{game?.Title}: {ex.Message}");
             }
         }

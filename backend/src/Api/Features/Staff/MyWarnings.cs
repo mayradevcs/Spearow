@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>A pessoa advertida confirma que leu; o aviso não volta.</summary>
 public static class MyWarnings
 {
     public static void MapEndpoint(IEndpointRouteBuilder api) =>

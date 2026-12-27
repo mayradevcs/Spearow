@@ -163,7 +163,6 @@ describe("HomePage (/)", () => {
     renderHome({ shelf: queue, onMoveStatus: async () => Promise.reject(new Error("falhou")) });
     fireEvent.click(screen.getByRole("button", { name: "Sortear um jogo" }));
     fireEvent.click(await screen.findByRole("button", { name: "Começar" }));
-    // Saindo de Quero Jogar, a plataforma é perguntada antes de gravar.
     const prompt = await screen.findByRole("dialog", { name: "Em qual plataforma?" });
     fireEvent.click(within(prompt).getByRole("radio", { name: "PC" }));
     expect(await within(prompt).findByRole("alert")).toHaveTextContent("falhou");

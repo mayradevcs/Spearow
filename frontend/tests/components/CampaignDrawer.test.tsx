@@ -18,7 +18,6 @@ import {
   mockShelfEntries,
 } from "../fixtures/mockData";
 
-// No app há sempre um QueryClient em volta das telas; os testes precisam do mesmo.
 const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: QueryProvider });
 
 function AuthSessionHydrator() {
@@ -116,7 +115,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     const drawer = await screen.findByTestId("campaign-drawer");
     expect(drawer).toBeInTheDocument();
 
-    // Na gaveta fica só o save mais recente; os outros abrem no diário completo
     await within(drawer).findByText(/Zerei no hard, final absurdo/);
     expect(within(drawer).getAllByTestId(/^save-slot-/)).toHaveLength(1);
     const openDiary = async () => {
@@ -132,14 +130,12 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     expect(within(diary).getByText(/Comecei, tutorial bem lento/)).toBeInTheDocument();
     expect(within(diary).getByText(/Ato II — combate por turnos incrível\./)).toBeInTheDocument();
 
-    // Padrão: mais recentes primeiro, com a numeração seguindo a cronologia
     const slotItems = within(diary).getAllByTestId(/^save-slot-/);
     expect(slotItems).toHaveLength(3);
     expect(slotItems[0]).toHaveTextContent("SLOT #03");
     expect(slotItems[2]).toHaveTextContent("SLOT #01");
     closeDiary(diary);
 
-    // Inverte a ordem: o Dia 1 vem primeiro e continua sendo o SLOT #01
     fireEvent.click(
       within(drawer).getByRole("button", { name: /Mais recentes primeiro/i })
     );
@@ -149,7 +145,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     expect(reversedItems[2]).toHaveTextContent("SLOT #03");
     closeDiary(diary);
 
-    // Sem notas, estrelas ou porcentagens
     expect(drawer.textContent).not.toMatch(/%/);
     expect(drawer.textContent).not.toMatch(/estrelas|avaliação|cronômetro/i);
     expect(
@@ -158,7 +153,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       )
     ).toBe(true);
 
-    // Fecha e testa também no modo lista
     fireEvent.click(
       within(drawer).getByRole("button", {
         name: "Fechar gaveta de save slots",
@@ -336,7 +330,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     const drawer = await screen.findByTestId("campaign-drawer");
     await within(drawer).findByText(/Ato II — combate por turnos incrível\./);
 
-    // Edita SLOT #02
     fireEvent.click(
       within(drawer).getByRole("button", { name: "Editar save slot 2" })
     );
@@ -346,7 +339,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     ) as HTMLTextAreaElement;
     expect(noteArea).toHaveAttribute("maxLength", "140");
 
-    // Impõe limite estrito de 140 chars
     fireEvent.change(noteArea, { target: { value: "z".repeat(160) } });
     expect(noteArea.value).toHaveLength(140);
     expect(within(drawer).getByTestId("edit-slot-counter")).toHaveTextContent(
@@ -376,7 +368,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       ).toBeGreaterThanOrEqual(1);
     });
 
-    // Apaga SLOT #02 via confirmação inline
     fireEvent.click(
       within(drawer).getByRole("button", { name: "Apagar save slot 2" })
     );
@@ -390,7 +381,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       ).not.toBeInTheDocument();
     });
 
-    // LastCheckpointNote da estante volta para o SLOT #01
     await waitFor(() => {
       expect(screen.getAllByText(/Checkpoint inicial/).length).toBeGreaterThanOrEqual(
         1
@@ -423,7 +413,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       </MemoryRouter>
     );
 
-    // Visão geral: clicar na capa do card na vitrine da estante
     fireEvent.click(
       screen.getByRole("button", {
         name: "Ver save slots de Clair Obscur: Expedition 33",

@@ -119,14 +119,12 @@ describe("LogSessionModal", () => {
       </QueryProvider>
     );
 
-    // Elden Ring começa em Quero Jogar
     expect(await screen.findByText("Elden Ring")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Ver save slots de Elden Ring" }));
     const drawer = await screen.findByTestId("campaign-drawer");
     fireEvent.click(within(drawer).getByRole("button", { name: "Começar" }));
 
-    // Modal aberto com aviso de promoção automática e duração inicial 1h
     expect(await screen.findByText(/Move para Jogando Agora/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "+30m" }));
 
@@ -135,7 +133,6 @@ describe("LogSessionModal", () => {
       target: { value: "Derrotei Margit no Castelo Stormveil" },
     });
 
-    // Vindo de Quero Jogar, só salva depois de dizer onde joga.
     expect(screen.getByRole("button", { name: /Salvar 1h 30m/i })).toBeDisabled();
     fireEvent.click(
       within(screen.getByRole("radiogroup", { name: "Selecionar plataforma" })).getByRole("radio", { name: "PC" })
@@ -153,13 +150,11 @@ describe("LogSessionModal", () => {
       platform: "PC",
     });
 
-    // Após invalidação da query ["shelf"], a UI navega e mostra Elden Ring em Jogando Agora com o checkpoint atualizado
     await waitFor(() => {
       expect(screen.getAllByText(/“Derrotei Margit no Castelo Stormveil”/).length).toBeGreaterThan(0);
       expect(screen.getAllByText("Elden Ring").length).toBeGreaterThan(0);
     });
 
-    // A gaveta segue aberta depois de salvar e esconde o resto da tela dos leitores.
     fireEvent.keyDown(screen.getByTestId("campaign-drawer"), { key: "Escape" });
     const playingTab = await screen.findByRole("link", { name: /Jogando Agora/i });
     expect(playingTab).toHaveAttribute("aria-current", "page");

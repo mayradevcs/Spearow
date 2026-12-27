@@ -79,11 +79,11 @@ export function CampaignRunsSection({
   return (
     <section aria-label="Campanhas e replays" className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="font-hud-mono text-[10px] font-medium uppercase tracking-widest text-[#C4B5FD]">
+        <h4 className="font-hud-mono text-[0.625rem] font-medium uppercase tracking-widest text-[#C4B5FD]">
           CAMPANHAS &amp; REPLAYS
         </h4>
         {completedRunsCount > 0 && (
-          <span className="font-hud-mono text-[10px] tabular-nums text-zinc-400">
+          <span className="font-hud-mono text-[0.625rem] tabular-nums text-zinc-400">
             {completedRunsCount}{" "}
             {completedRunsCount === 1 ? "zerado" : "zerados"}
           </span>
@@ -93,7 +93,7 @@ export function CampaignRunsSection({
       {runFeedback && (
         <p
           role="status"
-          className="font-hud-mono rounded-lg border border-[#10B981]/40 bg-[#10B981]/10 px-2.5 py-1.5 text-[11px] text-[#6EE7B7]"
+          className="font-hud-mono rounded-lg border border-[#10B981]/40 bg-[#10B981]/10 px-2.5 py-1.5 text-[0.6875rem] text-[#6EE7B7]"
         >
           {runFeedback}
         </p>

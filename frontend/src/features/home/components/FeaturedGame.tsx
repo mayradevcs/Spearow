@@ -29,7 +29,6 @@ export function FeaturedGame({ game: { igdbId, title, artUrl }, shelf, numbers, 
   const [isAdding, setIsAdding] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
   const onShelf = shelf.find((e) => e.title === title);
-  // Contagem zero não aparece: "0 zeraram" passaria a impressão de site vazio.
   const counts = [
     { total: numbers?.playingNow ?? 0, label: "jogando agora", color: "text-[#34D399]" },
     { total: numbers?.completed ?? 0, label: "zeraram", color: "text-white" },
@@ -51,7 +50,6 @@ export function FeaturedGame({ game: { igdbId, title, artUrl }, shelf, numbers, 
   };
 
   return (
-    // A arte se dissolve no fundo da página e o texto fica na parte que some.
     <section aria-labelledby="featured-game" className="relative mx-[calc(50%-50vw)] -mt-4 sm:-mt-6">
       <img
         src={artUrl ?? gtaArt}

@@ -76,10 +76,10 @@ public class DlcCatalogIntegrationTests
 
         var response = await _client.GetFromJsonAsync<GetGameDlcs.Response>($"/api/games/dlcs/{EldenRingIgdbId}");
 
-        Assert.That(response!.Items.Select(i => i.Name), Is.EqualTo(new[] { "Primeira", "Segunda" }));
+        Assert.That(response!.Items.Select(i => i.Name), Is.EqualTo(["Primeira", "Segunda"]));
 
         var counts = await _client.GetFromJsonAsync<GetGameDlcs.CountsResponse>("/api/games/dlcs");
-        Assert.That(counts!.Items, Is.EqualTo(new[] { new GetGameDlcs.Count(EldenRingIgdbId, 2) }));
+        Assert.That(counts!.Items, Is.EqualTo([new GetGameDlcs.Count(EldenRingIgdbId, 2)]));
     }
 
     [Test]
@@ -91,8 +91,8 @@ public class DlcCatalogIntegrationTests
         var version = await _client.GetFromJsonAsync<GetGameDlcs.Response>("/api/games/dlcs/500");
         var counts = await _client.GetFromJsonAsync<GetGameDlcs.CountsResponse>("/api/games/dlcs");
 
-        Assert.That(original!.Items.Select(i => i.Name), Is.EqualTo(new[] { "Incluída" }));
-        Assert.That(version!.Items.Select(i => i.Name), Is.EqualTo(new[] { "Incluída" }));
+        Assert.That(original!.Items.Select(i => i.Name), Is.EqualTo(["Incluída"]));
+        Assert.That(version!.Items.Select(i => i.Name), Is.EqualTo(["Incluída"]));
         Assert.That(counts!.Items.Select(c => c.IgdbId), Is.EquivalentTo(new long[] { EldenRingIgdbId, 500 }));
     }
 
@@ -113,7 +113,6 @@ public class DlcCatalogIntegrationTests
 
         Assert.That(total, Is.EqualTo(943));
         Assert.That(await db.Dlcs.CountAsync(), Is.EqualTo(total));
-        // Left Behind também vem no Part I.
         var leftBehind = await db.Dlcs.AsNoTracking().SingleAsync(d => d.IgdbId == 11790);
         Assert.That(leftBehind.AlsoInIgdbIds, Does.Contain(204350L));
         Assert.That(await db.Dlcs.AsNoTracking().AnyAsync(d => d.IgdbId == first.IgdbId && d.IsHidden), Is.True);

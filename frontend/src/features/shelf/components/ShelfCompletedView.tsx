@@ -27,7 +27,6 @@ const COLUMNS = "md:grid-cols-[2.75rem_minmax(0,3fr)_4rem_minmax(0,7rem)_11rem_m
 type Run = ReturnType<typeof resolveCompletedRuns>[number];
 type Row = { entry: ShelfEntryDto; run: Run };
 
-/** "#2 2019 PC": as runs do jogo fora a da linha. */
 function otherRuns(entry: ShelfEntryDto, current: Run) {
   return startedRuns(entry)
     .map((run, index) => ({ run, number: index + 1 }))
@@ -43,7 +42,7 @@ function Timeline({
 }: Omit<ShelfViewProps, "entries"> & { years: number[]; rowsOf: (year: number) => Row[] }) {
   return (
     <div className="hud-panel rounded-lg">
-      <div className={`font-hud-mono hidden gap-x-4 px-4 py-2 text-[10px] uppercase tracking-widest text-zinc-400 md:grid ${COLUMNS}`}>
+      <div className={`font-hud-mono hidden gap-x-4 px-4 py-2 text-[0.625rem] uppercase tracking-widest text-zinc-400 md:grid ${COLUMNS}`}>
         <span className="col-span-2">Jogo</span>
         <span>Run</span>
         <span>Plataforma</span>

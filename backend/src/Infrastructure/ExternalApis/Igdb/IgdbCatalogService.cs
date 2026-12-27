@@ -74,7 +74,6 @@ public sealed partial class IgdbCatalogService(
             $"limit {SearchCandidateLimit};";
 
         var items = await PostIgdbAsync<List<IgdbGamePayload>>("games", body, token, ct) ?? [];
-        // A IGDB responde 500 a "tipo OU id" junto de search: as exceções vêm à parte, só quando o nome bate.
         var exceptionIds = GameEditionFilter.AllowedIdsMatching(parsed.CleanedTerm);
         if (exceptionIds.Count > 0)
         {
@@ -84,7 +83,6 @@ public sealed partial class IgdbCatalogService(
             items.AddRange(await PostIgdbAsync<List<IgdbGamePayload>>("games", byId, token, ct) ?? []);
         }
 
-        // A busca da IGDB não considera popularidade e traz jogos de fãs na frente dos clássicos.
         var validItems = items
             .DistinctBy(item => item.Id)
             .Where(IsCatalogEligiblePayload)
@@ -142,11 +140,11 @@ public sealed partial class IgdbCatalogService(
         var token = await GetAccessTokenAsync(ct);
 
         var sb = new StringBuilder();
-        foreach (var genre in DiscoveryGenres)
+        foreach (var (Slug, Name, Tagline, GenreId) in DiscoveryGenres)
         {
-            sb.AppendLine($"query games \"{genre.Slug}\" {{");
+            sb.AppendLine($"query games \"{Slug}\" {{");
             sb.AppendLine($"  fields {GameFields};");
-            sb.AppendLine($"  where version_parent = null & game_type = (0, 2, 4, 8, 9, 10) & cover != null & genres = ({genre.GenreId}) & game_modes = (1,3) & total_rating_count >= 120;");
+            sb.AppendLine($"  where version_parent = null & game_type = (0, 2, 4, 8, 9, 10) & cover != null & genres = ({GenreId}) & game_modes = (1,3) & total_rating_count >= 120;");
             sb.AppendLine("  sort total_rating_count desc;");
             sb.AppendLine("  limit 10;");
             sb.AppendLine("};");
@@ -179,9 +177,9 @@ public sealed partial class IgdbCatalogService(
 
         var nowUtc = _timeProvider.GetUtcNow();
         var sections = new List<GenreDiscoverySectionDto>();
-        foreach (var genre in DiscoveryGenres)
+        foreach (var (Slug, Name, Tagline, GenreId) in DiscoveryGenres)
         {
-            if (!bySlug.TryGetValue(genre.Slug, out var rawGames) || rawGames.Count == 0)
+            if (!bySlug.TryGetValue(Slug, out var rawGames) || rawGames.Count == 0)
             {
                 continue;
             }
@@ -191,9 +189,9 @@ public sealed partial class IgdbCatalogService(
                 .ToList();
 
             sections.Add(new GenreDiscoverySectionDto(
-                genre.Slug,
-                genre.Name,
-                genre.Tagline,
+                Slug,
+                Name,
+                Tagline,
                 mappedGames));
         }
 
@@ -222,20 +220,18 @@ public sealed partial class IgdbCatalogService(
             "limit 100;";
 
         var items = await PostIgdbAsync<List<IgdbGamePayload>>("games", body, token, ct) ?? [];
-        // Com só o mês ou o trimestre anunciado, o IGDB grava um dia qualquer do período.
         var dated = items
             .Where(IsCatalogEligiblePayload)
             .Where(item => item.ReleaseDates?.Any(r => r.Date == item.FirstReleaseDate && r.DateFormat == ExactDayDateFormat) == true)
             .ToList();
-        var known = await GetKnownNamesAsync(dated.Where(item => item.Hypes < UpcomingSureHypes).ToList(), token, ct);
+        var (Series, Studios) = await GetKnownNamesAsync([.. dated.Where(item => item.Hypes < UpcomingSureHypes)], token, ct);
 
-        IReadOnlyList<CatalogGameDto> results = dated
+        IReadOnlyList<CatalogGameDto> results = [.. dated
             .Where(item => item.Hypes >= UpcomingSureHypes
-                || SeriesKeys(item).Any(known.Series.Contains)
-                || (item.Hypes >= BigStudioMinHypes && DeveloperIds(item).Any(known.Studios.Contains)))
+                || SeriesKeys(item).Any(Series.Contains)
+                || (item.Hypes >= BigStudioMinHypes && DeveloperIds(item).Any(Studios.Contains)))
             .OrderBy(item => item.FirstReleaseDate)
-            .Select(item => MapGamePayload(item, now, null))
-            .ToList();
+            .Select(item => MapGamePayload(item, now, null))];
 
         if (results.Count > 0)
         {
@@ -245,7 +241,6 @@ public sealed partial class IgdbCatalogService(
         return results;
     }
 
-    /// <summary>Quais séries e estúdios desses jogos já tiveram um título muito avaliado, numa consulta só.</summary>
     private async Task<(HashSet<(bool IsFranchise, int Id)> Series, HashSet<int> Studios)> GetKnownNamesAsync(
         IReadOnlyList<IgdbGamePayload> games,
         string token,
@@ -376,10 +371,9 @@ public sealed partial class IgdbCatalogService(
             }
         }
 
-        return distinctIds
+        return [.. distinctIds
             .Where(resultsById.ContainsKey)
-            .Select(id => resultsById[id])
-            .ToList();
+            .Select(id => resultsById[id])];
     }
 
 }

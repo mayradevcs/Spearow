@@ -43,7 +43,6 @@ export function CommandPalette({ open, onOpenChange, ...results }: CommandPalett
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80" />
         <Dialog.Content aria-describedby={undefined} className="janela-ficha fixed inset-x-4 top-[10vh] z-50 mx-auto max-w-2xl overflow-hidden rounded-xl border border-white/10 bg-[#111622] focus:outline-none">
           <Dialog.Title className="sr-only">Busca rápida de jogos</Dialog.Title>
-          {/* Montado só com a janela aberta: fechar zera o que foi digitado. */}
           <PaletteBody {...results} />
         </Dialog.Content>
       </Dialog.Portal>
@@ -137,7 +136,7 @@ function PaletteBody({
                       </span>
                     </span>
                     {entry && StatusIcon && (
-                      <span className={`font-hud-mono inline-flex shrink-0 items-center gap-1.5 text-[11px] uppercase tracking-wider ${SHELF_STATUS_TEXT_CLASS[entry.status]}`}>
+                      <span className={`font-hud-mono inline-flex shrink-0 items-center gap-1.5 text-[0.6875rem] uppercase tracking-wider ${SHELF_STATUS_TEXT_CLASS[entry.status]}`}>
                         <StatusIcon className="h-3.5 w-3.5" />
                         {SHELF_STATUS_LABELS[entry.status]}
                       </span>
@@ -150,7 +149,7 @@ function PaletteBody({
         )}
       </div>
 
-      <p className="font-hud-mono border-t border-white/[0.12] px-4 py-2 text-[11px] text-zinc-500">
+      <p className="font-hud-mono border-t border-white/[0.12] px-4 py-2 text-[0.6875rem] text-zinc-500">
         {debouncedQuery.trim().length < MIN_SEARCH_QUERY_LENGTH
           ? `Digite ${MIN_SEARCH_QUERY_LENGTH}+ letras`
           : "↑↓ navegar · Enter abrir"}{" "}

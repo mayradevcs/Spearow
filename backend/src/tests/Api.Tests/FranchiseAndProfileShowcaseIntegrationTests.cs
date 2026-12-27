@@ -152,7 +152,6 @@ public class FranchiseAndProfileShowcaseIntegrationTests
             game2Id = game2.Id;
         }
 
-        // Invalid FavoriteGameId -> 400
         var invalidShowcase = await client.PutAsJsonAsync("/api/profile/showcase", new
         {
             favoriteGameId = Guid.NewGuid(),
@@ -162,7 +161,6 @@ public class FranchiseAndProfileShowcaseIntegrationTests
         });
         Assert.That(invalidShowcase.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
-        // Update owned platforms via PUT /api/profile
         var updateProfile = await client.PutAsJsonAsync("/api/profile", new
         {
             displayName = "Jogador Showcase",
@@ -172,7 +170,6 @@ public class FranchiseAndProfileShowcaseIntegrationTests
         });
         Assert.That(updateProfile.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
-        // Valid showcase update
         var validShowcase = await client.PutAsJsonAsync("/api/profile/showcase", new
         {
             favoriteGameId = game1Id,
@@ -184,7 +181,7 @@ public class FranchiseAndProfileShowcaseIntegrationTests
 
         var profile = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
         Assert.That(profile, Is.Not.Null);
-        Assert.That(profile!.OwnedPlatforms, Is.EqualTo(new[] { "PC", "PS2", "Emulador" }));
+        Assert.That(profile!.OwnedPlatforms, Is.EqualTo(["PC", "PS2", "Emulador"]));
         Assert.That(profile.Favorites?.FavoriteGame?.Title, Is.EqualTo("Chrono Trigger"));
         Assert.That(profile.Favorites?.FavoriteFranchise?.Slug, Is.EqualTo("chrono"));
         Assert.That(profile.Favorites?.GuiltyPleasure?.Title, Is.EqualTo("Sonic 06"));

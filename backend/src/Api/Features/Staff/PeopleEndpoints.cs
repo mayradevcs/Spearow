@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>Quem está no site, visto pela equipe.</summary>
 public static class PeopleEndpoints
 {
     private const int MaxItems = 100;
@@ -107,7 +106,7 @@ public static class PeopleEndpoints
             .Distinct()
             .ToListAsync(ct);
 
-        return users.Select(u =>
+        return [.. users.Select(u =>
         {
             var sanction = sanctions.Where(s => s.UserId == u.Id).MaxBy(s => s.Kind);
             return new StaffPersonDto(
@@ -118,7 +117,7 @@ public static class PeopleEndpoints
                 games.FirstOrDefault(g => g.Key == u.Id)?.Count ?? 0,
                 sanction is null ? null : ToDto(sanction),
                 noted.Contains(u.Id));
-        }).ToList();
+        })];
     }
 
     private static async Task<Results<Ok<StaffPersonDetailDto>, NotFound>> GetAsync(
@@ -149,7 +148,6 @@ public static class PeopleEndpoints
         }
 
         var person = (await ToPeopleAsync(db, now, [user], ct))[0];
-        // Histórico e observações são só sobre quem está abaixo.
         var above = actor.Role > user.Role;
         var history = above
             ? await db.Sanctions.AsNoTracking().Where(s => s.UserId == user.Id).OrderByDescending(s => s.CreatedAtUtc).ToListAsync(ct)
@@ -171,8 +169,8 @@ public static class PeopleEndpoints
             await db.Friendships.CountAsync(
                 f => f.Status == FriendshipStatus.Accepted && (f.RequesterId == user.Id || f.AddresseeId == user.Id), ct),
             user.CreatedAtUtc,
-            history.Select(ToDto).ToList(),
-            notes.Select(n => new StaffNoteDto(n.Id, user.Username, n.Text, n.AuthorUsername, n.CreatedAtUtc)).ToList(),
+            [.. history.Select(ToDto)],
+            [.. notes.Select(n => new StaffNoteDto(n.Id, user.Username, n.Text, n.AuthorUsername, n.CreatedAtUtc))],
             canApply,
             current is not null && StaffRules.CanApply(actor.Role, user.Role, current.Kind),
             above,
@@ -211,7 +209,7 @@ public static class PeopleEndpoints
             await Filtered(db, now, "active").CountAsync(ct),
             await Restrictions.Active(db, now).CountAsync(ct),
             await db.Users.CountAsync(u => u.Role != UserRole.Player && u.Role != UserRole.Owner, ct),
-            notes.OrderByDescending(n => n.CreatedAtUtc).ToList(),
-            log.Select(l => $"@{l.ActorUsername} {l.Action}").ToList()));
+            [.. notes.OrderByDescending(n => n.CreatedAtUtc)],
+            [.. log.Select(l => $"@{l.ActorUsername} {l.Action}")]));
     }
 }

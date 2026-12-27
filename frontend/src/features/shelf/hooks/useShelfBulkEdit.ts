@@ -10,7 +10,6 @@ import { updateShelfStatusBatchRequest } from "../api/shelfApi";
 interface UseShelfBulkEditParams {
   effectiveShelf: ShelfEntryDto[];
   filteredEntries: ShelfEntryDto[];
-  /** Aba visível; a seleção é descartada quando ela muda. */
   viewKey: string;
   onError: (message: string | null) => void;
 }

@@ -30,11 +30,9 @@ export interface Feedback {
   message: string;
 }
 
-/** Estado comum de envio: trava o botão e traduz a falha em mensagem. */
 export function useSubmit() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  // Só o sucesso some sozinho; o erro fica até a próxima tentativa.
   useAutoDismiss(feedback?.kind === "success" ? feedback : null, () => setFeedback(null));
 
   const submit = async (action: () => Promise<string | void>) => {
@@ -46,7 +44,6 @@ export function useSubmit() {
     } catch (err) {
       setFeedback({
         kind: "error",
-        // TypeError é o que o fetch lança quando a rede falha.
         message:
           err instanceof Error && !(err instanceof TypeError)
             ? err.message

@@ -1,6 +1,5 @@
 using Api.Features.Account;
 using Api.Features.Staff;
-using Application.Abstractions;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Exceptions;
@@ -47,7 +46,6 @@ public static class AuthEndpoints
                 return TypedResults.BadRequest("Não foi possível criar a conta.");
             }
 
-            // Username é público; já o e-mail não pode ser confirmado por quem não é o dono.
             if (await db.Users.AnyAsync(u => u.NormalizedUsername == normalizedUsername, ct))
             {
                 return TypedResults.Conflict("Este username já está em uso.");
@@ -84,7 +82,6 @@ public static class AuthEndpoints
                 db.Users.Add(user);
                 db.EmailVerificationTokens.Add(verification);
 
-                // Quem apagou a conta para fugir de uma punição volta com ela.
                 var emailHash = Restrictions.EmailHash(normalizedEmail);
                 var carried = await db.Sanctions.Where(s => s.UserId == null && s.EmailHash == emailHash).ToListAsync(ct);
                 carried.ForEach(s => s.Attach(user.Id));
@@ -97,7 +94,6 @@ public static class AuthEndpoints
                 }
                 catch
                 {
-                    // Sem reenvio disponível: desfaz o cadastro para o e-mail não ficar preso.
                     carried.ForEach(s => s.Detach(emailHash));
                     db.EmailVerificationTokens.Remove(verification);
                     db.Users.Remove(user);
@@ -167,7 +163,6 @@ public static class AuthEndpoints
             var user = await db.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, ct);
             if (user is null || string.IsNullOrWhiteSpace(user.PasswordHash))
             {
-                // Mesmo custo de uma conta existente, para o tempo de resposta não revelar o cadastro.
                 _dummyHash ??= hasher.HashPassword(null!, Guid.NewGuid().ToString());
                 hasher.VerifyHashedPassword(null!, _dummyHash, request.Password);
                 return TypedResults.Unauthorized();
@@ -184,13 +179,11 @@ public static class AuthEndpoints
                 return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            // 403 já quer dizer "confirme o e-mail"; bloqueio usa 423.
             if (await Restrictions.IsBlockedAsync(db, user.Id, timeProvider.GetUtcNow(), ct))
             {
                 return TypedResults.StatusCode(StatusCodes.Status423Locked);
             }
 
-            // 428: a senha está certa e falta o código. 422: o código não serve.
             var secondFactor = await db.UserTwoFactors
                 .FirstOrDefaultAsync(t => t.UserId == user.Id && t.EnabledAtUtc != null, ct);
             if (secondFactor is not null)
@@ -294,7 +287,6 @@ public static class AuthEndpoints
             }
             catch (DbUpdateConcurrencyException)
             {
-                // Outra requisição girou este token primeiro: é reuso, e nada daqui foi gravado.
                 db.ChangeTracker.Clear();
                 await RevokeTokenFamilyAsync(db, existing.FamilyId, now, ct);
                 return TypedResults.Unauthorized();

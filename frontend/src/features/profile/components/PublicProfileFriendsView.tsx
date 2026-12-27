@@ -113,7 +113,7 @@ export function PublicProfileFriendsView({
                       <p className="truncate text-sm font-semibold text-zinc-100 transition-colors group-hover:text-[#38BDF8]">
                         {friend.displayName}
                       </p>
-                      <span className="truncate text-[11px] text-zinc-500">
+                      <span className="truncate text-[0.6875rem] text-zinc-500">
                         @{friend.username}
                       </span>
                     </div>

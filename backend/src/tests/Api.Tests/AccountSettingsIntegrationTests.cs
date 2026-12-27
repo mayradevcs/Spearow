@@ -8,7 +8,6 @@ using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 
@@ -74,7 +73,7 @@ public class AccountSettingsIntegrationTests
             new ChangeEmailRequest("Novo@spearow.app", Password), session);
         Assert.That(requested.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
         Assert.That(_emailSender.Sent.Select(m => m.To),
-            Is.EqualTo(new[] { "novo@spearow.app", "antigo@spearow.app" }));
+            Is.EqualTo(["novo@spearow.app", "antigo@spearow.app"]));
 
         var code = LastCode();
         var wrong = await SendAsync(client, HttpMethod.Post, "/api/account/email/confirm",
@@ -146,7 +145,7 @@ public class AccountSettingsIntegrationTests
 
         var listed = await SendAsync<object?>(client, HttpMethod.Get, "/api/account/sessions", null, current);
         var sessions = await listed.Content.ReadFromJsonAsync<List<DeviceSessionDto>>();
-        Assert.That(sessions!.Select(s => s.IsCurrent), Is.EqualTo(new[] { true, false }));
+        Assert.That(sessions!.Select(s => s.IsCurrent), Is.EqualTo([true, false]));
 
         var revoked = await SendAsync<object?>(
             client, HttpMethod.Delete, $"/api/account/sessions/{sessions![1].Id}", null, current);
@@ -185,7 +184,6 @@ public class AccountSettingsIntegrationTests
         }
 
         var shelf = await SendAsync<object?>(client, HttpMethod.Get, "/api/profiles/reservada/shelf", null, viewer);
-        // Atividade escondida: nem amigo vê o que está sendo jogado, só a fila.
         Assert.That(shelf.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(await shelf.Content.ReadAsStringAsync(), Does.Contain("\"items\":[]"));
 
@@ -266,7 +264,7 @@ public class AccountSettingsIntegrationTests
 
         var second = await LoginWithAsync(null);
         await LoginWithAsync(second);
-        Assert.That(_emailSender.Sent.Select(m => m.To), Is.EqualTo(new[] { "alerta@spearow.app" }));
+        Assert.That(_emailSender.Sent.Select(m => m.To), Is.EqualTo(["alerta@spearow.app"]));
     }
 
     [Test]

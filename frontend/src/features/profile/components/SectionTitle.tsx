@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
-/** Título de seção da Estante e do Catálogo. */
 export function SectionTitle({ titulo, total, para, children }: { titulo: string; total?: ReactNode; para?: string; children?: ReactNode }) {
   return (
     <div className="linha-some flex flex-wrap items-center justify-between gap-2 pb-1.5">

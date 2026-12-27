@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 
 const NOTICE_MS = 5000;
 
-/** Nenhum aviso fica permanente: some sozinho, e um aviso novo recomeça a contagem. */
 export function useAutoDismiss(notice: unknown, dismiss: () => void) {
   const latest = useRef(dismiss);
   latest.current = dismiss;

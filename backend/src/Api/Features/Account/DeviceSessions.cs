@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Account;
 
-/// <summary>Dispositivos conectados: cada família de refresh token é um login.</summary>
 public static class DeviceSessions
 {
     public static void MapEndpoint(IEndpointRouteBuilder group)

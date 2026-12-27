@@ -23,11 +23,10 @@ export interface GameDossierModalProps {
   onAddToShelf: (payload: GameDossierAddPayload) => Promise<void>;
 }
 
-const LABEL_CLASS = "font-hud-mono text-[11px] uppercase leading-5 tracking-wider text-zinc-400";
+const LABEL_CLASS = "font-hud-mono text-[0.6875rem] uppercase leading-5 tracking-wider text-zinc-400";
 const CHIP_CLASS = "hud-cut-sm inline-flex h-8 items-center bg-[#8B5CF6]/30 px-3 font-semibold text-white";
 
 export function GameDossierModal(props: GameDossierModalProps) {
-  // A chave zera "ler mais" e o desfazer ao trocar de jogo.
   return props.game ? <Dossier key={props.game.id} {...props} game={props.game} /> : null;
 }
 
@@ -56,7 +55,6 @@ function Dossier({
   };
 
   const submit = async (e: FormEvent) => {
-    // Sem conta, abre o cadastro e a ficha continua aberta com o que foi preenchido.
     if (!isAuthenticated) {
       e.preventDefault();
       openAuthModal("register");
@@ -79,7 +77,6 @@ function Dossier({
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80" />
-        {/* Ancorada pelo topo: as linhas novas do formulário não deslocam o que já está na tela. */}
         <Dialog.Content aria-describedby={undefined} className="janela-ficha fixed left-1/2 top-[max(3vh,calc(50%-19.5rem))] z-50 flex max-h-[94vh] w-[calc(100%-1.5rem)] max-w-4xl -translate-x-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#111622] focus:outline-none">
           <div className="flex-1 overflow-y-auto">
             <div className={`relative flex flex-col justify-end border-b border-white/[0.08] px-5 pb-4 sm:px-6 ${banner ? "h-28 shrink-0 sm:h-[clamp(6.5rem,17vh,14rem)]" : "pt-5"}`}>
@@ -92,7 +89,6 @@ function Dossier({
               <div className="relative pr-10 [text-shadow:0_1px_8px_rgb(0_0_0/0.9)]">
                 <Dialog.Title className="text-2xl font-bold leading-tight text-white sm:text-3xl">{game.title}</Dialog.Title>
                 <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-slate-200">
-                  {/* No celular não há coluna da capa, então o ano fica aqui. */}
                   <span className="sm:hidden">{[release, game.developer].filter(Boolean).join(" · ")}</span>
                   {hasRole(role, "Contributor") && game.igdbId > 0 && mode === "view" && (
                     <button type="button" onClick={() => setMode("correct")} className="inline-flex items-center gap-1 text-[#C4B5FD] sm:hidden">
@@ -196,7 +192,7 @@ function Dossier({
 
                 {game.summary && (
                   <div>
-                    <p className={`text-[13px] leading-relaxed text-zinc-300 ${readAll ? "" : "line-clamp-2 border-t border-white/[0.12] pt-3"}`}>
+                    <p className={`text-[0.8125rem] leading-relaxed text-zinc-300 ${readAll ? "" : "line-clamp-2 border-t border-white/[0.12] pt-3"}`}>
                       {game.summary}
                     </p>
                     {game.summary.length > 160 && (
@@ -210,7 +206,6 @@ function Dossier({
                 <DlcList igdbId={game.igdbId} run={shelfEntry?.runs?.at(-1)} />
 
                 {form.hasExistingRegistration ? (
-                  // Mesmo desenho do formulário: linha "Você" e o botão no canto de sempre.
                   <div className="space-y-3 border-t border-white/[0.12] pt-3">
                     <div className="grid grid-cols-1 items-center gap-x-3 gap-y-2 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
                       <span className={LABEL_CLASS}>Você</span>

@@ -5,7 +5,6 @@ import { QUERY_KEYS } from "../../../shared/api/queryKeys";
 import type { WarningDto } from "../../../shared/api/types";
 import { formatAccountDateTimePtBr } from "../../../shared/lib/formatters";
 
-/** Advertência da moderação: aparece até a pessoa dizer que leu. */
 export function WarningDialog({ warning }: { warning: WarningDto }) {
   const { apiClient } = useAuth();
   const queryClient = useQueryClient();

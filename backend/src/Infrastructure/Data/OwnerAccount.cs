@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.Data;
 
-/// <summary>Cria a conta "spearow" (Dono) na primeira subida com Owner:Email e Owner:Password.</summary>
 public static class OwnerAccount
 {
     private const int MinPasswordLength = 12;
@@ -23,7 +22,6 @@ public static class OwnerAccount
             return;
         }
 
-        // Nunca recria nem troca a senha de uma conta que já existe.
         if (await db.Users.AnyAsync(u => u.NormalizedUsername == "spearow", ct))
         {
             return;

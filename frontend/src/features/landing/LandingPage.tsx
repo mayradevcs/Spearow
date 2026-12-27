@@ -38,7 +38,7 @@ export function LandingPage({ onOpenRegister, onOpenLogin }: LandingPageProps) {
       <section id="feed-publico" className="scroll-mt-24 space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#8B5CF6]">
+            <p className="font-hud-mono text-[0.6875rem] uppercase tracking-widest text-[#8B5CF6]">
               [ FEED PÚBLICO // ATIVIDADE DA COMUNIDADE ]
             </p>
             <h2 className="font-pixel mt-1 text-2xl font-bold text-zinc-100">

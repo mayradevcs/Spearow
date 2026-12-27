@@ -1,4 +1,3 @@
-# Só valida: testes e build. Não faz deploy e não gera nem publica imagem.
 name: CI
 
 on:

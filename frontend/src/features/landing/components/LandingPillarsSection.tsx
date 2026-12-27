@@ -77,7 +77,7 @@ export function LandingPillarsSection() {
             <div className="relative z-10 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span
-                  className={`font-hud-mono text-[11px] font-semibold uppercase tracking-widest ${pillar.accent}`}
+                  className={`font-hud-mono text-[0.6875rem] font-semibold uppercase tracking-widest ${pillar.accent}`}
                 >
                   {pillar.code}
                 </span>
@@ -96,7 +96,7 @@ export function LandingPillarsSection() {
             </div>
 
             <div className="relative z-10 flex items-center justify-between border-t border-white/[0.06] pt-3">
-              <span className="font-hud-mono text-[10px] uppercase tracking-wider text-zinc-400 group-hover:text-zinc-200 transition-colors">
+              <span className="font-hud-mono text-[0.625rem] uppercase tracking-wider text-zinc-400 group-hover:text-zinc-200 transition-colors">
                 {pillar.statusTag}
               </span>
               <span className="relative flex h-2 w-2">

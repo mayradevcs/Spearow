@@ -10,7 +10,6 @@ namespace Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Pedidos cruzados criados antes do índice: mantém a amizade aceita (ou o pedido mais antigo).
             migrationBuilder.Sql("""
                 DELETE FROM "Friendships" WHERE "Status" = 0 AND EXISTS (
                     SELECT 1 FROM "Friendships" AS o
@@ -18,7 +17,6 @@ namespace Infrastructure.Persistence.Migrations
                       AND o."AddresseeId" = "Friendships"."RequesterId"
                       AND (o."Status" <> 0 OR o."Id" < "Friendships"."Id"));
                 """);
-            // O EF não modela índice de expressão: uma linha por par, qualquer que seja o remetente.
             migrationBuilder.Sql("""
                 CREATE UNIQUE INDEX "IX_Friendships_Pair" ON "Friendships" (
                     min("RequesterId", "AddresseeId"), max("RequesterId", "AddresseeId"));

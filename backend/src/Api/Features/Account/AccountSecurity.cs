@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Account;
 
-/// <summary>Regras compartilhadas entre as fatias de conta e a redefinição de senha.</summary>
 internal static class AccountSecurity
 {
     private static readonly TimeSpan CodeCooldown = TimeSpan.FromMinutes(1);
@@ -32,7 +31,6 @@ internal static class AccountSecurity
             .FirstOrDefaultAsync(ct);
     }
 
-    /// <summary>Marca as sessões como revogadas; quem chama salva.</summary>
     internal static async Task RevokeSessionsAsync(
         AppDbContext db,
         Guid userId,
@@ -65,10 +63,6 @@ internal static class AccountSecurity
         }
     }
 
-    /// <summary>
-    /// Cria um novo código de 6 dígitos e invalida os anteriores.
-    /// Devolve nulo quando o limite de pedidos foi atingido.
-    /// </summary>
     internal static async Task<string?> IssueCodeAsync(
         AppDbContext db,
         Guid userId,
@@ -98,7 +92,6 @@ internal static class AccountSecurity
         return code;
     }
 
-    /// <summary>Confere o código vigente e conta a tentativa errada.</summary>
     internal static async Task<EmailCode?> RedeemCodeAsync(
         AppDbContext db,
         Guid userId,
@@ -122,7 +115,6 @@ internal static class AccountSecurity
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Outra tentativa mexeu no código ao mesmo tempo: só uma conta por vez.
             db.ChangeTracker.Clear();
             return null;
         }

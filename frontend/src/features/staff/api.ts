@@ -112,7 +112,6 @@ export function useStaffOverview() {
   });
 }
 
-/** Uma ação da equipe muda o painel e o perfil público da pessoa (e, às vezes, mais telas). */
 function useStaffMutation<T>(send: (input: T) => Promise<unknown>, alsoStale: readonly (readonly string[])[] = []) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -167,7 +166,6 @@ export function useBlockedWords() {
   };
 }
 
-/** Testa um texto com as mesmas regras de quem salva o perfil. */
 export function useTextCheck(field: CheckedField, text: string) {
   const { apiClient } = useAuth();
   return useQuery({
@@ -237,7 +235,6 @@ export function usePublishHighlight() {
 }
 
 export interface RetiredItem {
-  /** Endereço que devolve o item ao catálogo. */
   path: string;
   body: object;
   name: string;

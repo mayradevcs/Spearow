@@ -45,7 +45,6 @@ export function useProfileEditForm({
     setErrorMessage(null);
   }, [player]);
 
-  // Só na abertura: um refetch do perfil não pode apagar o que está sendo digitado.
   useEffect(() => {
     if (open) {
       resetFormFromPlayer();

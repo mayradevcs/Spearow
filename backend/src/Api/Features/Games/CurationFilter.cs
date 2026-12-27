@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Games;
 
-/// <summary>Tira das vitrines o que a curadoria não deixa aparecer como jogo.</summary>
 internal static class CurationFilter
 {
     public static async Task<IReadOnlyList<CatalogGameDto>> ApplyAsync(
@@ -23,9 +22,8 @@ internal static class CurationFilter
             .Select(r => r.IgdbId)
             .ToListAsync(ct)).ToHashSet();
 
-        return items
+        return [.. items
             .Where(item => !hidden.Contains(item.IgdbId))
-            .Where(item => Dlc.ShowsAsGame(entries.GetValueOrDefault(item.IgdbId), item.GameType))
-            .ToList();
+            .Where(item => Dlc.ShowsAsGame(entries.GetValueOrDefault(item.IgdbId), item.GameType))];
     }
 }

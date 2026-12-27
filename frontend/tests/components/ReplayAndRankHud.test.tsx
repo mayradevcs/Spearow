@@ -17,7 +17,6 @@ import type {
 } from "../../src/shared/api/types";
 import { mockCatalogGames, mockPlayerProfile, mockShelfEntries } from "../fixtures/mockData";
 
-// No app há sempre um QueryClient em volta das telas; os testes precisam do mesmo.
 const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: QueryProvider });
 
 function AuthSessionHydrator() {
@@ -189,7 +188,6 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
 
     expect(screen.getByText("Replay")).toBeInTheDocument();
 
-    // Filtro por PS2 deve continuar encontrando o jogo mesmo após replay no PC
     const filteredByPs2 = filterAndSortShelfEntries([multiRunEntry], {
       ...DEFAULT_SHELF_FILTERS,
       platform: "ps2",
@@ -239,7 +237,6 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
     expect(run2).toHaveTextContent("100%");
     expect(run2).toHaveTextContent("Replay");
 
-    // Editar RUN #1
     fireEvent.click(screen.getByRole("button", { name: "Editar run 1" }));
     expect(screen.getByRole("button", { name: "História" })).toHaveTextContent(
       "~16h"
@@ -267,7 +264,6 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
       completionTier: "Explorer",
     });
 
-    // Abrir formulário de replay no drawer
     fireEvent.click(
       screen.getByRole("button", { name: /Rejogar/i })
     );
@@ -384,7 +380,6 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
       /Run atualizada com sucesso/i
     );
 
-    // Simular erro vindo do backend
     shouldFail = true;
     fireEvent.click(screen.getByRole("button", { name: "Editar run 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar Alterações" }));
@@ -564,7 +559,6 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
       </QueryProvider>
     );
 
-    // 1. Abrir detalhes de Resident Evil 4 (2 runs) e excluir run-2
     fireEvent.click(
       (await screen.findAllByRole("button", { name: "Ver save slots de Resident Evil 4" }))[0]!
     );
@@ -597,7 +591,6 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
       within(drawer1).getByRole("button", { name: "Fechar gaveta de save slots" })
     );
 
-    // 2. Abrir detalhes de Hollow Knight (1 run) e excluir run-single
     fireEvent.click(
       screen.getByRole("button", { name: "Ver save slots de Hollow Knight" })
     );

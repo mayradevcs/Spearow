@@ -75,7 +75,7 @@ export function HomeEmptyOnboarding({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-4">
           <div className="space-y-2">
-            <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#8B5CF6]">
+            <p className="font-hud-mono text-[0.6875rem] uppercase tracking-widest text-[#8B5CF6]">
               Início Rápido
             </p>
             <h2 className="text-2xl sm:text-3xl font-bold text-zinc-100">
@@ -88,7 +88,6 @@ export function HomeEmptyOnboarding({
             </p>
           </div>
 
-          {/* Interactive Stepper */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {ONBOARDING_STEPS.map((step, idx) => {
               const Icon = step.icon;
@@ -106,7 +105,7 @@ export function HomeEmptyOnboarding({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`font-hud-mono text-[10px] font-semibold uppercase tracking-wider ${step.accentText}`}
+                      className={`font-hud-mono text-[0.625rem] font-semibold uppercase tracking-wider ${step.accentText}`}
                     >
                       {step.code}
                     </span>
@@ -150,7 +149,6 @@ export function HomeEmptyOnboarding({
           </div>
         </div>
 
-        {/* Live Step Preview */}
         <div className="lg:col-span-5 rounded-sm border border-white/[0.1] bg-[#06070A]/85 p-5">
           <motion.div
             key={currentStep.code}
@@ -160,11 +158,11 @@ export function HomeEmptyOnboarding({
             className="space-y-3"
           >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-hud-mono text-[10px] uppercase tracking-widest text-zinc-500">
+                <span className="font-hud-mono text-[0.625rem] uppercase tracking-widest text-zinc-500">
                   {currentStep.previewLabel}
                 </span>
                 <span
-                  className={`font-hud-mono rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${currentStep.accentPill}`}
+                  className={`font-hud-mono rounded-sm border px-2 py-0.5 text-[0.625rem] font-semibold ${currentStep.accentPill}`}
                 >
                   {currentStep.previewBadge}
                 </span>
@@ -189,7 +187,7 @@ export function HomeEmptyOnboarding({
 
       {friends.length > 0 && (
         <div className="space-y-3 border-t border-white/[0.08] pt-5">
-          <p className="font-hud-mono text-[10px] uppercase tracking-widest text-zinc-400">
+          <p className="font-hud-mono text-[0.625rem] uppercase tracking-widest text-zinc-400">
             Na Comunidade Agora
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

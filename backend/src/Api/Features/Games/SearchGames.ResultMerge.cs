@@ -2,7 +2,6 @@ using System.Globalization;
 using Application.Contracts;
 using Domain.Entities;
 using Domain.Services;
-using Infrastructure.ExternalApis.Igdb;
 
 namespace Api.Features.Games;
 
@@ -34,7 +33,6 @@ public static partial class SearchGames
         var seenTitleKeys = new HashSet<string>(StringComparer.Ordinal);
         var seenSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // Mantém jogos locais primeiro para não perder badges/runs da estante
         foreach (var local in localResults)
         {
             if (!TryRegisterSeen(local, seenIgdbIds, seenTitleKeys, seenSlugs))
@@ -61,14 +59,13 @@ public static partial class SearchGames
 
         if (hasRemakeIntent && merged.Count > 1)
         {
-            merged = merged
+            merged = [.. merged
                 .OrderBy(item =>
                 {
                     if (item.GameType == IgdbRemakeGameType) return 0;
                     if (item.Title.Contains("remake", StringComparison.OrdinalIgnoreCase)) return 1;
                     return 2;
-                })
-                .ToList();
+                })];
         }
 
         return merged;

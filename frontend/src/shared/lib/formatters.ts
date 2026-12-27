@@ -23,18 +23,6 @@ export function formatCampaignHours(minutes?: number | null): string | null {
   return `${hours}h`;
 }
 
-export function formatAverageCampaignTime(game: {
-  mainStoryMinutes?: number | null;
-  explorerMinutes?: number | null;
-  timeToBeatNormallyMinutes?: number | null;
-}): string | null {
-  return (
-    formatCampaignHours(game.mainStoryMinutes) ??
-    formatCampaignHours(game.explorerMinutes) ??
-    formatCampaignHours(game.timeToBeatNormallyMinutes)
-  );
-}
-
 const PLATFORM_ABBREVIATIONS: Record<string, string> = {
   "PC (Microsoft Windows)": "PC",
   PC: "PC",
@@ -187,7 +175,6 @@ export function slugifyText(value: string, fallback = "game"): string {
   return slug || fallback;
 }
 
-/** Capa da IGDB em dobro para telas de alta densidade; use só onde ela aparece grande. */
 export function coverSrcSet(url: string) {
   return url.includes("/t_cover_big/")
     ? `${url} 1x, ${url.replace("/t_cover_big/", "/t_cover_big_2x/")} 2x`

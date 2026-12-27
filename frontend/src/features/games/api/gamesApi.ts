@@ -17,34 +17,37 @@ import {
 import { QUERY_KEYS } from "../../../shared/api/queryKeys";
 import { MIN_SEARCH_QUERY_LENGTH } from "../../../shared/lib/useDebouncedValue";
 
-interface RawSearchGameItem {
+interface RawSearchGameItem
+  extends Pick<
+    CatalogGameDto,
+    | "firstReleaseDate"
+    | "isUnreleased"
+    | "bannerUrl"
+    | "timeToBeatHastilyMinutes"
+    | "timeToBeatNormallyMinutes"
+    | "timeToBeatCompletelyMinutes"
+    | "mainStoryMinutes"
+    | "explorerMinutes"
+    | "completionistMinutes"
+    | "durationSource"
+    | "summary"
+    | "developer"
+    | "franchiseSlug"
+    | "franchiseName"
+    | "collectionName"
+  > {
   id?: string;
   igdbId: number;
   title: string;
   slug?: string;
   coverUrl?: string | null;
   releaseYear?: number | null;
-  firstReleaseDate?: string | null;
-  isUnreleased?: boolean;
   genres?: string[] | null;
   platforms?: string[] | null;
   officialPlatforms?: string[] | null;
   availableShelfPlatforms?: string[] | null;
   themes?: string[] | null;
   gameModes?: string[] | null;
-  bannerUrl?: string | null;
-  timeToBeatHastilyMinutes?: number | null;
-  timeToBeatNormallyMinutes?: number | null;
-  timeToBeatCompletelyMinutes?: number | null;
-  mainStoryMinutes?: number | null;
-  explorerMinutes?: number | null;
-  completionistMinutes?: number | null;
-  durationSource?: string | null;
-  summary?: string | null;
-  developer?: string | null;
-  franchiseSlug?: string | null;
-  franchiseName?: string | null;
-  collectionName?: string | null;
   registeredPlatforms?: string[] | null;
   existingUserGameId?: string | null;
   userGameId?: string | null;
@@ -199,7 +202,6 @@ export function useGameSearchQuery(debouncedQuery: string, enabled: boolean) {
     setIsError(false);
 
     searchGamesRequest(apiClient, effectiveQuery, controller.signal, () =>
-      // Mesma chave da tela do Catálogo: abrir a paleta não repete a chamada.
       queryClient.fetchQuery({
         queryKey: QUERY_KEYS.discoverGames,
         queryFn: ({ signal }) => fetchDiscoverGames(apiClient, signal),
@@ -233,7 +235,6 @@ export function useGameSearchQuery(debouncedQuery: string, enabled: boolean) {
   return { data, isFetching, isError };
 }
 
-/** Lançamentos mais aguardados, já em ordem de data. */
 export function useUpcomingGamesQuery() {
   const { apiClient } = useAuth();
   return useQuery({

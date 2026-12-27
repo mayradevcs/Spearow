@@ -81,7 +81,7 @@ function PersonRow({ person }: { person: StaffPersonDto }) {
           @{person.username}
           {!person.accountDeleted && <span className="font-hud-mono text-xs font-normal" style={{ color: ROLE_COLOR[role] }}>{ROLE_LABEL[role]}</span>}
           {person.hasNotes && <Eye aria-label="Tem observação" className="h-4 w-4 text-[#38BDF8]" />}
-          {sanction && <span className={`hud-cut-sm font-hud-mono px-2 py-0.5 text-[11px] uppercase tracking-wider text-[#14100A] ${SANCTION_BG[sanction.kind]}`}>{SANCTION_LABEL[sanction.kind]}</span>}
+          {sanction && <span className={`hud-cut-sm font-hud-mono px-2 py-0.5 text-[0.6875rem] uppercase tracking-wider text-[#14100A] ${SANCTION_BG[sanction.kind]}`}>{SANCTION_LABEL[sanction.kind]}</span>}
           {sanction?.endsAtUtc && <span className="font-hud-mono text-xs font-normal text-zinc-400">até {formatAccountDateTimePtBr(sanction.endsAtUtc)}</span>}
         </span>
         <span className="block truncate text-sm text-zinc-400">

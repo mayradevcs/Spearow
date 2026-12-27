@@ -39,21 +39,20 @@ export function CatalogGameCard({
     .filter(Boolean)
     .join(" · ");
   const StatusIcon = shelfEntry && getShelfStatusMeta(shelfEntry.status).icon;
-  const statusClass = "font-hud-mono mt-1 inline-flex items-center gap-1.5 py-1 text-[11px] uppercase tracking-wider";
+  const statusClass = "font-hud-mono mt-1 inline-flex items-center gap-1.5 py-1 text-[0.6875rem] uppercase tracking-wider";
 
   return (
     <article className={`flex min-w-0 flex-col items-start ${className}`}>
       <button type="button" aria-label={`Ver detalhes de ${game.title}`} onClick={() => onInspect(game)} className="group w-full text-left">
         <span className="block aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#111622]">
           {game.coverUrl ? (
-            // A capa surge quando termina de baixar, em vez de pintar aos pedaços.
             <img
               src={game.coverUrl}
               alt={game.title}
               loading="lazy"
               onLoad={(e) => e.currentTarget.classList.remove("opacity-0")}
               onError={(e) => e.currentTarget.classList.remove("opacity-0")}
-              className="h-full w-full object-cover opacity-0 transition-[opacity,filter] duration-300 group-hover:brightness-110"
+              className="h-full w-full object-cover opacity-0 transition-opacity duration-300"
             />
           ) : (
             <span className="font-hud-mono flex h-full items-center justify-center text-xs text-zinc-400">Sem capa</span>
@@ -90,7 +89,7 @@ export function CatalogGameCard({
           type="button"
           disabled={isSaving}
           onClick={() => onAddToBacklog(game)}
-          className="hud-cut-sm font-hud-mono mt-1 inline-flex items-center gap-1 bg-[#1a2030] px-2 py-1 text-[10px] uppercase tracking-wider text-zinc-300 transition-[filter] hover:brightness-125 disabled:opacity-50"
+          className="hud-cut-sm font-hud-mono mt-1 inline-flex items-center gap-1 bg-[#1a2030] px-2 py-1 text-[0.625rem] uppercase tracking-wider text-zinc-300 transition-[filter] hover:brightness-125 disabled:opacity-50"
         >
           <Plus className="h-3 w-3" />
           {isSaving ? "Salvando..." : "Quero jogar"}

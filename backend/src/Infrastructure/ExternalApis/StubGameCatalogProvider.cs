@@ -208,13 +208,12 @@ public sealed class StubGameCatalogProvider : IGameCatalogProvider
             return Task.FromResult<IReadOnlyList<CatalogGameDto>>([]);
         }
 
-        IReadOnlyList<CatalogGameDto> matches = StubGames
+        IReadOnlyList<CatalogGameDto> matches = [.. StubGames
             .Where(g =>
                 g.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
                 (!string.IsNullOrWhiteSpace(g.Developer) && g.Developer.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
                 (g.Themes?.Any(theme => theme.Contains(term, StringComparison.OrdinalIgnoreCase)) ?? false) ||
-                (g.Genres?.Any(genre => genre.Contains(term, StringComparison.OrdinalIgnoreCase)) ?? false))
-            .ToList();
+                (g.Genres?.Any(genre => genre.Contains(term, StringComparison.OrdinalIgnoreCase)) ?? false))];
 
         return Task.FromResult(matches);
     }
@@ -230,16 +229,13 @@ public sealed class StubGameCatalogProvider : IGameCatalogProvider
             ("plataforma", "Plataforma", "Precisão, level design brilhante e clássicos modernos", "Plataforma")
         };
 
-        IReadOnlyList<GenreDiscoverySectionDto> sections = definitions
+        IReadOnlyList<GenreDiscoverySectionDto> sections = [.. definitions
             .Select(def => new GenreDiscoverySectionDto(
                 def.Slug,
                 def.Name,
                 def.Tagline,
-                StubGames
-                    .Where(g => g.Genres?.Any(genre => string.Equals(genre, def.MatchGenre, StringComparison.OrdinalIgnoreCase)) == true)
-                    .ToList()))
-            .Where(section => section.Games.Count > 0)
-            .ToList();
+                [.. StubGames.Where(g => g.Genres?.Any(genre => string.Equals(genre, def.MatchGenre, StringComparison.OrdinalIgnoreCase)) == true)]))
+            .Where(section => section.Games.Count > 0)];
 
         return Task.FromResult(sections);
     }
@@ -254,9 +250,7 @@ public sealed class StubGameCatalogProvider : IGameCatalogProvider
             return Task.FromResult<IReadOnlyList<CatalogGameDto>>([]);
         }
 
-        IReadOnlyList<CatalogGameDto> matches = StubGames
-            .Where(g => idSet.Contains(g.IgdbId))
-            .ToList();
+        IReadOnlyList<CatalogGameDto> matches = [.. StubGames.Where(g => idSet.Contains(g.IgdbId))];
 
         return Task.FromResult(matches);
     }

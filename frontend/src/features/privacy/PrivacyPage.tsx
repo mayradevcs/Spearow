@@ -12,15 +12,14 @@ import {
 export function PrivacyPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-12">
-      {/* Cabeçalho HUD */}
       <section className="rounded-xl border border-white/10 bg-[#111622] p-5 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="font-hud-mono text-[11px] uppercase tracking-widest text-[#38BDF8]">
+          <p className="font-hud-mono text-[0.6875rem] uppercase tracking-widest text-[#38BDF8]">
             [ PRIVACIDADE // TRANSPARÊNCIA DE DADOS ]
           </p>
           <Link
             to="/"
-            className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#161C2B] px-3 py-1.5 text-[11px] text-zinc-300 transition-colors hover:border-[#38BDF8]/50 hover:text-white"
+            className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#161C2B] px-3 py-1.5 text-[0.6875rem] text-zinc-300 transition-colors hover:border-[#38BDF8]/50 hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-[#38BDF8]" />
             <span>Voltar ao início</span>
@@ -39,7 +38,7 @@ export function PrivacyPage() {
           </p>
         </div>
 
-        <div className="font-hud-mono flex flex-wrap items-center gap-2 pt-1 text-[10px] uppercase tracking-wider">
+        <div className="font-hud-mono flex flex-wrap items-center gap-2 pt-1 text-[0.625rem] uppercase tracking-wider">
           <span className="inline-flex items-center gap-1.5 rounded-md border border-[#10B981]/35 bg-[#10B981]/10 px-2.5 py-1 text-[#10B981]">
             <ShieldCheck className="h-3 w-3" />
             <span>Sem anúncios ou trackers de terceiros</span>
@@ -47,10 +46,9 @@ export function PrivacyPage() {
         </div>
       </section>
 
-      {/* Seção 1: Dados da Conta */}
       <section className="rounded-xl border border-white/10 bg-[#111622] p-5 sm:p-6 space-y-4">
         <div className="border-l-2 border-[#38BDF8] pl-3">
-          <p className="font-hud-mono text-[10px] uppercase tracking-widest text-[#38BDF8]">
+          <p className="font-hud-mono text-[0.625rem] uppercase tracking-widest text-[#38BDF8]">
             01 // IDENTIDADE E CONTA
           </p>
           <h2 className="mt-0.5 text-xl font-bold text-zinc-100">
@@ -100,10 +98,9 @@ export function PrivacyPage() {
         </div>
       </section>
 
-      {/* Seção 2: Dados de Campanhas e Sessões */}
       <section className="rounded-xl border border-white/10 bg-[#111622] p-5 sm:p-6 space-y-4">
         <div className="border-l-2 border-[#10B981] pl-3">
-          <p className="font-hud-mono text-[10px] uppercase tracking-widest text-[#10B981]">
+          <p className="font-hud-mono text-[0.625rem] uppercase tracking-widest text-[#10B981]">
             02 // DIÁRIO DE CAMPANHAS
           </p>
           <h2 className="mt-0.5 text-xl font-bold text-zinc-100">
@@ -126,10 +123,9 @@ export function PrivacyPage() {
         </div>
       </section>
 
-      {/* Seção 3: Origem da Base de Dados de Jogos (IGDB) */}
       <section className="rounded-xl border border-white/10 bg-[#111622] p-5 sm:p-6 space-y-4">
         <div className="border-l-2 border-[#8B5CF6] pl-3">
-          <p className="font-hud-mono text-[10px] uppercase tracking-widest text-[#C084FC]">
+          <p className="font-hud-mono text-[0.625rem] uppercase tracking-widest text-[#C084FC]">
             03 // CATÁLOGO E ATRIBUIÇÃO DE DADOS
           </p>
           <h2 className="mt-0.5 text-xl font-bold text-zinc-100">
@@ -168,7 +164,7 @@ export function PrivacyPage() {
             Spearow quando você adiciona o jogo à sua estante ou registra uma
             sessão para ele.
           </p>
-          <p className="font-hud-mono rounded-lg border border-white/[0.08] bg-[#0B0F17] px-3 py-2 text-[11px] text-zinc-300">
+          <p className="font-hud-mono rounded-lg border border-white/[0.08] bg-[#0B0F17] px-3 py-2 text-[0.6875rem] text-zinc-300">
             Atribuição: Dados e imagens de jogos fornecidos por{" "}
             <span className="text-white font-semibold">IGDB.com</span>. Todas as
             marcas, capas e sinopses pertencem aos seus respectivos detentores
@@ -177,10 +173,9 @@ export function PrivacyPage() {
         </div>
       </section>
 
-      {/* Seção 4: Direitos e Contato */}
       <section className="rounded-xl border border-white/10 bg-[#111622] p-5 sm:p-6 space-y-3">
         <div className="border-l-2 border-zinc-500 pl-3">
-          <p className="font-hud-mono text-[10px] uppercase tracking-widest text-zinc-400">
+          <p className="font-hud-mono text-[0.625rem] uppercase tracking-widest text-zinc-400">
             04 // SEUS DIREITOS
           </p>
           <h2 className="mt-0.5 text-xl font-bold text-zinc-100">

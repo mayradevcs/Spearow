@@ -41,7 +41,7 @@ public static partial class ProfileEndpoints
             return [];
         }
 
-        return completedRuns
+        return [.. completedRuns
             .GroupBy(r => r.Year)
             .OrderBy(group => group.Key)
             .Select(group =>
@@ -75,8 +75,7 @@ public static partial class ProfileEndpoints
                     DominantPlatform: dominantPlatform,
                     DominantGenre: dominantGenre,
                     Games: games);
-            })
-            .ToList();
+            })];
     }
 
     private static async Task<string?> ResolveDominantGenreAsync(

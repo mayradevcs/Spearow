@@ -5,10 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Seed;
 
-/// <summary>
-/// Insere as DLCs do arquivo que ainda não estão no banco. Nas que já existem, só completa os vínculos
-/// com outras versões quando não há nenhum; o resto é do banco.
-/// </summary>
 public sealed class DlcCatalogSeedImporter(AppDbContext db)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);

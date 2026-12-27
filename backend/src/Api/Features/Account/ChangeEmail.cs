@@ -12,10 +12,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Account;
 
-/// <summary>
-/// Troca de e-mail em dois passos: um código vai para o endereço novo (e um aviso
-/// para o antigo); o e-mail só muda quando o código é devolvido.
-/// </summary>
 public static class ChangeEmail
 {
     public static void MapEndpoint(IEndpointRouteBuilder group)

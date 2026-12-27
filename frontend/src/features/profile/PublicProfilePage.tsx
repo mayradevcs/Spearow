@@ -46,7 +46,6 @@ export function PublicProfilePage({ username, moderationSlot }: PublicProfilePag
     canViewActivity
   );
   const isPrivate = Boolean(profile?.isPrivate);
-  // Quem não é amigo recebe da API só a fila "Quero Jogar".
   const shelfQuery = usePublicProfileShelfQuery(username, Boolean(profile) && !isPrivate);
   const friendsQuery = usePublicProfileFriendsQuery(username, canViewFriends);
 

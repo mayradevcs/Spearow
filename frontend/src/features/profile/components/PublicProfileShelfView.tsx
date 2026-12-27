@@ -48,7 +48,6 @@ export function PublicProfileShelfView({
     return counts;
   }, [entries]);
 
-  // Sem escolha do usuário, abre no primeiro status que tenha jogos.
   const statusFilter =
     selectedStatus ??
     STATUS_ORDER.find((status) => countsByStatus[status] > 0) ??
@@ -94,7 +93,7 @@ export function PublicProfileShelfView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatusFilter(status)}
-                className={`rounded-[2px] border px-2.5 py-1 text-[11px] tabular-nums transition-colors ${
+                className={`rounded-[2px] border px-2.5 py-1 text-[0.6875rem] tabular-nums transition-colors ${
                   active
                     ? "border-[#8B5CF6]/55 bg-[#8B5CF6]/15 text-white"
                     : "border-white/[0.08] bg-[#0B0F17] text-zinc-400 hover:text-zinc-200"
@@ -174,7 +173,7 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
             <h3 className="truncate text-sm font-semibold text-zinc-100">
               {entry.title}
             </h3>
-            <p className="mt-0.5 truncate text-[11px] text-zinc-400">
+            <p className="mt-0.5 truncate text-[0.6875rem] text-zinc-400">
               {[
                 activePlatform,
                 entry.runNumber ? `Run #${entry.runNumber}` : "",
@@ -205,7 +204,7 @@ function PublicShelfEntryCard({ entry }: { entry: ShelfEntryDto }) {
               return (
                 <div
                   key={run.id}
-                  className="flex flex-wrap items-center gap-1.5 rounded-[2px] bg-[#0B0F17] px-2 py-1 text-[11px] text-zinc-300"
+                  className="flex flex-wrap items-center gap-1.5 rounded-[2px] bg-[#0B0F17] px-2 py-1 text-[0.6875rem] text-zinc-300"
                 >
                   <span className="font-semibold text-[#38BDF8]">
                     Run #{idx + 1}

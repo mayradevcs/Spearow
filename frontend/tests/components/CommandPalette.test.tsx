@@ -109,7 +109,6 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
     const input = await screen.findByLabelText("Buscar jogos");
     fireEvent.change(input, { target: { value: "Hollow" } });
 
-    // Antes dos 350ms, nenhuma chamada ao backend deve ter ocorrido
     await new Promise((r) => setTimeout(r, 250));
     expect(searchCalls).toHaveLength(0);
 
@@ -120,7 +119,6 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
       { timeout: 1000 }
     );
 
-    // Sem fallback para mockData: exibe mensagem de erro sem vazar dados fictícios
     expect(
       await screen.findByText("Não foi possível buscar jogos no momento")
     ).toBeInTheDocument();
@@ -210,12 +208,10 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
     render(<Harness />);
     const input = await screen.findByLabelText("Buscar jogos");
 
-    // 1. Dispara busca "Hollow" que fica pendente
     fireEvent.change(input, { target: { value: "Hollow" } });
     await waitFor(() => expect(signals).toHaveLength(1));
     expect(signals[0]!.aborted).toBe(false);
 
-    // 2. Muda termo para "Zelda" — deve abortar a primeira requisição sem mostrar erro
     fireEvent.change(input, { target: { value: "Zelda" } });
     await waitFor(() => expect(signals).toHaveLength(2));
     expect(signals[0]!.aborted).toBe(true);
@@ -223,7 +219,6 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
       screen.queryByText("Não foi possível buscar jogos no momento")
     ).not.toBeInTheDocument();
 
-    // 3. Dispara busca "Elden" pendente e fecha o modal — deve abortar a requisição ativa
     fireEvent.change(input, { target: { value: "Elden" } });
     await waitFor(() => expect(signals).toHaveLength(3));
     expect(signals[2]!.aborted).toBe(false);
@@ -280,7 +275,6 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
     expect(await screen.findByText(mockCatalogGames[0]!.title)).toBeInTheDocument();
     expect(screen.getAllByText("PS5").length).toBeGreaterThan(0);
 
-    // Não deve exibir os botões de ação direta no card da busca
     expect(
       screen.queryByRole("button", { name: "Quero Jogar" })
     ).not.toBeInTheDocument();
@@ -291,7 +285,6 @@ describe("CommandPalette (Ctrl+K / Cmd+K)", () => {
       screen.queryByRole("button", { name: "Registrar sessão" })
     ).not.toBeInTheDocument();
 
-    // Clicar no card do jogo dispara onSelectGame
     const gameCardButton = screen.getByRole("button", {
       name: new RegExp(mockCatalogGames[0]!.title, "i"),
     });

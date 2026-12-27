@@ -16,10 +16,6 @@ public interface ICatalogRefresh
     void Enqueue(Guid gameId);
 }
 
-/// <summary>
-/// Atualiza plataformas e durações fora da requisição, para que as leituras não dependam da IGDB
-/// nem gravem no banco.
-/// </summary>
 public sealed class CatalogRefreshQueue(
     IServiceScopeFactory scopeFactory,
     IMemoryCache cache,

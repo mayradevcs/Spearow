@@ -49,10 +49,9 @@ public sealed partial class IgdbCatalogService
             game.GameType,
             game.ParentGame?.Id,
             game.ParentGame?.Name,
-            Map(game.StandaloneExpansions, standalone: true)
+            [.. Map(game.StandaloneExpansions, standalone: true)
                 .Concat(Map(game.Expansions, standalone: false))
                 .Concat(Map(game.Dlcs, standalone: false))
-                .DistinctBy(d => d.IgdbId)
-                .ToList());
+                .DistinctBy(d => d.IgdbId)]);
     }
 }

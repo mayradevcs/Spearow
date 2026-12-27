@@ -8,7 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>Moderação do catálogo, feita na ficha do jogo: tirar o jogo, marcar "só gráfico" e ligar DLCs.</summary>
 public static class CatalogRulings
 {
     public const string NotAVisualRemakeMessage = "Só um remake com jogo original conhecido pode ser marcado assim.";
@@ -57,7 +56,6 @@ public static class CatalogRulings
             .Select(d => new { d.IgdbId, d.ParentIgdbId, d.Name, d.CoverUrl })
             .ToListAsync(ct);
 
-        // Capas e nomes dos jogos base vêm numa busca só.
         var ids = games.Select(g => g.IgdbId).Concat(dlcs.Select(d => d.ParentIgdbId))
             .Where(id => id is > 0 and <= int.MaxValue)
             .Select(id => (int)id);
@@ -66,8 +64,8 @@ public static class CatalogRulings
             .ToDictionary(g => (long)g.IgdbId);
 
         return TypedResults.Ok(new RuledList(
-            games.Select(g => new Ruled(g.IgdbId, g.Title, found.GetValueOrDefault(g.IgdbId)?.CoverUrl, g.SameAsIgdbId != null)).ToList(),
-            dlcs.Select(d => new HiddenDlc(d.IgdbId, d.ParentIgdbId, found.GetValueOrDefault(d.ParentIgdbId)?.Title, d.Name, d.CoverUrl)).ToList()));
+            [.. games.Select(g => new Ruled(g.IgdbId, g.Title, found.GetValueOrDefault(g.IgdbId)?.CoverUrl, g.SameAsIgdbId != null))],
+            [.. dlcs.Select(d => new HiddenDlc(d.IgdbId, d.ParentIgdbId, found.GetValueOrDefault(d.ParentIgdbId)?.Title, d.Name, d.CoverUrl))]));
     }
 
     private static async Task<Results<Ok<Sheet>, NotFound>> SheetAsync(
@@ -140,7 +138,6 @@ public static class CatalogRulings
                 return TypedResults.NotFound();
             }
 
-            // Fora da lista já é o estado de quem não está no banco.
             if (request.Listed)
             {
                 dlc = Dlc.Create(
@@ -177,7 +174,6 @@ public static class CatalogRulings
     private static bool CanBeSameGame(CatalogRelations relations) =>
         relations is { GameType: RemakeGameType, OriginalIgdbId: > 0 };
 
-    /// <summary>As DLCs que a IGDB liga ao jogo, mais as que a curadoria já ligou a ele.</summary>
     private static async Task<Sheet> BuildAsync(AppDbContext db, long igdbId, CatalogRelations relations, CancellationToken ct)
     {
         var ruling = await db.GameRulings.AsNoTracking().FirstOrDefaultAsync(r => r.IgdbId == igdbId, ct);

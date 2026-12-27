@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Community;
 
-/// <summary>Destaques do Início: os mais jogados pela comunidade e os números do jogo do momento.</summary>
 public static class GetCommunityHighlights
 {
     private const int TopCount = 3;
@@ -15,7 +14,6 @@ public static class GetCommunityHighlights
     private const int NamesShown = 2;
     private static readonly TimeSpan TopWindow = TimeSpan.FromDays(30);
 
-    /// <summary>Mesmo prazo do "Jogando Agora" do perfil.</summary>
     private static readonly TimeSpan PlayingNowWindow = TimeSpan.FromDays(14);
 
     public sealed record TopGame(
@@ -28,7 +26,6 @@ public static class GetCommunityHighlights
 
     public sealed record FeaturedNumbers(int PlayingNow, int Completed, int WantToPlay);
 
-    /// <summary>Sem arte, o site usa a que vem com ele.</summary>
     public sealed record FeaturedGame(int IgdbId, string Title, string? ArtUrl);
 
     public sealed record Response(IReadOnlyList<TopGame> TopGames, FeaturedGame Game, FeaturedNumbers Featured);
@@ -88,7 +85,6 @@ public static class GetCommunityHighlights
             .Select(g => new { g.Id, g.Title, g.CoverUrl })
             .ToDictionaryAsync(g => g.Id, ct);
 
-        // Só aparece pelo nome quem tem perfil público e não escondeu a atividade; os demais só contam.
         var playerIds = playingNow.Where(p => topIds.Contains(p.GameId)).Select(p => p.UserId).Distinct().ToList();
         var names = await db.Users
             .AsNoTracking()
@@ -108,7 +104,7 @@ public static class GetCommunityHighlights
                     string.IsNullOrWhiteSpace(game.CoverUrl) ? null : game.CoverUrl,
                     t.Players,
                     playing.Count,
-                    playing.Where(p => names.ContainsKey(p.UserId)).Take(NamesShown).Select(p => names[p.UserId]).ToList());
+                    [.. playing.Where(p => names.ContainsKey(p.UserId)).Take(NamesShown).Select(p => names[p.UserId])]);
             })
             .ToList();
 
@@ -117,7 +113,6 @@ public static class GetCommunityHighlights
         return TypedResults.Ok(new Response(topGames, featured, featuredNumbers));
     }
 
-    /// <summary>Quem está na lista Jogando e mexeu no jogo ou registrou jogatina dentro do prazo.</summary>
     private static async Task<List<Player>> LoadPlayingNowAsync(
         AppDbContext db,
         List<Guid> gameIds,
@@ -145,10 +140,9 @@ public static class GetCommunityHighlights
             .GroupBy(s => (s.UserId, s.GameId))
             .ToDictionary(g => g.Key, g => g.Max(s => s.At));
 
-        return entries
+        return [.. entries
             .Select(e => lastSession.TryGetValue((e.UserId, e.GameId), out var at) && at > e.At ? e with { At = at } : e)
-            .Where(e => e.At >= since)
-            .ToList();
+            .Where(e => e.At >= since)];
     }
 
     private static async Task<FeaturedNumbers> CountFeaturedAsync(

@@ -17,7 +17,6 @@ export const QUERY_KEYS = {
     ["public-profile-friends", username.toLowerCase()] as const,
   staff: ["staff"] as const,
   feed: ["feed"] as const,
-  /** Começa com "feed" para ser invalidado junto com ele. */
   friendsFeed: ["feed", "friends"] as const,
   communityStats: ["community-stats"] as const,
   catalog: ["catalog"] as const,
@@ -58,7 +57,6 @@ export async function invalidateSessionQueries(
   await Promise.all(tasks);
 }
 
-/** Tudo que muda quando uma amizade é pedida, aceita ou desfeita. */
 export async function invalidateSocialQueries(queryClient: QueryClient) {
   await Promise.all(
     [

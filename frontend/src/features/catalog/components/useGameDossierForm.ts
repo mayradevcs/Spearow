@@ -30,7 +30,6 @@ export function useGameDossierForm({
 }: UseGameDossierFormParams) {
   const maxYear = new Date().getFullYear();
 
-  // Nada vem marcado: a pessoa escolhe o estado e, fora de "Quero Jogar", a plataforma.
   const [selectedPlatform, setSelectedPlatform] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<ShelfStatusSlug | null>(null);
   const [selectedCompletionYear, setSelectedCompletionYear] = useState("");
@@ -143,7 +142,6 @@ export function useGameDossierForm({
     setSelectedStatus: (status: ShelfStatusSlug) => {
       if (game?.isUnreleased && status !== "quero-jogar") return;
       setSelectedStatus(status);
-      // Voltar para "Quero Jogar" descarta a plataforma escolhida.
       if (status === "quero-jogar") setSelectedPlatform("");
     },
     selectedCompletionYear,

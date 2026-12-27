@@ -108,7 +108,6 @@ export function extractGameTypeGroups(
     groups.push({ label: "Estilo de jogo", options: styleOptions });
   }
 
-  // Em Quero Jogar o porte da campanha já são as abas da lista.
   if (!includeDuration) return groups;
 
   let shortCount = 0;

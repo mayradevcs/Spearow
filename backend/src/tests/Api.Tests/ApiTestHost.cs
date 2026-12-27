@@ -29,7 +29,6 @@ internal static class ApiTestHost
     private const string JwtAudience = "spearow-api";
     private const string Password = "SenhaForte!2026";
 
-    // Chaves lidas pela API: vazias, impedem que credenciais do ambiente ativem o IGDB real.
     private static readonly string[] IgdbCredentialKeys =
     [
         "Igdb:ClientId", "Igdb:ClientSecret",
@@ -72,7 +71,6 @@ internal static class ApiTestHost
                 });
             });
 
-    /// <summary>A equipe só exerce o cargo com as duas etapas ativas.</summary>
     public static async Task EnableTwoFactorAsync(this AppDbContext db, Guid userId)
     {
         if (await db.UserTwoFactors.AnyAsync(t => t.UserId == userId)) return;
@@ -134,7 +132,6 @@ internal static class ApiTestHost
     }
 }
 
-/// <summary>Entrega na hora o que a API mandaria para a fila, para o teste poder conferir.</summary>
 internal sealed class InlineEmail(IServiceScopeFactory scopeFactory) : IBackgroundEmail
 {
     public void Enqueue(string toEmail, string subject, string text)
@@ -145,7 +142,6 @@ internal sealed class InlineEmail(IServiceScopeFactory scopeFactory) : IBackgrou
     }
 }
 
-/// <summary>Atualiza o jogo na hora: a conexão única do SQLite em memória não aceita o worker em paralelo.</summary>
 internal sealed class InlineCatalogRefresh(CatalogRefreshQueue queue) : ICatalogRefresh
 {
     public void Enqueue(Guid gameId) =>

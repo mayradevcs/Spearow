@@ -52,7 +52,6 @@ public class CampaignRunDomainTests
         Assert.That(secondRun.CompletionTier, Is.EqualTo(CompletionTier.Platinum));
         Assert.That(secondRun.CompletedYear, Is.EqualTo(2021));
 
-        // Run #1 permanece intacta no histórico
         Assert.That(firstRun.Platform, Is.EqualTo("PS2"));
         Assert.That(firstRun.CompletionTier, Is.EqualTo(CompletionTier.MainStory));
         Assert.That(firstRun.CompletedYear, Is.EqualTo(2011));
@@ -177,7 +176,6 @@ public class CampaignRunDomainTests
         Assert.That(run1.CompletionTier, Is.EqualTo(CompletionTier.Explorer));
         Assert.That(run1.CompletedYear, Is.EqualTo(2012));
 
-        // Run #2 continua ativa e inalterada
         Assert.That(run2.Status, Is.EqualTo(GameStatus.Playing));
         Assert.That(run2.CompletionTier, Is.EqualTo(CompletionTier.None));
         Assert.That(userGame.Platform, Is.EqualTo("PC"));
@@ -203,7 +201,6 @@ public class CampaignRunDomainTests
         var run1 = userGame.Runs[0];
         var run2 = userGame.AddRun("PC", GameStatus.Completed, CompletionTier.Platinum, 2021, t2);
 
-        // Alterar plataforma e limpar CompletedYear
         userGame.UpdateRun(run2.Id, GameStatus.Completed, CompletionTier.Explorer, null, t3, platform: "PS5", clearCompletedYear: true);
         Assert.That(run2.Platform, Is.EqualTo("PS5"));
         Assert.That(run2.CompletionTier, Is.EqualTo(CompletionTier.Explorer));

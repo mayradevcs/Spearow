@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>Punições em vigor, sempre lidas do banco.</summary>
 public static class Restrictions
 {
     public static string EmailHash(string normalizedEmail) => AuthTokenService.ComputeSha256Hex(normalizedEmail);
@@ -16,7 +15,6 @@ public static class Restrictions
         db.Sanctions.Where(s => s.Kind != SanctionKind.Warning && s.LiftedAtUtc == null
             && (s.EndsAtUtc == null || s.EndsAtUtc > now));
 
-    /// <summary>A punição mais pesada em vigor sobre a pessoa, se houver.</summary>
     public static Task<Sanction?> CurrentAsync(AppDbContext db, Guid userId, DateTimeOffset now, CancellationToken ct) =>
         Active(db, now).AsNoTracking()
             .Where(s => s.UserId == userId)

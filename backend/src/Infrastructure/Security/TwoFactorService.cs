@@ -9,7 +9,6 @@ namespace Infrastructure.Security;
 
 public sealed record TwoFactorSetup(string ProtectedSecret, string Secret, string QrCodeDataUrl);
 
-/// <summary>Códigos TOTP (RFC 6238) e códigos de recuperação.</summary>
 public sealed class TwoFactorService(IConfiguration configuration, TimeProvider timeProvider)
 {
     private const string Issuer = "Spearow";
@@ -17,7 +16,6 @@ public sealed class TwoFactorService(IConfiguration configuration, TimeProvider 
     private const int NonceBytes = 12;
     private const int TagBytes = 16;
     private const int RecoveryCodeCount = 10;
-    // Sem 0/O e 1/I/L, para quem copia do papel.
     private const string RecoveryAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
     public TwoFactorSetup CreateSetup(string accountName)
@@ -34,16 +32,14 @@ public sealed class TwoFactorService(IConfiguration configuration, TimeProvider 
         return new TwoFactorSetup(Protect(secret), base32, image);
     }
 
-    /// <summary>Aceita o código do aplicativo ou um de recuperação e o gasta; quem chama salva.</summary>
     public bool TryRedeem(UserTwoFactor twoFactor, string code)
     {
-        var clean = new string(code.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        var clean = new string([.. code.Where(char.IsLetterOrDigit)]).ToUpperInvariant();
         return clean.Length == 6 && clean.All(char.IsAsciiDigit)
             ? TryRedeemTotp(twoFactor, clean)
             : twoFactor.TryUseRecoveryCode(HashRecoveryCode(twoFactor.UserId, clean));
     }
 
-    /// <summary>Gera os códigos de recuperação: os textos saem uma vez só, o banco guarda os hashes.</summary>
     public (string[] Codes, string[] Hashes) CreateRecoveryCodes(Guid userId)
     {
         var raw = Enumerable.Range(0, RecoveryCodeCount)
@@ -57,7 +53,6 @@ public sealed class TwoFactorService(IConfiguration configuration, TimeProvider 
     private bool TryRedeemTotp(UserTwoFactor twoFactor, string code)
     {
         var totp = new Totp(Unprotect(twoFactor.ProtectedSecret));
-        // Uma janela para cada lado cobre o relógio do celular um pouco fora.
         return totp.VerifyTotp(
                    timeProvider.GetUtcNow().UtcDateTime,
                    code,
@@ -94,7 +89,6 @@ public sealed class TwoFactorService(IConfiguration configuration, TimeProvider 
         return secret;
     }
 
-    // Chaves derivadas do segredo do servidor, que fica fora do banco.
     private byte[] DeriveKey(string purpose)
     {
         var (secret, _, _) = AuthTokenService.ResolveJwtSettings(configuration);

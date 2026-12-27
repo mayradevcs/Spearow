@@ -56,7 +56,7 @@ export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
 
         <time
           dateTime={item.playedAt}
-          className="font-hud-mono shrink-0 text-[11px] font-medium text-zinc-400"
+          className="font-hud-mono shrink-0 text-[0.6875rem] font-medium text-zinc-400"
         >
           {relativeTime}
         </time>
@@ -81,7 +81,7 @@ export function FeedSessionCard({ item, now }: FeedSessionCardProps) {
             </h2>
             {item.dlcName && <p className="truncate text-xs text-zinc-300">DLC de {item.gameTitle}</p>}
             {item.platform && (
-              <p className="font-hud-mono text-[11px] text-zinc-400">
+              <p className="font-hud-mono text-[0.6875rem] text-zinc-400">
                 {item.platform}
               </p>
             )}

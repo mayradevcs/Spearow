@@ -23,7 +23,7 @@ export function OnboardingPage({ initialStep = 1 }: OnboardingPageProps = {}) {
           <header className="space-y-5 border-b border-white/[0.08] pb-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0 space-y-1.5">
-                <span className="font-hud-mono inline-flex items-center gap-1.5 rounded-md border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-[#7DD3FC]">
+                <span className="font-hud-mono inline-flex items-center gap-1.5 rounded-md border border-[#38BDF8]/30 bg-[#38BDF8]/10 px-2.5 py-0.5 text-[0.625rem] font-semibold uppercase tracking-widest text-[#7DD3FC]">
                   <Sparkles className="h-3 w-3" />
                   Spearow · Setup do Jogador
                 </span>
@@ -65,7 +65,7 @@ export function OnboardingPage({ initialStep = 1 }: OnboardingPageProps = {}) {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-hud-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-300">
+                  <span className="font-hud-mono text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-300">
                     01 · Identidade & Setup
                   </span>
                   <span
@@ -90,7 +90,7 @@ export function OnboardingPage({ initialStep = 1 }: OnboardingPageProps = {}) {
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-hud-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-300">
+                  <span className="font-hud-mono text-[0.625rem] font-semibold uppercase tracking-wider text-zinc-300">
                     02 · Semente da Estante
                   </span>
                   <span

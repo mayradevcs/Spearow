@@ -12,7 +12,6 @@ export interface GenreShelfRowProps {
   children: ReactNode;
 }
 
-/** Fileira que rola para o lado; a seta apaga quando não há mais para onde ir. */
 export function GenreShelfRow({ title, total, onSeeAll, children }: GenreShelfRowProps) {
   const { track, edges, measure, scroll } = useRowScroll<HTMLDivElement>(0.8);
 

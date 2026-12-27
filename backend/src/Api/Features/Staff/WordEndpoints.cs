@@ -10,7 +10,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>A lista de palavras, só para o Dono.</summary>
 public static class WordEndpoints
 {
     public static void MapEndpoints(IEndpointRouteBuilder api)
@@ -25,7 +24,6 @@ public static class WordEndpoints
     private static async Task<Ok<List<string>>> ListAsync(AppDbContext db, CancellationToken ct) =>
         TypedResults.Ok(await db.BlockedTerms.AsNoTracking().OrderBy(t => t.Term).Select(t => t.Term).ToListAsync(ct));
 
-    /// <summary>Testa um texto com as mesmas regras de quem salva o perfil.</summary>
     private static async Task<Ok<TextCheckDto>> CheckAsync(string field, string text, AppDbContext db, CancellationToken ct)
     {
         var problem = User.ProblemWith(field, text);
@@ -68,7 +66,6 @@ public static class WordEndpoints
         return TypedResults.NoContent();
     }
 
-    // O registro não repete a palavra: ninguém precisa ficar lendo a lista.
     private static async Task SaveAsync(
         AppDbContext db, ClaimsPrincipal principal, string action, TimeProvider timeProvider, CancellationToken ct)
     {

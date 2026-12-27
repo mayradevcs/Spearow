@@ -2,7 +2,6 @@ using Application.Contracts;
 using Domain.Entities;
 using Domain.Services;
 using Infrastructure.Data;
-using Infrastructure.ExternalApis.Igdb;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Games;
@@ -51,7 +50,7 @@ public static partial class SearchGames
             .Take(MaxLocalResults)
             .ToListAsync(ct);
 
-        return localRows
+        return [.. localRows
             .Where(g => !GameEditionFilter.IsCommercialEditionTitle(g.Title))
             .Select(g => new CatalogGameDto(
                 g.IgdbId,
@@ -77,8 +76,7 @@ public static partial class SearchGames
                 FirstReleaseDate: g.FirstReleaseDate,
                 IsUnreleased: Game.IsReleaseDateInFuture(g.FirstReleaseDate, now),
                 CollectionName: g.FranchiseName,
-                BannerUrl: g.BannerUrl))
-            .ToList();
+                BannerUrl: g.BannerUrl))];
     }
 
     private static string EscapeLikePattern(string value) =>

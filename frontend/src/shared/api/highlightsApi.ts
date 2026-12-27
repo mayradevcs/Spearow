@@ -11,7 +11,6 @@ export interface CommunityTopGameDto {
   playingNowNames: string[];
 }
 
-/** O jogo do momento. Sem arte, vale a que vem com o site; `igdbId` 0 é o destaque padrão. */
 export interface FeaturedGameDto {
   igdbId: number;
   title: string;

@@ -6,8 +6,6 @@ using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 
 namespace Api.Tests;
@@ -69,7 +67,6 @@ public class SpearowApiIntegrationTests
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
-        // User B tenta alterar status do jogo na estante do User A -> 404 (IDOR bloqueado)
         var clientB = _factory.CreateAuthenticatedClient(userB, "lucas");
 
         var idorAttempt = await clientB.PatchAsJsonAsync(
@@ -109,7 +106,6 @@ public class SpearowApiIntegrationTests
         Assert.That(updated.Username, Is.EqualTo("mayra"));
         Assert.That(updated.Bio, Is.EqualTo("Zerando RPGs clássicos sem pressa."));
         Assert.That(updated.FavoritePlatform, Is.EqualTo("Switch"));
-        // A foto vira arquivo no servidor; o perfil guarda só o caminho.
         Assert.That(updated.AvatarUrl, Does.StartWith("/api/media/avatars/"));
         var photo = await client.GetAsync(updated.AvatarUrl);
         Assert.That(photo.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/webp"));
@@ -121,7 +117,6 @@ public class SpearowApiIntegrationTests
         Assert.That(reloaded.AvatarUrl, Is.EqualTo(updated.AvatarUrl));
         Assert.That(reloaded.BannerStyle, Is.EqualTo("cyber-grid"));
 
-        // Rejeita esquema perigoso em AvatarUrl
         var invalidResp = await client.PutAsJsonAsync(
             "/api/profile",
             new UpdateProfileRequest(
@@ -131,7 +126,6 @@ public class SpearowApiIntegrationTests
                 AvatarUrl: "javascript:alert(1)"));
         Assert.That(invalidResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
-        // Texto que se diz imagem mas não abre como imagem é recusado
         var brokenResp = await client.PutAsJsonAsync(
             "/api/profile",
             new UpdateProfileRequest(
@@ -141,7 +135,6 @@ public class SpearowApiIntegrationTests
                 AvatarUrl: "data:image/png;base64,bmFvIGUgaW1hZ2Vt"));
         Assert.That(brokenResp.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
-        // Foto só por envio de arquivo: link externo é recusado
         var linkResp = await client.PutAsJsonAsync(
             "/api/profile",
             new UpdateProfileRequest(

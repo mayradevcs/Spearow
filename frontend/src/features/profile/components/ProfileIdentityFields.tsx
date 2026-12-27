@@ -113,7 +113,7 @@ export function ProfileIdentityFields({
               aria-label="Plataforma principal"
               value={favoritePlatform}
               onChange={(e) => onChangeFavoritePlatform(e.target.value)}
-              className="rounded-sm border border-[#38BDF8]/40 bg-[#111622] px-2.5 py-1 text-[11px] font-semibold text-white focus:border-[#38BDF8] focus:outline-none"
+              className="rounded-sm border border-[#38BDF8]/40 bg-[#111622] px-2.5 py-1 text-[0.6875rem] font-semibold text-white focus:border-[#38BDF8] focus:outline-none"
             >
               {PROFILE_PLATFORMS.map((platform) => (
                 <option key={platform} value={platform}>

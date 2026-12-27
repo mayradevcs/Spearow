@@ -46,7 +46,6 @@ export function PrivacyToggles({ player }: { player: PlayerProfileDto }) {
     friendListVisibility,
   } = player;
 
-  // Sem o valor real não há o que mostrar: um padrão presumido seria gravado no próximo toque.
   if (
     isListedInDiscover === undefined ||
     showActivityToFriends === undefined ||

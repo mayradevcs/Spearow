@@ -91,13 +91,13 @@ export function CampaignReplayForm({
       className="shrink-0 space-y-3 border-b border-white/[0.08] bg-[#111622] px-5 py-3.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-hud-mono text-[10px] font-semibold uppercase tracking-wider text-[#C084FC]">
+        <span className="font-hud-mono text-[0.625rem] font-semibold uppercase tracking-wider text-[#C084FC]">
           NOVO REPLAY
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="font-hud-mono text-[10px] uppercase text-zinc-400 hover:text-zinc-200"
+          className="font-hud-mono text-[0.625rem] uppercase text-zinc-400 hover:text-zinc-200"
         >
           Fechar
         </button>
@@ -106,7 +106,7 @@ export function CampaignReplayForm({
       {error && (
         <p
           role="alert"
-          className="font-hud-mono rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-200"
+          className="font-hud-mono rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[0.6875rem] text-rose-200"
         >
           {error}
         </p>
@@ -121,7 +121,7 @@ export function CampaignReplayForm({
               key={plat}
               type="button"
               onClick={() => setPlatform(plat)}
-              className={`font-hud-mono inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] transition-colors ${
+              className={`font-hud-mono inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[0.625rem] transition-colors ${
                 isSelected
                   ? "border-[#38BDF8]/70 bg-[#38BDF8]/20 text-white"
                   : "border-white/10 bg-[#161C2B] text-zinc-300 hover:border-[#38BDF8]/40"
@@ -189,14 +189,14 @@ export function CampaignReplayForm({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg border border-white/10 bg-[#161C2B] px-3 py-1 text-[11px] text-zinc-300 hover:bg-[#1b2234]"
+          className="rounded-lg border border-white/10 bg-[#161C2B] px-3 py-1 text-[0.6875rem] text-zinc-300 hover:bg-[#1b2234]"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isSubmitting || !platform.trim()}
-          className="hud-cut-sm border border-[#10B981]/60 bg-[#10B981]/20 px-3.5 py-1 text-[11px] font-semibold text-[#10B981] hover:bg-[#10B981]/30 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="hud-cut-sm border border-[#10B981]/60 bg-[#10B981]/20 px-3.5 py-1 text-[0.6875rem] font-semibold text-[#10B981] hover:bg-[#10B981]/30 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isSubmitting ? "Salvando..." : "Salvar Replay"}
         </button>

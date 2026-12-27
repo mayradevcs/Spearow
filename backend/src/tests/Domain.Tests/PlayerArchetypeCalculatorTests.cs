@@ -143,7 +143,7 @@ public class PlayerArchetypeCalculatorTests
     [Test]
     public void Initial_GenreNeedsTwoGamesAndNoTie()
     {
-        ArchetypeGameInput Want(params string[] genres) =>
+        static ArchetypeGameInput Want(params string[] genres) =>
             new(Guid.CreateVersion7(), "g", GameStatus.WantToPlay, 2020, genres, null, null, []);
         var profile = new ArchetypeProfileInput([], null, []);
 
@@ -174,16 +174,11 @@ public class PlayerArchetypeCalculatorTests
     {
         var games = new List<ArchetypeGameInput>();
 
-        // 20 jogos únicos todos zerados (qualifica Zerador e Só a História em Comum)
-        // 5 zeradas nos últimos 12 meses (2026) e 15 em anos anteriores (não dispara Profissional)
-        // 5 deles são Elden Ring / Dark Souls (25% -> qualifica Sádico em Épico)
-        // 5 deles são replays (25% -> qualifica Nostálgico em Raro)
-        // Todos em PS2 (100% -> qualifica Fanboy em Raro e Retrô em Incomum)
         for (var i = 0; i < 20; i++)
         {
             var slug = i < 5 ? "dark-souls" : $"game-{i}";
-            var year = i < 5 ? 2026 : 2020 + (i % 4);
-            var completedAt = i < 5 ? FixedNow.AddDays(-10) : new DateTimeOffset(year, 6, 1, 0, 0, 0, TimeSpan.Zero);
+            var year = FixedNow.Year;
+            var completedAt = FixedNow.AddDays(-10);
             games.Add(new ArchetypeGameInput(
                 Guid.CreateVersion7(),
                 slug,
@@ -218,7 +213,6 @@ public class PlayerArchetypeCalculatorTests
     [Test]
     public void Sadico_QualifiesByAllowlistSlugOrKeyword_AndCalculatesReason()
     {
-        // 3 de 11 = 27% via allowlist + keyword
         var games = BuildCompletedGames(8, i => $"normal-{i}");
         games.Add(new ArchetypeGameInput(
             Guid.CreateVersion7(),
@@ -259,13 +253,11 @@ public class PlayerArchetypeCalculatorTests
     [Test]
     public void Nostalgico_QualifiesAtTwentyPercentReplays_AndRejectsBelow()
     {
-        // 1 de 8 = 12.5% -> não qualifica
         var below = BuildCompletedGames(8, i => $"g-{i}", isReplayFactory: i => i == 0);
         var belowResult = PlayerArchetypeCalculator.Calculate(below, FixedNow);
         Assert.That(belowResult.Primary?.Code, Is.Not.EqualTo("nostalgico"));
         Assert.That(belowResult.Secondary.Select(s => s.Code), Does.Not.Contain("nostalgico"));
 
-        // 2 de 10 = 20% -> qualifica (plataformas, gêneros e anos variados para não saturar outros Tier 2)
         string[] platforms = ["PC", "PS5", "Switch", "PS4"];
         var exact = BuildCompletedGames(
             10,
@@ -283,7 +275,6 @@ public class PlayerArchetypeCalculatorTests
     [Test]
     public void SemFanboy_RequiresFivePlatformsAndNoPlatformAboveFortyPercent()
     {
-        // 10 runs em 5 plataformas (2 cada = 20% <= 40%) -> qualifica Sem Fanboy
         string[] platforms = ["PC", "PS5", "Switch", "PS4", "3DS"];
         var balanced = BuildCompletedGames(
             10,
@@ -295,7 +286,6 @@ public class PlayerArchetypeCalculatorTests
         var balancedTags = new[] { balancedResult.Primary }.Concat(balancedResult.Secondary).Where(t => t is not null).ToList();
         Assert.That(balancedTags.Any(t => t!.Code == "sem_fanboy"), Is.True);
 
-        // 10 runs em 5 plataformas, mas PC tem 5 (50% > 40%) -> não qualifica Sem Fanboy
         var skewed = BuildCompletedGames(
             10,
             i => $"s-{i}",
@@ -310,13 +300,11 @@ public class PlayerArchetypeCalculatorTests
     [Test]
     public void Fanboy_RequiresMinimumTenCompletedRunsAndEightyFivePercentInOnePlatform()
     {
-        // 9 runs 100% PC -> abaixo do piso de 10 zeradas para Fanboy
         var nineRuns = BuildCompletedGames(9, i => $"g-{i}", platformFactory: _ => "PC");
         var nineResult = PlayerArchetypeCalculator.Calculate(nineRuns, FixedNow);
         var nineTags = new[] { nineResult.Primary }.Concat(nineResult.Secondary).Where(t => t is not null).ToList();
         Assert.That(nineTags.Any(t => t!.Code == "fanboy"), Is.False);
 
-        // 10 runs, 9 em PS5 (90% >= 85%) -> qualifica Fanboy
         var tenRuns = BuildCompletedGames(10, i => $"g-{i}", platformFactory: i => i < 9 ? "PS5" : "PC");
         var tenResult = PlayerArchetypeCalculator.Calculate(tenRuns, FixedNow);
         var tenTags = new[] { tenResult.Primary }.Concat(tenResult.Secondary).Where(t => t is not null).ToList();
@@ -326,7 +314,6 @@ public class PlayerArchetypeCalculatorTests
     [Test]
     public void Profissional_AppliesThreshold35ForAverageAtLeastTenHours_AndThreshold50WhenAverageUnderTenHours()
     {
-        // 49 jogos curtos (média 5h < 10h) no mesmo ano -> exige 50, não qualifica
         var short49 = BuildCompletedGames(
             49,
             i => $"short-{i}",
@@ -336,7 +323,6 @@ public class PlayerArchetypeCalculatorTests
         var short49Result = PlayerArchetypeCalculator.Calculate(short49, FixedNow);
         Assert.That(short49Result.Primary?.Code, Is.Not.EqualTo("profissional"));
 
-        // 50 jogos curtos no mesmo ano -> qualifica
         var short50 = BuildCompletedGames(
             50,
             i => $"short-{i}",
@@ -347,7 +333,6 @@ public class PlayerArchetypeCalculatorTests
         Assert.That(short50Result.Primary?.Code, Is.EqualTo("profissional"));
         Assert.That(short50Result.Primary!.Reason, Does.Contain("5.0h"));
 
-        // 34 jogos longos (média 15h >= 10h) no mesmo ano -> exige 35, não qualifica
         var long34 = BuildCompletedGames(
             34,
             i => $"long-{i}",
@@ -357,7 +342,6 @@ public class PlayerArchetypeCalculatorTests
         var long34Result = PlayerArchetypeCalculator.Calculate(long34, FixedNow);
         Assert.That(long34Result.Primary?.Code, Is.Not.EqualTo("profissional"));
 
-        // 35 jogos longos no mesmo ano -> qualifica
         var long35 = BuildCompletedGames(
             35,
             i => $"long-{i}",
@@ -394,7 +378,6 @@ public class PlayerArchetypeCalculatorTests
     [Test]
     public void Tier2Archetypes_Retro_Antenado_And_NinguemVence()
     {
-        // Antenado (2024 release, 2024/2025 completion) + Retrô (múltiplas plataformas retrô para não disparar Fanboy [Raro])
         string[] retroPlatforms = ["PS2", "SNES", "GBA"];
         var games = new List<ArchetypeGameInput>();
         for (var i = 0; i < 10; i++)
@@ -422,7 +405,6 @@ public class PlayerArchetypeCalculatorTests
         Assert.That(tags, Does.Contain("retro"));
         Assert.That(tags, Does.Contain("antenado"));
 
-        // Ninguém vence: 8 de 10 zerados entre 3 e 14 anos após releaseYear
         var patientGames = BuildCompletedGames(
             10,
             i => $"patient-{i}",
@@ -447,7 +429,6 @@ public class PlayerArchetypeCalculatorTests
     [Test]
     public void Tier2Archetypes_DeLua_QualifiesWithSpreadOfEightAcrossThreeYears()
     {
-        // 2022: 1, 2023: 1, 2024: 9 -> oscilação de 8
         var games = BuildCompletedGames(
             11,
             i => $"moody-{i}",
@@ -462,9 +443,6 @@ public class PlayerArchetypeCalculatorTests
     [Test]
     public void RarityOrdering_IncomumBeatsComum_EvenWhenComumHasHigherScore()
     {
-        // 6 de 10 em plataformas retrô (60% -> Retrô [Incomum], score 10), apenas 4 plataformas (não dispara Sem Fanboy)
-        // 10 de 10 zerados em MainStory (100% -> Só a História [Comum], score 15)
-        // Mesmo com score menor (10 < 15), Retrô (Incomum) deve ficar acima de Só a História (Comum).
         string[] platforms = ["PS2", "SNES", "PS2", "SNES", "PS2", "SNES", "PC", "PS5", "PC", "PS5"];
         var games = BuildCompletedGames(
             10,

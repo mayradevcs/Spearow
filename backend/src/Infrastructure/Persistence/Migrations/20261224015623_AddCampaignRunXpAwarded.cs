@@ -25,9 +25,6 @@ namespace Infrastructure.Persistence.Migrations
                 table: "CampaignRuns",
                 columns: new[] { "UserGameId", "Platform" });
 
-            // Grava o XP das runs já zeradas (Status = 2) com a fórmula vigente até aqui, para que o total
-            // de cada jogador não mude: a 1ª conclusão do jogo vale 100% e as demais 50%.
-            // CompletedAtUtc usa DateTimeOffsetToBinaryConverter: ticks = (valor >> 11) * 1000.
             migrationBuilder.Sql(
                 """
                 WITH completed AS (

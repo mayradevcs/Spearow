@@ -39,7 +39,6 @@ public sealed record GenreDiscoverySectionDto(
     string Tagline,
     IReadOnlyList<CatalogGameDto> Games);
 
-/// <summary>Uma DLC ou expansão que o catálogo liga a um jogo.</summary>
 public sealed record CatalogRelatedDlc(int IgdbId, string Name, string? CoverUrl, int? ReleaseYear, bool IsStandalone);
 
 public sealed record CatalogRelations(
@@ -51,7 +50,6 @@ public sealed record CatalogRelations(
 
 public interface IGameCatalogProvider
 {
-    /// <summary>Original e DLCs de um jogo, para a moderação. Catálogo sem essa informação não devolve nada.</summary>
     Task<CatalogRelations?> GetRelationsAsync(long igdbId, CancellationToken ct) =>
         Task.FromResult<CatalogRelations?>(null);
 
@@ -60,11 +58,9 @@ public interface IGameCatalogProvider
     Task<IReadOnlyList<GenreDiscoverySectionDto>> DiscoverByGenreAsync(CancellationToken ct);
     Task<IReadOnlyList<CatalogGameDto>> GetByIdsAsync(IEnumerable<int> igdbIds, CancellationToken ct);
 
-    /// <summary>Lançamentos aguardados dos próximos 6 meses, em ordem de data. Catálogo sem essa informação não devolve nada.</summary>
     Task<IReadOnlyList<CatalogGameDto>> GetUpcomingAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<CatalogGameDto>>([]);
 
-    /// <summary>Lançados há pouco que mais gente está jogando, do mais jogado ao menos. Sem essa informação, nada.</summary>
     Task<IReadOnlyList<CatalogGameDto>> GetTrendingAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<CatalogGameDto>>([]);
 }

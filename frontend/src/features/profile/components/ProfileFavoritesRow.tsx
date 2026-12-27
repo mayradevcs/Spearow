@@ -211,7 +211,7 @@ export function ProfileFavoritesRow({
                 return (
                   <div key={slot.key} className="flex min-w-0 flex-col">
                     <div
-                      className={`mb-2 flex items-center gap-1.5 font-hud-mono text-[11px] text-slate-400`}
+                      className={`mb-2 flex items-center gap-1.5 font-hud-mono text-[0.6875rem] text-slate-400`}
                     >
                       {renderSlotIcon(slot.key, "h-3.5 w-3.5 shrink-0")}
                       <span className="leading-tight">{slot.hudTag}</span>
@@ -243,13 +243,13 @@ export function ProfileFavoritesRow({
               return (
                 <div key={slot.key} className="group flex min-w-0 flex-col">
                   <div
-                    className={`mb-2 flex items-center gap-1.5 font-hud-mono text-[11px] text-slate-400`}
+                    className={`mb-2 flex items-center gap-1.5 font-hud-mono text-[0.6875rem] text-slate-400`}
                   >
                     {renderSlotIcon(slot.key, "h-3.5 w-3.5 shrink-0")}
                     <span className="leading-tight">{slot.hudTag}</span>
                   </div>
 
-                  <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md bg-[#111622] transition-all duration-200 hover:-translate-y-0.5">
+                  <div className="relative aspect-[2/3] w-full overflow-hidden rounded-md bg-[#111622]">
                     {isEditable ? (
                       <button
                         type="button"

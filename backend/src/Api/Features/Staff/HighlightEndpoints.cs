@@ -12,7 +12,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Staff;
 
-/// <summary>Só o Dono escolhe o jogo do momento do Início.</summary>
 public static class HighlightEndpoints
 {
     public static void MapEndpoints(IEndpointRouteBuilder api)
@@ -53,7 +52,6 @@ public static class HighlightEndpoints
             db.Games.Add(game);
         }
 
-        // O banner do catálogo é pequeno para o topo: a IGDB serve o mesmo em 1080p.
         var art = found.BannerUrl?.Replace("t_screenshot_big", "t_1080p");
         if (!string.IsNullOrEmpty(request.ArtDataUrl))
         {

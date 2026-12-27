@@ -7,7 +7,6 @@ internal sealed record FriendshipLink(Guid Id, Guid RequesterId, Guid AddresseeI
 
 internal static class FriendRelations
 {
-    /// <summary>Relação de <paramref name="userId"/> com cada outra pessoa; amizade aceita tem prioridade.</summary>
     public static Dictionary<Guid, (string Status, Guid? Id)> ByOtherUser(
         IEnumerable<FriendshipLink> links,
         Guid userId) =>

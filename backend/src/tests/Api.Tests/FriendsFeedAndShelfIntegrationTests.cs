@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Api.Features.Friends;
 using Api.Features.Games;
-using Api.Features.Sessions;
 using Api.Features.Shelf;
 using Application.Contracts;
 using Domain.Entities;
@@ -11,7 +10,6 @@ using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 
@@ -42,7 +40,6 @@ public class FriendsFeedAndShelfIntegrationTests
     [Test]
     public async Task Feed_ReturnsOnlyAcceptedFriendsActivities_NewestFirst()
     {
-        // O seed já torna mayra e lucas amigos.
         var lucas = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
         var mayra = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
 
@@ -54,16 +51,16 @@ public class FriendsFeedAndShelfIntegrationTests
         var feed = await mayra.GetFromJsonAsync<GetFriendsFeed.Response>("/api/friends/feed");
 
         var items = feed!.Items;
-        Assert.That(items.Select(i => i.UserId).Distinct(), Is.EqualTo(new[] { DatabaseSeeder.SecondaryPlayerId }));
+        Assert.That(items.Select(i => i.UserId).Distinct(), Is.EqualTo([DatabaseSeeder.SecondaryPlayerId]));
         Assert.That(items.Select(i => i.OccurredAtUtc), Is.Ordered.Descending);
         Assert.That(
             items.Take(3).Select(i => (i.GameTitle, i.Action)),
-            Is.EquivalentTo(new[]
-            {
+            Is.EquivalentTo(
+            [
                 ("Jogando Este", GetFriendsFeed.LoggedSession),
                 ("Zerei Este", GetFriendsFeed.CompletedGame),
                 ("Quero Este", GetFriendsFeed.AddedToWantToPlay)
-            }));
+            ]));
         Assert.That(items[0].Username, Is.EqualTo("lucas"));
         var session = items.First(i => i.Action == GetFriendsFeed.LoggedSession && i.GameTitle == "Jogando Este");
         Assert.That(
@@ -134,11 +131,11 @@ public class FriendsFeedAndShelfIntegrationTests
         var active = Item(game.GameId);
         Assert.That(
             active.EnumerateObject().Select(p => p.Name),
-            Is.EquivalentTo(new[]
-            {
+            Is.EquivalentTo(
+            [
                 "gameId", "userGameId", "title", "coverUrl", "status", "lastCheckpointNote",
                 "lastSessionDate", "platform", "runNumber", "isReplay"
-            }),
+            ]),
             "A run atual ainda não tem sessões, então totalMinutes é omitido.");
         Assert.That(active.GetProperty("runNumber").GetInt32(), Is.EqualTo(2));
         Assert.That(active.GetProperty("isReplay").GetBoolean(), Is.True);
@@ -146,7 +143,7 @@ public class FriendsFeedAndShelfIntegrationTests
 
         await LogSessionAsync(lucas, game.GameId, 60, "Nota da run 2");
         json = await mayra.GetFromJsonAsync<JsonElement>("/api/profiles/lucas/shelf");
-        items = json.GetProperty("items").EnumerateArray().ToList();
+        items = [.. json.GetProperty("items").EnumerateArray()];
 
         active = Item(game.GameId);
         Assert.That(active.GetProperty("totalMinutes").GetInt32(), Is.EqualTo(60));
@@ -168,7 +165,7 @@ public class FriendsFeedAndShelfIntegrationTests
         var updated = await ResyncPlatforms.RunAsync(db, new FakeCatalogProvider(), CancellationToken.None);
 
         Assert.That(updated, Is.EqualTo(1));
-        Assert.That(game.OfficialPlatforms, Is.EqualTo(new[] { "PC", "PS3", "Xbox 360" }));
+        Assert.That(game.OfficialPlatforms, Is.EqualTo(["PC", "PS3", "Xbox 360"]));
     }
 
     private static async Task<AddGameToShelf.Response> AddGameAsync(

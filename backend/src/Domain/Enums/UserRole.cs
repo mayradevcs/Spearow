@@ -1,6 +1,5 @@
 namespace Domain.Enums;
 
-/// <summary>Cargo no site, do menor para o maior. O número vai para o banco: não reordene.</summary>
 public enum UserRole
 {
     Player = 0,

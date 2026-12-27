@@ -4,7 +4,6 @@ import { deleteCampaignRunRequest } from "../../../shared/api/campaignRunsApi";
 import { invalidateShelfQueries } from "../../../shared/api/queryKeys";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 
-/** Só desfaz um "Quero Jogar" limpo: com tempo jogado ou campanha antiga, apagar levaria o histórico junto. */
 export const canRemoveFromBacklog = (entry: ShelfEntryDto) =>
   entry.status === "quero-jogar" &&
   !entry.totalMinutes &&

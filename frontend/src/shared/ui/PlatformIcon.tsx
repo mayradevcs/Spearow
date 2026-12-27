@@ -1,6 +1,5 @@
 import { Gamepad, Gamepad2, Monitor } from "lucide-react";
 
-/* Desenhos copiados: Tabler (MIT), Simple Icons (CC0) e Iconoven (MIT); o cartucho e o 3DS são desenhos próprios. */
 const DRAWINGS = {
   dualScreen: { viewBox: "2.5 1 19 22", kind: "custom", body: '<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="9" rx="1.5"/><rect x="4" y="13" width="16" height="9" rx="1.5"/><path d="M8 5h8v3H8zM10 15.5h4v4h-4zM7 16.5v2M6 17.5h2M17 17.5h.01"/></g>' },
   cartridge: { viewBox: "0 0 24 24", kind: "stroke", body: '<path d="M4 2h16v17h-2v3H6v-3H4z"/><path d="M10 5h7v9h-7z"/><path d="M6.5 5h1M6.5 7.5h1M6.5 10h1M6.5 12.5h1M6.5 15h1"/><path d="M12.5 16.5h2l-1 1.5z"/>' },
