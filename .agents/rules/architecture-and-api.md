@@ -4,7 +4,7 @@
 
 - **Regra de Dependência (Clean Architecture):**
   - `backend/src/Domain` não pode referenciar EF Core, ASP.NET, bibliotecas HTTP ou `Infrastructure`.
-  - Entidades de domínio encapsulam invariantes de negócio (ex: `UserGame.OnSessionRecorded` promove `Backlog` para `Playing`, mas nunca altera `Completed`).
+  - Entidades de domínio encapsulam invariantes de negócio (ex: `UserGame.OnSessionRecorded` promove `WantToPlay` para `Playing`, mas nunca altera `Completed`).
   - Todas as chaves primárias novas devem usar `Guid.CreateVersion7()`.
 - **Organização por Vertical Slices:**
   - Novas funcionalidades devem ser criadas como fatias verticais autocontidas em `backend/src/Api/Features/<Dominio>/<CasoDeUso>.cs` (ex: `Features/Sessions/LogSession.cs`), contendo `Request`, `Response`, `MapEndpoint` e `HandleAsync`.
@@ -21,5 +21,5 @@
 
 - **Isolamento:** O frontend **NUNCA** chama APIs externas de jogos diretamente. Toda busca passa por `GET /api/games/search` no backend.
 - **Cache-Aside + Lazy Sync:**
-  - O serviço `IgdbCatalogService` (em `Infrastructure`) gerencia o token OAuth2 da Twitch (`client_credentials`) e o cache das buscas via `IMemoryCache`/`HybridCache`.
-  - Jogos só são persistidos na tabela local `Games` quando o usuário adiciona o jogo à estante ou registra uma sessão. O feed e os perfis leem exclusivamente do banco local.
+  - O serviço `IgdbCatalogService` (em `Infrastructure`) gerencia o token OAuth2 da Twitch (`client_credentials`) e o cache das buscas via `IMemoryCache`.
+  - Jogos só são persistidos na tabela local `Games` quando o usuário adiciona o jogo à estante, registra uma sessão ou o escolhe no onboarding. O feed e os perfis leem exclusivamente do banco local.

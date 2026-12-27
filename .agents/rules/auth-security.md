@@ -38,9 +38,9 @@ Este documento define a arquitetura de autenticação já implementada no Spearo
 
 ---
 
-## 3. Regras para Implementação da UI de Auth (Pendente)
+## 3. Contratos da UI de Auth
 
-Ao criar telas/modais de **Login**, **Cadastro**, **Confirmação de E-mail** e botão de **Logout**:
+Nas telas de **Login**, **Cadastro**, **Confirmação de E-mail** e no botão de **Logout**:
 
 1. **Login (`POST /api/auth/login`):** Tratar HTTP `403` exibindo aviso claro de que o e-mail ainda não foi confirmado (não tratar como "senha incorreta"). Salvar o `accessToken` retornado apenas no `AuthContext` em memória.
 2. **Cadastro (`POST /api/auth/register`):** Não autenticar automaticamente após o registro; instruir o usuário a verificar o e-mail.

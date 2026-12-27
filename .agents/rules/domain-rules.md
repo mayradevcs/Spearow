@@ -8,7 +8,8 @@ Este documento define o comportamento funcional obrigatório do Spearow. Nenhuma
 
 - **Zero Sistema de Avaliação:** É estritamente proibido implementar notas numéricas, estrelas (1–5), porcentagens de aprovação, likes/curtidas ou resenhas longas em jogos ou sessões.
 - **Zero Cronômetro ao Vivo:** Não existe timer em tempo real (`StartedAt` / `EndedAt` em aberto) nem heartbeat de sessão ativa. Todo registro de tempo é feito **manualmente após a jogatina**.
-- **Foco em Campanhas Single-Player:** O domínio gira em torno de progressão narrativa e estante pessoal (`Backlog`, `Jogando Agora`, `Zerados`), não em partidas competitivas.
+- **Foco em Campanhas (um jogador ou cooperativo):** O domínio gira em torno de progressão narrativa e estante pessoal (`Backlog`, `Jogando Agora`, `Zerados`), não em partidas competitivas. Campanhas cooperativas (ex.: _It Takes Two_) entram; jogos que a IGDB marca só como multiplayer/online ficam de fora da vitrine, da busca e do cadastro. Sem `game_modes` na IGDB, o jogo passa.
+- **Plataforma:** `Quero Jogar` não tem plataforma (texto vazio). Ela é obrigatória ao passar para `Jogando Agora`, `Pausado` ou `Zerado`, inclusive na primeira sessão registrada.
 
 ---
 
@@ -27,9 +28,9 @@ Este documento define o comportamento funcional obrigatório do Spearow. Nenhuma
 ## 3. Efeitos Colaterais na Estante (`UserGames`)
 
 - **Entrada Padrão na Estante (`UserGame.CreateInWantToPlay`):**
-  - Todo jogo adicionado à estante do usuário nasce obrigatoriamente com status **`Quero Jogar`** (`WantToPlay`). Nenhum jogo entra diretamente em `Jogando Agora` sem sessão registrada.
+  - O status padrão de um jogo adicionado à estante é **`Quero Jogar`** (`WantToPlay`), mas o usuário pode escolher outro (inclusive `Jogando Agora` ou `Zerados`) sem ter sessão registrada. Jogos ainda não lançados só aceitam `Quero Jogar`.
 - **Promoção Automática ao Gravar Sessão (`UserGame.OnSessionRecorded`):**
-  - A promoção para **`Jogando Agora`** (`Playing`) ocorre **apenas** quando o jogo passa a ter **1 ou mais sessões efetivamente gravadas** no banco.
+  - A promoção **automática** para **`Jogando Agora`** (`Playing`) ocorre quando um jogo em `Quero Jogar` recebe uma sessão efetivamente gravada no banco.
   - Se o usuário registrar uma sessão para um jogo que ainda não estava na estante: criar primeiro em `Quero Jogar` (`CreateInWantToPlay`) e, na mesma transação em que a sessão é gravada, chamar `OnSessionRecorded` para promover para `Jogando Agora`.
   - **Proteção de Jogo Zerado:** Se o jogo já estiver em **`Zerados`** (`Completed`), gravar uma nova sessão (replay) **NÃO** pode rebaixar o status de volta para `Jogando Agora`.
 - **Último Checkpoint no Card:**
@@ -39,8 +40,11 @@ Este documento define o comportamento funcional obrigatório do Spearow. Nenhuma
 
 ## 4. Feed Social e Visibilidade
 
-- **Perfis Públicos por Padrão:**
-  - A entidade `User` possui `IsProfilePublic` (default `true`). Enquanto perfis privados não forem implementados na UI, qualquer visitante ou usuário logado pode visualizar o feed público e a estante/sessões de outros jogadores (mesmo sem vínculo de amizade).
-  - Toda query de feed deve filtrar explicitamente por `u.IsProfilePublic == true` para já preparar o terreno para privacidade futura.
+- **Privacidade (implementada; `ProfileVisibility` é a fonte única das regras):**
+  - `IsProfilePublic` (default `true`). Perfil privado mostra a um não amigo só o cabeçalho (nome, bio, plataformas, contagens, última sessão) e "Este perfil é privado"; estante, sessões e lista de amigos respondem `404`.
+  - Perfil público mostra a um não amigo os favoritos, o "jogando agora", o arquétipo, o nível e a fila `Quero Jogar`, sem notas, runs ou horas.
+  - Sessões, linha do tempo e telemetria são do próprio jogador e de amigos aceitos, e só quando `ShowActivityToFriends` está ligado. Desligado, somem também o "jogando agora" e a última sessão para os outros.
+  - A lista de amigos segue `FriendListVisibility`. Descoberta e pedidos de amizade seguem `IsListedInDiscover` e `AllowFriendRequests`.
+  - Nenhum endpoint novo pode expor atividade a anônimos ou não amigos.
 - **Formato do Feed:**
   - Exibe sessões individuais concluídas ordenadas pela data mais recente (`PlayedAt DESC`), mostrando: usuário, capa/título do jogo, duração exata registrada (ex: `2h`, `1h 30m`), tempo relativo desde o registro (ex: `há 2 dias`, via `Intl.RelativeTimeFormat('pt-BR')`) e o `CheckpointNote` (se houver).
