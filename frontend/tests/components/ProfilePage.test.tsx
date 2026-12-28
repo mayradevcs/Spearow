@@ -639,10 +639,8 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     const examplesBlock = within(archetypesBlock).getByTestId(
       "bento-archetype-examples"
     );
-    expect(examplesBlock).toHaveTextContent("Bloodborne");
-    expect(examplesBlock).toHaveTextContent("Ação / Terror");
-    expect(examplesBlock).toHaveTextContent("Dark Souls III");
-    expect(examplesBlock).toHaveTextContent("RPG");
+    expect(within(examplesBlock).getByTitle("Bloodborne")).toBeInTheDocument();
+    expect(within(examplesBlock).getByTitle("Dark Souls III")).toBeInTheDocument();
     expect(examplesBlock).not.toHaveTextContent("Zerado");
 
     const secondaryChips = within(archetypesBlock).getAllByTestId("profile-archetype-secondary");

@@ -28,11 +28,12 @@ type Run = ReturnType<typeof resolveCompletedRuns>[number];
 type Row = { entry: ShelfEntryDto; run: Run };
 
 function otherRuns(entry: ShelfEntryDto, current: Run) {
-  return startedRuns(entry)
+  const others = startedRuns(entry)
     .map((run, index) => ({ run, number: index + 1 }))
     .filter(({ run }) => run.id !== current.id)
-    .map(({ run, number }) => `#${number} ${run.completionTier === "None" ? "em aberto" : (run.completedYear ?? "s/ano")} ${run.platform}`)
-    .join(" · ");
+    .map(({ run, number }) => `#${number} ${run.completionTier === "None" ? "em aberto" : (run.completedYear ?? "s/ano")} ${run.platform}`);
+  const hidden = others.length - 2;
+  return [...others.slice(-2), ...(hidden > 0 ? [`+${hidden}`] : [])].join(" · ");
 }
 
 function Timeline({

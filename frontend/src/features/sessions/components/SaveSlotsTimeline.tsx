@@ -6,7 +6,6 @@ import type {
 } from "../../../shared/api/types";
 import { useDlcMarks } from "../../../shared/dlc/dlcApi";
 import {
-  extractIsoDatePart,
   type NumberedSaveSlot,
 } from "../lib/campaignDrawerHelpers";
 import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
@@ -133,13 +132,6 @@ export function SaveSlotsTimeline({
       : orderedSlots.slice(-VISIVEIS)
     : orderedSlots;
 
-  const releaseDatePart = entry.firstReleaseDate
-    ? extractIsoDatePart(entry.firstReleaseDate)
-    : "";
-  const minSessionDate =
-    releaseDatePart ||
-    (entry.releaseYear > 0 ? `${entry.releaseYear}-01-01` : undefined);
-
   return (
     <div className="space-y-2.5">
       <ul className="relative space-y-3 pl-6 before:absolute before:left-2 before:top-3 before:bottom-3 before:w-px before:bg-white/15">
@@ -154,7 +146,6 @@ export function SaveSlotsTimeline({
             dlcName={gameMarks.find((mark) => mark.igdbId === session.dlcIgdbId)?.name}
             showBaseLabel={hasDlcSlots}
             entryStatus={entry.status}
-            minDate={minSessionDate}
             canMutate={canMutate}
             isMutating={isMutating}
             activeAction={

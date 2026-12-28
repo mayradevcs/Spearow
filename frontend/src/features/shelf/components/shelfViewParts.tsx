@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import {
   COMPLETED_TIER_LABEL,
@@ -9,6 +9,7 @@ import type { ShelfEntryWithDlc } from "../../../shared/dlc/dlcEntries";
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { ShelfCardCoverButton } from "./ShelfCardParts";
 import { getEntryMetaLine, type TimeColumn } from "./shelfCardHelpers";
+import { porAno } from "../../../shared/lib/porAno";
 
 export interface ShelfViewProps {
   entries: ShelfEntryDto[];
@@ -24,7 +25,9 @@ const OPEN_RUN_LABEL: Record<string, string> = {
 };
 
 export const startedRuns = (entry: ShelfEntryDto) =>
-  (entry.runs ?? []).filter((run) => run.status !== "quero-jogar");
+  (entry.runs ?? []).filter((run) => run.status !== "quero-jogar").sort(porAno);
+
+const RUNS_A_VISTA = 3;
 
 export function SelectCheckbox({
   entry,
@@ -46,11 +49,16 @@ export function SelectCheckbox({
 }
 
 export function RunRows({ entry }: { entry: ShelfEntryDto }) {
+  const [showAll, setShowAll] = useState(false);
   const runs = startedRuns(entry);
   if (!runs.length) return null;
+  const latest = runs.slice(-RUNS_A_VISTA);
+  const hidden = runs.length - latest.length;
   return (
     <div className="linhas-somem font-hud-mono mt-2.5 pt-px text-xs">
-      {runs.map((run, index) => {
+      {[...runs].reverse().map((run) => {
+        if (!showAll && !latest.includes(run)) return null;
+        const index = runs.indexOf(run);
         const isCompleted = run.completionTier !== "None";
         const color = isCompleted
           ? COMPLETION_TIER_TEXT_CLASS[run.completionTier]
@@ -79,6 +87,11 @@ export function RunRows({ entry }: { entry: ShelfEntryDto }) {
           </div>
         );
       })}
+      {hidden > 0 && (
+        <button type="button" onClick={() => setShowAll(!showAll)} className="py-1.5 text-[#38BDF8] hover:underline">
+          {showAll ? "Mostrar menos" : `+ ${hidden} ${hidden === 1 ? "run" : "runs"}`}
+        </button>
+      )}
     </div>
   );
 }
@@ -90,7 +103,7 @@ export function GameRow({
 }: Omit<ShelfViewProps, "entries"> & { entry: ShelfEntryDto; children?: ReactNode }) {
   const { dlc } = entry as ShelfEntryWithDlc;
   const meta = dlc
-    ? `DLC de ${dlc.baseTitle}`
+    ? [`DLC de ${dlc.baseTitle}`, entry.genres?.[0], entry.releaseYear > 0 ? entry.releaseYear : null].filter(Boolean).join(" · ")
     : [getEntryMetaLine(entry), entry.releaseYear > 0 ? entry.releaseYear : null].filter(Boolean).join(" · ");
   return (
     <article data-testid={`shelf-card-${entry.id}`} className="flex min-w-0 gap-4">

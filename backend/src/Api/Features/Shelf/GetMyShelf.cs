@@ -55,7 +55,8 @@ public static class GetMyShelf
         DateTimeOffset? PauseNoteAt = null,
         bool NoteFromSlot = false,
         int NoteSlotNumber = 0,
-        DateTimeOffset? NoteSlotDate = null) : IPublicShelfItem;
+        DateTimeOffset? NoteSlotDate = null,
+        string? BannerUrl = null) : IPublicShelfItem;
 
     public sealed record Response(
         IReadOnlyList<ShelfItemResponse> Items,
@@ -154,7 +155,8 @@ public static class GetMyShelf
                     g.MainStoryMinutes,
                     g.ExplorerMinutes,
                     g.CompletionistMinutes,
-                    g.DurationSource
+                    g.DurationSource,
+                    g.BannerUrl
                 })
             .ToListAsync(ct);
 
@@ -254,7 +256,8 @@ public static class GetMyShelf
                     x.PauseNoteAt,
                     x.LastCheckpointNote is not null && x.LastCheckpointNote == agg?.LastSessionNote,
                     agg?.NoteSlotNumber ?? 0,
-                    agg?.NoteSlotDate);
+                    agg?.NoteSlotDate,
+                    x.BannerUrl);
             })
             .ToList();
 

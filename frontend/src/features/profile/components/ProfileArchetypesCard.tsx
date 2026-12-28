@@ -1,3 +1,4 @@
+import { coverSrcSet } from "../../../shared/lib/formatters";
 import { SectionTitle } from "./SectionTitle";
 import { Compass, Gamepad2 } from "lucide-react";
 import type {
@@ -71,14 +72,14 @@ export function ProfileArchetypesCard({
   return (
     <section
       data-testid="bento-archetypes"
-      className="relative flex flex-col gap-4 @min-[50rem]:contents"
+      className="relative flex min-w-0 flex-col gap-4 @min-[50rem]:col-start-2 @min-[50rem]:row-span-2 @min-[50rem]:row-start-1"
     >
       <SectionTitle titulo="Arquétipos" total={completedCount > 0 ? `${completedCount} ${completedCount === 1 ? "campanha zerada" : "campanhas zeradas"}` : undefined} />
 
       {!primary ? (
         <div
           data-testid="bento-archetypes-empty"
-          className="flex flex-col items-start gap-3 @min-[50rem]:col-start-2 @min-[50rem]:row-start-2"
+          className="flex flex-col items-start gap-3"
         >
           <div className="flex items-center gap-2 text-slate-400">
             <Compass className="h-4 w-4 shrink-0 text-slate-400" />
@@ -113,10 +114,10 @@ export function ProfileArchetypesCard({
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-4 @min-[50rem]:contents">
+        <div className="flex flex-1 flex-col justify-between gap-5">
           <div
             data-testid="bento-archetype-primary"
-            className="@container flex flex-col justify-between gap-4 @min-[50rem]:col-start-2 @min-[50rem]:row-start-2"
+            className="contents"
           >
             <div className="space-y-1.5">
                 <span
@@ -144,43 +145,23 @@ export function ProfileArchetypesCard({
                   </h4>
                   <div
                     data-testid="bento-archetype-examples"
-                    className="grid grid-cols-2 @min-[36rem]:grid-cols-4 @min-[50rem]/coluna:grid-cols-2"
+                    className="mt-2 grid max-w-[480px] grid-cols-4 gap-2"
                   >
                   {exampleGames.map((game) => {
-                    const genres = game.genres?.filter(Boolean).join(" / ");
                     const matchedEntry = shelf?.find(
                       (item) => item.gameId === game.gameId
                     );
-                    const cellClasses = "flex min-w-0 items-center gap-3 py-2 pr-3";
-
-                    const content = (
-                      <>
-                        {game.coverUrl ? (
-                          <img
-                            src={game.coverUrl}
-                            alt={game.title}
-                            className="h-[72px] w-12 shrink-0 rounded-md bg-[#111622] object-cover @min-[75rem]/coluna:h-[108px] @min-[75rem]/coluna:w-[72px]"
-                          />
-                        ) : (
-                          <div className="flex h-[72px] w-12 shrink-0 items-center justify-center rounded-md bg-white/[0.04] text-slate-400">
-                            <Gamepad2 className="h-5 w-5" />
-                          </div>
-                        )}
-                        <div className="min-w-0 space-y-0.5">
-                          <p
-                            title={game.title}
-                            className="line-clamp-2 text-[0.8125rem] font-semibold leading-snug text-[#F8FAFC]"
-                          >
-                            {game.title}
-                          </p>
-                          <p
-                            title={genres}
-                            className="line-clamp-2 text-[0.6875rem] leading-snug text-slate-400"
-                          >
-                            {genres || "Gênero não informado"}
-                          </p>
-                        </div>
-                      </>
+                    const content = game.coverUrl ? (
+                      <img
+                        src={game.coverUrl}
+                        srcSet={coverSrcSet(game.coverUrl)}
+                        alt={game.title}
+                        className="aspect-[2/3] w-full rounded-md bg-[#111622] object-cover"
+                      />
+                    ) : (
+                      <div className="flex aspect-[2/3] w-full items-center justify-center rounded-md bg-white/[0.04] text-slate-400">
+                        <Gamepad2 className="h-5 w-5" />
+                      </div>
                     );
 
                     if (matchedEntry && onOpenCampaignDrawer) {
@@ -188,8 +169,9 @@ export function ProfileArchetypesCard({
                         <button
                           key={game.gameId}
                           type="button"
+                          title={game.title}
                           onClick={() => onOpenCampaignDrawer(matchedEntry)}
-                          className={`${cellClasses} text-left`}
+                          className="min-w-0"
                         >
                           {content}
                         </button>
@@ -197,7 +179,7 @@ export function ProfileArchetypesCard({
                     }
 
                     return (
-                      <div key={game.gameId} className={cellClasses}>
+                      <div key={game.gameId} title={game.title} className="min-w-0">
                         {content}
                       </div>
                     );
@@ -208,7 +190,7 @@ export function ProfileArchetypesCard({
           </div>
 
           {secondary.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2 @min-[50rem]:col-span-2 @min-[50rem]:row-start-3 @min-[50rem]:mt-2">
+            <div className="grid gap-4 sm:grid-cols-2 @min-[50rem]:grid-cols-1!">
               {secondary.map((tag) => {
                 const tone = resolveArchetypeRarityTone(tag.rarity);
                 return (

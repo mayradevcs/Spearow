@@ -348,6 +348,7 @@ export interface CompletionRecordDto {
 }
 
 export interface ShelfEntryDto {
+  bannerUrl?: string | null;
   id: string;
   gameId: string;
   igdbId?: number;
@@ -426,6 +427,7 @@ export interface LogSessionResponseDto {
 }
 
 export interface GameSessionItemDto {
+  canEdit: boolean;
   dlcIgdbId?: number | null;
   id: string;
   gameId: string;
@@ -450,7 +452,6 @@ export interface GameSessionsResponseDto {
 export interface UpdateSessionRequestDto {
   durationMinutes: number;
   checkpointNote: string | null;
-  playedAt?: string;
 }
 
 export interface UpdateSessionResponseDto {

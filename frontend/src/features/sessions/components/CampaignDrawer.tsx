@@ -115,7 +115,7 @@ function CampaignDrawerView({
                 animate={{ x: 0 }}
                 exit={{ x: "100%" }}
                 transition={{ type: "spring", stiffness: 360, damping: 34 }}
-                className="hud-chamfered fixed inset-y-0 right-0 z-40 flex w-full max-w-lg flex-col border-l border-white/10 bg-[#0B0F17] shadow-2xl focus:outline-none"
+                className="hud-chamfered fixed inset-y-0 right-0 z-40 flex w-full max-w-2xl flex-col border-l border-white/10 bg-[#0B0F17] shadow-2xl focus:outline-none"
               >
                 <CampaignDrawerHeader
                   entry={entry}

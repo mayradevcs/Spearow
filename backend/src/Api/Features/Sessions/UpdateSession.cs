@@ -14,8 +14,7 @@ public static class UpdateSession
 {
     public sealed record Request(
         [Range(GameSession.MinDurationMinutes, GameSession.MaxDurationMinutes)] int DurationMinutes,
-        [MaxLength(GameSession.MaxCheckpointLength)] string? CheckpointNote = null,
-        DateTimeOffset? PlayedAt = null);
+        [MaxLength(GameSession.MaxCheckpointLength)] string? CheckpointNote = null);
 
     public sealed record Response(
         Guid SessionId,
@@ -52,16 +51,16 @@ public static class UpdateSession
             return TypedResults.NotFound();
         }
 
+        if (!GameSession.IsEditable(session.PlayedAt, timeProvider.GetUtcNow()))
+        {
+            return TypedResults.BadRequest("O prazo para editar este save acabou.");
+        }
+
         var previousNote = session.CheckpointNote;
 
         try
         {
-            if (request.PlayedAt is { } playedAt)
-            {
-                GameSession.EnsurePlayedAtAllowed(playedAt, timeProvider.GetUtcNow());
-            }
-
-            session.Update(request.DurationMinutes, request.CheckpointNote, request.PlayedAt);
+            session.Update(request.DurationMinutes, request.CheckpointNote);
         }
         catch (DomainException ex)
         {

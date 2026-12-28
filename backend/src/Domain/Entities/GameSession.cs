@@ -8,23 +8,11 @@ public sealed class GameSession
     public const int MaxDurationMinutes = 1440;
     public const int MaxCheckpointLength = 140;
 
-    private static readonly TimeSpan FutureTolerance = TimeSpan.FromDays(1);
-    private static readonly DateTimeOffset MinPlayedAt = new(1970, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    public static readonly TimeSpan EditWindow = TimeSpan.FromHours(24);
 
     private GameSession() { }
 
-    public static void EnsurePlayedAtAllowed(DateTimeOffset playedAt, DateTimeOffset now)
-    {
-        if (playedAt > now + FutureTolerance)
-        {
-            throw new DomainException("A data da sessão não pode estar no futuro.");
-        }
-
-        if (playedAt < MinPlayedAt)
-        {
-            throw new DomainException("A data da sessão é antiga demais.");
-        }
-    }
+    public static bool IsEditable(DateTimeOffset playedAt, DateTimeOffset now) => now - playedAt < EditWindow;
 
     public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
@@ -70,16 +58,11 @@ public sealed class GameSession
         };
     }
 
-    public void Update(int durationMinutes, string? checkpointNote, DateTimeOffset? playedAt = null)
+    public void Update(int durationMinutes, string? checkpointNote)
     {
         ValidateDuration(durationMinutes);
         DurationMinutes = durationMinutes;
         CheckpointNote = NormalizeCheckpointNote(checkpointNote);
-
-        if (playedAt.HasValue)
-        {
-            PlayedAt = playedAt.Value.ToUniversalTime();
-        }
     }
 
     public void DetachDlc() => DlcId = null;

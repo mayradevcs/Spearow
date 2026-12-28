@@ -56,7 +56,7 @@ function DlcRow({ dlc, run, editing }: { dlc: Dlc; run?: CampaignRun; editing?: 
             )}
             <ShelfFilterDropdown
               label={`Status de ${dlc.name}`}
-              activeLabel={mark ? SHELF_STATUS_LABELS[mark.status] : "Marcar"}
+              activeLabel={mark ? SHELF_STATUS_LABELS[mark.status] : editing ? "Não joguei" : "Marcar"}
               value={mark?.status ?? "all"}
               icon={Gamepad2}
               allLabel="Não joguei"
@@ -93,7 +93,7 @@ export function DlcList({ igdbId, run, editing }: { igdbId?: number; run?: Campa
   if (!dlcs.length) return null;
   return (
     <div className="mt-2">
-      <p className="font-hud-mono text-[0.6875rem] uppercase tracking-wider text-[#C4B5FD]">Expansões</p>
+      <p className="font-hud-mono text-[0.6875rem] uppercase tracking-wider text-[#C4B5FD]">{editing ? "DLC nesta run" : "Expansões"}</p>
       {!run && <p className="mt-1 text-xs text-zinc-400">Adicione o jogo à estante para marcar uma expansão.</p>}
       <ul className="linhas-somem mt-1 [&>li:last-child]:bg-none!">
         {dlcs.map((dlc) => (

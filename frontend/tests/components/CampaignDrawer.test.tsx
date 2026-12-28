@@ -38,6 +38,7 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     const sessions: GameSessionItemDto[] = [
       {
         id: "sess-1",
+        canEdit: true,
         gameId: targetEntry.gameId,
         durationMinutes: 60,
         playedAt: "2026-11-20T20:00:00Z",
@@ -45,6 +46,7 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       },
       {
         id: "sess-2",
+        canEdit: true,
         gameId: targetEntry.gameId,
         durationMinutes: 90,
         playedAt: "2026-11-24T20:00:00Z",
@@ -52,6 +54,7 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       },
       {
         id: "sess-3",
+        canEdit: true,
         gameId: targetEntry.gameId,
         durationMinutes: 120,
         playedAt: "2026-11-28T20:00:00Z",
@@ -175,6 +178,7 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     let serverSessions: GameSessionItemDto[] = [
       {
         id: "sess-1",
+        canEdit: true,
         gameId: targetEntry.gameId,
         durationMinutes: 60,
         playedAt: "2026-11-20T20:00:00Z",
@@ -182,6 +186,7 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       },
       {
         id: "sess-2",
+        canEdit: true,
         gameId: targetEntry.gameId,
         durationMinutes: 90,
         playedAt: "2026-11-28T20:00:00Z",
@@ -359,7 +364,6 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     expect(putPayloads[0]).toEqual({
       durationMinutes: 120,
       checkpointNote: "Ato II — boss derrotado sem dano",
-      playedAt: "2026-11-28T20:00:00Z",
     });
 
     await waitFor(() => {

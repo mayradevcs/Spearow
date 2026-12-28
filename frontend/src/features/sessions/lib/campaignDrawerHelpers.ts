@@ -1,3 +1,4 @@
+import { porAno } from "../../../shared/lib/porAno";
 import type { QueryClient } from "@tanstack/react-query";
 import type {
   DeleteRunResult,
@@ -141,10 +142,12 @@ export function buildDisplayCampaignRuns(
     }
   }
 
+  const numbered = chronological.map(({ run }) => run).sort(porAno);
+
   return chronological
-    .map(({ run }, idx) => ({
+    .map(({ run }) => ({
       run,
-      runNumber: idx + 1,
+      runNumber: numbered.indexOf(run) + 1,
       slots: slotsByRunId.get(run.id) ?? [],
     }))
     .sort((a, b) => {

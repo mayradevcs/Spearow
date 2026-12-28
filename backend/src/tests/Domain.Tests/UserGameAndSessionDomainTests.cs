@@ -275,23 +275,22 @@ public class UserGameAndSessionDomainTests
     }
 
     [Test]
-    public void GameSession_Update_UpdatesBoundsAndOptionalPlayedAt_AndTrimsOrClearsNote()
+    public void GameSession_Update_KeepsPlayedAt_AndTrimsOrClearsNote()
     {
         var userId = Guid.CreateVersion7();
         var gameId = Guid.CreateVersion7();
         var t1 = new DateTimeOffset(2026, 12, 10, 20, 0, 0, TimeSpan.Zero);
-        var t2 = new DateTimeOffset(2026, 12, 11, 22, 0, 0, TimeSpan.Zero);
         var session = GameSession.Create(userId, gameId, 60, t1, "Nota inicial");
 
-        session.Update(120, "  Nota editada  ", t2);
+        session.Update(120, "  Nota editada  ");
         Assert.That(session.DurationMinutes, Is.EqualTo(120));
         Assert.That(session.CheckpointNote, Is.EqualTo("Nota editada"));
-        Assert.That(session.PlayedAt, Is.EqualTo(t2));
+        Assert.That(session.PlayedAt, Is.EqualTo(t1));
 
         session.Update(45, "   ");
         Assert.That(session.DurationMinutes, Is.EqualTo(45));
         Assert.That(session.CheckpointNote, Is.Null);
-        Assert.That(session.PlayedAt, Is.EqualTo(t2));
+        Assert.That(session.PlayedAt, Is.EqualTo(t1));
 
         Assert.Throws<DomainException>(() => session.Update(14, "Curto"));
         Assert.Throws<DomainException>(() => session.Update(1441, "Longo"));
@@ -317,18 +316,23 @@ public class UserGameAndSessionDomainTests
     }
 
     [Test]
-    public void GameSession_StoresPlayedAtInUtc_OnCreateAndUpdate()
+    public void GameSession_StoresPlayedAtInUtc_OnCreate()
     {
         var createdAt = new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.FromHours(-3));
         var session = GameSession.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), 60, createdAt);
 
         Assert.That(session.PlayedAt.Offset, Is.EqualTo(TimeSpan.Zero));
         Assert.That(session.PlayedAt, Is.EqualTo(createdAt));
+    }
 
-        var updatedAt = new DateTimeOffset(2026, 12, 11, 22, 0, 0, TimeSpan.FromHours(2));
-        session.Update(60, null, updatedAt);
+    [TestCase(0, true)]
+    [TestCase(23, true)]
+    [TestCase(24, false)]
+    [TestCase(240, false)]
+    public void GameSession_IsEditable_OnlyInsideTheEditWindow(int hoursLater, bool expected)
+    {
+        var playedAt = new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero);
 
-        Assert.That(session.PlayedAt.Offset, Is.EqualTo(TimeSpan.Zero));
-        Assert.That(session.PlayedAt, Is.EqualTo(updatedAt));
+        Assert.That(GameSession.IsEditable(playedAt, playedAt.AddHours(hoursLater)), Is.EqualTo(expected));
     }
 }

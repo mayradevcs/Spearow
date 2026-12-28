@@ -74,7 +74,21 @@ export function CampaignRunsSection({
   const [runFeedback, setRunFeedback] = useState<string | null>(null);
   useAutoDismiss(runFeedback, () => setRunFeedback(null));
 
+  const [showAll, setShowAll] = useState(false);
+  const isOpenEntry = entry.status === "jogando-agora" || entry.status === "pausados";
+  const limit = isOpenEntry ? 1 : 3;
+  const hidden = displayRuns.length - limit;
+
   if (displayRuns.length === 0) return null;
+
+  const playingRun = displayRuns.find(({ run }) => run.status === "jogando-agora")?.run;
+  const [newestSave] = displayRuns
+    .flatMap(({ run, slots }) => slots.map((slot) => ({ run, playedAt: slot.session.playedAt })))
+    .sort((a, b) => b.playedAt.localeCompare(a.playedAt));
+  const lastPlayedRunId =
+    !playingRun && newestSave && new Date(newestSave.playedAt).getFullYear() === new Date().getFullYear()
+      ? newestSave.run.id
+      : null;
 
   return (
     <section aria-label="Campanhas e replays" className="space-y-2.5">
@@ -100,7 +114,7 @@ export function CampaignRunsSection({
       )}
 
       <div className="space-y-5">
-        {displayRuns.map(({ run, runNumber, slots }, idx) => {
+        {displayRuns.slice(0, showAll ? undefined : limit).map(({ run, runNumber, slots }, idx) => {
           const mode =
             activeAction?.runId === run.id ? activeAction.mode : "none";
 
@@ -110,6 +124,7 @@ export function CampaignRunsSection({
               entry={entry}
               run={run}
               runNumber={runNumber}
+              tag={run.id === (playingRun?.id ?? lastPlayedRunId) ? "Run atual" : null}
               isTopRun={idx === 0}
               totalRunsCount={totalRunsCount}
               targetEntryId={targetEntryId}
@@ -146,6 +161,12 @@ export function CampaignRunsSection({
           );
         })}
       </div>
+
+      {hidden > 0 && (
+        <button type="button" onClick={() => setShowAll(!showAll)} className="font-hud-mono text-xs text-[#38BDF8] hover:underline">
+          {showAll ? "Mostrar menos" : `+ ${hidden} ${hidden === 1 ? "run" : "runs"}${isOpenEntry ? (hidden === 1 ? " anterior" : " anteriores") : ""}`}
+        </button>
+      )}
     </section>
   );
 }

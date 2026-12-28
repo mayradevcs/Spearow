@@ -23,6 +23,7 @@ export interface RawShelfItem {
   title: string;
   slug?: string;
   coverUrl?: string | null;
+  bannerUrl?: string | null;
   releaseYear?: number | null;
   firstReleaseDate?: string | null;
   isUnreleased?: boolean;
@@ -111,6 +112,7 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
     igdbId: raw.igdbId,
     title: raw.title,
     coverUrl: raw.coverUrl ?? "",
+    bannerUrl: raw.bannerUrl,
     releaseYear: raw.releaseYear ?? 0,
     firstReleaseDate: raw.firstReleaseDate ?? null,
     isUnreleased: Boolean(raw.isUnreleased),

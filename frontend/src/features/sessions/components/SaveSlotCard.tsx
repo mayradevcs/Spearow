@@ -23,7 +23,6 @@ export interface SaveSlotCardProps {
   dlcName?: string;
   showBaseLabel?: boolean;
   entryStatus: ShelfStatusSlug;
-  minDate?: string;
   canMutate: boolean;
   isMutating: boolean;
   activeAction: "none" | "edit" | "delete";
@@ -46,7 +45,6 @@ export function SaveSlotCard({
   dlcName,
   showBaseLabel,
   entryStatus,
-  minDate,
   canMutate,
   isMutating,
   activeAction,
@@ -88,15 +86,15 @@ export function SaveSlotCard({
               : "bg-[#34D399]/10 py-2 hover:bg-[#34D399]/20"
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-hud-mono flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
+        <div className="flex items-start justify-between gap-2">
+          <div className="font-hud-mono flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-xs">
             <span className={`inline-flex items-center gap-1.5 ${entryStatus === "pausados" ? "text-[#FBBF24]" : "text-[#34D399]"}`}>
               <Ps2MemoryCardIcon className="h-4 w-4 shrink-0" />
               SLOT #{formatSlotNumber(slotNumber)}
             </span>
 
             {dlcName ? (
-              <span className="text-[#F472B6]">DLC · {dlcName}</span>
+              <span className="order-last min-w-0 break-words text-[#F472B6]">DLC · {dlcName}</span>
             ) : (
               showBaseLabel && <span className="text-[#38BDF8]">Jogo principal</span>
             )}
@@ -107,28 +105,30 @@ export function SaveSlotCard({
               </span>
             )}
 
-            {isLast && !dlcName && (
+            {isLast && !dlcName && entryStatus !== "finalizados" && (
               <span className="uppercase text-zinc-300">
-                {entryStatus === "finalizados" ? "FINAL" : "ÚLTIMO SAVE"}
+                ÚLTIMO SAVE
               </span>
             )}
 
-            <span className="text-zinc-400">{formatSlotDatePtBr(session.playedAt)}</span>
+            <span className="text-zinc-200">{formatSlotDatePtBr(session.playedAt)}</span>
             <span className="text-white">· {formatDurationCompact(session.durationMinutes)}</span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             {canMutate && activeAction === "none" && (
               <>
-                <button
-                  type="button"
-                  aria-label={`Editar save slot ${slotNumber}`}
-                  title="Editar sessão"
-                  onClick={onStartEdit}
-                  className="p-1 text-zinc-500 hover:text-[#38BDF8]"
-                >
-                  <Pencil className="h-3 w-3" />
-                </button>
+                {session.canEdit && (
+                  <button
+                    type="button"
+                    aria-label={`Editar save slot ${slotNumber}`}
+                    title="Editar sessão"
+                    onClick={onStartEdit}
+                    className="p-1 text-zinc-300 hover:text-[#38BDF8]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label={`Apagar save slot ${slotNumber}`}
@@ -137,9 +137,9 @@ export function SaveSlotCard({
                     setDeleteError(null);
                     onStartDelete();
                   }}
-                  className="p-1 text-zinc-500 hover:text-rose-300"
+                  className="p-1 text-zinc-300 hover:text-rose-300"
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </>
             )}
@@ -149,7 +149,6 @@ export function SaveSlotCard({
         {activeAction === "edit" ? (
           <SaveSlotEditForm
             session={session}
-            minDate={minDate}
             isMutating={isMutating}
             onCancel={onCancelAction}
             onSave={onSaveEdit}
@@ -191,7 +190,7 @@ export function SaveSlotCard({
             </div>
           </div>
         ) : session.checkpointNote ? (
-          <p className="mt-1 break-words text-xs italic text-zinc-100">“{session.checkpointNote}”</p>
+          <p className="mt-1 break-words text-[0.8125rem] text-white">“{session.checkpointNote}”</p>
         ) : null}
       </article>
     </li>

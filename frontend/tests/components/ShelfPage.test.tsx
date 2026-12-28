@@ -217,7 +217,13 @@ describe("ShelfPage (/estante/:statusSlug)", () => {
     const cards = screen.getAllByTestId("shelf-card-ug-re4-5runs");
     expect(cards).toHaveLength(5);
     const card = cards[0]!;
-    for (const number of [1, 2, 3, 4, 5]) {
+    for (const number of [3, 4, 5]) {
+      expect(card).toHaveTextContent(`Run #${number}`);
+    }
+    expect(card).not.toHaveTextContent("Run #2");
+
+    fireEvent.click(within(card).getByRole("button", { name: "+ 2 runs" }));
+    for (const number of [1, 2]) {
       expect(card).toHaveTextContent(`Run #${number}`);
     }
 

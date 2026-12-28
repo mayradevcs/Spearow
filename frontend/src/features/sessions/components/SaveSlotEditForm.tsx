@@ -12,13 +12,11 @@ import {
 } from "../../../shared/lib/sessionDuration";
 import {
   QUICK_DURATION_PRESETS,
-  extractIsoDatePart,
   getErrorMessage,
 } from "../lib/campaignDrawerHelpers";
 
 export interface SaveSlotEditFormProps {
   session: GameSessionItemDto;
-  minDate?: string;
   isMutating: boolean;
   onCancel: () => void;
   onSave: (
@@ -29,16 +27,12 @@ export interface SaveSlotEditFormProps {
 
 export function SaveSlotEditForm({
   session,
-  minDate,
   isMutating,
   onCancel,
   onSave,
 }: SaveSlotEditFormProps) {
   const [editMinutes, setEditMinutes] = useState(session.durationMinutes);
   const [isEditingMinutes, setIsEditingMinutes] = useState(false);
-  const [editDate, setEditDate] = useState(
-    extractIsoDatePart(session.playedAt)
-  );
   const [editNote, setEditNote] = useState(
     (session.checkpointNote ?? "").slice(0, MAX_CHECKPOINT_LENGTH)
   );
@@ -68,27 +62,11 @@ export function SaveSlotEditForm({
       return;
     }
 
-    const originalDatePart = extractIsoDatePart(session.playedAt);
-    if (minDate && editDate && editDate < minDate) {
-      setEditError(
-        `A data da sessão não pode ser anterior ao lançamento do jogo (${minDate.slice(0, 4)}).`
-      );
-      return;
-    }
-
-    let resolvedPlayedAt: string | undefined;
-    if (editDate && editDate !== originalDatePart) {
-      resolvedPlayedAt = `${editDate}T12:00:00.000Z`;
-    } else if (session.playedAt) {
-      resolvedPlayedAt = session.playedAt;
-    }
-
     const trimmedNote = editNote.trim().slice(0, MAX_CHECKPOINT_LENGTH);
     try {
       await onSave(session.id, {
         durationMinutes: Math.round(editMinutes),
         checkpointNote: trimmedNote.length > 0 ? trimmedNote : null,
-        ...(resolvedPlayedAt ? { playedAt: resolvedPlayedAt } : {}),
       });
       onCancel();
     } catch (err) {
@@ -190,15 +168,6 @@ export function SaveSlotEditForm({
             </button>
           </div>
 
-          <input
-            type="date"
-            aria-label="Data da sessão"
-            value={editDate}
-            min={minDate}
-            disabled={isMutating}
-            onChange={(e) => setEditDate(e.target.value)}
-            className="font-hud-mono ml-auto rounded-md border border-white/10 bg-[#0B0F17] px-3 py-2 text-xs text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
-          />
         </div>
       </div>
 
@@ -257,7 +226,7 @@ export function SaveSlotEditForm({
         <button
           type="submit"
           disabled={isMutating}
-          className="hud-cut-sm font-hud-mono border border-[#38BDF8]/60 bg-[#38BDF8]/20 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#38BDF8]/30 disabled:opacity-50"
+          className="botao-principal font-hud-mono px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 [--cor:#a78bfa]"
         >
           {isMutating ? "Salvando..." : "Salvar alterações"}
         </button>

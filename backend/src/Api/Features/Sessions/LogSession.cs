@@ -22,7 +22,6 @@ public static class LogSession
         string? Title = null,
         string? Slug = null,
         [Range(GameSession.MinDurationMinutes, GameSession.MaxDurationMinutes)] int DurationMinutes = 0,
-        DateTimeOffset? PlayedAt = null,
         [MaxLength(GameSession.MaxCheckpointLength)] string? CheckpointNote = null,
         Guid? ShelfEntryId = null,
         Guid? GameId = null,
@@ -62,12 +61,10 @@ public static class LogSession
     {
         var userId = EndpointHelpers.GetUserId(user);
 
-        var playedAt = (request.PlayedAt ?? timeProvider.GetUtcNow()).ToUniversalTime();
+        var playedAt = timeProvider.GetUtcNow();
 
         try
         {
-            GameSession.EnsurePlayedAtAllowed(playedAt, timeProvider.GetUtcNow());
-
             Game? game = null;
             var targetId = request.ShelfEntryId ?? request.GameId;
 

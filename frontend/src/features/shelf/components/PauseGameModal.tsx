@@ -114,7 +114,7 @@ export function PauseGameModal({ entry, open, onOpenChange, onConfirm }: PauseGa
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="hud-cut-sm bg-[#FBBF24] px-4 py-2 text-xs font-semibold text-[#06110C] transition-[filter] hover:brightness-110 disabled:opacity-50"
+                    className="botao-principal px-4 py-2 text-xs font-semibold disabled:opacity-50 [--cor:#fbbf24]"
                   >
                     {isSubmitting ? "Salvando..." : isAlreadyPaused ? "Salvar nota" : "Pausar"}
                   </button>

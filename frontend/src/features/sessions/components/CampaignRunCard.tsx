@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Pencil, RotateCcw } from "lucide-react";
+import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import type {
   CampaignRun,
   CompletionTier,
@@ -26,6 +27,7 @@ export interface CampaignRunCardProps {
   entry: ShelfEntryDto;
   run: CampaignRun;
   runNumber: number;
+  tag: string | null;
   isTopRun: boolean;
   totalRunsCount: number;
   targetEntryId: string;
@@ -65,6 +67,7 @@ export function CampaignRunCard({
   entry,
   run,
   runNumber,
+  tag,
   isTopRun,
   totalRunsCount,
   targetEntryId,
@@ -151,38 +154,47 @@ export function CampaignRunCard({
       data-testid={`campaign-run-${run.id}`}
       className="mb-8 border-l-4 border-[#8B5CF6] pl-3"
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="hud-cut-sm flex items-center justify-between gap-2 bg-white/[0.05] px-3 py-1.5">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="font-hud-mono flex flex-wrap items-center gap-x-2 text-xs text-zinc-300">
-            <span className="text-[#38BDF8]">Run #{runNumber}</span>
+            <span className="font-semibold text-[#38BDF8]">Run #{runNumber}</span>
             {run.platform && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-white">{run.platform}</span>
+                <span className="inline-flex items-center gap-1.5 text-white">
+                  <PlatformIcon platform={run.platform} className="h-4 w-4 shrink-0 text-zinc-400" />
+                  {run.platform}
+                </span>
               </>
             )}
-            {!isActiveRun && run.completedYear ? <span className="tabular-nums text-white">{run.completedYear}</span> : null}
+            {!isActiveRun && run.completedYear ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums text-white">{run.completedYear}</span>
+              </>
+            ) : null}
+            <span aria-hidden="true">·</span>
             {isCompletedRun && tierLabel ? (
               <span className={COMPLETION_TIER_TEXT_CLASS[run.completionTier]}>{tierLabel}</span>
             ) : (
               <span className={SHELF_STATUS_TEXT_CLASS[run.status]}>{statusMeta.shortLabel}</span>
             )}
+            {isReplayRun && <span aria-hidden="true">·</span>}
             {isReplayRun && (
-              <span className="inline-flex items-center gap-1 text-[#38BDF8]">
-                <RotateCcw className="h-3 w-3" />
-                Replay
+              <span role="img" aria-label="Replay" title="Replay" className="inline-flex items-center text-zinc-400">
+                <RotateCcw className="h-3.5 w-3.5" />
               </span>
             )}
           </div>
 
-          {isActiveRun && (
-            <p className="font-hud-mono text-[0.625rem] text-zinc-400">
-              {tierLabel
-                ? `Sessão atual em andamento · Estilo: ${tierLabel}`
-                : "Sessão atual em andamento"}
-            </p>
+          {isActiveRun && tierLabel && (
+            <p className="font-hud-mono text-[0.625rem] text-zinc-400">Estilo: {tierLabel}</p>
           )}
         </div>
+
+        {tag && (
+          <span className="hud-cut-sm font-hud-mono shrink-0 bg-[#8B5CF6] px-2 py-0.5 text-[0.6875rem] font-semibold text-white">{tag}</span>
+        )}
 
         {canMutateRuns && activeAction === "none" && onUpdateRun && (
           <button

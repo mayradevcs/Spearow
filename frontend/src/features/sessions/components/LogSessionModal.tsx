@@ -237,8 +237,8 @@ export function LogSessionModal({
                   <button
                     type="submit"
                     disabled={logSessionMutation.isPending || isCompletedEntry || (needsPlatform && !platform)}
-                    className={`hud-cut-sm px-4 py-2 text-xs font-semibold text-[#06110C] transition-[filter] hover:brightness-110 disabled:opacity-50 ${
-                      isPausedResume ? "bg-[#FBBF24]" : "bg-[#34D399]"
+                    className={`botao-principal px-4 py-2 text-xs font-semibold disabled:opacity-50 ${
+                      isPausedResume ? "[--cor:#fbbf24]" : "[--cor:#34d399]"
                     }`}
                   >
                     {logSessionMutation.isPending ? "Salvando..." : `Salvar ${formatDurationCompact(durationMinutes)}`}

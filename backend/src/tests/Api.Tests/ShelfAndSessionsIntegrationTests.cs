@@ -392,16 +392,12 @@ public class ShelfAndSessionsIntegrationTests
             new ShelfPost(119134, "Elden Ring", "elden-ring", null, 2022, Platform: "PC"));
         var added = await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>();
 
-        var day1 = new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero);
-        var day2 = new DateTimeOffset(2026, 12, 2, 20, 0, 0, TimeSpan.Zero);
-        var day3 = new DateTimeOffset(2026, 12, 3, 20, 0, 0, TimeSpan.Zero);
-
         await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
-            119134, "Elden Ring", "elden-ring", null, 2022, 90, day2, "Dia 2: Derrotei Margit"));
+            119134, "Elden Ring", "elden-ring", null, 2022, 60, null, "Dia 1: Comecei, tutorial bem lento"));
         await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
-            119134, "Elden Ring", "elden-ring", null, 2022, 60, day1, "Dia 1: Comecei, tutorial bem lento"));
+            119134, "Elden Ring", "elden-ring", null, 2022, 90, null, "Dia 2: Derrotei Margit"));
         await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
-            119134, "Elden Ring", "elden-ring", null, 2022, 120, day3, "Dia 3: Zerei no hard, final absurdo"));
+            119134, "Elden Ring", "elden-ring", null, 2022, 120, null, "Dia 3: Zerei no hard, final absurdo"));
 
         var timelineResp = await clientA.GetAsync($"/api/shelf/{added!.GameId}/sessions");
         Assert.That(timelineResp.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -422,7 +418,7 @@ public class ShelfAndSessionsIntegrationTests
     }
 
     [Test]
-    public async Task PutSession_UpdatesDurationNoteAndDate_ResyncsLastCheckpoint_ValidatesBounds_AndBlocksIdor()
+    public async Task PutSession_UpdatesDurationAndNote_ResyncsLastCheckpoint_ValidatesBounds_AndBlocksIdor()
     {
         var clientA = _factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
         var clientB = _factory.CreateAuthenticatedClient(DatabaseSeeder.SecondaryPlayerId, "lucas");
@@ -434,12 +430,12 @@ public class ShelfAndSessionsIntegrationTests
 
         var s1Resp = await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
             14594, "Hollow Knight", "hollow-knight", null, 2017, 60,
-            new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero), "Slot 1"));
+            null, "Slot 1"));
         var s1 = await s1Resp.Content.ReadFromJsonAsync<LogSession.Response>();
 
         var s2Resp = await clientA.PostAsJsonAsync("/api/sessions", new SessionPost(
             14594, "Hollow Knight", "hollow-knight", null, 2017, 90,
-            new DateTimeOffset(2026, 12, 2, 18, 0, 0, TimeSpan.Zero), "Slot 2"));
+            null, "Slot 2"));
         var s2 = await s2Resp.Content.ReadFromJsonAsync<LogSession.Response>();
 
         var editResp = await clientA.PutAsJsonAsync(
@@ -600,7 +596,7 @@ public class ShelfAndSessionsIntegrationTests
             new ShelfPost(185258, "Alan Wake 2", "alan-wake-2", null, 2023));
         Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
 
-        var playedAt = new DateTimeOffset(2026, 12, 10, 21, 30, 0, TimeSpan.Zero);
+        var before = DateTimeOffset.UtcNow;
         var sessionResp = await client.PostAsJsonAsync(
             "/api/sessions",
             new SessionPost(
@@ -610,7 +606,6 @@ public class ShelfAndSessionsIntegrationTests
                 CoverUrl: null,
                 ReleaseYear: 2023,
                 DurationMinutes: 90,
-                PlayedAt: playedAt,
                 CheckpointNote: "Capítulo 2"));
         Assert.That(sessionResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
 
@@ -625,12 +620,13 @@ public class ShelfAndSessionsIntegrationTests
         Assert.That(item.Summary, Is.Not.Null.And.Not.Empty);
         Assert.That(item.SessionCount, Is.EqualTo(1));
         Assert.That(item.TotalMinutes, Is.EqualTo(90));
-        Assert.That(item.LastSessionDate, Is.EqualTo(playedAt));
+        Assert.That(item.LastSessionDate, Is.InRange(before, DateTimeOffset.UtcNow));
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var persisted = await db.Games.AsNoTracking().SingleAsync(g => g.IgdbId == 185258);
         Assert.That(persisted.Developer, Is.EqualTo("Remedy Entertainment"));
+        Assert.That(item.BannerUrl, Is.EqualTo(persisted.BannerUrl));
         Assert.That(persisted.Genres, Is.EquivalentTo(["Aventura", "Shooter"]));
     }
 

@@ -68,6 +68,11 @@ const multiRunEntry: ShelfEntryDto = {
   ],
 };
 
+const escolher = (campo: string, opcao: string | RegExp) => {
+  fireEvent.click(screen.getByRole("button", { name: campo }));
+  fireEvent.click(within(screen.getByRole("listbox", { name: campo })).getByRole("option", { name: opcao }));
+};
+
 describe("Replay multi-plataforma e histórico de campanhas", () => {
   test("GameDossierModal avisa que já está na estante, bloqueia edição manual/replay e direciona para a estante com o jogo", () => {
     const igdbWithRegistered: CatalogGameDto = {
@@ -224,6 +229,8 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
       screen.getByText(/CAMPANHAS & REPLAYS/i)
     ).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "+ 1 run anterior" }));
+
     const run1 = screen.getByTestId("campaign-run-run-1");
     expect(run1).toHaveTextContent("Run #1");
     expect(run1).toHaveTextContent("PS2");
@@ -235,23 +242,17 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
     expect(run2).toHaveTextContent("PC");
     expect(run2).toHaveTextContent("2021");
     expect(run2).toHaveTextContent("100%");
-    expect(run2).toHaveTextContent("Replay");
+    expect(within(run2).getByLabelText("Replay")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Editar run 1" }));
-    expect(screen.getByRole("button", { name: "História" })).toHaveTextContent(
-      "~16h"
-    );
-    expect(screen.getByRole("button", { name: "Explorador" })).toHaveTextContent(
-      "~22h"
-    );
-    expect(screen.getByRole("button", { name: "100% / Platina" })).toHaveTextContent(
-      "~30h"
-    );
-    fireEvent.change(screen.getByLabelText("Ano que zerou na run"), {
-      target: { value: "2012" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Explorador" }));
-    fireEvent.click(screen.getByRole("button", { name: "Salvar Alterações" }));
+    fireEvent.click(screen.getByRole("button", { name: "Como você zerou" }));
+    const tiers = screen.getByRole("listbox", { name: "Como você zerou" });
+    for (const hint of ["16h", "22h", "30h"]) {
+      expect(tiers).toHaveTextContent(hint);
+    }
+    fireEvent.click(within(tiers).getByRole("option", { name: /História \+ Extras/ }));
+    escolher("Ano que zerou na run", "2012");
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => {
       expect(updatedRunsCalls).toHaveLength(1);
@@ -353,17 +354,12 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
       />
     );
 
+    fireEvent.click(screen.getByRole("button", { name: "+ 1 run anterior" }));
     fireEvent.click(screen.getByRole("button", { name: "Editar run 1" }));
 
-    const platformSelect = screen.getByLabelText("Plataforma da run");
-    const pcOption = within(platformSelect).getByRole("option", {
-      name: "PC",
-    }) as HTMLOptionElement;
-    expect(pcOption.disabled).toBeFalsy();
-
-    fireEvent.change(platformSelect, { target: { value: "Switch" } });
-    fireEvent.click(screen.getByRole("button", { name: "100% / Platina" }));
-    fireEvent.click(screen.getByRole("button", { name: "Salvar Alterações" }));
+    escolher("Plataforma da run", "Switch");
+    escolher("Como você zerou", /100% \/ Platina/);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => {
       expect(updatedCalls).toHaveLength(1);
@@ -382,7 +378,7 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
 
     shouldFail = true;
     fireEvent.click(screen.getByRole("button", { name: "Editar run 1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Salvar Alterações" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /Não foi possível salvar a run/i
     );

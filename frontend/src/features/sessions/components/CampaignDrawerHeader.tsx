@@ -16,6 +16,10 @@ import {
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
 
+import { formatDurationCompact } from "../../../shared/lib/formatters";
+
+import { formatSlotDatePtBr } from "../lib/campaignDrawerHelpers";
+
 export interface CampaignDrawerHeaderProps {
   entry: ShelfEntryDto;
   slotCount: number;
@@ -53,28 +57,44 @@ export function CampaignDrawerHeader({
     Boolean
   );
 
-  const playedOn = entry.playedPlatform ?? entry.platform;
+  const playedRuns = (entry.runs ?? []).filter((run) => run.status !== "quero-jogar");
+  const completedYears = playedRuns.flatMap((run) => (run.status === "finalizados" && run.completedYear ? [run.completedYear] : []));
+  const milestones = [
+    completedYears.length ? `1ª vez zerado em ${Math.min(...completedYears)}` : null,
+    entry.lastSessionDate ? `último save em ${formatSlotDatePtBr(entry.lastSessionDate)}` : null,
+  ].filter((milestone) => milestone !== null);
+  const platformCounts = new Map<string, number>();
+  const banner = entry.bannerUrl;
+  for (const run of playedRuns) {
+    if (run.platform) platformCounts.set(run.platform, (platformCounts.get(run.platform) ?? 0) + 1);
+  }
 
   return (
     <>
       <div className="shrink-0 border-b border-white/[0.08] bg-[#111622] px-5 pb-4 pt-5">
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-hud-mono inline-flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-widest text-[#38BDF8]">
+          <div className={banner ? "relative -mx-5 -mt-5 flex h-36 items-start justify-between gap-2 px-5 pt-5 [text-shadow:0_1px_8px_rgb(0_0_0/0.9)]" : "flex items-center justify-between gap-2"}>
+            {banner && (
+              <>
+                <img src={banner} alt="" className="absolute inset-0 h-full w-full object-cover object-[center_25%]" />
+                <div className="absolute inset-0 bg-black/35" />
+              </>
+            )}
+            <span className="relative font-hud-mono inline-flex items-center gap-1.5 text-[0.625rem] font-semibold uppercase tracking-widest text-[#38BDF8]">
               <Ps2MemoryCardIcon className="h-3.5 w-3.5" />
               <span>Memory Card · Save Slots</span>
             </span>
 
             <Dialog.Close
               aria-label="Fechar gaveta de save slots"
-              className="rounded-lg border border-white/10 bg-[#161C2B] p-1.5 text-zinc-400 transition-colors hover:border-[#38BDF8]/50 hover:text-zinc-100"
+              className="relative rounded-lg border border-white/10 bg-[#161C2B] p-1.5 text-zinc-400 transition-colors hover:border-[#38BDF8]/50 hover:text-zinc-100"
             >
               <X className="h-4 w-4" />
             </Dialog.Close>
           </div>
 
-          <div className="flex items-start gap-4">
-            <div className="aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-md border border-white/15 bg-[#0B0F17] shadow-lg">
+          <div className="relative flex items-start gap-4">
+            <div className="aspect-[3/4] w-28 shrink-0 overflow-hidden rounded-md border border-white/15 bg-[#0B0F17] shadow-lg">
               {entry.coverUrl ? (
                 <img
                   src={entry.coverUrl}
@@ -94,24 +114,32 @@ export function CampaignDrawerHeader({
               </Dialog.Title>
               <p className="font-hud-mono flex flex-wrap items-center gap-x-2 text-[0.6875rem] text-zinc-400">
                 <span>{subtitleParts.join(" · ")}</span>
-                {playedOn && (
-                  <span className="inline-flex items-center gap-1.5 text-zinc-200">
-                    <PlatformIcon platform={playedOn} className="h-4 w-4 shrink-0 text-zinc-400" />
-                    {playedOn}
-                  </span>
-                )}
               </p>
               <Dialog.Description className="sr-only">
                 Linha do tempo cronológica de save slots e sessões da campanha.
               </Dialog.Description>
 
-              <div className="font-hud-mono flex items-center text-[0.625rem]">
-                <span
-                  className={`text-xs uppercase tracking-wider ${SHELF_STATUS_TEXT_CLASS[entry.status]}`}
-                >
+              {playedRuns.length > 0 ? (
+                <div className="font-hud-mono flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
+                  <p className="text-white">
+                    {playedRuns.length} {playedRuns.length === 1 ? "run" : "runs"}
+                    {entry.totalMinutes > 0 && ` · ${formatDurationCompact(entry.totalMinutes)} jogadas`}
+                  </p>
+                  <ul className="contents text-zinc-200">
+                    {[...platformCounts].map(([platform, count]) => (
+                      <li key={platform} className="inline-flex items-center gap-1.5 text-zinc-200">
+                        <PlatformIcon platform={platform} className="h-4 w-4 shrink-0 text-zinc-400" />
+                        {platform}: {count} {count === 1 ? "vez" : "vezes"}
+                      </li>
+                    ))}
+                  </ul>
+                  {milestones.map((milestone) => <p key={milestone} className="text-zinc-400">{milestone}</p>)}
+                </div>
+              ) : (
+                <p className={`font-hud-mono text-xs uppercase tracking-wider ${SHELF_STATUS_TEXT_CLASS[entry.status]}`}>
                   {statusMeta.shortLabel}
-                </span>
-              </div>
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -123,8 +151,8 @@ export function CampaignDrawerHeader({
             <button
               type="button"
               onClick={() => onOpenLogSession?.(entry)}
-              className={`hud-cut-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.6875rem] font-semibold text-[#06101A] hover:brightness-110 ${
-                entry.status === "pausados" ? "bg-[#FBBF24]" : "bg-[#38BDF8]"
+              className={`botao-principal inline-flex items-center gap-1.5 px-3 py-1.5 text-[0.6875rem] font-semibold ${
+                entry.status === "pausados" ? "[--cor:#fbbf24]" : "[--cor:#34d399]"
               }`}
             >
               {entry.status === "pausados" || entry.status === "quero-jogar" ? (
@@ -174,7 +202,7 @@ export function CampaignDrawerHeader({
           )}
         </div>
 
-        {slotCount > 1 && (
+        {slotCount > 1 && entry.status !== "finalizados" && (
           <button
             type="button"
             onClick={onToggleOrder}

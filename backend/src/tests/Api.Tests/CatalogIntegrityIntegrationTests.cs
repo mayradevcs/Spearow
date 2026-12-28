@@ -55,20 +55,48 @@ public class CatalogIntegrityIntegrationTests
     }
 
     [Test]
-    public async Task BackdatedSession_KeepsTheLatestCheckpoint_AndFutureDateIsRejected()
+    public async Task ClientDate_IsIgnored_AndTheSaveUsesTheServerClock()
     {
-        var now = DateTimeOffset.UtcNow;
-        static SessionPost Session(DateTimeOffset playedAt, string note) => new(
+        var before = DateTimeOffset.UtcNow;
+
+        var response = await _client.PostAsJsonAsync("/api/sessions", new SessionPost(
             IgdbId: 119133, Title: "Elden Ring", Slug: "elden-ring",
-            DurationMinutes: 60, PlayedAt: playedAt, CheckpointNote: note);
+            DurationMinutes: 60, PlayedAt: before.AddDays(-10), CheckpointNote: "nota"));
 
-        await _client.PostAsJsonAsync("/api/sessions", Session(now, "nota nova"));
-        var backdated = await _client.PostAsJsonAsync("/api/sessions", Session(now.AddDays(-10), "nota velha"));
-        var future = await _client.PostAsJsonAsync("/api/sessions", Session(now.AddDays(3), "do futuro"));
+        var created = await response.Content.ReadFromJsonAsync<LogSession.Response>();
+        Assert.That(created!.PlayedAt, Is.InRange(before, DateTimeOffset.UtcNow));
+    }
 
-        var created = await backdated.Content.ReadFromJsonAsync<LogSession.Response>();
-        Assert.That(created!.LastCheckpointNote, Is.EqualTo("nota nova"));
-        Assert.That(future.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    [Test]
+    public async Task Save_CanBeEditedOnlyInsideTheWindow()
+    {
+        var response = await _client.PostAsJsonAsync("/api/sessions", new SessionPost(
+            IgdbId: 119133, Title: "Elden Ring", Slug: "elden-ring", DurationMinutes: 60));
+        var created = await response.Content.ReadFromJsonAsync<LogSession.Response>();
+
+        var fresh = await _client.PutAsJsonAsync($"/api/sessions/{created!.SessionId}",
+            new { durationMinutes = 90, checkpointNote = "corrigida" });
+
+        Guid oldId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var saved = await db.GameSessions.SingleAsync(s => s.Id == created.SessionId);
+            var old = GameSession.Create(saved.UserId, saved.GameId, 60, DateTimeOffset.UtcNow - GameSession.EditWindow);
+            db.GameSessions.Add(old);
+            await db.SaveChangesAsync();
+            oldId = old.Id;
+        }
+
+        var late = await _client.PutAsJsonAsync($"/api/sessions/{oldId}",
+            new { durationMinutes = 90, checkpointNote = "reescrita" });
+
+        var timeline = await _client.GetFromJsonAsync<GetGameSessions.Response>($"/api/shelf/{created.GameId}/sessions");
+
+        Assert.That(timeline!.Sessions.Single(s => s.Id == created.SessionId).CanEdit, Is.True);
+        Assert.That(timeline.Sessions.Single(s => s.Id == oldId).CanEdit, Is.False);
+        Assert.That(fresh.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(late.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
     [TestCase("../x<b>")]

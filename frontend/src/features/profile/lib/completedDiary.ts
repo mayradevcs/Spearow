@@ -1,5 +1,6 @@
 import type { CampaignRun, ShelfEntryDto } from "../../../shared/api/types";
 import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
+import { porAno } from "../../../shared/lib/porAno";
 
 export interface DiaryRunEntry {
   entry: ShelfEntryDto;
@@ -20,7 +21,7 @@ export function buildDiaryYearGroups(shelf: ShelfEntryDto[]): DiaryYearGroup[] {
   const byYear = new Map<string, DiaryRunEntry[]>();
 
   for (const entry of shelf) {
-    const completedRuns = resolveCompletedRuns(entry);
+    const completedRuns = [...resolveCompletedRuns(entry)].sort(porAno);
     completedRuns.forEach((run, runIdx) => {
       const yearKey =
         run.completedYear && run.completedYear > 0

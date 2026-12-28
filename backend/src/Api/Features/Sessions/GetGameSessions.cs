@@ -1,6 +1,7 @@
 using Api.Endpoints;
 using System.Security.Claims;
 using Api.Features.Games;
+using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -17,7 +18,8 @@ public static class GetGameSessions
         DateTimeOffset PlayedAt,
         string? CheckpointNote,
         Guid? CampaignRunId = null,
-        long? DlcIgdbId = null);
+        long? DlcIgdbId = null,
+        bool CanEdit = false);
 
     public sealed record Response(
         Guid GameId,
@@ -46,6 +48,7 @@ public static class GetGameSessions
         ClaimsPrincipal user,
         AppDbContext db,
         ICatalogRefresh catalogRefresh,
+        TimeProvider timeProvider,
         CancellationToken ct)
     {
         var userId = EndpointHelpers.GetUserId(user);
@@ -92,7 +95,9 @@ public static class GetGameSessions
                 db.Dlcs.Where(d => d.Id == s.DlcId).Select(d => (long?)d.IgdbId).FirstOrDefault()))
             .ToListAsync(ct);
 
+        var now = timeProvider.GetUtcNow();
         var ordered = rawSessions
+            .Select(s => s with { CanEdit = GameSession.IsEditable(s.PlayedAt, now) })
             .OrderBy(s => s.PlayedAt)
             .ThenBy(s => s.Id)
             .ToList();
