@@ -1,0 +1,73 @@
+import { useCallback } from "react";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useOptionalAuth } from "../../../app/AuthContext";
+import { QUERY_KEYS } from "../../../shared/api/queryKeys";
+import type { BlocoId } from "../lib/profileLayout";
+
+export interface ProfileLayout {
+  hiddenBlocks: BlocoId[];
+  hiddenItems: string[];
+  pinnedPlatinums: string[];
+  highlightGameId: string | null;
+  highlightArtUrl: string | null;
+  highlightArtPosition: number;
+}
+
+export interface GameArt {
+  url: string;
+  thumbUrl: string;
+}
+
+const LAYOUT_KEY = [...QUERY_KEYS.profile, "layout"] as const;
+const SAVE_DELAY_MS = 500;
+const PADRAO: ProfileLayout = {
+  hiddenBlocks: [],
+  hiddenItems: [],
+  pinnedPlatinums: [],
+  highlightGameId: null,
+  highlightArtUrl: null,
+  highlightArtPosition: 50,
+};
+const NO_ART: GameArt[] = [];
+let pendingSave: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleSave(queryClient: QueryClient, put: () => Promise<unknown>) {
+  clearTimeout(pendingSave);
+  pendingSave = setTimeout(() => {
+    put().catch(() => queryClient.invalidateQueries({ queryKey: LAYOUT_KEY }));
+  }, SAVE_DELAY_MS);
+}
+
+export function useProfileLayout() {
+  const auth = useOptionalAuth();
+  const isAuthenticated = Boolean(auth?.isAuthenticated);
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: LAYOUT_KEY,
+    queryFn: () => auth!.apiClient.get<ProfileLayout>("/api/profile/layout"),
+    enabled: isAuthenticated,
+    staleTime: Infinity,
+  });
+
+  const save = useCallback(
+    (patch: Partial<ProfileLayout>) => {
+      const next = { ...(queryClient.getQueryData<ProfileLayout>(LAYOUT_KEY) ?? PADRAO), ...patch };
+      queryClient.setQueryData(LAYOUT_KEY, next);
+      if (auth?.isAuthenticated) scheduleSave(queryClient, () => auth.apiClient.put("/api/profile/layout", next));
+    },
+    [auth, queryClient]
+  );
+
+  return { layout: query.data ?? PADRAO, save };
+}
+
+export function useGameArt(gameId: string | null) {
+  const auth = useOptionalAuth();
+  const query = useQuery({
+    queryKey: [...QUERY_KEYS.profile, "art", gameId] as const,
+    queryFn: () => auth!.apiClient.get<GameArt[]>(`/api/profile/layout/art/${gameId}`),
+    enabled: Boolean(auth?.isAuthenticated && gameId),
+    staleTime: Infinity,
+  });
+  return query.data ?? NO_ART;
+}

@@ -24,6 +24,7 @@ services:
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Defina APP_PUBLIC_URL}
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:?Defina IGDB_CLIENT_ID}
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:?Defina IGDB_CLIENT_SECRET}
+      GRIDDB_API: ${GRIDDB_API:-}
       RESEND_API_KEY: ${RESEND_API_KEY:?Defina RESEND_API_KEY}
       RESEND_FROM: ${RESEND_FROM:?Defina RESEND_FROM com um domínio verificado no Resend}
       CatalogSeed__CsvPath: /app/seed/hltb-seed.csv

@@ -1,3 +1,4 @@
+using Infrastructure.ExternalApis.SteamGridDb;
 using System.Net;
 using System.Net.Sockets;
 using Api.Endpoints;
@@ -125,6 +126,12 @@ public static class ServiceCollectionExtensions
             {
                 options.ClientSecret = twitchClientSecret;
             }
+        });
+
+        services.AddHttpClient<IGameArtProvider, SteamGridDbArtProvider>(client =>
+        {
+            client.BaseAddress = new Uri("https://www.steamgriddb.com/api/v2/");
+            client.Timeout = TimeSpan.FromSeconds(10);
         });
 
         services.AddHttpClient<IgdbCatalogService>(client =>

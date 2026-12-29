@@ -137,6 +137,7 @@ DeleteSession.MapEndpoint(api);
 
 api.MapAnalyticsEndpoint();
 ProfileEndpoints.MapEndpoints(api);
+ProfileLayout.MapEndpoints(api);
 CompleteOnboarding.MapEndpoint(api);
 GetFriends.MapEndpoint(api);
 RemoveFriend.MapEndpoint(api);

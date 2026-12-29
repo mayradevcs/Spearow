@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Api.Features.Games;
+using Api.Features.Profile;
 using Application.Contracts;
 using Infrastructure.Data;
 using Infrastructure.Media;
@@ -14,12 +15,15 @@ public sealed partial class CatalogArtMirror(
     MediaStore media,
     ILogger<CatalogArtMirror> logger) : BackgroundService
 {
-    private const int MaxImageBytes = 5 * 1024 * 1024;
+    private const int MaxImageBytes = 15 * 1024 * 1024;
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(250);
 
     [GeneratedRegex(@"^https://images\.igdb\.com/igdb/image/upload/t_(cover_big|screenshot_big)/(\w+)\.jpg$")]
     private static partial Regex IgdbImage();
+
+    [GeneratedRegex(@"^https://cdn2\.steamgriddb\.com/hero/([\w-]+\.(?:png|jpg|jpeg|webp))$")]
+    private static partial Regex HeroImage();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -69,8 +73,13 @@ public sealed partial class CatalogArtMirror(
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var games = await db.Games.AsNoTracking().Select(g => new { g.CoverUrl, g.BannerUrl }).ToListAsync(ct);
 
+        var layouts = await db.Users.AsNoTracking()
+            .Where(u => u.ProfileLayout != null)
+            .Select(u => u.ProfileLayout)
+            .ToListAsync(ct);
         var wanted = games
             .SelectMany(g => new[] { g.CoverUrl, g.BannerUrl })
+            .Concat(layouts.Select(json => ProfileLayout.Read(json).HighlightArtUrl))
             .SelectMany(Copies)
             .DistinctBy(c => c.File)
             .ToList();
@@ -99,10 +108,14 @@ public sealed partial class CatalogArtMirror(
             await Task.Delay(Pause, ct);
         }
 
-        var folder = Path.Combine(media.RootPath, "igdb");
-        if (complete && Directory.Exists(folder))
+        if (!complete) return;
+
+        var keep = wanted.Select(c => c.File).ToHashSet();
+        foreach (var name in new[] { "igdb", "steamgrid" })
         {
-            var keep = wanted.Select(c => c.File).ToHashSet();
+            var folder = Path.Combine(media.RootPath, name);
+            if (!Directory.Exists(folder)) continue;
+
             foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
             {
                 if (!keep.Contains(file)) File.Delete(file);
@@ -112,6 +125,13 @@ public sealed partial class CatalogArtMirror(
 
     private IEnumerable<(string Source, string File)> Copies(string? url)
     {
+        var hero = HeroImage().Match(url ?? string.Empty);
+        if (hero.Success)
+        {
+            yield return (hero.Value, Path.Combine(media.RootPath, "steamgrid", hero.Groups[1].Value));
+            yield break;
+        }
+
         var match = IgdbImage().Match(url ?? string.Empty);
         if (!match.Success) yield break;
 

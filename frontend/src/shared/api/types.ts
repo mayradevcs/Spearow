@@ -531,6 +531,7 @@ export interface AnalyticsDto {
   genreDistribution: DistributionItemDto[];
   platformDistribution: DistributionItemDto[];
   sessionRhythm: DailyRhythmBarDto[];
+  sessionsByWeekday: number[];
   recentSessions: RecentSessionDto[];
   recommendation: RecommendationDto | null;
 }

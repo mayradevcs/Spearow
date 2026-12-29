@@ -52,5 +52,6 @@ public sealed record AnalyticsDto(
     IReadOnlyList<DistributionItemDto> GenreDistribution,
     IReadOnlyList<DistributionItemDto> PlatformDistribution,
     IReadOnlyList<DailyRhythmBarDto> SessionRhythm,
+    IReadOnlyList<int> SessionsByWeekday,
     IReadOnlyList<RecentSessionDto> RecentSessions,
     RecommendationDto? Recommendation);

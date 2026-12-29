@@ -60,6 +60,7 @@ public sealed partial class User
     public bool IsListedInDiscover { get; private set; } = true;
     public bool ShowActivityToFriends { get; private set; } = true;
     public bool AllowFriendRequests { get; private set; } = true;
+    public string? ProfileLayout { get; private set; }
     public FriendListVisibility FriendListVisibility { get; private set; }
     public DateTimeOffset? UsernameChangedAtUtc { get; private set; }
     public DateTimeOffset? UsernameChangeAvailableAtUtc =>
@@ -191,6 +192,12 @@ public sealed partial class User
         {
             UpdatedAtUtc = updatedAtUtc.Value.ToUniversalTime();
         }
+    }
+
+    public void SetProfileLayout(string layout, DateTimeOffset updatedAtUtc)
+    {
+        ProfileLayout = layout;
+        UpdatedAtUtc = updatedAtUtc.ToUniversalTime();
     }
 
     public void CompleteOnboarding(

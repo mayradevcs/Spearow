@@ -182,6 +182,9 @@ public static class AnalyticsCalculator
             .ToList();
 
         var recommendation = BuildRecommendation(shelf, catalog, genreDistribution);
+        var sessionsByWeekday = Enum.GetValues<DayOfWeek>()
+            .Select(day => timedLogs.Count(x => x.SessionDate.DayOfWeek == day))
+            .ToList();
 
         return new AnalyticsDto(
             today,
@@ -197,6 +200,7 @@ public static class AnalyticsCalculator
             genreDistribution,
             platformDistribution,
             sessionRhythm,
+            sessionsByWeekday,
             recentSessions,
             recommendation);
     }

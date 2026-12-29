@@ -34,6 +34,7 @@ export const EMPTY_ANALYTICS: AnalyticsDto = {
   yesterdaySummary: { date: "", totalMinutes: 0, gameTitles: [] },
   genreDistribution: [],
   platformDistribution: [],
+  sessionsByWeekday: [0, 0, 0, 0, 0, 0, 0],
   sessionRhythm: [],
   recentSessions: [],
   recommendation: null,

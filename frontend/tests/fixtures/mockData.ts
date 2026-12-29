@@ -255,6 +255,7 @@ export const mockAnalytics: AnalyticsDto = {
     { name: "Switch", gameCount: 1, totalMinutes: 1800, sharePct: 87 },
     { name: "PC", gameCount: 2, totalMinutes: 270, sharePct: 13 },
   ],
+  sessionsByWeekday: [0, 0, 0, 0, 0, 0, 0],
   sessionRhythm: [
     { date: "2026-11-27", label: "Ontem", totalMinutes: 120, heightPct: 100 },
     { date: "2026-11-28", label: "Hoje", totalMinutes: 90, heightPct: 75 },
