@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { Gamepad2 } from "lucide-react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { normalizeRunPlatform } from "../../../shared/constants/platforms";
@@ -11,7 +10,7 @@ export interface ProfileFavoritePlatformTagProps {
   serverCompletedCount?: number;
 }
 
-function countCompletedOnPlatform(shelf: ShelfEntryDto[], platform: string): number {
+export function countCompletedOnPlatform(shelf: ShelfEntryDto[], platform: string): number {
   const key = (value: string) =>
     (normalizeRunPlatform(value) ?? value).trim().toLowerCase();
   const target = key(platform);
@@ -23,19 +22,10 @@ function countCompletedOnPlatform(shelf: ShelfEntryDto[], platform: string): num
 
 export function ProfileFavoritePlatformTag({
   favoritePlatform,
-  shelf,
-  isOwner = true,
-  serverCompletedCount,
 }: ProfileFavoritePlatformTagProps) {
   const platform = favoritePlatform?.trim() || null;
-  const shelfCompletedCount = useMemo(
-    () => (platform ? countCompletedOnPlatform(shelf, platform) : 0),
-    [shelf, platform]
-  );
 
   if (!platform) return null;
-
-  const completedCount = serverCompletedCount ?? shelfCompletedCount;
 
   return (
     <div
@@ -47,11 +37,6 @@ export function ProfileFavoritePlatformTag({
       <span data-testid="profile-primary-platform-badge" className="font-semibold text-[#7DD3FC]">
         {platform}
       </span>
-      {(isOwner || serverCompletedCount !== undefined) && (
-        <span className="tabular-nums">
-          · {completedCount} {completedCount === 1 ? "jogo zerado" : "jogos zerados"}
-        </span>
-      )}
     </div>
   );
 }

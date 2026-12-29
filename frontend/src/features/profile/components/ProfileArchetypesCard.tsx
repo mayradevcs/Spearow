@@ -64,7 +64,7 @@ export function ProfileArchetypesCard({
 }: ProfileArchetypesCardProps) {
   const primary = archetypes?.primary ?? null;
   const primaryTone = resolveArchetypeRarityTone(primary?.rarity);
-  const secondary = archetypes?.secondary ?? [];
+  const secondary = archetypes?.secondary?.slice(0, 1) ?? [];
   const exampleGames = primary?.exampleGames?.slice(0, 4) ?? [];
   const minRequired = archetypes?.minimumCompletedRunsRequired ?? 3;
   const completedCount = archetypes?.completedRunsCount ?? 0;
@@ -72,7 +72,7 @@ export function ProfileArchetypesCard({
   return (
     <section
       data-testid="bento-archetypes"
-      className="relative flex min-w-0 flex-col gap-4 @min-[50rem]:col-start-2 @min-[50rem]:row-span-2 @min-[50rem]:row-start-1"
+      className="relative flex min-w-0 flex-col gap-5"
     >
       <SectionTitle titulo="Arquétipos" total={completedCount > 0 ? `${completedCount} ${completedCount === 1 ? "campanha zerada" : "campanhas zeradas"}` : undefined} />
 
@@ -190,7 +190,7 @@ export function ProfileArchetypesCard({
           </div>
 
           {secondary.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2 @min-[50rem]:grid-cols-1!">
+            <div className="grid gap-4 sm:grid-cols-2">
               {secondary.map((tag) => {
                 const tone = resolveArchetypeRarityTone(tag.rarity);
                 return (

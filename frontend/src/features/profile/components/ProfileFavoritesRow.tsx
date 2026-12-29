@@ -202,7 +202,7 @@ export function ProfileFavoritesRow({
         <div>
           <SectionTitle titulo="Favoritos" />
 
-          <div className="mt-4 grid max-w-[600px] grid-cols-3 gap-3 sm:gap-5 xl:max-w-none">
+          <div className="mt-4 grid max-w-[600px] grid-cols-3 gap-3 sm:gap-4 @min-[44rem]/coluna:max-w-[440px]">
             {slots.map((slot) => {
               const isFilled = Boolean(slot.title);
               const isEditable = Boolean(isOwner && onUpdateShowcase);

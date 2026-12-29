@@ -66,9 +66,9 @@ export function ProfileCompletedDiaryCard({
     <>
       <section
         data-testid="bento-recent-completed"
-        className="flex h-full min-h-0 flex-col gap-4 lg:absolute lg:inset-0"
+        className="flex h-full min-h-0 flex-col gap-5"
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-5">
           <SectionTitle titulo="Diário de Campanhas" total={totalDiaryRuns} para="/estante?status=zerado" />
 
           {isLoading ? (
@@ -108,7 +108,7 @@ export function ProfileCompletedDiaryCard({
                     </span>
                   </div>
                   {group.items.map((item) => (
-                    <DiaryListRow key={`${item.entry.id}-${item.run.id}`} item={item} onSelect={onOpenCampaignDrawer} compact />
+                    <DiaryListRow key={`${item.entry.id}-${item.run.id}`} item={item} onSelect={onOpenCampaignDrawer} />
                   ))}
                 </div>
               ))}

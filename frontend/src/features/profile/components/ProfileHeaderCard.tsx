@@ -1,4 +1,3 @@
-import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, SquarePen, MicOff } from "lucide-react";
 import type {
@@ -66,23 +65,6 @@ export function ProfileHeaderCard({
   const avatarSrc = (player.avatarUrl ?? "").trim();
 
   const primaryPlatform = player.favoritePlatform?.trim() || null;
-
-  const secondaryPlatforms = useMemo(() => {
-    const seen = new Set<string>();
-    if (primaryPlatform) {
-      seen.add(primaryPlatform.toLowerCase());
-    }
-    const list: string[] = [];
-    for (const plat of player.ownedPlatforms ?? []) {
-      const trimmed = plat?.trim();
-      if (!trimmed) continue;
-      const key = trimmed.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      list.push(trimmed);
-    }
-    return list;
-  }, [primaryPlatform, player.ownedPlatforms]);
 
   const recentPlayingNow = useMemo(
     () =>
@@ -154,10 +136,10 @@ export function ProfileHeaderCard({
                 </p>
               )}
 
-              {(primaryPlatform || secondaryPlatforms.length > 0) && (
+              {primaryPlatform && (
                 <div
                   className="font-hud-mono mt-2.5 flex flex-wrap items-center gap-1.5 [&_[data-testid=favorite-platform-card]]:bg-transparent [&_[data-testid=favorite-platform-card]]:px-0"
-                  aria-label="Plataformas do setup"
+                  aria-label="Plataforma favorita"
                 >
                   <ProfileFavoritePlatformTag
                     favoritePlatform={player.favoritePlatform}
@@ -165,15 +147,6 @@ export function ProfileHeaderCard({
                     isOwner={isOwner}
                     serverCompletedCount={favoritePlatformCompletedCount}
                   />
-                  {secondaryPlatforms.map((plat) => (
-                    <span
-                      key={plat}
-                      className="font-hud-mono inline-flex items-center gap-1.5 px-1.5 text-xs text-[#F8FAFC]"
-                    >
-                      <PlatformIcon platform={plat} className="h-4 w-4 text-slate-400" />
-                      {plat}
-                    </span>
-                  ))}
                 </div>
               )}
 

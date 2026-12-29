@@ -134,7 +134,7 @@ export function ProfilePage({
           className="-mt-8 mx-[calc(50%-50vw)] h-[260px] w-screen max-w-none select-none object-cover object-top sm:h-[360px] xl:h-[460px] 2xl:h-[520px] [mask-image:linear-gradient(to_bottom,black_35%,rgb(0_0_0/0.7)_55%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_83%,transparent_95%)]"
         />
       )}
-      <div className={`relative z-10 mx-auto max-w-4xl space-y-8 xl:mx-0 xl:[--lateral:max(12rem,calc(20.8vw-148px))] xl:ml-[calc(50%-50vw+var(--lateral))] xl:w-[calc(100vw-2*var(--lateral))] xl:max-w-none ${art ? "-mt-20" : ""}`}>
+      <div className={`relative z-10 mx-auto max-w-4xl space-y-8 lg:max-w-5xl xl:mx-0 xl:[--lateral:max(6rem,calc(20.8vw-148px))] xl:ml-[calc(50%-50vw+var(--lateral))] xl:w-[calc(100vw-2*var(--lateral))] xl:max-w-none ${art ? "-mt-20" : ""}`}>
         <ProfileHeaderCard
         player={player}
         progression={effectiveProgression}
@@ -188,6 +188,8 @@ export function ProfilePage({
                 onOpenCampaignDrawer={handleOpenDrawer}
               />
             }
+            favoritePlatform={player.favoritePlatform}
+            ownedPlatforms={player.ownedPlatforms}
             onOpenCampaignDrawer={handleOpenDrawer}
           />
         )}

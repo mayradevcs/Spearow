@@ -561,7 +561,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     });
   }, 15000);
 
-  test("exibe arquétipo principal, até 2 secundários com tooltip de Reason e estado Em calibração no card", () => {
+  test("exibe arquétipo principal, até 1 secundário com Reason e estado Em calibração no card", () => {
     const playerWithArchetypes: PlayerProfileDto = {
       ...mockPlayerProfile,
       archetypes: {
@@ -644,17 +644,13 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(examplesBlock).not.toHaveTextContent("Zerado");
 
     const secondaryChips = within(archetypesBlock).getAllByTestId("profile-archetype-secondary");
-    expect(secondaryChips).toHaveLength(2);
+    expect(secondaryChips).toHaveLength(1);
     expect(secondaryChips[0]).toHaveTextContent("Nostálgico");
     expect(secondaryChips[0]).toHaveTextContent("Raro");
     expect(secondaryChips[0]).toHaveTextContent(
       "3 de 10 zeradas (30%) são replays de campanhas."
     );
-    expect(secondaryChips[1]).toHaveTextContent("Retrô");
-    expect(secondaryChips[1]).toHaveTextContent("Incomum");
-    expect(secondaryChips[1]).toHaveTextContent(
-      "6 de 10 zeradas (60%) foram em plataformas clássicas."
-    );
+    expect(within(archetypesBlock).queryByText("Retrô")).not.toBeInTheDocument();
 
     const calibratingPlayer: PlayerProfileDto = {
       ...mockPlayerProfile,

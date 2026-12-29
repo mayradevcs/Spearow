@@ -68,7 +68,7 @@ export function CompletedDiaryModal({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80" />
         <Dialog.Content
           data-testid="completed-diary-modal"
-          className="fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-md border border-white/[0.12] bg-[#0D1017] focus:outline-none"
+          className="fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-md border border-white/[0.12] bg-[#0D1017] focus:outline-none"
         >
           <div className="shrink-0 space-y-3 border-b border-white/[0.08] bg-[#06070A]/90 px-5 py-4">
             <div className="flex items-start justify-between gap-3">
@@ -128,7 +128,7 @@ export function CompletedDiaryModal({
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto px-5 pb-3" style={{ scrollbarColor: "#3f3f46 transparent" }}>
             {filteredGroups.length === 0 ? (
               <div className="p-8 text-center text-xs text-zinc-400">
                 Nenhuma campanha encontrada com este filtro.
@@ -140,16 +140,14 @@ export function CompletedDiaryModal({
                     key={group.key}
                     data-testid={`diary-modal-group-${group.key}`}
                   >
-                    <div className="sticky top-0 z-10 flex items-center justify-between border-y border-white/[0.06] bg-[#131722] px-4 py-1.5 text-xs text-zinc-400">
-                      <span className="font-semibold text-zinc-200">
-                        {group.label}
-                      </span>
+                    <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-white/[0.14] bg-[#0D1017] pb-1.5 pt-3 text-[0.6875rem] text-slate-400">
+                      <span className="text-sm font-medium text-[#F8FAFC]">{group.label}</span>
                       <span className="tabular-nums">
                         {group.items.length}{" "}
                         {group.items.length === 1 ? "zerado" : "zerados"}
                       </span>
                     </div>
-                    <div>
+                    <div className="**:data-diary-preview-row:border-b **:data-diary-preview-row:border-white/[0.07]">
                       {group.items.map((item) => (
                         <DiaryListRow
                           key={`${item.entry.id}-${item.run.id}`}
