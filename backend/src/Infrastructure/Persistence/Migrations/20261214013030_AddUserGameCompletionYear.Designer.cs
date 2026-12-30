@@ -14,7 +14,6 @@ namespace Infrastructure.Persistence.Migrations
     [Migration("20261214013030_AddUserGameCompletionYear")]
     partial class AddUserGameCompletionYear
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

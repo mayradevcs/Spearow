@@ -37,6 +37,7 @@ public static class DatabaseExtensions
         {
             var dlcImporter = scope.ServiceProvider.GetRequiredService<DlcCatalogSeedImporter>();
             await dlcImporter.ImportAsync(Path.Combine(AppContext.BaseDirectory, "Data", "dlc-catalog.json"), ct);
+            await dlcImporter.ImportIgnoredAsync(Path.Combine(AppContext.BaseDirectory, "Data", "dlc-recusadas.json"), ct);
         }
 
         if (isDevelopment || isTesting)

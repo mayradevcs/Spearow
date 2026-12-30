@@ -14,7 +14,6 @@ namespace Infrastructure.Persistence.Migrations
     [Migration("20261218194647_RemoveAvatarColor")]
     partial class RemoveAvatarColor
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

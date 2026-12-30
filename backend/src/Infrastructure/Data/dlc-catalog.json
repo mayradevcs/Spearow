@@ -766,6 +766,7 @@
   {"igdbId": 183127, "parentIgdbId": 122611, "kind": "campaign", "name": "Terminator: Resistance - Annihilation Line", "coverUrl": "https://images.igdb.com/igdb/image/upload/t_cover_big/co49su.jpg", "releaseYear": 2021, "alsoIn": [146146]},
   {"igdbId": 404914, "parentIgdbId": 204634, "kind": "campaign", "name": "The Alters: Last Variable", "coverUrl": "https://images.igdb.com/igdb/image/upload/t_cover_big/coc6vz.jpg", "releaseYear": 2026},
   {"igdbId": 213148, "parentIgdbId": 133307, "kind": "campaign", "name": "The Ascent: Cyber Heist", "coverUrl": "https://images.igdb.com/igdb/image/upload/t_cover_big/co5710.jpg", "releaseYear": 2022},
+  {"igdbId": 103283, "parentIgdbId": 62151, "kind": "standalone", "name": "The Awesome Adventures of Captain Spirit", "coverUrl": "https://images.igdb.com/igdb/image/upload/t_cover_big/cobugo.jpg", "releaseYear": 2018},
   {"igdbId": 10343, "parentIgdbId": 244, "kind": "campaign", "name": "The Bureau: XCOM Declassified - Hangar 6 R&D", "coverUrl": "https://images.igdb.com/igdb/image/upload/t_cover_big/co93gg.jpg", "releaseYear": 2013},
   {"igdbId": 254275, "parentIgdbId": 141538, "kind": "campaign", "name": "The Callisto Protocol: Final Transmission", "coverUrl": "https://images.igdb.com/igdb/image/upload/t_cover_big/co6on3.jpg", "releaseYear": 2023},
   {"igdbId": 266387, "parentIgdbId": 152076, "kind": "campaign", "name": "The Chant: The Gloom Below", "coverUrl": "https://images.igdb.com/igdb/image/upload/t_cover_big/co7asg.jpg", "releaseYear": 2023},

@@ -9,6 +9,7 @@ import { shrinkImage } from "../../../shared/lib/shrinkImage";
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 
 const LABEL = "font-hud-mono text-[0.6875rem] uppercase leading-5 tracking-wider text-zinc-400";
+const MAX_BANNER_LENGTH = 450_000;
 const RELEASE_PLATFORMS = PROFILE_PLATFORMS.filter((p) => !["Emulador", "Portátil", "Retrô"].includes(p));
 const HOURS = [
   ["mainStoryHours", "História", "mainStoryMinutes"],
@@ -19,18 +20,20 @@ const HOURS = [
 interface CorrectGameFormProps {
   game: CatalogGameDto;
   direct: boolean;
+  onBannerPick: (url: string) => void;
   onBack: () => void;
   onClose: () => void;
 }
 
-export function CorrectGameForm({ game, direct, onBack, onClose }: CorrectGameFormProps) {
+export function CorrectGameForm({ game, direct, onBannerPick, onBack, onClose }: CorrectGameFormProps) {
   const { apiClient } = useAuth();
   const queryClient = useQueryClient();
   const initialHours = HOURS.map(([, , key]) => (game[key] ? String(Math.round(game[key] / 60)) : ""));
   const [hours, setHours] = useState(initialHours);
   const [platforms, setPlatforms] = useState<string[]>(game.officialPlatforms);
   const [cover, setCover] = useState<string>();
-  const [coverError, setCoverError] = useState(false);
+  const [banner, setBanner] = useState<string>();
+  const [imageError, setImageError] = useState(false);
   const [note, setNote] = useState("");
 
   const options = [...new Set<string>([...RELEASE_PLATFORMS, ...game.officialPlatforms])];
@@ -39,7 +42,7 @@ export function CorrectGameForm({ game, direct, onBack, onClose }: CorrectGameFo
   const changedHours = HOURS.flatMap(([field], i) =>
     Number(hours[i]) > 0 && hours[i] !== initialHours[i] ? [[field, Number(hours[i])] as const] : []
   );
-  const changed = changedHours.length + added.length + removed.length + (cover ? 1 : 0) > 0;
+  const changed = changedHours.length + added.length + removed.length + (cover ? 1 : 0) + (banner ? 1 : 0) > 0;
 
   const send = useMutation({
     mutationFn: () =>
@@ -49,6 +52,7 @@ export function CorrectGameForm({ game, direct, onBack, onClose }: CorrectGameFo
         addPlatforms: added,
         removePlatforms: removed,
         coverDataUrl: cover,
+        bannerDataUrl: banner,
         note: note.trim() || undefined,
       }),
     onSuccess: () =>
@@ -62,11 +66,25 @@ export function CorrectGameForm({ game, direct, onBack, onClose }: CorrectGameFo
   const chooseCover = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    setCoverError(false);
+    setImageError(false);
     try {
       setCover(await shrinkImage(file, 528, 704));
     } catch {
-      setCoverError(true);
+      setImageError(true);
+    }
+  };
+
+  const chooseBanner = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImageError(false);
+    try {
+      const full = await shrinkImage(file, 1600, 900);
+      const picked = full.length > MAX_BANNER_LENGTH ? await shrinkImage(file, 1280, 720) : full;
+      setBanner(picked);
+      onBannerPick(picked);
+    } catch {
+      setImageError(true);
     }
   };
 
@@ -98,6 +116,16 @@ export function CorrectGameForm({ game, direct, onBack, onClose }: CorrectGameFo
       </label>
 
       <div className="flex min-w-0 flex-col gap-4">
+        <div>
+          <p className={`${LABEL} mb-2`}>Banner</p>
+          <label className="group relative block h-24 cursor-pointer overflow-hidden rounded-sm border border-dashed border-[#8B5CF6]">
+            {(banner ?? game.bannerUrl) && <img src={banner ?? game.bannerUrl ?? undefined} alt="" className="h-full w-full object-cover object-[center_25%]" />}
+            <span className="font-hud-mono absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 bg-black/85 py-2 text-xs text-white group-hover:bg-[#8B5CF6]">
+              <ImageUp className="h-3.5 w-3.5" /> Trocar banner
+            </span>
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void chooseBanner(e)} />
+          </label>
+        </div>
         <div>
           <p className={`${LABEL} mb-1`}>Tempo para zerar</p>
           <div className="font-hud-mono flex flex-wrap gap-x-8 gap-y-2">
@@ -132,7 +160,7 @@ export function CorrectGameForm({ game, direct, onBack, onClose }: CorrectGameFo
         {!direct && (
           <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} aria-label="De onde veio a informação" placeholder="De onde veio a informação? (opcional)" className="border-b border-white/[0.12] bg-transparent py-2 text-sm text-white placeholder:text-zinc-500 focus:border-[#8B5CF6] focus:outline-none" />
         )}
-        {coverError && <p role="alert" className="text-sm text-rose-300">Não foi possível ler essa imagem.</p>}
+        {imageError && <p role="alert" className="text-sm text-rose-300">Não foi possível ler essa imagem.</p>}
         {send.error && <p role="alert" className="text-sm text-rose-300">{send.error.message}</p>}
 
         <div className="flex items-center justify-end gap-4">

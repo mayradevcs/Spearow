@@ -88,6 +88,28 @@ public class SuggestionIntegrationTests
             [.. (reject ?? []).Select(s => s.Id)]));
 
     [Test]
+    public async Task ApprovedBanner_ReplacesTheOldOne_AndTheCatalogCannotOverwriteIt()
+    {
+        var contributor = await UserAsync("ajuda.banner", UserRole.Contributor);
+        var admin = await UserAsync("chefe.banner", UserRole.Admin);
+
+        var sent = await Suggest(contributor, new(EldenRing, BannerDataUrl: Png));
+        Assert.That(sent.StatusCode, Is.EqualTo(HttpStatusCode.OK), await sent.Content.ReadAsStringAsync());
+        Assert.That((await Decide(admin, await Queue(admin))).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+
+        var game = await GameAsync();
+        var approved = game.BannerUrl;
+        game.UpdateMetadata(null, null, null, null, null, null, null, null, null, bannerUrl: "https://images.igdb.com/outro.jpg");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(approved, Does.StartWith("/api/media/banners/"));
+            Assert.That(game.BannerLocked, Is.True);
+            Assert.That(game.BannerUrl, Is.EqualTo(approved));
+        });
+    }
+
+    [Test]
     public async Task ContributorSuggests_AnotherAdminApproves()
     {
         var player = await UserAsync("jogador.um", UserRole.Player);

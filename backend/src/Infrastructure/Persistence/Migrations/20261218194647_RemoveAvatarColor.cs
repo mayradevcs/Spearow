@@ -4,10 +4,8 @@
 
 namespace Infrastructure.Persistence.Migrations
 {
-    /// <inheritdoc />
     public partial class RemoveAvatarColor : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
@@ -15,7 +13,6 @@ namespace Infrastructure.Persistence.Migrations
                 table: "Users");
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<int>(

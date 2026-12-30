@@ -16,11 +16,20 @@ describe("imagem que não carrega", () => {
     expect(image.hasAttribute("srcset")).toBe(false);
 
     fireEvent.error(image);
-    expect(image.getAttribute("src")).toBe("/api/media/igdb/cover_big/abc.jpg");
+    expect(image.getAttribute("src")).toBe("/api/media/igdb/cover_big/abc.webp");
     expect(image.dataset.broken).toBeUndefined();
 
     fireEvent.error(image);
     expect(image.getAttribute("src")).toStartWith("data:image/svg+xml");
+    expect(image.dataset.broken).toBe("true");
+  });
+
+  test("arte do SteamGridDB que falha é marcada como quebrada", () => {
+    render(<img alt="arte" src="https://cdn2.steamgriddb.com/hero/abc.png" />);
+    const image = screen.getByAltText("arte") as HTMLImageElement;
+
+    fireEvent.error(image);
+
     expect(image.dataset.broken).toBe("true");
   });
 });

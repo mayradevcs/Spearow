@@ -74,7 +74,8 @@ public sealed record GameCorrectionRequest(
     [MaxLength(20)] IReadOnlyList<string>? AddPlatforms = null,
     [MaxLength(20)] IReadOnlyList<string>? RemovePlatforms = null,
     [MaxLength(500_000)] string? CoverDataUrl = null,
-    [MaxLength(300)] string? Note = null);
+    [MaxLength(300)] string? Note = null,
+    [MaxLength(450_000)] string? BannerDataUrl = null);
 
 public sealed record CorrectionResultDto(bool Applied);
 

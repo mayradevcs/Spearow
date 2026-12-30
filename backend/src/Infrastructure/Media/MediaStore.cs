@@ -16,6 +16,11 @@ public sealed class MediaStore
     private const int MaxBannerDataUrlLength = 900_000;
     private const int MaxImageDataUrlLength = 500_000;
     private const int MaxSourceSide = 4096;
+    private const int ArtWidth = 1920;
+    private const int ArtQuality = 82;
+    public const string ArtPathPrefix = "/api/media/art/";
+    public const string DownloadClient = "artes";
+    public const int MaxDownloadBytes = 15 * 1024 * 1024;
     public const string CoverPathPrefix = "/api/media/covers/";
 
     public MediaStore(string rootPath)
@@ -36,6 +41,29 @@ public sealed class MediaStore
 
     public Task WriteBannerAsync(Guid artId, byte[] image, CancellationToken ct) =>
         WriteAsync(Path.Combine(RootPath, "banners", $"{artId:N}.webp"), image, ct);
+
+    public static byte[] EncodeArt(byte[] source)
+    {
+        using var data = SKData.CreateCopy(source);
+        using var codec = SKCodec.Create(data);
+        if (codec is null || codec.Info.Width > MaxSourceSide || codec.Info.Height > MaxSourceSide)
+        {
+            throw InvalidImage();
+        }
+
+        using var bitmap = SKBitmap.Decode(codec) ?? throw InvalidImage();
+        var scale = Math.Min(1f, (float)ArtWidth / bitmap.Width);
+        var info = new SKImageInfo(
+            Math.Max(1, (int)Math.Round(bitmap.Width * scale)), Math.Max(1, (int)Math.Round(bitmap.Height * scale)));
+        using var surface = SKSurface.Create(info);
+        using var image = SKImage.FromBitmap(bitmap);
+        surface.Canvas.DrawImage(image, SKRect.Create(info.Width, info.Height), new SKSamplingOptions(SKCubicResampler.Mitchell));
+        using var snapshot = surface.Snapshot();
+        using var encoded = snapshot.Encode(SKEncodedImageFormat.Webp, ArtQuality);
+        return encoded.ToArray();
+    }
+
+    public string ArtFile(string url) => Path.Combine(RootPath, "art", Path.GetFileName(url));
 
     private static byte[] Encode(string dataUrl, int width, int height, int maxLength = MaxImageDataUrlLength)
     {

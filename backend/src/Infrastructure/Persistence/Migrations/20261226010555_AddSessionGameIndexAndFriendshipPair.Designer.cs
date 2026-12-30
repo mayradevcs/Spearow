@@ -14,7 +14,6 @@ namespace Infrastructure.Persistence.Migrations
     [Migration("20261226010555_AddSessionGameIndexAndFriendshipPair")]
     partial class AddSessionGameIndexAndFriendshipPair
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

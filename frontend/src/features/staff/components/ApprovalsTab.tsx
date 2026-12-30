@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { formatAccountDateTimePtBr } from "../../../shared/lib/formatters";
 import { useDecideSuggestions, useSuggestions, type SuggestionDto, type SuggestionField } from "../api";
 import { groupBy, groupByGame } from "../lib/groupBy";
+import { BannerPeek, type BannerPeekProps } from "./BannerPeek";
 
 const COVER = "aspect-[3/4] w-24 shrink-0 self-start rounded-md object-cover [clip-path:polygon(0_0,calc(100%-10px)_0,100%_10px,100%_100%,10px_100%,0_calc(100%-10px))] sm:w-28";
 const TABS = ["Pendentes", "Aprovadas", "Recusadas", "Histórico"] as const;
@@ -13,8 +14,11 @@ const FIELD_LABEL: Record<SuggestionField, string> = {
   PlatformAdd: "Plataforma",
   PlatformRemove: "Plataforma",
   Cover: "Capa",
+  Banner: "Banner",
 };
+const WIDE = "aspect-video w-full rounded-sm object-cover";
 
+const isImage = (field: SuggestionField) => field === "Cover" || field === "Banner";
 const isPlatform = (field: SuggestionField) => field === "PlatformAdd" || field === "PlatformRemove";
 const hours = (minutes: string | null) => (minutes ? `${Math.round(Number(minutes) / 60)}h` : "vazio");
 const valueLabel = (s: SuggestionDto) =>
@@ -84,6 +88,7 @@ function PendingGame({ group, isOwner }: { group: SuggestionDto[]; isOwner: bool
       })
     )
   );
+  const [peek, setPeek] = useState<{ place: BannerPeekProps["place"]; banner: string }>();
   const chosen = decisions.filter((d) => choices[d.key]).length;
 
   const send = (accept: boolean) => {
@@ -113,25 +118,47 @@ function PendingGame({ group, isOwner }: { group: SuggestionDto[]; isOwner: bool
             <div key={key} className="space-y-1.5">
               <p className="font-hud-mono text-xs text-zinc-400">
                 {FIELD_LABEL[field]}
-                {!isPlatform(field) && field !== "Cover" && <span className="text-zinc-500"> · hoje {hours(currentValue)}</span>}
+                {!isPlatform(field) && !isImage(field) && <span className="text-zinc-500"> · hoje {hours(currentValue)}</span>}
                 {rows.some((s) => !isPlatform(field) && s.oldValue !== s.currentValue) && <span className="text-amber-300"> · mudou depois do envio</span>}
                 {options.length > 1 && <span className="text-amber-300"> · valores diferentes, escolha um</span>}
               </p>
-              <div className="flex flex-wrap gap-1">
+              <div className={field === "Banner" ? "grid gap-4 sm:grid-cols-2" : "flex flex-wrap gap-1"}>
+                {field === "Banner" && (
+                  <figure className="px-3 py-2">
+                    {currentValue ? <img src={currentValue} alt="Banner de hoje" className={WIDE} /> : <p className="flex aspect-video items-center justify-center bg-white/[0.04] text-xs text-zinc-500">Sem banner</p>}
+                    <figcaption className="font-hud-mono text-[0.6875rem] text-zinc-500">hoje</figcaption>
+                  </figure>
+                )}
                 {options.map((option) => {
                   const first = option[0]!;
                   const marked = choices[key] === first.newValue;
                   return (
                     <button key={first.id} type="button" aria-pressed={marked} onClick={() => setChoices((c) => ({ ...c, [key]: marked ? undefined : first.newValue }))} className={`hud-cut-sm font-hud-mono px-3 py-2 text-left ${marked ? "bg-[#8B5CF6] text-white" : "bg-white/[0.05] text-zinc-400 hover:text-white"}`}>
-                      {field === "Cover" ? <img src={first.newValue} alt="Capa sugerida" className="aspect-[3/4] w-20 object-cover" /> : <span className="block text-base font-semibold">{valueLabel(first)}</span>}
+                      {field === "Cover" ? (
+                        <img src={first.newValue} alt="Capa sugerida" className="aspect-[3/4] w-20 object-cover" />
+                      ) : field === "Banner" ? (
+                        <img src={first.newValue} alt="Banner sugerido" className={WIDE} />
+                      ) : (
+                        <span className="block text-base font-semibold">{valueLabel(first)}</span>
+                      )}
                       <span className="block text-[0.6875rem] opacity-80">{option.map((s) => `@${s.authorUsername}`).join(", ")}</span>
                     </button>
                   );
                 })}
               </div>
+              {field === "Banner" && (
+                <div className="flex gap-5 pt-1">
+                  {([["catalog", "Ver no catálogo"], ["shelf", "Ver na estante"]] as const).map(([place, label]) => (
+                    <button key={place} type="button" onClick={() => setPeek({ place, banner: choices[key] ?? options[0]![0]!.newValue })} className="font-hud-mono text-xs text-[#C4B5FD] hover:text-white">
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}
+        {peek && <BannerPeek {...peek} title={gameTitle} coverUrl={gameCoverUrl} onClose={() => setPeek(undefined)} />}
 
         <ul className="font-hud-mono space-y-0.5 text-xs text-zinc-500">
           {submissions.map(([s]) => (
@@ -162,6 +189,7 @@ function DecidedEntry({ rows }: { rows: SuggestionDto[] }) {
   const first = rows[0]!;
   const approved = first.status === "Approved";
   const cover = rows.find((s) => s.field === "Cover");
+  const banner = rows.find((s) => s.field === "Banner");
 
   return (
     <li className="linha-some flex gap-5 py-5 first:pt-0">
@@ -180,8 +208,15 @@ function DecidedEntry({ rows }: { rows: SuggestionDto[] }) {
           </p>
           {first.note && <p className="text-sm text-zinc-400">“{first.note}”</p>}
         </div>
+        {banner && (
+          <div className="flex items-center gap-3">
+            {banner.oldValue && <img src={banner.oldValue} alt="Banner anterior" className="aspect-video w-full max-w-60 rounded-sm object-cover" />}
+            <ArrowRight aria-label="trocar por" className="h-5 w-5 shrink-0 text-[#C4B5FD]" />
+            <img src={banner.newValue} alt="Banner sugerido" className="aspect-video w-full max-w-60 rounded-sm object-cover" />
+          </div>
+        )}
         <dl className="font-hud-mono flex flex-wrap gap-x-10 gap-y-2">
-          {rows.filter((s) => s.field !== "Cover").map((s) => (
+          {rows.filter((s) => !isImage(s.field)).map((s) => (
             <div key={s.id}>
               <dd className="flex items-baseline gap-2 text-lg text-white">
                 {!isPlatform(s.field) && <s className="text-sm text-zinc-500">{hours(s.oldValue)}</s>}

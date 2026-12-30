@@ -1,0 +1,21 @@
+[data-bloco] { position: relative; min-width: 0; }
+[data-diario-lista] [data-diary-preview-row] { height: 76px; flex-shrink: 0; }
+[data-diario-lista] [data-diary-preview-row] > div:nth-child(2) { width: 2.875rem; height: 4.3125rem; }
+[data-diario-lista] [data-diary-preview-row]:not(:last-child) { border-bottom: 1px solid rgb(255 255 255 / 0.07); }
+[data-favoritos] section > div > div:last-child { max-width: none !important; }
+[data-favoritos="deitados"] section > div > div:last-child { gap: 1.5rem; }
+[data-favoritos="deitados"] section > div > div:last-child > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 1rem; }
+[data-favoritos="deitados"] section > div > div:last-child > div > :nth-child(1) { grid-column: 2; margin: 0.75rem 0 0; }
+[data-favoritos="deitados"] section > div > div:last-child > div > :nth-child(2) { grid-column: 1; grid-row: 1 / 3; }
+[data-favoritos="deitados"] section > div > div:last-child > div > :nth-child(3) { grid-column: 2; }
+[data-arquetipos] [data-testid="bento-archetype-examples"] { max-width: 300px !important; }
+[data-arquetipos="em-pe"] [data-testid="bento-archetypes"] > div:last-child > div:last-child { grid-template-columns: minmax(0, 1fr); }
+[data-arquetipos="deitado"] [data-testid="bento-archetypes"] > div:last-child { display: flex; flex-direction: row; justify-content: flex-start; gap: 2rem; align-items: flex-start; }
+[data-arquetipos="deitado"] [data-testid="bento-archetypes"] > div:last-child > *, [data-arquetipos="deitado"] [data-testid="bento-archetype-primary"] > * { flex: 1 1 0; min-width: 0; }
+[data-arquetipos="deitado"] [data-testid="bento-archetypes"] > div:last-child > div:last-child { grid-template-columns: minmax(0, 1fr); }
+[data-arquetipos="meio"] [data-testid="bento-archetypes"] > div:last-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2rem; }
+[data-arquetipos="meio"] [data-testid="bento-archetypes"] > div:last-child > :last-child:not([data-testid="bento-archetype-primary"]) { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); }
+[data-editavel] { position: relative; outline: 1px dashed #8B5CF6; outline-offset: 10px; }
+[data-automatico] { opacity: 0.45; pointer-events: none; }
+[data-campo] { background: transparent; border: 0; border-bottom: 1px dashed #8B5CF6; outline: none; width: 100%; }
+[data-campo]:focus { border-bottom-style: solid; }

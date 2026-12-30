@@ -70,6 +70,18 @@ public sealed class Dlc
     public void LinkVersions(IEnumerable<long> igdbIds) =>
         AlsoInIgdbIds = [.. igdbIds.Where(id => id > 0 && id != ParentIgdbId).Distinct().Order()];
 
+    public static string FitName(string name)
+    {
+        var clean = name.Trim();
+        return clean.Length > MaxNameLength ? clean[..MaxNameLength] : clean;
+    }
+
+    public void Refresh(string name, string? coverUrl)
+    {
+        if (!string.IsNullOrWhiteSpace(name)) Name = FitName(name);
+        if (coverUrl is not null) CoverUrl = coverUrl;
+    }
+
     public void Hide() => IsHidden = true;
 
     public void Show() => IsHidden = false;

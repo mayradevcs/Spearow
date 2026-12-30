@@ -13,17 +13,15 @@ public sealed partial class CatalogArtMirror(
     IServiceScopeFactory scopeFactory,
     IHttpClientFactory httpClientFactory,
     MediaStore media,
+    TimeProvider timeProvider,
     ILogger<CatalogArtMirror> logger) : BackgroundService
 {
-    private const int MaxImageBytes = 15 * 1024 * 1024;
+    private static readonly TimeSpan ArtGrace = TimeSpan.FromHours(1);
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(250);
 
     [GeneratedRegex(@"^https://images\.igdb\.com/igdb/image/upload/t_(cover_big|screenshot_big)/(\w+)\.jpg$")]
     private static partial Regex IgdbImage();
-
-    [GeneratedRegex(@"^https://cdn2\.steamgriddb\.com/hero/([\w-]+\.(?:png|jpg|jpeg|webp))$")]
-    private static partial Regex HeroImage();
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -79,21 +77,17 @@ public sealed partial class CatalogArtMirror(
             .ToListAsync(ct);
         var wanted = games
             .SelectMany(g => new[] { g.CoverUrl, g.BannerUrl })
-            .Concat(layouts.Select(json => ProfileLayout.Read(json).HighlightArtUrl))
             .SelectMany(Copies)
             .DistinctBy(c => c.File)
             .ToList();
 
-        using var client = httpClientFactory.CreateClient();
-        client.Timeout = TimeSpan.FromSeconds(20);
-        client.MaxResponseContentBufferSize = MaxImageBytes;
+        using var client = httpClientFactory.CreateClient(MediaStore.DownloadClient);
 
-        var complete = true;
         foreach (var copy in wanted.Where(c => !File.Exists(c.File)))
         {
             try
             {
-                await media.WriteAsync(copy.File, await client.GetByteArrayAsync(copy.Source, ct), ct);
+                await media.WriteAsync(copy.File, MediaStore.EncodeArt(await client.GetByteArrayAsync(copy.Source, ct)), ct);
             }
             catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
             {
@@ -101,37 +95,36 @@ public sealed partial class CatalogArtMirror(
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                complete = false;
                 logger.LogWarning(ex, "Não foi possível copiar {Source}.", copy.Source);
             }
 
             await Task.Delay(Pause, ct);
         }
 
-        if (!complete) return;
-
-        var keep = wanted.Select(c => c.File).ToHashSet();
-        foreach (var name in new[] { "igdb", "steamgrid" })
+        var chosen = layouts
+            .Select(ProfileLayout.Read)
+            .SelectMany(l => new[] { l.HighlightArtUrl, l.HeaderArtUrl })
+            .OfType<string>()
+            .Where(url => url.StartsWith(MediaStore.ArtPathPrefix, StringComparison.Ordinal))
+            .Select(media.ArtFile);
+        var keep = wanted.Select(c => c.File).Concat(chosen).ToHashSet();
+        foreach (var name in new[] { "igdb", "steamgrid", "art" })
         {
             var folder = Path.Combine(media.RootPath, name);
             if (!Directory.Exists(folder)) continue;
 
             foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
             {
-                if (!keep.Contains(file)) File.Delete(file);
+                if (keep.Contains(file)) continue;
+                if (name == "art" && File.GetLastWriteTimeUtc(file) > timeProvider.GetUtcNow().UtcDateTime - ArtGrace) continue;
+
+                File.Delete(file);
             }
         }
     }
 
     private IEnumerable<(string Source, string File)> Copies(string? url)
     {
-        var hero = HeroImage().Match(url ?? string.Empty);
-        if (hero.Success)
-        {
-            yield return (hero.Value, Path.Combine(media.RootPath, "steamgrid", hero.Groups[1].Value));
-            yield break;
-        }
-
         var match = IgdbImage().Match(url ?? string.Empty);
         if (!match.Success) yield break;
 
@@ -141,7 +134,7 @@ public sealed partial class CatalogArtMirror(
         {
             yield return (
                 $"https://images.igdb.com/igdb/image/upload/t_{target}/{imageId}.jpg",
-                Path.Combine(media.RootPath, "igdb", target, $"{imageId}.jpg"));
+                Path.Combine(media.RootPath, "igdb", target, $"{imageId}.webp"));
         }
     }
 }

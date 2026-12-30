@@ -179,7 +179,7 @@ export function useTextCheck(field: CheckedField, text: string) {
   });
 }
 
-export type SuggestionField = "MainStory" | "Explorer" | "Completionist" | "PlatformAdd" | "PlatformRemove" | "Cover";
+export type SuggestionField = "MainStory" | "Explorer" | "Completionist" | "PlatformAdd" | "PlatformRemove" | "Cover" | "Banner";
 
 export interface SuggestionDto {
   id: string;
@@ -214,6 +214,31 @@ export function useDecideSuggestions() {
     (input: { approve: { id: string; currentValue: string | null }[]; reject: string[] }) =>
       apiClient.post("/api/staff/suggestions/decide", input),
     [QUERY_KEYS.catalog, QUERY_KEYS.discoverGames, QUERY_KEYS.shelf]
+  );
+}
+
+export interface QueuedDlc {
+  igdbId: number;
+  parentIgdbId: number;
+  parentTitle: string | null;
+  name: string;
+  coverUrl: string | null;
+}
+
+export function useDlcQueue(enabled = true) {
+  const { apiClient } = useAuth();
+  return useQuery({
+    queryKey: [...QUERY_KEYS.staff, "dlc-queue"],
+    queryFn: () => apiClient.get<QueuedDlc[]>("/api/staff/catalog/queue"),
+    enabled,
+  });
+}
+
+export function useDecideDlcQueue() {
+  const { apiClient } = useAuth();
+  return useStaffMutation(
+    (input: { igdbIds: number[]; listed: boolean }) => apiClient.post("/api/staff/catalog/queue", input),
+    [QUERY_KEYS.catalog, QUERY_KEYS.shelf]
   );
 }
 

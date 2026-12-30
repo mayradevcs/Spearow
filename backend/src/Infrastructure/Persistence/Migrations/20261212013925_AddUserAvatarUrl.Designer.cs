@@ -14,7 +14,6 @@ namespace Infrastructure.Persistence.Migrations
     [Migration("20261212013925_AddUserAvatarUrl")]
     partial class AddUserAvatarUrl
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

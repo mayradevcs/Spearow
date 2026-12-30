@@ -14,7 +14,6 @@ namespace Infrastructure.Persistence.Migrations
     [Migration("20261215120000_AddUserAccountTimestamps")]
     partial class AddUserAccountTimestamps
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

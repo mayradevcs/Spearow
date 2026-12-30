@@ -122,7 +122,7 @@ public sealed class CatalogRefreshQueue(
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(dto?.BannerUrl) && dto.BannerUrl != game.BannerUrl)
+            if (!game.BannerLocked && !string.IsNullOrWhiteSpace(dto?.BannerUrl) && dto.BannerUrl != game.BannerUrl)
             {
                 game.UpdateMetadata(
                     coverUrl: null,

@@ -269,6 +269,9 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("BannerLocked")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("BannerUrl")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
@@ -519,6 +522,19 @@ namespace Infrastructure.Persistence.Migrations
                     b.ToTable("HomeHighlights");
                 });
 
+            modelBuilder.Entity("Domain.Entities.IgnoredDlc", b =>
+                {
+                    b.Property<long>("IgdbId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("CreatedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("IgdbId");
+
+                    b.ToTable("IgnoredDlcs", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.KnownDevice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -601,6 +617,37 @@ namespace Infrastructure.Persistence.Migrations
                     b.HasIndex("RecipientUserId", "IsRead", "CreatedAtUtc");
 
                     b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("Domain.Entities.PendingDlc", b =>
+                {
+                    b.Property<long>("IgdbId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CoverUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("CreatedAtUtc")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ParentIgdbId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("ReleaseYear")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("IgdbId");
+
+                    b.ToTable("PendingDlcs", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.RefreshToken", b =>

@@ -4,8 +4,10 @@ using Api.Endpoints;
 using Application.Abstractions;
 using Application.Contracts;
 using Domain.Enums;
+using Domain.Exceptions;
 using Infrastructure.Data;
 using Infrastructure.ExternalApis.SteamGridDb;
+using Infrastructure.Media;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +16,7 @@ namespace Api.Features.Profile;
 public static class ProfileLayout
 {
     private const int MaxPinnedPlatinums = 6;
+    private static readonly SemaphoreSlim Conversion = new(1, 1);
 
     private static readonly HashSet<string> Blocks =
         ["favoritos", "destaques", "diario", "arquetipos", "quero", "telemetria"];
@@ -46,8 +49,12 @@ public static class ProfileLayout
         ProfileLayoutDto request,
         ClaimsPrincipal principal,
         AppDbContext db,
+        MediaStore media,
+        IHttpClientFactory httpClientFactory,
+        ILoggerFactory loggerFactory,
         TimeProvider timeProvider,
-        CancellationToken ct)
+        CancellationToken ct,
+        bool publish = false)
     {
         var userId = EndpointHelpers.GetUserId(principal);
         var player = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
@@ -64,10 +71,34 @@ public static class ProfileLayout
             ? await CompletedGameAsync(db, userId, gameId, ct)
             : null;
         var artUrl = highlight is null ? null : request.HighlightArtUrl;
-        if (artUrl is not null && artUrl != FullBanner(highlight!.BannerUrl)
-            && !artUrl.StartsWith(SteamGridDbArtProvider.ImageHost, StringComparison.Ordinal))
+        var header = request.HeaderGameId is { } headerId && headerId == player.FavoriteGameId
+            ? await db.Games.AsNoTracking().Where(g => g.Id == headerId).Select(g => new { g.BannerUrl }).FirstOrDefaultAsync(ct)
+            : null;
+        var headerUrl = header is null ? null : request.HeaderArtUrl;
+
+        var stored = Read(player.ProfileLayout);
+        if (artUrl is not null && artUrl == stored.HighlightArtUrl && !IsAllowedArt(artUrl, highlight!.BannerUrl, media))
         {
-            return TypedResults.BadRequest("Arte de destaque inválida.");
+            artUrl = null;
+        }
+
+        if (headerUrl is not null && headerUrl == stored.HeaderArtUrl && !IsAllowedArt(headerUrl, header!.BannerUrl, media))
+        {
+            headerUrl = null;
+        }
+
+        if (artUrl is not null && !IsAllowedArt(artUrl, highlight!.BannerUrl, media)
+            || headerUrl is not null && !IsAllowedArt(headerUrl, header!.BannerUrl, media))
+        {
+            return TypedResults.BadRequest("Arte inválida.");
+        }
+
+        if (publish)
+        {
+            using var client = httpClientFactory.CreateClient(MediaStore.DownloadClient);
+            var logger = loggerFactory.CreateLogger(nameof(ProfileLayout));
+            artUrl = await PublishArtAsync(artUrl, client, media, timeProvider, logger, ct);
+            headerUrl = await PublishArtAsync(headerUrl, client, media, timeProvider, logger, ct);
         }
 
         var layout = new ProfileLayoutDto(
@@ -76,7 +107,12 @@ public static class ProfileLayout
             request.PinnedPlatinums.Distinct().ToList(),
             highlight is null ? null : request.HighlightGameId,
             artUrl,
-            Math.Clamp(request.HighlightArtPosition, 0, 100));
+            Math.Clamp(request.HighlightArtPosition, 0, 100))
+        {
+            HeaderGameId = header is null ? null : request.HeaderGameId,
+            HeaderArtUrl = headerUrl,
+            HeaderArtPosition = Math.Clamp(request.HeaderArtPosition, 0, 100),
+        };
 
         player.SetProfileLayout(JsonSerializer.Serialize(layout, Json), timeProvider.GetUtcNow());
         await db.SaveChangesAsync(ct);
@@ -90,7 +126,12 @@ public static class ProfileLayout
         IGameArtProvider artProvider,
         CancellationToken ct)
     {
-        var game = await CompletedGameAsync(db, EndpointHelpers.GetUserId(principal), gameId, ct);
+        var userId = EndpointHelpers.GetUserId(principal);
+        var game = await CompletedGameAsync(db, userId, gameId, ct)
+            ?? await db.Games.AsNoTracking()
+                .Where(g => g.Id == gameId && db.Users.Any(u => u.Id == userId && u.FavoriteGameId == gameId))
+                .Select(g => new CompletedGame(g.Title, g.ReleaseYear, g.BannerUrl))
+                .FirstOrDefaultAsync(ct);
         if (game is null) return TypedResults.NotFound();
 
         var heroes = await artProvider.GetHeroesAsync(game.Title, game.ReleaseYear, ct);
@@ -100,6 +141,52 @@ public static class ProfileLayout
         }
 
         return TypedResults.Ok(heroes);
+    }
+
+    private static bool IsAllowedArt(string url, string? bannerUrl, MediaStore media) =>
+        url == FullBanner(bannerUrl)
+        || url.StartsWith(SteamGridDbArtProvider.ImageHost, StringComparison.Ordinal)
+        || url == MediaStore.ArtPathPrefix + Path.GetFileName(url) && File.Exists(media.ArtFile(url));
+
+    private static async Task<string?> PublishArtAsync(
+        string? url, HttpClient client, MediaStore media, TimeProvider timeProvider, ILogger logger, CancellationToken ct)
+    {
+        if (url is null || !Uri.TryCreate(url, UriKind.Absolute, out var source)
+            || source.Scheme != Uri.UriSchemeHttps
+            || !(source.Host == "images.igdb.com"
+                || source.Host == "cdn2.steamgriddb.com" && source.AbsolutePath.StartsWith("/hero/", StringComparison.Ordinal)))
+        {
+            return url;
+        }
+
+        var local = $"{MediaStore.ArtPathPrefix}{Path.GetFileNameWithoutExtension(source.AbsolutePath)}.webp";
+        var file = media.ArtFile(local);
+        try
+        {
+            if (File.Exists(file))
+            {
+                File.SetLastWriteTimeUtc(file, timeProvider.GetUtcNow().UtcDateTime);
+                return local;
+            }
+
+            var original = await client.GetByteArrayAsync(source, ct);
+            await Conversion.WaitAsync(ct);
+            try
+            {
+                await media.WriteAsync(file, MediaStore.EncodeArt(original), ct);
+            }
+            finally
+            {
+                Conversion.Release();
+            }
+
+            return local;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or DomainException or IOException && !ct.IsCancellationRequested)
+        {
+            logger.LogWarning(ex, "Não foi possível converter a arte {Source}.", source);
+            return url;
+        }
     }
 
     private sealed record CompletedGame(string Title, int ReleaseYear, string? BannerUrl);

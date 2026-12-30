@@ -39,6 +39,7 @@ public static class SuggestionEndpoints
                 Suggestion = s,
                 g.Title,
                 g.CoverUrl,
+                g.BannerUrl,
                 g.MainStoryMinutes,
                 g.ExplorerMinutes,
                 g.CompletionistMinutes
@@ -55,7 +56,7 @@ public static class SuggestionEndpoints
                 r.Suggestion.OldValue,
                 r.Suggestion.NewValue,
                 GameCorrections.CurrentValue(
-                    r.Suggestion.Field, r.MainStoryMinutes, r.ExplorerMinutes, r.CompletionistMinutes, r.CoverUrl),
+                    r.Suggestion.Field, r.MainStoryMinutes, r.ExplorerMinutes, r.CompletionistMinutes, r.CoverUrl, r.BannerUrl),
                 r.Suggestion.AuthorUsername,
                 r.Suggestion.AuthorId == userId,
                 r.Suggestion.Note,

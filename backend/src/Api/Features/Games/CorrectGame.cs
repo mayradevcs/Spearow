@@ -70,6 +70,14 @@ public static class CorrectGame
                 changes.Add(new Change(SuggestionField.Cover, game.CoverUrl, MediaStore.CoverUrl(coverId), coverId));
             }
 
+            byte[]? banner = null;
+            if (!string.IsNullOrEmpty(request.BannerDataUrl))
+            {
+                banner = MediaStore.EncodeBanner(request.BannerDataUrl);
+                var bannerId = Guid.CreateVersion7();
+                changes.Add(new Change(SuggestionField.Banner, game.BannerUrl, MediaStore.BannerUrl(bannerId), bannerId));
+            }
+
             if (changes.Count == 0)
             {
                 return TypedResults.BadRequest("Nada mudou em relação ao que o jogo já tem.");
@@ -97,6 +105,11 @@ public static class CorrectGame
             if (cover is not null)
             {
                 await media.WriteCoverAsync(rows.Single(r => r.Field == SuggestionField.Cover).Id, cover, ct);
+            }
+
+            if (banner is not null)
+            {
+                await media.WriteBannerAsync(rows.Single(r => r.Field == SuggestionField.Banner).Id, banner, ct);
             }
 
             await db.SaveChangesAsync(ct);

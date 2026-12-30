@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { fireEvent, render as renderBare, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render as renderBare, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
+import { AuthProvider } from "../../src/app/AuthContext";
 import { MemoryRouter } from "react-router";
 import { QueryProvider } from "../../src/app/QueryProvider";
 import { ProfilePage } from "../../src/features/profile/ProfilePage";
+import { useHeaderArt } from "../../src/features/profile/components/ProfileHeaderArt";
 import type { UpdateProfilePayload } from "../../src/features/profile/components/ProfileEditModal";
 import { ProfileWantToPlayBox } from "../../src/features/profile/components/ProfileWantToPlayBox";
 import { FriendActions } from "../../src/features/profile/components/FriendActions";
@@ -75,6 +78,31 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(within(screen.getByTestId("bento-recent-completed")).getByText("Hollow Knight")).toBeInTheDocument();
   });
 
+  test("a arte do topo tenta salvar sozinha só uma vez quando o servidor recusa", async () => {
+    const saves: string[] = [];
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+    const fetchImpl = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/auth/refresh")) return json({ accessToken: "t", playerId: "p", username: "u", displayName: "U" });
+      if (url.includes("/layout/art/")) return json([{ url: "https://cdn2.steamgriddb.com/hero/a.png", thumbUrl: "a" }]);
+      if (init?.method === "PUT") {
+        saves.push(url);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return json({}, 429);
+      }
+      return json({ headerGameId: null, headerArtUrl: null });
+    };
+    renderHook(() => useHeaderArt("jogo", null, undefined), {
+      wrapper: ({ children }: { children: ReactNode }) =>
+        createElement(QueryProvider, null, createElement(AuthProvider, { fetchImpl, children })),
+    });
+
+    await waitFor(() => expect(saves.length).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    expect(saves).toHaveLength(1);
+  });
+
   test("ProfileWantToPlayBox lista todos os jogos da fila com Iniciar e título que leva à estante", () => {
     const template = mockShelfEntries.find(
       (entry) => entry.status === "quero-jogar"
@@ -135,7 +163,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     ).toBe(4);
   });
 
-  test("exibe gênero favorito, jogo mais repetido e plataformas a partir dos dados", () => {
+  test("telemetria mostra os números da estante e as abas de gêneros e dias da semana", () => {
     const shelf = mockShelfEntries.map((entry) =>
       entry.title === "Hollow Knight" ? { ...entry, replayCount: 2 } : entry
     );
@@ -165,22 +193,12 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     );
 
     const featuredMetrics = screen.getByTestId("telemetry-featured-metrics");
-    expect(within(featuredMetrics).getByText("Metroidvania")).toBeInTheDocument();
-    expect(within(featuredMetrics).getByText("Hollow Knight")).toBeInTheDocument();
-    expect(
-      within(featuredMetrics).getByText("3 campanhas jogadas")
-    ).toBeInTheDocument();
-    expect(within(featuredMetrics).getByText("04")).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("telemetry-genre-platform")).getByText(
-        "Emulador"
-      )
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("telemetry-genre-platform")).getByText(
-        "Roguelike"
-      )
-    ).toBeInTheDocument();
+    expect(within(featuredMetrics).getByText("Cadastrados")).toBeInTheDocument();
+    expect(within(featuredMetrics).getByText("Sessão média")).toBeInTheDocument();
+    const distribution = screen.getByTestId("telemetry-genre-platform");
+    expect(within(distribution).getByText("Roguelike")).toBeInTheDocument();
+    fireEvent.click(within(distribution).getByRole("button", { name: "Dias da semana" }));
+    expect(within(distribution).getByText("Segunda")).toBeInTheDocument();
   });
 
   test("permite editar foto, nome, descrição e plataforma mantendo nickname único bloqueado", async () => {
@@ -190,6 +208,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Editar perfil" }));
+    fireEvent.click(screen.getByRole("button", { name: "Trocar foto" }));
 
     const lockedNick = screen.getByLabelText("Nickname único") as HTMLInputElement;
     expect(lockedNick).toBeDisabled();
@@ -684,7 +703,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     );
   });
 
-  test("exibe Jogando Agora apenas para atividade nas últimas 2 semanas, e mostra Membro Desde + Jogos Cadastrados + Última Sessão", () => {
+  test("exibe Jogando Agora apenas para atividade nas últimas 2 semanas, e mostra Membro Desde + Última Sessão", () => {
     const baseEntry = mockShelfEntries[0]!;
     const recentPlayingEntry: ShelfEntryDto = {
       ...baseEntry,
@@ -759,7 +778,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
 
     const footerMeta = screen.getByTestId("profile-footer-meta");
     expect(footerMeta).toHaveTextContent("Membro desde out 2021");
-    expect(footerMeta).toHaveTextContent("5 jogos cadastrados");
+    expect(footerMeta).not.toHaveTextContent("cadastrados");
     expect(footerMeta).toHaveTextContent("Última sessão");
 
     rerender(

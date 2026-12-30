@@ -35,7 +35,7 @@ public sealed partial class Game
         }
 
         var cleanBanner = NormalizeOptionalText(bannerUrl, 500);
-        if (cleanBanner is not null) BannerUrl = cleanBanner;
+        if (cleanBanner is not null && !BannerLocked) BannerUrl = cleanBanner;
 
         if (firstReleaseDate.HasValue)
         {

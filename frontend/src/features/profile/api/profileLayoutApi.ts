@@ -11,6 +11,9 @@ export interface ProfileLayout {
   highlightGameId: string | null;
   highlightArtUrl: string | null;
   highlightArtPosition: number;
+  headerGameId: string | null;
+  headerArtUrl: string | null;
+  headerArtPosition: number;
 }
 
 export interface GameArt {
@@ -27,6 +30,9 @@ const PADRAO: ProfileLayout = {
   highlightGameId: null,
   highlightArtUrl: null,
   highlightArtPosition: 50,
+  headerGameId: null,
+  headerArtUrl: null,
+  headerArtPosition: 50,
 };
 const NO_ART: GameArt[] = [];
 let pendingSave: ReturnType<typeof setTimeout> | undefined;
@@ -58,7 +64,23 @@ export function useProfileLayout() {
     [auth, queryClient]
   );
 
-  return { layout: query.data ?? PADRAO, save };
+  const publish = useCallback(
+    async (patch: Partial<ProfileLayout> = {}) => {
+      const next = { ...(queryClient.getQueryData<ProfileLayout>(LAYOUT_KEY) ?? PADRAO), ...patch };
+      queryClient.setQueryData(LAYOUT_KEY, next);
+      if (!auth?.isAuthenticated) return;
+      clearTimeout(pendingSave);
+      try {
+        const saved = await auth.apiClient.put<ProfileLayout>("/api/profile/layout?publish=true", next);
+        if (queryClient.getQueryData(LAYOUT_KEY) === next) queryClient.setQueryData(LAYOUT_KEY, saved);
+      } catch {
+        await queryClient.invalidateQueries({ queryKey: LAYOUT_KEY });
+      }
+    },
+    [auth, queryClient]
+  );
+
+  return { layout: query.data ?? PADRAO, loaded: query.data !== undefined, save, publish };
 }
 
 export function useGameArt(gameId: string | null) {

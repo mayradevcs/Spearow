@@ -1,30 +1,32 @@
 import { Navigate, useParams } from "react-router";
 import { useAuth } from "../AuthContext";
 import { useWorkspaceUi } from "../providers/WorkspaceUiContext";
-import { CatalogPage } from "../../features/catalog/CatalogPage";
 import { useCatalogQueries } from "../../features/catalog/hooks/useCatalogQueries";
 import { HomePage } from "../../features/home/HomePage";
 import { LandingPage } from "../../features/landing";
-import { OnboardingPage } from "../../features/onboarding/OnboardingPage";
 import {
   useFriendsQuery,
   useProfileMutations,
   useProfileQuery,
 } from "../../features/profile/api/profileApi";
-import { ProfilePage } from "../../features/profile/ProfilePage";
-import { PublicProfilePage } from "../../features/profile/PublicProfilePage";
-import { SettingsPage } from "../../features/settings/SettingsPage";
-import { ShelfPage } from "../../features/shelf";
 import {
   useAnalyticsQuery,
   useShelfMutations,
   useShelfQuery,
 } from "../../features/shelf/hooks/useShelfWorkspace";
 import { StaffProfileBox } from "../../features/staff/components/StaffProfileBox";
-import { StaffPage } from "../../features/staff/StaffPage";
 import { hasRole } from "../../shared/lib/roles";
 import { useMyRole } from "../../shared/api/useMyRole";
 import { TwoFactorNotice } from "../../features/staff/components/TwoFactorNotice";
+import {
+  CatalogPage,
+  OnboardingPage,
+  ProfilePage,
+  PublicProfilePage,
+  SettingsPage,
+  ShelfPage,
+  StaffPage,
+} from "./lazyPages";
 import { ROUTES } from "./paths";
 
 export function HomeOrLandingRoute() {

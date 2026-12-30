@@ -14,7 +14,6 @@ namespace Infrastructure.Persistence.Migrations
     [Migration("20261227022020_AddGameBannerUrlAndShortAvatar")]
     partial class AddGameBannerUrlAndShortAvatar
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

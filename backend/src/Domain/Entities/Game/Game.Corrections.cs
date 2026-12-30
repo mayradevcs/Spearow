@@ -19,4 +19,12 @@ public sealed partial class Game
     }
 
     public void CorrectCover(string coverUrl) => CoverUrl = coverUrl;
+
+    public bool BannerLocked { get; private set; }
+
+    public void CorrectBanner(string bannerUrl)
+    {
+        BannerUrl = bannerUrl;
+        BannerLocked = true;
+    }
 }

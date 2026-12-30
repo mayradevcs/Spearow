@@ -7,7 +7,8 @@ public enum SuggestionField
     Completionist = 2,
     PlatformAdd = 3,
     PlatformRemove = 4,
-    Cover = 5
+    Cover = 5,
+    Banner = 6
 }
 
 public enum SuggestionStatus

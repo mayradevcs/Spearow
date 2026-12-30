@@ -20,7 +20,7 @@ import {
   ProfileTabsNav,
   type ProfileTabKey,
 } from "./components/ProfileTabsNav";
-import { ProfileTelemetryCard } from "./components/ProfileTelemetryCard";
+import { PublicProfileTelemetryCard } from "./components/PublicProfileTelemetryCard";
 import { PublicProfileFriendsView } from "./components/PublicProfileFriendsView";
 import { PublicProfileShelfView } from "./components/PublicProfileShelfView";
 import { ReportPlayer } from "./components/ReportPlayer";
@@ -204,104 +204,102 @@ export function PublicProfilePage({ username, moderationSlot }: PublicProfilePag
             onSelectTab={handleSelectTab}
           />
 
-          {loadError}
+          <div className="min-h-screen space-y-6">
+            {loadError}
 
-          {activeTab === "geral" && (
-            <div className="space-y-8">
-              <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2 lg:items-start">
-                <ProfileFavoritesRow
-                  favorites={profile.favorites}
-                  shelf={shelfEntries}
-                  isOwner={false}
-                />
-
-                <ProfileArchetypesCard
-                  archetypes={profile.archetypes}
-                  shelf={shelfEntries}
-                  isOwner={false}
-                />
-              </div>
-
-              {profile.telemetrySummary && (
-                <div className="border-t border-white/[0.06] pt-6">
-                  <ProfileTelemetryCard
+            {activeTab === "geral" && (
+              <div className="space-y-8">
+                <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2 lg:items-start">
+                  <ProfileFavoritesRow
+                    favorites={profile.favorites}
+                    shelf={shelfEntries}
                     isOwner={false}
-                    showActivityHeatmap={false}
-                    telemetrySummary={profile.telemetrySummary}
+                  />
+
+                  <ProfileArchetypesCard
+                    archetypes={profile.archetypes}
+                    shelf={shelfEntries}
+                    isOwner={false}
                   />
                 </div>
-              )}
 
-              {!shelfQuery.isError && (
-                <div className="border-t border-white/[0.06] pt-6">
-                  <ProfileWantToPlayBox
-                    wantToPlayList={wantToPlayEntries}
-                    showViewAllLink={false}
-                    isLoading={shelfQuery.isLoading}
-                  />
-                </div>
-              )}
-            </div>
-          )}
+                {profile.telemetrySummary && (
+                  <div className="border-t border-white/[0.06] pt-6">
+                    <PublicProfileTelemetryCard telemetrySummary={profile.telemetrySummary} />
+                  </div>
+                )}
 
-          {activeTab === "sessoes" &&
-            (!canViewActivity ? (
-              <RestrictedAccessPanel
-                isHiddenByOwner={profile.isActivityHidden}
-                targetUserId={profile.id}
-                targetUsername={profile.username}
-                friendshipStatus={profile.friendshipStatus}
-                friendshipId={profile.friendshipId}
-                sectionLabel="A linha do tempo de sessões"
-              />
-            ) : tabQuery.isError ? null : (
-              <ProfileSessionsTimeline
-                sessions={timelineSessions}
-                totalSessions={sessionsQuery.data?.totalSessions ?? timelineSessions.length}
-                shelf={shelfEntries}
-                todayDate={todayDate}
-                isLoading={sessionsQuery.isLoading}
-                isOwner={false}
-              />
-            ))}
+                {!shelfQuery.isError && (
+                  <div className="border-t border-white/[0.06] pt-6">
+                    <ProfileWantToPlayBox
+                      wantToPlayList={wantToPlayEntries}
+                      showViewAllLink={false}
+                      isLoading={shelfQuery.isLoading}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
 
-          {activeTab === "estante" &&
-            (!canViewActivity ? (
-              <RestrictedAccessPanel
-                isHiddenByOwner={profile.isActivityHidden}
-                targetUserId={profile.id}
-                targetUsername={profile.username}
-                friendshipStatus={profile.friendshipStatus}
-                friendshipId={profile.friendshipId}
-                sectionLabel="A estante completa"
-              />
-            ) : tabQuery.isError ? null : (
-              <PublicProfileShelfView
-                entries={shelfEntries}
-                isLoading={shelfQuery.isLoading}
-                username={profile.username}
-              />
-            ))}
+            {activeTab === "sessoes" &&
+              (!canViewActivity ? (
+                <RestrictedAccessPanel
+                  isHiddenByOwner={profile.isActivityHidden}
+                  targetUserId={profile.id}
+                  targetUsername={profile.username}
+                  friendshipStatus={profile.friendshipStatus}
+                  friendshipId={profile.friendshipId}
+                  sectionLabel="A linha do tempo de sessões"
+                />
+              ) : tabQuery.isError ? null : (
+                <ProfileSessionsTimeline
+                  sessions={timelineSessions}
+                  totalSessions={sessionsQuery.data?.totalSessions ?? timelineSessions.length}
+                  shelf={shelfEntries}
+                  todayDate={todayDate}
+                  isLoading={sessionsQuery.isLoading}
+                  isOwner={false}
+                />
+              ))}
 
-          {activeTab === "amigos" &&
-            (!canViewFriends ? (
-              <RestrictedAccessPanel
-                isHiddenByOwner={profile.isFriendListHidden}
-                targetUserId={profile.id}
-                targetUsername={profile.username}
-                friendshipStatus={profile.friendshipStatus}
-                friendshipId={profile.friendshipId}
-                sectionLabel="A lista de amigos"
-              />
-            ) : tabQuery.isError ? null : (
-              <PublicProfileFriendsView
-                friends={friendsList}
-                totalFriends={friendsQuery.data?.totalFriends ?? friendsCount}
-                isLoading={friendsQuery.isLoading}
-                username={profile.username}
-                currentUserId={sessionPlayer?.id ?? null}
-              />
-            ))}
+            {activeTab === "estante" &&
+              (!canViewActivity ? (
+                <RestrictedAccessPanel
+                  isHiddenByOwner={profile.isActivityHidden}
+                  targetUserId={profile.id}
+                  targetUsername={profile.username}
+                  friendshipStatus={profile.friendshipStatus}
+                  friendshipId={profile.friendshipId}
+                  sectionLabel="A estante completa"
+                />
+              ) : tabQuery.isError ? null : (
+                <PublicProfileShelfView
+                  entries={shelfEntries}
+                  isLoading={shelfQuery.isLoading}
+                  username={profile.username}
+                />
+              ))}
+
+            {activeTab === "amigos" &&
+              (!canViewFriends ? (
+                <RestrictedAccessPanel
+                  isHiddenByOwner={profile.isFriendListHidden}
+                  targetUserId={profile.id}
+                  targetUsername={profile.username}
+                  friendshipStatus={profile.friendshipStatus}
+                  friendshipId={profile.friendshipId}
+                  sectionLabel="A lista de amigos"
+                />
+              ) : tabQuery.isError ? null : (
+                <PublicProfileFriendsView
+                  friends={friendsList}
+                  totalFriends={friendsQuery.data?.totalFriends ?? friendsCount}
+                  isLoading={friendsQuery.isLoading}
+                  username={profile.username}
+                  currentUserId={sessionPlayer?.id ?? null}
+                />
+              ))}
+          </div>
           </>
         )}
 

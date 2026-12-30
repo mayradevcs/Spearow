@@ -1,160 +1,97 @@
+import { useMemo, useState } from "react";
+import type { ShelfEntryDto } from "../../../shared/api/types";
+import { CompletedDiaryModal } from "./CompletedDiaryModal";
 import { DiaryListRow } from "./DiaryListRow";
 import { SectionTitle } from "./SectionTitle";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { ShelfEntryDto } from "../../../shared/api/types";
-import {
-  buildDiaryYearGroups,
-  buildPreviewDiaryGroups,
-  countDiaryRunsThatFit,
-} from "../lib/completedDiary";
-import { CompletedDiaryModal } from "./CompletedDiaryModal";
+import { buildDiaryYearGroups, buildPreviewDiaryGroups, countDiaryRunsThatFit } from "../lib/completedDiary";
+import { DIARIO, fileiras } from "../lib/profileLayout";
 
-export interface ProfileCompletedDiaryCardProps {
-  shelf: ShelfEntryDto[];
-  isLoading?: boolean;
-  onAddCompleted?: () => void;
-  onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void;
-}
+const LINHAS_EM_UMA_COLUNA = 5;
 
-export function ProfileCompletedDiaryCard({
-  shelf,
-  isLoading = false,
-  onAddCompleted,
-  onOpenCampaignDrawer,
-}: ProfileCompletedDiaryCardProps) {
-  const [diaryModalOpen, setDiaryModalOpen] = useState(false);
-  const diaryGroups = useMemo(
-    () => buildDiaryYearGroups(shelf),
-    [shelf]
+export function ProfileCompletedDiaryCard({ shelf, largura, altura, isLoading, onAddCompleted, onOpenCampaignDrawer }: { shelf: ShelfEntryDto[]; largura: number; altura?: number; isLoading?: boolean; onAddCompleted?: () => void; onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void }) {
+  const [aberto, setAberto] = useState(false);
+  const grupos = useMemo(() => buildDiaryYearGroups(shelf), [shelf]);
+  const total = grupos.reduce((soma, g) => soma + g.totalInYear, 0);
+
+  const abrir = total > 0 && (
+    <button type="button" onClick={() => setAberto(true)} className="font-hud-mono flex w-full items-center justify-between text-xs text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]">
+      <span>Abrir diário completo ({total} {total === 1 ? "zerado" : "zerados"})</span>
+      <span aria-hidden="true">→</span>
+    </button>
   );
-  const totalDiaryRuns = useMemo(
-    () => diaryGroups.reduce((sum, g) => sum + g.totalInYear, 0),
-    [diaryGroups]
+  const convite = (
+    <div className="space-y-2">
+      <p className="text-sm font-medium text-[#F8FAFC]">{total === 0 ? "Zerou algum jogo?" : "Zerou outros antes?"}</p>
+      <p className="text-xs leading-relaxed text-slate-400">Vale também o que você zerou há muito tempo. O diário se monta ano a ano.</p>
+      {onAddCompleted && (
+        <button type="button" onClick={onAddCompleted} className="font-hud-mono text-xs text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]">
+          Registrar um zerado →
+        </button>
+      )}
+    </div>
   );
 
-  const listRef = useRef<HTMLDivElement>(null);
-  const [previewLimit, setPreviewLimit] = useState(9);
-  const previewDiaryGroups = useMemo(
-    () => buildPreviewDiaryGroups(diaryGroups, previewLimit),
-    [diaryGroups, previewLimit]
-  );
+  const agrupados = (limite: number) =>
+    buildPreviewDiaryGroups(grupos, limite).map((grupo) => (
+          <div key={grupo.key} data-testid={`diary-year-group-${grupo.key}`} className="contents">
+            <div className="font-hud-mono flex h-8 shrink-0 items-center gap-2 border-b border-white/[0.14] text-[0.6875rem] text-slate-400">
+              <span className="text-sm font-medium text-[#F8FAFC]">{grupo.label}</span>
+              <span>{grupo.totalInYear} {grupo.totalInYear === 1 ? "zerado" : "zerados"}</span>
+            </div>
+            {grupo.items.map((item) => (
+              <DiaryListRow key={`${item.entry.id}-${item.run.id}`} item={item} onSelect={onOpenCampaignDrawer} />
+            ))}
+          </div>
+        ));
 
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list || typeof ResizeObserver === "undefined") return;
-    const height = (selector: string) =>
-      list.querySelector<HTMLElement>(selector)?.getBoundingClientRect().height ?? 0;
-    const update = () => {
-      const teto = parseFloat(getComputedStyle(list).maxHeight);
-      const fit = countDiaryRunsThatFit(
-        diaryGroups,
-        (Number.isNaN(teto) ? list.clientHeight : teto) - height("[data-diary-open]") - 16,
-        height("[data-diary-preview-row]"),
-        height("[data-diary-preview-group-heading]")
-      );
-      if (fit > 0) setPreviewLimit(fit);
-    };
-    const observer = new ResizeObserver(update);
-    observer.observe(list);
-    update();
-    return () => observer.disconnect();
-  }, [diaryGroups, isLoading]);
-
-  const cortada = previewLimit < totalDiaryRuns;
+  const colunas = Math.max(1, Math.floor(largura / 230));
+  let corpo;
+  if (isLoading) {
+    corpo = <div role="status" aria-label="Carregando diário" className="h-40 animate-pulse rounded-sm bg-white/[0.04]" />;
+  } else if (total === 0) {
+    corpo = convite;
+  } else if (altura) {
+    const cabem = countDiaryRunsThatFit(grupos, altura - DIARIO.titulo - DIARIO.rodape, DIARIO.linha, DIARIO.ano);
+    corpo = (
+      <div data-diario-lista data-testid="diary-preview-list" className="flex min-h-0 flex-1 flex-col justify-between">
+        {agrupados(cabem)}
+        <div className="pt-4">{abrir}</div>
+      </div>
+    );
+  } else if (colunas === 1) {
+    corpo = (
+      <div data-diario-lista data-testid="diary-preview-list" className="flex flex-col gap-2">
+        {agrupados(LINHAS_EM_UMA_COLUNA)}
+        {total <= LINHAS_EM_UMA_COLUNA ? convite : abrir}
+        {total <= LINHAS_EM_UMA_COLUNA && abrir}
+      </div>
+    );
+  } else {
+    const itens = grupos.flatMap((g) => g.items).slice(0, colunas * 3);
+    const celulas = itens.map((item) => (
+      <div key={`${item.entry.id}-${item.run.id}`} className="min-w-0">
+        <p className="font-hud-mono border-b border-white/[0.14] pb-1.5 text-sm font-medium text-[#F8FAFC]">{item.yearKey === "sem-data" ? "Sem data" : item.yearKey}</p>
+        <DiaryListRow item={item} onSelect={onOpenCampaignDrawer} />
+      </div>
+    ));
+    if (total <= 5) celulas.push(<div key="convite" className="min-w-0">{convite}</div>);
+    corpo = (
+      <div data-diario-lista data-testid="diary-preview-list" className="flex flex-col" style={{ gap: "1rem" }}>
+        {fileiras(celulas, colunas).map((fileira, i) => (
+          <div key={i} className="grid gap-6" style={{ gridTemplateColumns: `repeat(${fileira.length}, minmax(0, 1fr))` }}>{fileira}</div>
+        ))}
+        {total > itens.length && abrir}
+      </div>
+    );
+  }
 
   return (
     <>
-      <section
-        data-testid="bento-recent-completed"
-        className="flex h-full min-h-0 flex-col gap-5"
-      >
-        <div className="flex min-h-0 flex-1 flex-col gap-5">
-          <SectionTitle titulo="Diário de Campanhas" total={totalDiaryRuns} para="/estante?status=zerado" />
-
-          {isLoading ? (
-            <div role="status" aria-label="Carregando diário" className="space-y-2">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="h-12 animate-pulse rounded-sm bg-white/[0.04]" />
-              ))}
-            </div>
-          ) : diaryGroups.length === 0 ? (
-            <div className="space-y-3">
-              <p className="text-sm font-medium text-[#F8FAFC]">Zerou algum jogo?</p>
-              <p className="text-xs leading-relaxed text-slate-400">
-                Ele aparece aqui, ano a ano. Vale também o que você zerou há muito tempo.
-              </p>
-              {onAddCompleted && (
-                <button
-                  type="button"
-                  onClick={onAddCompleted}
-                  className="font-hud-mono text-xs text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]"
-                >
-                  Registrar um zerado →
-                </button>
-              )}
-            </div>
-          ) : (
-            <div
-              ref={listRef}
-              data-testid="diary-preview-list"
-              className={`max-h-[520px] overflow-hidden **:data-diary-preview-row:border-b **:data-diary-preview-row:border-white/[0.07] lg:max-h-none lg:min-h-0 lg:flex-1 ${cortada ? "flex flex-col justify-between *:shrink-0" : ""}`}
-            >
-              {previewDiaryGroups.map((group) => (
-                <div key={group.key} data-testid={`diary-year-group-${group.key}`} className={cortada ? "contents" : undefined}>
-                  <div data-diary-preview-group-heading="true" className="font-hud-mono flex h-8 items-center gap-2 border-b border-white/[0.14] text-[0.6875rem] text-slate-400">
-                    <span className="text-sm font-medium text-[#F8FAFC]">{group.label}</span>
-                    <span>
-                      {group.totalInYear} {group.totalInYear === 1 ? "zerado" : "zerados"}
-                    </span>
-                  </div>
-                  {group.items.map((item) => (
-                    <DiaryListRow key={`${item.entry.id}-${item.run.id}`} item={item} onSelect={onOpenCampaignDrawer} />
-                  ))}
-                </div>
-              ))}
-              <div data-diary-open className="mt-4 shrink-0">
-                {totalDiaryRuns > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setDiaryModalOpen(true)}
-                    className="font-hud-mono flex w-full items-center justify-between text-xs text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]"
-                  >
-                    <span>
-                      Abrir diário completo ({totalDiaryRuns}{" "}
-                      {totalDiaryRuns === 1 ? "zerado" : "zerados"})
-                    </span>
-                    <span aria-hidden="true">→</span>
-                  </button>
-                )}
-                {totalDiaryRuns > 0 && totalDiaryRuns <= 5 && onAddCompleted && (
-                  <div className="mt-8 space-y-2">
-                    <p className="text-sm font-medium text-[#F8FAFC]">Zerou outros antes?</p>
-                    <p className="text-xs leading-relaxed text-slate-400">
-                      Registre também os antigos e monte seu diário ano a ano.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={onAddCompleted}
-                      className="font-hud-mono text-xs text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]"
-                    >
-                      Registrar um zerado →
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
+      <section data-testid="bento-recent-completed" className="flex min-h-0 flex-col gap-5" style={altura ? { height: altura } : undefined}>
+        <SectionTitle titulo="Diário de Campanhas" total={total} para="/estante?status=zerado" />
+        {corpo}
       </section>
-
-      <CompletedDiaryModal
-        open={diaryModalOpen}
-        onOpenChange={setDiaryModalOpen}
-        groups={diaryGroups}
-        totalRuns={totalDiaryRuns}
-        onSelectEntry={(entry) => onOpenCampaignDrawer?.(entry)}
-      />
+      <CompletedDiaryModal open={aberto} onOpenChange={setAberto} groups={grupos} totalRuns={total} onSelectEntry={(entry) => onOpenCampaignDrawer?.(entry)} />
     </>
   );
 }

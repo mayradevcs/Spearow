@@ -66,31 +66,18 @@ function resolveLastSessionDate(
 
 export function ProfileHeaderFooterMeta({
   createdAtUtc,
-  totalGamesCount,
   friendsCount,
   lastSessionAtUtc,
   shelf,
   analytics,
-  isShelfLoading = false,
 }: {
   createdAtUtc?: string | null;
-  totalGamesCount?: number;
   friendsCount?: number;
   lastSessionAtUtc?: string | null;
   shelf: ShelfEntryDto[];
   analytics?: AnalyticsDto | null;
-  isShelfLoading?: boolean;
 }) {
   const parts: { label: string; value: string; labelFirst?: boolean }[] = [];
-
-  const registeredCount =
-    totalGamesCount ?? (isShelfLoading ? undefined : shelf.length);
-  if (registeredCount !== undefined) {
-    parts.push({
-      label: registeredCount === 1 ? "jogo cadastrado" : "jogos cadastrados",
-      value: `${registeredCount}`,
-    });
-  }
 
   if (typeof friendsCount === "number") {
     parts.push({

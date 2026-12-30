@@ -43,6 +43,7 @@ function Dossier({
   const [readAll, setReadAll] = useState(false);
   const role = useMyRole();
   const [mode, setMode] = useState<"view" | "correct" | "moderate">("view");
+  const [draftBanner, setDraftBanner] = useState<string>();
 
   const remove = async (entry: ShelfEntryDto) => {
     setRemoval("busy");
@@ -71,7 +72,7 @@ function Dossier({
     ["Explorar", form.explorerLabel],
     ["Platina", form.completionistLabel],
   ].filter(([, hours]) => hours);
-  const banner = game.bannerUrl;
+  const banner = (mode === "correct" && draftBanner) || game.bannerUrl;
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
@@ -115,7 +116,16 @@ function Dossier({
             {mode === "moderate" ? (
               <ModerateGameForm igdbId={game.igdbId} onBack={() => setMode("view")} />
             ) : mode === "correct" ? (
-              <CorrectGameForm game={game} direct={role === "Owner"} onBack={() => setMode("view")} onClose={onClose} />
+              <CorrectGameForm
+                game={game}
+                direct={role === "Owner"}
+                onBannerPick={setDraftBanner}
+                onBack={() => {
+                  setDraftBanner(undefined);
+                  setMode("view");
+                }}
+                onClose={onClose}
+              />
             ) : (
             <div className="grid grid-cols-1 gap-x-6 gap-y-3 px-5 py-4 sm:grid-cols-[170px_1fr] sm:px-6">
               <div className="space-y-3 max-sm:hidden">

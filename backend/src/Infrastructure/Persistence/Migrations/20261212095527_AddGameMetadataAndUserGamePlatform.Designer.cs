@@ -14,7 +14,6 @@ namespace Infrastructure.Persistence.Migrations
     [Migration("20261212095527_AddGameMetadataAndUserGamePlatform")]
     partial class AddGameMetadataAndUserGamePlatform
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

@@ -8,6 +8,12 @@ public sealed record ProfileLayoutDto(
     string? HighlightArtUrl,
     int HighlightArtPosition)
 {
+    public Guid? HeaderGameId { get; init; }
+
+    public string? HeaderArtUrl { get; init; }
+
+    public int HeaderArtPosition { get; init; }
+
     public static ProfileLayoutDto Default { get; } = new([], [], [], null, null, 50);
 }
 

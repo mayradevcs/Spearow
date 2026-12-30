@@ -28,6 +28,10 @@ public static class CatalogRulings
 
     public sealed record DlcRequest(bool Listed);
 
+    public sealed record QueueRequest(IReadOnlyList<long> IgdbIds, bool Listed);
+
+    public sealed record Queued(long IgdbId, long ParentIgdbId, string? ParentTitle, string Name, string? CoverUrl, int? ReleaseYear);
+
     public sealed record Ruled(long IgdbId, string Title, string? CoverUrl, bool SameGame);
 
     public sealed record HiddenDlc(long IgdbId, long ParentIgdbId, string? ParentTitle, string Name, string? CoverUrl);
@@ -38,6 +42,8 @@ public static class CatalogRulings
     {
         var group = api.MapGroup("/staff/catalog").RequireRole(UserRole.Admin);
         group.MapGet("", ListAsync).RequireRateLimiting("api-read");
+        group.MapGet("/queue", QueueAsync).RequireRateLimiting("api-read");
+        group.MapPost("/queue", DecideQueueAsync).RequireRateLimiting("api-write");
         group.MapGet("/{igdbId:long}", SheetAsync).RequireRateLimiting("api-read");
         group.MapPut("/{igdbId:long}", DecideAsync).RequireRateLimiting("api-write");
         group.MapPut("/{igdbId:long}/dlcs/{dlcIgdbId:long}", DecideDlcAsync).RequireRateLimiting("api-write");
@@ -66,6 +72,57 @@ public static class CatalogRulings
         return TypedResults.Ok(new RuledList(
             [.. games.Select(g => new Ruled(g.IgdbId, g.Title, found.GetValueOrDefault(g.IgdbId)?.CoverUrl, g.SameAsIgdbId != null))],
             [.. dlcs.Select(d => new HiddenDlc(d.IgdbId, d.ParentIgdbId, found.GetValueOrDefault(d.ParentIgdbId)?.Title, d.Name, d.CoverUrl))]));
+    }
+
+    private static async Task<Ok<IReadOnlyList<Queued>>> QueueAsync(AppDbContext db, CancellationToken ct)
+    {
+        var rows = await db.PendingDlcs.AsNoTracking()
+            .Select(d => new Queued(
+                d.IgdbId,
+                d.ParentIgdbId,
+                db.Games.Where(g => g.IgdbId == d.ParentIgdbId).Select(g => g.Title).FirstOrDefault(),
+                d.Name,
+                d.CoverUrl,
+                d.ReleaseYear))
+            .ToListAsync(ct);
+
+        return TypedResults.Ok<IReadOnlyList<Queued>>([.. rows.OrderBy(r => r.ParentTitle).ThenBy(r => r.Name)]);
+    }
+
+    private static async Task<Results<NoContent, NotFound>> DecideQueueAsync(
+        QueueRequest request,
+        ClaimsPrincipal principal,
+        AppDbContext db,
+        TimeProvider timeProvider,
+        CancellationToken ct)
+    {
+        var pending = await db.PendingDlcs.Where(d => request.IgdbIds.Contains(d.IgdbId)).ToListAsync(ct);
+        if (pending.Count == 0)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var actor = (await StaffAccess.ActorAsync(db, principal, now, ct))!;
+        if (request.Listed)
+        {
+            var ids = pending.Select(d => d.IgdbId).ToList();
+            db.IgnoredDlcs.RemoveRange(await db.IgnoredDlcs.Where(d => ids.Contains(d.IgdbId)).ToListAsync(ct));
+            var existing = await db.Dlcs.Where(d => ids.Contains(d.IgdbId)).ToListAsync(ct);
+            existing.ForEach(d => d.Show());
+            var listed = existing.Select(d => d.IgdbId).ToHashSet();
+            db.Dlcs.AddRange(pending.Where(d => !listed.Contains(d.IgdbId)).Select(d => d.Approve()));
+        }
+        else
+        {
+            db.IgnoredDlcs.AddRange(pending.Select(d => IgnoredDlc.Create(d.IgdbId, now)));
+        }
+
+        db.PendingDlcs.RemoveRange(pending);
+        var verb = request.Listed ? "aprovou" : "recusou";
+        db.ModerationLog.Add(ModerationLogEntry.Create(actor.Username, $"{verb} {pending.Count} DLC(s) da fila", now));
+        await db.SaveChangesAsync(ct);
+        return TypedResults.NoContent();
     }
 
     private static async Task<Results<Ok<Sheet>, NotFound>> SheetAsync(
@@ -143,7 +200,7 @@ public static class CatalogRulings
                 dlc = Dlc.Create(
                     dlcIgdbId,
                     igdbId,
-                    related.Name.Length > Dlc.MaxNameLength ? related.Name[..Dlc.MaxNameLength] : related.Name,
+                    Dlc.FitName(related.Name),
                     related.IsStandalone ? DlcKind.Standalone : DlcKind.Campaign,
                     related.CoverUrl,
                     related.ReleaseYear);
@@ -157,6 +214,12 @@ public static class CatalogRulings
         else
         {
             dlc.Hide();
+        }
+
+        if (request.Listed)
+        {
+            db.IgnoredDlcs.RemoveRange(await db.IgnoredDlcs.Where(d => d.IgdbId == dlcIgdbId).ToListAsync(ct));
+            db.PendingDlcs.RemoveRange(await db.PendingDlcs.Where(d => d.IgdbId == dlcIgdbId).ToListAsync(ct));
         }
 
         if (dlc is not null)

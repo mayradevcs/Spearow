@@ -14,7 +14,6 @@ namespace Infrastructure.Persistence.Migrations
     [Migration("20261218232038_DropLegacyUserGameEntriesAndLogs")]
     partial class DropLegacyUserGameEntriesAndLogs
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

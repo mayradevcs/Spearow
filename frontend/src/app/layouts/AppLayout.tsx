@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "../AuthContext";
 import { ROUTES } from "../routes/paths";
@@ -59,7 +60,9 @@ function AppLayoutShell() {
           isAuthenticated ? () => setCommandPaletteOpen(true) : undefined
         }
       >
-        <Outlet />
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
       </Shell>
 
       {isAuthenticated && (

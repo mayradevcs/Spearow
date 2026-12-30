@@ -113,6 +113,7 @@ export function ProfileHighlightsCard({ shelf, largura, medindo = false, platafo
   const arte = layout.highlightArtUrl ?? artes[0]?.url;
   const altura = layout.highlightArtPosition;
   const alturaBanner = Math.min(200, Math.round(largura * 0.32));
+  const { longo, ano, antigo, dificil, rezerado, seguidos } = dados;
   const recordes: { id: Bloco; tem: boolean; valor: string; legenda: string; entry?: ShelfEntryDto }[] = [
     { id: "longo", tem: Boolean(longo), valor: longo ? horas(longo.minutos) : "—", legenda: longo?.entry.title ?? "Registre sessões para medir", entry: longo?.entry },
     { id: "ano", tem: Boolean(ano), valor: ano ? String(ano[0]) : "—", legenda: ano ? `${ano[1].length} ${ano[1].length === 1 ? "jogo zerado" : "jogos zerados"}` : "Informe o ano ao zerar", entry: ano?.[1][0] },

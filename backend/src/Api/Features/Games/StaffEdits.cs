@@ -16,8 +16,8 @@ internal static class StaffEdits
 
         var edited = (await db.Games.AsNoTracking()
                 .Where(g => ids.Contains(g.IgdbId)
-                    && (g.PlatformsLocked || g.CoverUrl.StartsWith(MediaStore.CoverPathPrefix)))
-                .Select(g => new { g.IgdbId, g.CoverUrl, g.PlatformsLocked, g.OfficialPlatforms })
+                    && (g.PlatformsLocked || g.BannerLocked || g.CoverUrl.StartsWith(MediaStore.CoverPathPrefix)))
+                .Select(g => new { g.IgdbId, g.CoverUrl, g.PlatformsLocked, g.OfficialPlatforms, g.BannerLocked, g.BannerUrl })
                 .ToListAsync(ct))
             .DistinctBy(g => g.IgdbId)
             .ToDictionary(g => g.IgdbId);
@@ -33,7 +33,8 @@ internal static class StaffEdits
                         : item.CoverUrl,
                     Platforms = game.PlatformsLocked
                         ? PlatformNormalizer.NormalizeLabels(game.OfficialPlatforms)
-                        : item.Platforms
+                        : item.Platforms,
+                    BannerUrl = game.BannerLocked ? game.BannerUrl : item.BannerUrl
                 })];
     }
 }

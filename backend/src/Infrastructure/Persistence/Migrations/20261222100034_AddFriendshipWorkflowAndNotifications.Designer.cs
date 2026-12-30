@@ -14,7 +14,6 @@ namespace Infrastructure.Persistence.Migrations
     [Migration("20261222100034_AddFriendshipWorkflowAndNotifications")]
     partial class AddFriendshipWorkflowAndNotifications
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

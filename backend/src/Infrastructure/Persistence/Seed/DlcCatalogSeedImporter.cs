@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Persistence.Seed;
 
-public sealed class DlcCatalogSeedImporter(AppDbContext db)
+public sealed class DlcCatalogSeedImporter(AppDbContext db, TimeProvider timeProvider)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -42,6 +42,22 @@ public sealed class DlcCatalogSeedImporter(AppDbContext db)
                 dlc.LinkVersions(item.AlsoIn);
             }
         }
+
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task ImportIgnoredAsync(string path, CancellationToken ct = default)
+    {
+        await using var file = File.OpenRead(path);
+        var ids = await JsonSerializer.DeserializeAsync<List<long>>(file, JsonOptions, ct) ?? [];
+        var approved = await db.Dlcs.AsNoTracking().Select(d => d.IgdbId).ToHashSetAsync(ct);
+        var ignored = await db.IgnoredDlcs.AsNoTracking().Select(d => d.IgdbId).ToHashSetAsync(ct);
+        var now = timeProvider.GetUtcNow();
+
+        db.IgnoredDlcs.AddRange(ids
+            .Distinct()
+            .Where(id => id > 0 && !approved.Contains(id) && !ignored.Contains(id))
+            .Select(id => IgnoredDlc.Create(id, now)));
 
         await db.SaveChangesAsync(ct);
     }

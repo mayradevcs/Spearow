@@ -111,7 +111,7 @@ public class DlcCatalogIntegrationTests
         await db.SaveChangesAsync();
         await importer.ImportAsync(path);
 
-        Assert.That(total, Is.EqualTo(943));
+        Assert.That(total, Is.EqualTo(944));
         Assert.That(await db.Dlcs.CountAsync(), Is.EqualTo(total));
         var leftBehind = await db.Dlcs.AsNoTracking().SingleAsync(d => d.IgdbId == 11790);
         Assert.That(leftBehind.AlsoInIgdbIds, Does.Contain(204350L));

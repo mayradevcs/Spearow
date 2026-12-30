@@ -52,7 +52,7 @@ public static class HighlightEndpoints
             db.Games.Add(game);
         }
 
-        var art = found.BannerUrl?.Replace("t_screenshot_big", "t_1080p");
+        var art = (game.BannerLocked ? game.BannerUrl : found.BannerUrl)?.Replace("t_screenshot_big", "t_1080p");
         if (!string.IsNullOrEmpty(request.ArtDataUrl))
         {
             try

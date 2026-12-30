@@ -28,9 +28,16 @@ builder.Services.AddSingleton(sp => new MediaStore(
     sp.GetRequiredService<IConfiguration>()["Media:RootPath"]
         ?? Path.Combine(builder.Environment.ContentRootPath, "data", "media")));
 builder.Services.AddHttpClient();
+builder.Services.AddHttpClient(MediaStore.DownloadClient, client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(20);
+        client.MaxResponseContentBufferSize = MediaStore.MaxDownloadBytes;
+    })
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 if (!builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.AddHostedService<CatalogArtMirror>();
+    builder.Services.AddHostedService<DlcDiscovery>();
 }
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 1_000_000);

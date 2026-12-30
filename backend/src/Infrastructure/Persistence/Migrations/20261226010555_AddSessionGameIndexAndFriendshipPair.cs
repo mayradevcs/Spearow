@@ -4,10 +4,8 @@
 
 namespace Infrastructure.Persistence.Migrations
 {
-    /// <inheritdoc />
     public partial class AddSessionGameIndexAndFriendshipPair : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql("""
@@ -28,7 +26,6 @@ namespace Infrastructure.Persistence.Migrations
                 columns: new[] { "UserId", "GameId", "PlayedAt" });
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql("""DROP INDEX "IX_Friendships_Pair";""");

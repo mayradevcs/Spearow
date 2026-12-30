@@ -17,23 +17,32 @@ public sealed partial class IgdbCatalogService
         [property: JsonPropertyName("parent_game")] IgdbRelatedPayload? ParentGame = null,
         [property: JsonPropertyName("dlcs")] List<IgdbRelatedPayload>? Dlcs = null,
         [property: JsonPropertyName("expansions")] List<IgdbRelatedPayload>? Expansions = null,
-        [property: JsonPropertyName("standalone_expansions")] List<IgdbRelatedPayload>? StandaloneExpansions = null);
+        [property: JsonPropertyName("standalone_expansions")] List<IgdbRelatedPayload>? StandaloneExpansions = null,
+        [property: JsonPropertyName("id")] int Id = 0);
 
-    public async Task<CatalogRelations?> GetRelationsAsync(long igdbId, CancellationToken ct)
+    private const int DlcBatchSize = 500;
+
+    private static readonly string DlcFields = string.Join(", ", new[] { "dlcs", "expansions", "standalone_expansions" }
+        .Select(f => $"{f}.name, {f}.cover.image_id, {f}.first_release_date"));
+
+    public async Task<IReadOnlyList<CatalogGameDlc>> GetDlcsAsync(IReadOnlyCollection<int> gameIds, CancellationToken ct)
     {
-        var token = await GetAccessTokenAsync(ct);
-        var related = string.Join(", ", new[] { "dlcs", "expansions", "standalone_expansions" }
-            .Select(f => $"{f}.name, {f}.cover.image_id, {f}.first_release_date"));
-        var body =
-            $"fields name, game_type, parent_game.name, {related};\n" +
-            $"where id = {igdbId};";
+        if (gameIds.Count == 0) return [];
 
-        var game = (await PostIgdbAsync<List<IgdbRelationsPayload>>("games", body, token, ct))?.FirstOrDefault();
-        if (game is null)
+        var token = await GetAccessTokenAsync(ct);
+        var found = new List<CatalogGameDlc>();
+        foreach (var batch in gameIds.Distinct().Chunk(DlcBatchSize))
         {
-            return null;
+            var body = $"fields {DlcFields};\nwhere id = ({string.Join(",", batch)});\nlimit {DlcBatchSize};";
+            var games = await PostIgdbAsync<List<IgdbRelationsPayload>>("games", body, token, ct) ?? [];
+            found.AddRange(games.SelectMany(g => MapDlcs(g).Select(d => new CatalogGameDlc(g.Id, d))));
         }
 
+        return found;
+    }
+
+    private static IEnumerable<CatalogRelatedDlc> MapDlcs(IgdbRelationsPayload game)
+    {
         static IEnumerable<CatalogRelatedDlc> Map(List<IgdbRelatedPayload>? items, bool standalone) =>
             (items ?? []).Select(i => new CatalogRelatedDlc(
                 i.Id,
@@ -44,14 +53,30 @@ public sealed partial class IgdbCatalogService
                 i.FirstReleaseDate is { } date ? DateTimeOffset.FromUnixTimeSeconds(date).Year : null,
                 standalone));
 
+        return Map(game.StandaloneExpansions, standalone: true)
+            .Concat(Map(game.Expansions, standalone: false))
+            .Concat(Map(game.Dlcs, standalone: false))
+            .DistinctBy(d => d.IgdbId);
+    }
+
+    public async Task<CatalogRelations?> GetRelationsAsync(long igdbId, CancellationToken ct)
+    {
+        var token = await GetAccessTokenAsync(ct);
+        var body =
+            $"fields name, game_type, parent_game.name, {DlcFields};\n" +
+            $"where id = {igdbId};";
+
+        var game = (await PostIgdbAsync<List<IgdbRelationsPayload>>("games", body, token, ct))?.FirstOrDefault();
+        if (game is null)
+        {
+            return null;
+        }
+
         return new CatalogRelations(
             game.Name,
             game.GameType,
             game.ParentGame?.Id,
             game.ParentGame?.Name,
-            [.. Map(game.StandaloneExpansions, standalone: true)
-                .Concat(Map(game.Expansions, standalone: false))
-                .Concat(Map(game.Dlcs, standalone: false))
-                .DistinctBy(d => d.IgdbId)]);
+            [.. MapDlcs(game)]);
     }
 }

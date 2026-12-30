@@ -22,9 +22,9 @@ gzip -t "$out.tmp"
 mv "$out.tmp" "$out"
 
 docker compose -f compose.yml run --rm -T backup sh -euc '
-  mkdir -p /tmp/fotos/avatars
-  if [ -d /data/media/avatars ]; then cp -a /data/media/avatars/. /tmp/fotos/avatars/; fi
-  tar -C /tmp/fotos -czf - avatars
+  mkdir -p /data/media/avatars
+  cd /data/media
+  tar -czf - $(ls -A | grep -vxE "igdb|steamgrid")
 ' > "$photos.tmp"
 gzip -t "$photos.tmp"
 mv "$photos.tmp" "$photos"

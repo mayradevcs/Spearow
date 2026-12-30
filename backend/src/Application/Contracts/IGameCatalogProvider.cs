@@ -41,6 +41,8 @@ public sealed record GenreDiscoverySectionDto(
 
 public sealed record CatalogRelatedDlc(int IgdbId, string Name, string? CoverUrl, int? ReleaseYear, bool IsStandalone);
 
+public sealed record CatalogGameDlc(long ParentIgdbId, CatalogRelatedDlc Dlc);
+
 public sealed record CatalogRelations(
     string Title,
     int? GameType,
@@ -52,6 +54,9 @@ public interface IGameCatalogProvider
 {
     Task<CatalogRelations?> GetRelationsAsync(long igdbId, CancellationToken ct) =>
         Task.FromResult<CatalogRelations?>(null);
+
+    Task<IReadOnlyList<CatalogGameDlc>> GetDlcsAsync(IReadOnlyCollection<int> gameIds, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<CatalogGameDlc>>([]);
 
     bool SupportsAggregatedPlatforms => true;
     Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct);

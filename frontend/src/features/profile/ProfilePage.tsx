@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { motion } from "motion/react";
 import type {
@@ -16,10 +16,12 @@ import { ProfileArchetypesCard } from "./components/ProfileArchetypesCard";
 import type { UpdateProfilePayload } from "./components/ProfileEditModal";
 import { ProfileFriendsCard } from "./components/ProfileFriendsCard";
 import { ProfileFavoritesRow } from "./components/ProfileFavoritesRow";
+import { ProfileHeaderArt, useHeaderArt } from "./components/ProfileHeaderArt";
 import { ProfileHeaderCard } from "./components/ProfileHeaderCard";
 import { ProfileOverviewBento } from "./components/ProfileOverviewBento";
 import { ProfileSessionsTimeline } from "./components/ProfileSessionsTimeline";
 import { ProfileTabsNav, type ProfileTabKey } from "./components/ProfileTabsNav";
+import { resetEdicao } from "./lib/profileEditStore";
 
 export interface ProfilePageProps {
   player: PlayerProfileDto;
@@ -84,6 +86,7 @@ export function ProfilePage({
   const [pausingEntry, setPausingEntry] = useState<ShelfEntryDto | null>(null);
   const [drawerGameId, setDrawerGameId] = useState<string | null>(null);
   const [rankModalOpen, setRankModalOpen] = useState(false);
+  useEffect(() => resetEdicao, []);
   const rawTab = searchParams.get("aba");
   const activeTab: ProfileTabKey =
     rawTab === "sessoes" || rawTab === "amigos" ? rawTab : "geral";
@@ -110,8 +113,9 @@ export function ProfilePage({
   );
 
   const [brokenArt, setBrokenArt] = useState<string>();
-  const bannerUrl = player.favorites?.favoriteGame?.bannerUrl;
-  const art = bannerUrl && bannerUrl !== brokenArt ? bannerUrl : null;
+  const favoriteGame = player.favorites?.favoriteGame;
+  const header = useHeaderArt(favoriteGame?.id ?? null, favoriteGame?.bannerUrl, brokenArt);
+  const art = header.art;
 
   const effectiveFriendsCount =
     typeof player.friendsCount === "number"
@@ -125,14 +129,8 @@ export function ProfilePage({
       transition={{ duration: 0.22, ease: "easeOut" }}
       className="profile-hud-bg [&_:is(a,button,input):focus-visible]:outline-2 [&_:is(a,button,input):focus-visible]:outline-solid [&_:is(a,button,input):focus-visible]:outline-[#A78BFA] relative -mx-4 -my-8 min-h-[calc(100vh-5rem)] px-4 py-8 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12"
     >
-      {art && (
-        <img
-          key={art}
-          src={art.replace("/t_screenshot_big/", "/t_1080p/")}
-          alt=""
-          onError={(e) => e.currentTarget.dataset.broken && setBrokenArt(art)}
-          className="-mt-8 mx-[calc(50%-50vw)] h-[260px] w-screen max-w-none select-none object-cover object-top sm:h-[360px] xl:h-[460px] 2xl:h-[520px] [mask-image:linear-gradient(to_bottom,black_35%,rgb(0_0_0/0.7)_55%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_83%,transparent_95%)]"
-        />
+      {art && favoriteGame && (
+        <ProfileHeaderArt gameId={favoriteGame.id} title={favoriteGame.title} art={art} position={header.position} onBroken={() => setBrokenArt(art)} />
       )}
       <div className={`relative z-10 mx-auto max-w-4xl space-y-8 lg:max-w-5xl xl:mx-0 xl:[--lateral:max(6rem,calc(20.8vw-148px))] xl:ml-[calc(50%-50vw+var(--lateral))] xl:w-[calc(100vw-2*var(--lateral))] xl:max-w-none ${art ? "-mt-20" : ""}`}>
         <ProfileHeaderCard
@@ -158,62 +156,65 @@ export function ProfilePage({
         onSelectTab={handleSelectTab}
       />
 
-      <motion.div
-        key={activeTab}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18, ease: "easeOut" }}
-      >
-        {activeTab === "geral" && (
-          <ProfileOverviewBento
-            shelf={shelf}
-            analytics={analytics}
-            playingCount={playingCount}
-            wantToPlayCount={wantToPlayCount}
-            completedCount={completedCount}
-            isShelfLoading={isShelfLoading}
-            onAddCompleted={onOpenCommandPalette}
-            onStartGame={onStartGame}
-            topShowcaseSlot={
-              <ProfileFavoritesRow
-                favorites={player.favorites}
-                shelf={shelf}
-                onUpdateShowcase={onUpdateShowcase}
-              />
-            }
-            asideTopSlot={
-              <ProfileArchetypesCard
-                archetypes={player.archetypes}
-                shelf={shelf}
-                onOpenCampaignDrawer={handleOpenDrawer}
-              />
-            }
-            favoritePlatform={player.favoritePlatform}
-            ownedPlatforms={player.ownedPlatforms}
-            onOpenCampaignDrawer={handleOpenDrawer}
-          />
-        )}
+      <div className="min-h-screen">
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
+        >
+          {activeTab === "geral" && (
+            <ProfileOverviewBento
+              shelf={shelf}
+              analytics={analytics}
+              playingCount={playingCount}
+              wantToPlayCount={wantToPlayCount}
+              completedCount={completedCount}
+              isShelfLoading={isShelfLoading}
+              onAddCompleted={onOpenCommandPalette}
+              onStartGame={onStartGame}
+              topShowcaseSlot={
+                <ProfileFavoritesRow
+                  favorites={player.favorites}
+                  shelf={shelf}
+                  onUpdateShowcase={onUpdateShowcase}
+                />
+              }
+              asideTopSlot={
+                <ProfileArchetypesCard
+                  archetypes={player.archetypes}
+                  shelf={shelf}
+                  onOpenCampaignDrawer={handleOpenDrawer}
+                />
+              }
+              hasFullArchetype={(player.archetypes?.primary?.exampleGames?.length ?? 0) >= 2}
+              favoritePlatform={player.favoritePlatform}
+              ownedPlatforms={player.ownedPlatforms}
+              onOpenCampaignDrawer={handleOpenDrawer}
+            />
+          )}
 
-        {activeTab === "amigos" && (
-          <ProfileFriendsCard
-            friends={friends}
-            hasError={friendsError}
-            onToggleFriend={onToggleFriend}
-            onAcceptFriendRequest={onAcceptFriendRequest}
-            onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
-          />
-        )}
+          {activeTab === "amigos" && (
+            <ProfileFriendsCard
+              friends={friends}
+              hasError={friendsError}
+              onToggleFriend={onToggleFriend}
+              onAcceptFriendRequest={onAcceptFriendRequest}
+              onCancelOrDeclineFriendRequest={onCancelOrDeclineFriendRequest}
+            />
+          )}
 
-        {activeTab === "sessoes" && (
-          <ProfileSessionsTimeline
-            sessions={analytics.recentSessions}
-            totalSessions={analytics.totalSessions}
-            shelf={shelf}
-            todayDate={analytics.todayDate}
-            onOpenCampaignDrawer={handleOpenDrawer}
-          />
-        )}
-      </motion.div>
+          {activeTab === "sessoes" && (
+            <ProfileSessionsTimeline
+              sessions={analytics.recentSessions}
+              totalSessions={analytics.totalSessions}
+              shelf={shelf}
+              todayDate={analytics.todayDate}
+              onOpenCampaignDrawer={handleOpenDrawer}
+            />
+          )}
+        </motion.div>
+      </div>
 
       <ProfileActionModals
         completingEntry={completingEntry}

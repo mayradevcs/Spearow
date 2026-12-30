@@ -1,13 +1,13 @@
 import { Navigate, Route, Routes } from "react-router";
+import { AppLayout } from "./layouts/AppLayout";
+import { OnboardingGuard, RequireAuth } from "./routes/AuthGuard";
 import {
   AuthPage,
   ConfirmEmailPage,
+  FeedPage,
   ForgotPasswordPage,
-} from "../features/auth";
-import { FeedPage } from "../features/feed";
-import { PrivacyPage } from "../features/privacy";
-import { AppLayout } from "./layouts/AppLayout";
-import { OnboardingGuard, RequireAuth } from "./routes/AuthGuard";
+  PrivacyPage,
+} from "./routes/lazyPages";
 import { ROUTES } from "./routes/paths";
 import {
   CatalogRoute,

@@ -131,7 +131,7 @@ public static class ServiceCollectionExtensions
         services.AddHttpClient<IGameArtProvider, SteamGridDbArtProvider>(client =>
         {
             client.BaseAddress = new Uri("https://www.steamgriddb.com/api/v2/");
-            client.Timeout = TimeSpan.FromSeconds(10);
+            client.Timeout = TimeSpan.FromSeconds(5);
         });
 
         services.AddHttpClient<IgdbCatalogService>(client =>
