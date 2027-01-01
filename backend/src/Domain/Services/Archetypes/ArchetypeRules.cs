@@ -4,11 +4,15 @@ using static Domain.Services.ArchetypeMatchers;
 
 namespace Domain.Services;
 
-internal static class ArchetypeRules
+internal static partial class ArchetypeRules
 {
-    public const int ProfissionalShortAvgThreshold = 50;
-    public const int ProfissionalLongAvgThreshold = 35;
+    public const int DevoradorShortAvgThreshold = 50;
+    public const int DevoradorLongAvgThreshold = 35;
     private const double TenHoursInMinutes = 600.0;
+    private const int TouristMinGames = 3;
+    private const int TouristIdleDays = 45;
+    private const int BoredMinPausedGames = 5;
+    private const double BoredMinPausedRatio = 0.25;
 
     public static void EvaluateShelfStateArchetypes(
         IReadOnlyList<ArchetypeGameInput> gameList,
@@ -19,31 +23,32 @@ internal static class ArchetypeRules
             g.CurrentStatus == GameStatus.Playing &&
             g.SessionCount > 0 &&
             g.LastSessionAtUtc.HasValue &&
-            (effectiveNow - g.LastSessionAtUtc.Value) > TimeSpan.FromDays(14)).ToList();
+            (effectiveNow - g.LastSessionAtUtc.Value) > TimeSpan.FromDays(TouristIdleDays)).ToList();
         var touristCount = touristGames.Count;
 
-        if (touristCount >= 3)
+        if (touristCount >= TouristMinGames)
         {
-            var score = RoundScore((touristCount - 3) * 10.0);
+            var score = RoundScore((touristCount - TouristMinGames) * 10.0);
             qualified.Add(CreateTag(
                 code: "turista",
                 label: "Turista",
                 score: score,
-                reason: $"{touristCount} jogos em Jogando Agora com sessões registradas estão sem atividade há mais de 14 dias.",
+                reason: $"{touristCount} jogos em Jogando Agora com sessões registradas estão sem atividade há mais de {TouristIdleDays} dias.",
                 exampleGames: BuildExampleGames(touristGames)));
         }
 
         var pausedGames = gameList.Where(g => g.CurrentStatus == GameStatus.Paused).ToList();
-        if (pausedGames.Count >= 3)
+        if (pausedGames.Count >= BoredMinPausedGames)
         {
-            var ratio = (double)pausedGames.Count / gameList.Count;
-            if (ratio >= 0.40)
+            var playedCount = gameList.Count(g => g.CurrentStatus != GameStatus.WantToPlay);
+            var ratio = (double)pausedGames.Count / playedCount;
+            if (ratio >= BoredMinPausedRatio)
             {
                 qualified.Add(CreateTag(
                     code: "enjoado",
                     label: "Enjoado",
-                    score: RoundScore((ratio - 0.40) * 100.0),
-                    reason: $"{pausedGames.Count} de {gameList.Count} jogos na estante ({FormatPct(ratio)}%) estão Pausados.",
+                    score: RoundScore((ratio - BoredMinPausedRatio) * 100.0),
+                    reason: $"{pausedGames.Count} de {playedCount} jogos jogados ({FormatPct(ratio)}%) estão Pausados.",
                     exampleGames: BuildExampleGames(pausedGames)));
             }
         }
@@ -127,7 +132,7 @@ internal static class ArchetypeRules
             }
         }
 
-        EvaluateProfissional(completedRuns, qualified);
+        EvaluateDevorador(completedRuns, qualified);
 
         if (playedTotal > 0)
         {
@@ -185,467 +190,5 @@ internal static class ArchetypeRules
                 reason: $"{mainStoryRuns} de {total} zerados ({FormatPct(mainStoryRatio)}%) foram registradas no tier História Principal.",
                 exampleGames: BuildExampleGames(mainStoryPairs.Select(x => x.Game))));
         }
-    }
-
-    public static void EvaluateInitialArchetypes(
-        IReadOnlyList<ArchetypeGameInput> gameList,
-        ArchetypeProfileInput profile,
-        List<PlayerArchetypeTag> qualified)
-    {
-        var favorites = profile.FavoriteGames;
-        var franchise = profile.FavoriteFranchise?.Trim();
-        if (!string.IsNullOrEmpty(franchise))
-        {
-            qualified.Add(CreateInitialTag(
-                code: "franchise_fan",
-                label: "Fã de Franquia",
-                score: 60,
-                reason: $"{franchise} é a franquia favorita do perfil.",
-                exampleGames: BuildExampleGames(favorites.Concat(gameList).Where(g =>
-                    string.Equals(g.Franchise?.Trim(), franchise, StringComparison.OrdinalIgnoreCase)))));
-        }
-
-        AddFromFavorites("sadico", "Sádico", 50, "Soulslike", IsSoulslike);
-        AddFromFavorites("horror_fan", "What is your favorite horror movie?", 40, "Terror", IsHorrorGame);
-        AddFromFavorites("garimpeiro", "Garimpeiro", 30, "Indie", IsIndieGame);
-
-        var genres = favorites
-            .Concat(gameList)
-            .DistinctBy(g => g.GameId)
-            .SelectMany(g => NormalizeTokens(g.Genres), (Game, Genre) => (Game, Genre))
-            .Where(x => !string.Equals(x.Genre, "Indie", StringComparison.OrdinalIgnoreCase))
-            .GroupBy(x => x.Genre, x => x.Game, StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(g => g.Count())
-            .Take(2)
-            .ToList();
-        if (genres.Count > 0 && genres[0].Count() >= 2 && (genres.Count == 1 || genres[0].Count() > genres[1].Count()))
-        {
-            var topGenre = genres[0];
-            qualified.Add(CreateInitialTag(
-                code: "genre_fan",
-                label: $"Fã de {topGenre.Key}",
-                score: 20,
-                reason: $"{topGenre.Key} é o gênero que mais aparece entre os jogos escolhidos.",
-                exampleGames: BuildExampleGames(topGenre)));
-        }
-
-        var platforms = profile.Platforms.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (platforms.Count == 0)
-        {
-            return;
-        }
-
-        if (platforms.Count(IsRetroPlatform) * 2 > platforms.Count)
-        {
-            AddFromPlatforms("retro", "Retrô", "A maioria das plataformas do perfil é clássica ou emulador.");
-        }
-        else if (platforms.Count >= 4)
-        {
-            AddFromPlatforms("sem_fanboy", "Sem Fanboy", $"O perfil joga em {platforms.Count} plataformas diferentes.");
-        }
-
-        void AddFromFavorites(
-            string code,
-            string label,
-            double score,
-            string kind,
-            Func<ArchetypeGameInput, bool> matches)
-        {
-            var games = favorites.Where(matches).ToList();
-            if (games.Count > 0)
-            {
-                qualified.Add(CreateInitialTag(
-                    code, label, score, $"{games[0].Title} ({kind}) está entre os favoritos do perfil.", BuildExampleGames(games)));
-            }
-        }
-
-        void AddFromPlatforms(string code, string label, string reason) =>
-            qualified.Add(CreateInitialTag(code, label, 10, reason));
-    }
-
-    private static void EvaluateProfissional(
-        IReadOnlyList<(ArchetypeGameInput Game, ArchetypeRunInput Run)> completedRuns,
-        List<PlayerArchetypeTag> qualified)
-    {
-        var byYear = completedRuns
-            .Where(x => x.Run.CompletedYear.HasValue)
-            .GroupBy(x => x.Run.CompletedYear!.Value);
-
-        (int Year, int Count, int Required, double? AvgMinutes)? best = null;
-
-        foreach (var group in byYear)
-        {
-            var count = group.Count();
-            var durations = group
-                .Select(x => x.Game.MainStoryMinutes)
-                .Where(m => m is > 0)
-                .Select(m => (double)m!.Value)
-                .ToList();
-
-            double? avgMinutes = durations.Count > 0 ? durations.Average() : null;
-            var required = avgMinutes.HasValue && avgMinutes.Value < TenHoursInMinutes
-                ? ProfissionalShortAvgThreshold
-                : ProfissionalLongAvgThreshold;
-
-            if (count < required)
-            {
-                continue;
-            }
-
-            if (best is null ||
-                (count - required) > (best.Value.Count - best.Value.Required) ||
-                ((count - required) == (best.Value.Count - best.Value.Required) && count > best.Value.Count) ||
-                ((count - required) == (best.Value.Count - best.Value.Required) && count == best.Value.Count && group.Key > best.Value.Year))
-            {
-                best = (group.Key, count, required, avgMinutes);
-            }
-        }
-
-        if (best.HasValue)
-        {
-            var avgLabel = best.Value.AvgMinutes.HasValue
-                ? $" (média de {(best.Value.AvgMinutes.Value / 60.0):0.0}h, corte de {best.Value.Required})"
-                : string.Empty;
-
-            var yearGames = completedRuns
-                .Where(x => x.Run.CompletedYear == best.Value.Year)
-                .Select(x => x.Game);
-
-            qualified.Add(CreateTag(
-                code: "profissional",
-                label: "Profissional",
-                score: RoundScore((best.Value.Count - best.Value.Required) * 5.0),
-                reason: $"{best.Value.Count} jogos zerados em {best.Value.Year}{avgLabel}.",
-                exampleGames: BuildExampleGames(yearGames)));
-        }
-    }
-
-    private static void EvaluateFranchiseFan(
-        IReadOnlyList<ArchetypeGameInput> playedGames,
-        List<PlayerArchetypeTag> qualified)
-    {
-        var playedTotal = playedGames.Count;
-        var withFranchise = playedGames
-            .Select(game => new
-            {
-                Game = game,
-                Franchise = game.Franchise?.Trim()
-            })
-            .Where(x => !string.IsNullOrWhiteSpace(x.Franchise))
-            .ToList();
-
-        if (withFranchise.Count == 0)
-        {
-            return;
-        }
-
-        var best = withFranchise
-            .GroupBy(x => x.Franchise!, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new
-            {
-                Name = g.First().Franchise!,
-                Games = g.Select(x => x.Game).ToList(),
-                Count = g.Count(),
-                Ratio = (double)g.Count() / playedTotal
-            })
-            .Where(x => x.Ratio >= 0.25 && x.Count >= 4)
-            .OrderByDescending(x => x.Ratio)
-            .ThenByDescending(x => x.Count)
-            .FirstOrDefault();
-
-        if (best is not null)
-        {
-            qualified.Add(CreateTag(
-                code: "franchise_fan",
-                label: "Fã de Franquia",
-                score: RoundScore((best.Ratio - 0.25) * 100.0),
-                reason: $"{best.Count} de {playedTotal} jogos jogados ({FormatPct(best.Ratio)}%) pertencem à franquia {best.Name}.",
-                exampleGames: BuildExampleGames(best.Games)));
-        }
-    }
-
-    private static void EvaluatePlatformDistribution(
-        IReadOnlyList<ArchetypeGameInput> playedGames,
-        List<PlayerArchetypeTag> qualified)
-    {
-        var playedTotal = playedGames.Count;
-        var gamesByPlatform = new Dictionary<string, (string Display, List<ArchetypeGameInput> Games)>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var game in playedGames)
-        {
-            foreach (var platform in GetGamePlatforms(game))
-            {
-                if (gamesByPlatform.TryGetValue(platform, out var current))
-                {
-                    current.Games.Add(game);
-                }
-                else
-                {
-                    gamesByPlatform[platform] = (platform, [game]);
-                }
-            }
-        }
-
-        if (gamesByPlatform.Count == 0)
-        {
-            return;
-        }
-
-        var platformCounts = gamesByPlatform.Values
-            .Select(x => new
-            {
-                Platform = x.Display,
-                x.Games,
-                x.Games.Count,
-                Share = (double)x.Games.Count / playedTotal
-            })
-            .OrderByDescending(x => x.Count)
-            .ThenBy(x => x.Platform, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var top = platformCounts[0];
-
-        if (platformCounts.Count >= 5 && top.Share <= 0.40)
-        {
-            var score = RoundScore(((0.40 - top.Share) * 100.0) + ((platformCounts.Count - 5) * 5.0));
-            qualified.Add(CreateTag(
-                code: "sem_fanboy",
-                label: "Sem Fanboy",
-                score: score,
-                reason: $"{playedTotal} jogos jogados distribuídos em {platformCounts.Count} plataformas únicas; a mais usada ({top.Platform}) concentra {FormatPct(top.Share)}%.",
-                exampleGames: BuildExampleGames(playedGames)));
-        }
-
-        if (playedTotal >= 10 && top.Share >= 0.85)
-        {
-            qualified.Add(CreateTag(
-                code: "fanboy",
-                label: "Fanboy",
-                score: RoundScore((top.Share - 0.85) * 100.0),
-                reason: $"{top.Count} de {playedTotal} jogos jogados ({FormatPct(top.Share)}%) foram no(a) {top.Platform}.",
-                exampleGames: BuildExampleGames(top.Games)));
-        }
-    }
-
-    private static void EvaluateGenreDistribution(
-        IReadOnlyList<ArchetypeGameInput> playedGames,
-        List<PlayerArchetypeTag> qualified)
-    {
-        var playedTotal = playedGames.Count;
-        var genreCounts = new Dictionary<string, (string Display, List<ArchetypeGameInput> Games)>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var game in playedGames)
-        {
-            var normalizedGenres = NormalizeTokens(game.Genres);
-            foreach (var genre in normalizedGenres)
-            {
-                if (genreCounts.TryGetValue(genre, out var current))
-                {
-                    current.Games.Add(game);
-                }
-                else
-                {
-                    genreCounts[genre] = (genre, [game]);
-                }
-            }
-        }
-
-        if (genreCounts.Count == 0)
-        {
-            return;
-        }
-
-        var orderedGenres = genreCounts.Values
-            .Select(x => new
-            {
-                x.Display,
-                x.Games,
-                x.Games.Count,
-                Share = (double)x.Games.Count / playedTotal
-            })
-            .OrderByDescending(x => x.Count)
-            .ThenBy(x => x.Display, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        var maxGenre = orderedGenres[0];
-
-        if (orderedGenres.Count >= 8 && maxGenre.Share <= 0.30)
-        {
-            var score = RoundScore(((0.30 - maxGenre.Share) * 100.0) + ((orderedGenres.Count - 8) * 4.0));
-            qualified.Add(CreateTag(
-                code: "explorador_mundos",
-                label: "Explorador de Mundos",
-                score: score,
-                reason: $"{orderedGenres.Count} gêneros únicos em {playedTotal} jogos jogados; nenhum ultrapassa {FormatPct(maxGenre.Share)}% ({maxGenre.Display}).",
-                exampleGames: BuildExampleGames(playedGames)));
-        }
-
-        var topGenre = orderedGenres
-            .FirstOrDefault(g => !string.Equals(g.Display, "Indie", StringComparison.OrdinalIgnoreCase) && g.Count >= 3 && g.Share >= 0.45);
-
-        if (topGenre is not null)
-        {
-            qualified.Add(CreateTag(
-                code: "genre_fan",
-                label: $"Fã de {topGenre.Display}",
-                score: RoundScore((topGenre.Share - 0.45) * 100.0),
-                reason: $"{topGenre.Count} de {playedTotal} jogos jogados ({FormatPct(topGenre.Share)}%) têm o gênero {topGenre.Display}.",
-                exampleGames: BuildExampleGames(topGenre.Games)));
-        }
-    }
-
-    private static void EvaluateReleaseGapArchetypes(
-        IReadOnlyList<(ArchetypeGameInput Game, ArchetypeRunInput Run)> completedRuns,
-        int total,
-        List<PlayerArchetypeTag> qualified)
-    {
-        var antenadoGames = new List<ArchetypeGameInput>();
-        var ninguemVenceGames = new List<ArchetypeGameInput>();
-
-        foreach (var (game, run) in completedRuns)
-        {
-            if (!run.CompletedYear.HasValue || game.ReleaseYear <= 0)
-            {
-                continue;
-            }
-
-            var diff = run.CompletedYear.Value - game.ReleaseYear;
-            if (diff is >= 0 and <= 1)
-            {
-                antenadoGames.Add(game);
-            }
-
-            if (diff is >= 3 and <= 14)
-            {
-                ninguemVenceGames.Add(game);
-            }
-        }
-
-        var antenadoRatio = (double)antenadoGames.Count / total;
-        if (antenadoGames.Count >= 3 && antenadoRatio >= 0.40)
-        {
-            qualified.Add(CreateTag(
-                code: "antenado",
-                label: "Antenado",
-                score: RoundScore((antenadoRatio - 0.40) * 100.0),
-                reason: $"{antenadoGames.Count} de {total} zerados ({FormatPct(antenadoRatio)}%) foram concluídos no lançamento ou até 1 ano depois.",
-                exampleGames: BuildExampleGames(antenadoGames)));
-        }
-
-        var ninguemVenceRatio = (double)ninguemVenceGames.Count / total;
-        if (ninguemVenceGames.Count >= 3 && ninguemVenceRatio >= 0.60)
-        {
-            qualified.Add(CreateTag(
-                code: "ninguem_vence",
-                label: "Ninguém vence",
-                score: RoundScore((ninguemVenceRatio - 0.60) * 100.0),
-                reason: $"{ninguemVenceGames.Count} de {total} zerados ({FormatPct(ninguemVenceRatio)}%) aconteceram entre 3 e 14 anos após o lançamento.",
-                exampleGames: BuildExampleGames(ninguemVenceGames)));
-        }
-    }
-
-    private static void EvaluateDeLua(
-        IReadOnlyList<(ArchetypeGameInput Game, ArchetypeRunInput Run)> completedRuns,
-        int currentYear,
-        List<PlayerArchetypeTag> qualified)
-    {
-        var yearCounts = completedRuns
-            .Where(x => x.Run.CompletedYear < currentYear)
-            .GroupBy(x => x.Run.CompletedYear!.Value)
-            .Select(g => new { Year = g.Key, Count = g.Count() })
-            .ToList();
-
-        if (yearCounts.Count < 3)
-        {
-            return;
-        }
-
-        var max = yearCounts.OrderByDescending(x => x.Count).ThenByDescending(x => x.Year).First();
-        var min = yearCounts.OrderBy(x => x.Count).ThenBy(x => x.Year).First();
-        var spread = max.Count - min.Count;
-
-        if (spread >= 8)
-        {
-            var peakGames = completedRuns
-                .Where(x => x.Run.CompletedYear == max.Year)
-                .Select(x => x.Game);
-
-            qualified.Add(CreateTag(
-                code: "de_lua",
-                label: "De Lua",
-                score: RoundScore((spread - 8) * 4.0),
-                reason: $"Oscilação de {spread} zerados entre seu pico ({max.Year}: {max.Count}) e sua menor marca ({min.Year}: {min.Count}) em {yearCounts.Count} anos ativos.",
-                exampleGames: BuildExampleGames(peakGames)));
-        }
-    }
-
-    private static void EvaluateZerador(
-        IReadOnlyList<ArchetypeGameInput> gameList,
-        IReadOnlyList<(ArchetypeGameInput Game, ArchetypeRunInput Run)> completedRuns,
-        DateTimeOffset effectiveNow,
-        List<PlayerArchetypeTag> qualified)
-    {
-        var totalUniqueGames = gameList.Count;
-        if (totalUniqueGames < 20)
-        {
-            return;
-        }
-
-        var completedUniqueGames = gameList.Count(g =>
-            g.CurrentStatus == GameStatus.Completed ||
-            (g.Runs?.Any(r => r is not null && r.Status == GameStatus.Completed) ?? false));
-
-        var completedUniqueRatio = (double)completedUniqueGames / totalUniqueGames;
-        if (completedUniqueRatio < 0.85)
-        {
-            return;
-        }
-
-        var pausedRatio = (double)gameList.Count(g => g.CurrentStatus == GameStatus.Paused) / totalUniqueGames;
-        if (pausedRatio > 0.15)
-        {
-            return;
-        }
-
-        var cutoffUtc = effectiveNow.AddMonths(-12);
-        var recentCompletedRuns = completedRuns.Count(x => IsWithinLast12Months(x.Run, cutoffUtc, effectiveNow));
-        if (recentCompletedRuns < 20)
-        {
-            return;
-        }
-
-        var score = RoundScore(
-            ((completedUniqueRatio - 0.85) * 100.0) +
-            Math.Min(15.0, (recentCompletedRuns - 20) * 2.0));
-
-        qualified.Add(CreateTag(
-            code: "zerador",
-            label: "Zerador",
-            score: score,
-            reason: $"{completedUniqueGames} de {totalUniqueGames} jogos da estante ({FormatPct(completedUniqueRatio)}%) zerados, {recentCompletedRuns} zerados nos últimos 12 meses e apenas {FormatPct(pausedRatio)}% pausados.",
-            exampleGames: BuildExampleGames(completedRuns.Select(x => x.Game))));
-    }
-
-    private static bool IsWithinLast12Months(
-        ArchetypeRunInput run,
-        DateTimeOffset cutoffUtc,
-        DateTimeOffset effectiveNow)
-    {
-        if (run.CompletedAtUtc.HasValue)
-        {
-            if (run.CompletedAtUtc.Value < cutoffUtc)
-            {
-                return false;
-            }
-
-            if (run.CompletedYear.HasValue && run.CompletedYear.Value < effectiveNow.Year - 1)
-            {
-                return false;
-            }
-
-            return true;
-        }
-
-        return run.CompletedYear.HasValue && run.CompletedYear.Value >= effectiveNow.Year - 1;
     }
 }

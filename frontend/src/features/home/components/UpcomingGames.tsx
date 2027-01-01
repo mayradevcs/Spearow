@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import type { CatalogGameDto, ShelfEntryDto } from "../../../shared/api/types";
 import type { GameDossierModalProps } from "../../catalog";
 import { useRowScroll } from "../../../shared/lib/useRowScroll";
-import { findOnShelf } from "../lib/toCatalogGame";
+import { findOnShelf } from "../../../shared/lib/findOnShelf";
 import { HomeSection } from "./HomeSection";
 
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];

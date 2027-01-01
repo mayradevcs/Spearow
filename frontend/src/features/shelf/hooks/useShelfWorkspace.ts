@@ -87,7 +87,6 @@ export function useShelfMutations() {
   const handleCompleteGame = async (
     entryId: string,
     payload: {
-      completed100Percent: boolean;
       completionYear: number | null;
       platform?: string;
     }
@@ -117,7 +116,7 @@ export function useShelfMutations() {
     checkpointNote?: string | null;
   }) => {
     if (!isAuthenticated) {
-      openAuthModal("register");
+      openAuthModal("login");
       return;
     }
     if (!payload.game) {

@@ -1,23 +1,7 @@
 import { Gamepad2 } from "lucide-react";
-import type { ShelfEntryDto } from "../../../shared/api/types";
-import { normalizeRunPlatform } from "../../../shared/constants/platforms";
-import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
 
 export interface ProfileFavoritePlatformTagProps {
   favoritePlatform?: string | null;
-  shelf: ShelfEntryDto[];
-  isOwner?: boolean;
-  serverCompletedCount?: number;
-}
-
-export function countCompletedOnPlatform(shelf: ShelfEntryDto[], platform: string): number {
-  const key = (value: string) =>
-    (normalizeRunPlatform(value) ?? value).trim().toLowerCase();
-  const target = key(platform);
-
-  return shelf
-    .flatMap(resolveCompletedRuns)
-    .filter((run) => key(run.platform) === target).length;
 }
 
 export function ProfileFavoritePlatformTag({

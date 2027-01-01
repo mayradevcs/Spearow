@@ -30,7 +30,7 @@ public static class GetCommunityHighlights
 
     public sealed record Response(IReadOnlyList<TopGame> TopGames, FeaturedGame Game, FeaturedNumbers Featured);
 
-    private static readonly FeaturedGame DefaultGame = new(0, "Grand Theft Auto VI", null);
+    private static readonly FeaturedGame DefaultGame = new(52189, "Grand Theft Auto VI", null);
 
     private sealed record Player(Guid UserId, Guid GameId, DateTimeOffset At);
 
@@ -73,7 +73,7 @@ public static class GetCommunityHighlights
             ? DefaultGame
             : new FeaturedGame(chosen.IgdbId.ToIgdbInt(), chosen.Title, chosen.ArtUrl);
         List<Guid> featuredIds = chosen is null
-            ? await db.Games.AsNoTracking().Where(g => g.Title == DefaultGame.Title).Select(g => g.Id).ToListAsync(ct)
+            ? await db.Games.AsNoTracking().Where(g => g.IgdbId == DefaultGame.IgdbId || g.Title == DefaultGame.Title).Select(g => g.Id).ToListAsync(ct)
             : [chosen.Id];
 
         var topIds = top.Select(t => t.GameId).ToList();

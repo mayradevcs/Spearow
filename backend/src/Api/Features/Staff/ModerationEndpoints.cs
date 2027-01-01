@@ -183,7 +183,7 @@ public static class ModerationEndpoints
         await db.SaveChangesAsync(ct);
         if (kind == SanctionKind.Ban)
         {
-            await AccountEraser.EraseAsync(db, media, target, ct);
+            await AccountEraser.EraseAsync(db, media, target, now, ct);
         }
 
         return TypedResults.NoContent();

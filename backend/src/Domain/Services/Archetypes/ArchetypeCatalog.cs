@@ -105,7 +105,7 @@ internal static class ArchetypeCatalog
         new(StringComparer.Ordinal)
         {
                         ["hunter_100"] = ("epico", "Épico", 0),
-            ["profissional"] = ("epico", "Épico", 0),
+            ["devorador"] = ("epico", "Épico", 0),
             ["zerador"] = ("epico", "Épico", 0),
 
             ["sadico"] = ("raro", "Raro", 1),

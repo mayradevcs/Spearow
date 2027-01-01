@@ -229,6 +229,40 @@ public class UserOnboardingAndProfileIntegrationTests
         Assert.That(profile.LastSessionAtUtc, Is.EqualTo(session2At));
     }
 
+    [TestCase(false, "turista")]
+    [TestCase(true, null)]
+    public async Task Profile_Turista_CountsOnlySessionsOfTheRunBeingPlayed(bool replayOneGame, string? expectedCode)
+    {
+        var (client, auth) = await _factory.RegisterConfirmAndLoginAsync(_emailSender, "tourist@spearow.app", "touristuser");
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var now = DateTimeOffset.UtcNow;
+            for (var i = 0; i < 3; i++)
+            {
+                var game = Game.Create(99401 + i, $"T{i}", $"t{i}", null, 2020);
+                var replay = replayOneGame && i == 0;
+                var userGame = UserGame.Create(auth.PlayerId, game.Id, now, replay ? GameStatus.Completed : GameStatus.Playing, "PC");
+                var sessionRunId = userGame.GetActiveRun()?.Id;
+                if (replay)
+                {
+                    userGame.AddRun("PC", GameStatus.Playing, null, null, now);
+                }
+
+                db.Games.Add(game);
+                db.UserGames.Add(userGame);
+                db.GameSessions.Add(GameSession.Create(auth.PlayerId, game.Id, 60, now.AddDays(-60), null, sessionRunId));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        var profile = await client.GetFromJsonAsync<PlayerProfileDto>("/api/profile");
+
+        Assert.That(profile!.Archetypes?.Primary?.Code, Is.EqualTo(expectedCode));
+    }
+
     [Test]
     public async Task PublicProfile_DoesNotLeakPrivateFields_AndReturns404ForPrivateOrNonExistentUsers()
     {

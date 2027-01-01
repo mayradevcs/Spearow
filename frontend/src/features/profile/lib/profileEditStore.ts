@@ -2,12 +2,14 @@ import { useSyncExternalStore } from "react";
 
 interface EditState {
   editando: boolean;
-  dados: boolean;
   nome?: string;
   bio?: string;
+  foto?: string;
+  plataforma?: string;
+  outras?: string[];
 }
 
-const INICIAL: EditState = { editando: false, dados: false };
+const INICIAL: EditState = { editando: false };
 let estado = INICIAL;
 const ouvintes = new Set<() => void>();
 

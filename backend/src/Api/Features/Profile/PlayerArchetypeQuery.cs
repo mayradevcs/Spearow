@@ -42,11 +42,12 @@ internal static class PlayerArchetypeQuery
 
         var userGameIds = userGames.Select(x => x.UserGameId).Distinct().ToList();
 
-        var runsByUserGameId = (await db.CampaignRuns
+        var runRows = await db.CampaignRuns
             .AsNoTracking()
             .Where(r => userGameIds.Contains(r.UserGameId))
             .Select(r => new
             {
+                r.Id,
                 r.UserGameId,
                 Input = new ArchetypeRunInput(
                     r.Platform,
@@ -56,23 +57,30 @@ internal static class PlayerArchetypeQuery
                     r.IsReplay,
                     r.CompletedAtUtc)
             })
-            .ToListAsync(ct))
+            .ToListAsync(ct);
+
+        var runsByUserGameId = runRows
             .GroupBy(x => x.UserGameId)
             .ToDictionary(g => g.Key, g => (IReadOnlyList<ArchetypeRunInput>)[.. g.Select(x => x.Input)]);
 
-        var sessionAggregatesByGameId = (await db.GameSessions
+        var playingRunIds = runRows
+            .Where(x => x.Input.Status == GameStatus.Playing)
+            .Select(x => x.Id)
+            .ToHashSet();
+
+        var sessionsByGameId = (await db.GameSessions
             .AsNoTracking()
             .Where(s => s.UserId == userId)
-            .Select(s => new { s.GameId, s.PlayedAt })
+            .Select(s => new { s.GameId, s.CampaignRunId, s.PlayedAt })
             .ToListAsync(ct))
-            .GroupBy(s => s.GameId)
-            .ToDictionary(
-                g => g.Key,
-                g => (Count: g.Count(), LastSessionAtUtc: (DateTimeOffset?)g.Max(s => s.PlayedAt)));
+            .ToLookup(s => s.GameId);
 
         var inputs = userGames.Select(ug =>
         {
-            var hasSessions = sessionAggregatesByGameId.TryGetValue(ug.GameId, out var sessionAgg);
+            var runs = runsByUserGameId.TryGetValue(ug.UserGameId, out var found) ? found : [];
+            var sessions = sessionsByGameId[ug.GameId]
+                .Where(s => runs.Count <= 1 || (s.CampaignRunId is { } runId && playingRunIds.Contains(runId)))
+                .ToList();
             return new ArchetypeGameInput(
                 GameId: ug.GameId,
                 Slug: ug.Slug,
@@ -81,9 +89,9 @@ internal static class PlayerArchetypeQuery
                 Genres: ug.Genres,
                 Themes: ug.Themes,
                 MainStoryMinutes: ug.MainStoryMinutes,
-                Runs: runsByUserGameId.TryGetValue(ug.UserGameId, out var runs) ? runs : [],
-                SessionCount: hasSessions ? sessionAgg.Count : 0,
-                LastSessionAtUtc: hasSessions ? sessionAgg.LastSessionAtUtc : null,
+                Runs: runs,
+                SessionCount: sessions.Count,
+                LastSessionAtUtc: sessions.Max(s => (DateTimeOffset?)s.PlayedAt),
                 Keywords: null,
                 Franchise: ug.FranchiseName,
                 Title: ug.Title,

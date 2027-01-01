@@ -15,6 +15,7 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
         builder.Property(n => n.ActorUserId).IsRequired();
         builder.Property(n => n.Type).IsRequired();
         builder.Property(n => n.ReferenceId).IsRequired();
+        builder.Property(n => n.ReferenceKind).HasMaxLength(FeedReaction.MaxKeyLength);
         builder.Property(n => n.Message).HasMaxLength(Notification.MaxMessageLength);
         builder.Property(n => n.IsRead).IsRequired();
         builder.Property(n => n.CreatedAtUtc).IsRequired();

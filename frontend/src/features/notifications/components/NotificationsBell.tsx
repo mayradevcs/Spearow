@@ -162,7 +162,10 @@ export function NotificationsBell() {
                 const isBusy = busyId === item.id;
                 const profilePath = buildProfilePath(item.actorUsername);
                 const standalone = STANDALONE.includes(item.type);
-                const staffLink = STAFF_LINKS[item.type];
+                const link =
+                  item.type === "ActivityReaction"
+                    ? `${ROUTES.FEED}?${new URLSearchParams({ atividade: item.referenceId, acao: item.referenceKind ?? "" })}`
+                    : STAFF_LINKS[item.type];
                 const openItem = () => {
                   setOpen(false);
                   if (!item.isRead && !item.canRespond) {
@@ -206,8 +209,8 @@ export function NotificationsBell() {
                               </Link>{" "}
                             </>
                           )}
-                          {staffLink ? (
-                            <Link to={staffLink} onClick={openItem} className="hover:text-[#38BDF8]">
+                          {link ? (
+                            <Link to={link} onClick={openItem} className="hover:text-[#38BDF8]">
                               {getNotificationMessage(item)}
                             </Link>
                           ) : (

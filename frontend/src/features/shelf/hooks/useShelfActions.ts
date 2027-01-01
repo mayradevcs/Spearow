@@ -24,7 +24,6 @@ interface UseShelfActionsParams {
   onCompleteGame?: (
     entryId: string,
     payload: {
-      completed100Percent: boolean;
       completionYear: number | null;
       platform?: string;
     }
@@ -146,7 +145,6 @@ export function useShelfActions({
     const wasAlreadyCompleted = entry.status === "finalizados";
     if (onCompleteGame) {
       await onCompleteGame(entry.id, {
-        completed100Percent: false,
         completionYear: payload.completionYear,
         platform: payload.platform,
       });

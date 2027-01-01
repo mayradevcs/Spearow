@@ -5,7 +5,6 @@ import type {
   PublicTelemetrySummaryDto,
 } from "../../../shared/api/types";
 import { abbreviatePlatform } from "../../../shared/lib/formatters";
-import { buildTelemetryStats } from "../lib/telemetryStats";
 
 function formatMetricCount(count: number): string {
   return String(count).padStart(2, "0");
@@ -15,25 +14,15 @@ export function PublicProfileTelemetryCard({ telemetrySummary }: { telemetrySumm
   const {
     playedThisWeekCount,
     pausedCount,
-    replayedCompletedCount,
-    topGenres,
-    topPlatforms,
     totalSessions,
-    effectivePlayingCount,
-    effectiveWantToPlayCount,
-    effectiveCompletedCount,
     favoriteGenre,
-    mostReplayedDisplay,
+    mostReplayedFranchise: mostReplayedDisplay,
     platformsCount,
-  } = buildTelemetryStats({
-    shelf: [],
-    analytics: null,
-    telemetrySummary,
-    last7: [],
-    playingCount: 0,
-    wantToPlayCount: 0,
-    completedCount: 0,
-  });
+  } = telemetrySummary;
+  const toDistribution = (items: PublicTelemetrySummaryDto["genres"]) =>
+    items.map((item) => ({ name: item.name, sharePct: item.sharePct, gameCount: item.count, totalMinutes: 0 }));
+  const topGenres = toDistribution(telemetrySummary.genres.slice(0, 4));
+  const topPlatforms = toDistribution(telemetrySummary.platforms.slice(0, 4));
 
   const renderCount = (value: number) => formatMetricCount(value);
   const kpiCard = (children: ReactNode) => <div className="block min-w-0 text-left">{children}</div>;
@@ -82,7 +71,7 @@ export function PublicProfileTelemetryCard({ telemetrySummary }: { telemetrySumm
               <>
                 <p className="text-[0.6875rem] text-slate-400">Jogando</p>
                 <p className="font-hud-mono text-2xl font-medium text-[#F8FAFC]">
-                  {renderCount(effectivePlayingCount)}
+                  {renderCount(telemetrySummary.playingCount)}
                 </p>
                 <p className="truncate text-[0.6875rem] text-slate-400">
                   {playedThisWeekCount}{" "}
@@ -95,7 +84,7 @@ export function PublicProfileTelemetryCard({ telemetrySummary }: { telemetrySumm
               <>
                 <p className="text-[0.6875rem] text-slate-400">Quero Jogar</p>
                 <p className="font-hud-mono text-2xl font-medium text-[#F8FAFC]">
-                  {renderCount(effectiveWantToPlayCount)}
+                  {renderCount(telemetrySummary.wantToPlayCount)}
                 </p>
                 <p className="truncate text-[0.6875rem] text-slate-400">
                   {pausedCount} {pausedCount === 1 ? "pausado" : "pausados"}
@@ -107,11 +96,11 @@ export function PublicProfileTelemetryCard({ telemetrySummary }: { telemetrySumm
               <>
                 <p className="text-[0.6875rem] text-slate-400">Zerados</p>
                 <p className="font-hud-mono text-2xl font-medium text-[#F8FAFC]">
-                  {renderCount(effectiveCompletedCount)}
+                  {renderCount(telemetrySummary.completedCount)}
                 </p>
                 <p className="truncate text-[0.6875rem] text-slate-400">
-                  {replayedCompletedCount}{" "}
-                  {replayedCompletedCount === 1 ? "zerado" : "zerados"} mais de
+                  {telemetrySummary.replayedCount}{" "}
+                  {telemetrySummary.replayedCount === 1 ? "zerado" : "zerados"} mais de
                   uma vez
                 </p>
               </>
@@ -132,8 +121,8 @@ export function PublicProfileTelemetryCard({ telemetrySummary }: { telemetrySumm
               </p>
               <p className="truncate text-[0.6875rem] text-slate-400">
                 {favoriteGenre
-                  ? `${favoriteGenre.sharePct}% · ${favoriteGenre.gameCount} ${
-                      favoriteGenre.gameCount === 1 ? "jogo" : "jogos"
+                  ? `${favoriteGenre.sharePct}% · ${favoriteGenre.count} ${
+                      favoriteGenre.count === 1 ? "jogo" : "jogos"
                     }`
                   : "Sem gêneros registrados"}
               </p>

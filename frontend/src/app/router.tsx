@@ -53,7 +53,9 @@ export function AppRouter() {
 
         <Route path={ROUTES.PUBLIC_PROFILE} element={<PublicProfileRoute />} />
 
-        <Route path={ROUTES.FEED} element={<FeedPage />} />
+        <Route element={<RequireAuth returnTo={ROUTES.FEED} />}>
+          <Route path={ROUTES.FEED} element={<FeedPage />} />
+        </Route>
         <Route path={ROUTES.PRIVACY} element={<PrivacyPage />} />
         <Route path={ROUTES.LOGIN} element={<AuthPage initialMode="login" />} />
         <Route

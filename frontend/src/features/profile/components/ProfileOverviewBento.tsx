@@ -1,12 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { EyeOff } from "lucide-react";
 import type { AnalyticsDto, ShelfEntryDto } from "../../../shared/api/types";
 import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
-import { countCompletedOnPlatform } from "./ProfileFavoritePlatformTag";
 import { buildDiaryYearGroups } from "../lib/completedDiary";
-import { useProfileLayout } from "../api/profileLayoutApi";
 import { useEdicao } from "../lib/profileEditStore";
-import { CANDIDATOS, emparelhar, escolherLado, NOMES, ORDEM, trilhas, VAO, type BlocoId } from "../lib/profileLayout";
+import { CANDIDATOS, emparelhar, escolherLado, ORDEM, trilhas, VAO, type BlocoId } from "../lib/profileLayout";
 import { ProfileCompletedDiaryCard } from "./ProfileCompletedDiaryCard";
 import { ProfileHighlightsCard } from "./ProfileHighlightsCard";
 import { ProfileTelemetryCard } from "./ProfileTelemetryCard";
@@ -17,7 +14,6 @@ export interface ProfileOverviewBentoProps {
   shelf: ShelfEntryDto[];
   analytics: AnalyticsDto;
   playingCount: number;
-  wantToPlayCount: number;
   completedCount: number;
   isShelfLoading?: boolean;
   onAddCompleted?: () => void;
@@ -37,7 +33,6 @@ export function ProfileOverviewBento({
   shelf,
   analytics,
   playingCount,
-  wantToPlayCount,
   completedCount,
   isShelfLoading = false,
   onAddCompleted,
@@ -49,9 +44,7 @@ export function ProfileOverviewBento({
   ownedPlatforms,
   onOpenCampaignDrawer,
 }: ProfileOverviewBentoProps) {
-  const { editando } = useEdicao();
-  const { layout, save } = useProfileLayout();
-  const ocultos = layout.hiddenBlocks;
+  const { editando, plataforma, outras } = useEdicao();
   const caixa = useRef<HTMLDivElement>(null);
   const [largura, setLargura] = useState(0);
   const [versao, setVersao] = useState(0);
@@ -61,15 +54,14 @@ export function ProfileOverviewBento({
   const grupos = useMemo(() => buildDiaryYearGroups(shelf), [shelf]);
   const zerados = grupos.reduce((soma, g) => soma + g.totalInYear, 0);
   const plataformas = useMemo(() => {
-    const nomes = [favoritePlatform, ...(ownedPlatforms ?? [])].map((n) => n?.trim()).filter((n): n is string => Boolean(n));
-    return [...new Map(nomes.map((n) => [n.toLowerCase(), n])).values()].map((nome) => ({ nome, total: countCompletedOnPlatform(shelf, nome) }));
-  }, [favoritePlatform, ownedPlatforms, shelf]);
-  const visiveis = ORDEM.filter((id) => !ocultos.includes(id));
-  const podeLateral = largura >= 900 && zerados > 2 && !isShelfLoading && visiveis.includes("diario");
-  const chave = [largura, visiveis.join(), zerados, quero.length, versao].join("|");
+    const nomes = [plataforma ?? favoritePlatform, ...(outras ?? ownedPlatforms ?? [])].map((n) => n?.trim()).filter((n): n is string => Boolean(n));
+    return [...new Map(nomes.map((n) => [n.toLowerCase(), n])).values()];
+  }, [favoritePlatform, ownedPlatforms, plataforma, outras]);
+  const podeLateral = largura >= 900 && zerados > 2 && !isShelfLoading;
+  const chave = [largura, zerados, quero.length, versao].join("|");
   const medindo = podeLateral && medida?.chave !== chave;
   const { lado, metade, colunas } = trilhas(largura);
-  const noAlto = podeLateral && visiveis.includes("arquetipos");
+  const noAlto = podeLateral;
   const lateral = podeLateral && !medindo && medida ? escolherLado(noAlto ? { ...medida.alturas, arquetipos: undefined } : medida.alturas, zerados, grupos.length, noAlto ? medida.alturas.arquetipos : 0) : null;
 
   const curtos = new Set<BlocoId>();
@@ -82,7 +74,7 @@ export function ProfileOverviewBento({
 
   const posicao = new Map<BlocoId, { estilo: CSSProperties; largura: number }>();
   if (medindo) {
-    CANDIDATOS.filter((id) => visiveis.includes(id)).forEach((id, i) =>
+    CANDIDATOS.forEach((id, i) =>
       posicao.set(id, noAlto && id === "arquetipos" ? { estilo: { gridColumn: "5 / 6", gridRow: i + 1 }, largura: largura - lado - 48 } : { estilo: { gridColumn: "1 / 4", gridRow: i + 1 }, largura: lado })
     );
   } else {
@@ -91,7 +83,7 @@ export function ProfileOverviewBento({
       for (const id of lateral.ids) posicao.set(id, { estilo: { gridColumn: "1 / 4", gridRow: linha++ }, largura: lado });
       for (const id of noAlto ? (["arquetipos", "diario"] as const) : (["diario"] as const)) posicao.set(id, { estilo: {}, largura: largura - lado - 48 });
     }
-    const resto = visiveis.filter((id) => !posicao.has(id));
+    const resto = ORDEM.filter((id) => !posicao.has(id));
     const fileirasDeBlocos = largura >= 700 ? emparelhar(resto, curtos, flexiveis) : resto.map((id) => [id]);
     const posArq = fileirasDeBlocos.findIndex((p) => p.length === 1 && p[0] === "arquetipos");
     if (!lateral && posArq > 1) fileirasDeBlocos.splice(1, 0, ...fileirasDeBlocos.splice(posArq, 1));
@@ -126,20 +118,34 @@ export function ProfileOverviewBento({
     return () => observador.disconnect();
   });
 
+  const coluna = useRef<HTMLDivElement>(null);
+  const [alturaLivre, setAlturaLivre] = useState(0);
+  useLayoutEffect(() => {
+    const el = coluna.current;
+    const diario = el?.querySelector<HTMLElement>('[data-bloco="diario"]');
+    if (!el || !diario) return;
+    const medir = () => setAlturaLivre(el.clientHeight - diario.offsetTop);
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    [...el.querySelectorAll("[data-bloco]")].forEach((bloco) => observador.observe(bloco));
+    return () => observador.disconnect();
+  });
+
   const conteudo = (id: BlocoId, espaco: number): ReactNode => {
     switch (id) {
       case "favoritos":
         return <div data-favoritos={espaco >= 600 ? "deitados" : "em-pe"}>{topShowcaseSlot}</div>;
       case "destaques":
-        return <ProfileHighlightsCard shelf={shelf} largura={espaco} medindo={medindo} plataformas={plataformas} isLoading={isShelfLoading} onOpenCampaignDrawer={onOpenCampaignDrawer} />;
+        return <ProfileHighlightsCard shelf={shelf} largura={espaco} medindo={medindo} plataformas={plataformas} favorita={(plataforma ?? favoritePlatform)?.trim()} isLoading={isShelfLoading} onOpenCampaignDrawer={onOpenCampaignDrawer} />;
       case "diario":
-        return <ProfileCompletedDiaryCard shelf={shelf} largura={espaco} altura={lateral?.altura} isLoading={isShelfLoading} onAddCompleted={onAddCompleted} onOpenCampaignDrawer={onOpenCampaignDrawer} />;
+        return <ProfileCompletedDiaryCard shelf={shelf} largura={espaco} altura={lateral ? alturaLivre || lateral.altura : undefined} isLoading={isShelfLoading} onAddCompleted={onAddCompleted} onOpenCampaignDrawer={onOpenCampaignDrawer} />;
       case "arquetipos":
         return <div data-arquetipos={!hasFullArchetype || espaco < 440 ? "em-pe" : espaco >= 700 ? "deitado" : "meio"}>{asideTopSlot}</div>;
       case "quero":
         return <ProfileWantToPlaySection lista={quero} largura={espaco} isLoading={isShelfLoading} onStartGame={onStartGame} onOpenCampaignDrawer={onOpenCampaignDrawer} />;
       case "telemetria":
-        return <ProfileTelemetryCard largura={espaco} shelf={shelf} analytics={analytics} playingCount={playingCount} wantToPlayCount={wantToPlayCount} completedCount={completedCount} isShelfLoading={isShelfLoading} />;
+        return <ProfileTelemetryCard largura={espaco} shelf={shelf} analytics={analytics} playingCount={playingCount} completedCount={completedCount} isShelfLoading={isShelfLoading} />;
     }
   };
 
@@ -150,12 +156,6 @@ export function ProfileOverviewBento({
     return (
       <div key={id} data-bloco={id} data-editavel={editando || undefined} style={lugar.estilo}>
         <div data-automatico={(editando && !EDITAVEIS.includes(id)) || undefined}>{conteudo(id, lugar.largura)}</div>
-        {editando && (
-          <button type="button" onClick={() => save({ hiddenBlocks: [...ocultos, id] })} className="absolute z-10 inline-flex cursor-pointer items-center gap-1.5 px-2 py-1 text-xs font-semibold text-white" style={{ top: "-1.4rem", right: "-0.65rem", background: "#7C3AED" }}>
-            <EyeOff className="h-3.5 w-3.5" />
-            Ocultar {NOMES[id]}
-          </button>
-        )}
       </div>
     );
   };
@@ -167,10 +167,9 @@ export function ProfileOverviewBento({
           {ORDEM.filter((id) => !naLateral.includes(id)).map(bloco)}
           {naLateral.length > 0 && (
             <div data-lateral style={{ gridColumn: "5 / 6", gridRow: `1 / ${lateral!.ids.length + 1}`, alignSelf: "stretch", position: "relative" }}>
-              <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", gap: editando ? VAO + 24 : VAO }}>{naLateral.map(bloco)}</div>
+              <div ref={coluna} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", gap: editando ? VAO + 24 : VAO }}>{naLateral.map(bloco)}</div>
             </div>
           )}
-          {visiveis.length === 0 && <p className="text-sm text-slate-400" style={{ gridColumn: "1 / -1" }}>Tudo escondido por aqui. Clique no lápis e escolha o que mostrar.</p>}
         </div>
       )}
     </div>

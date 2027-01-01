@@ -171,7 +171,6 @@ export function PublicProfilePage({ username, moderationSlot }: PublicProfilePag
           isShelfLoading={shelfQuery.isLoading}
           isOwner={false}
           showRank={!isPrivate}
-          favoritePlatformCompletedCount={profile.favoritePlatformCompletedCount}
           headerActionSlot={
             (profile.acceptsFriendRequests !== false ||
               profile.friendshipStatus !== "None") && (

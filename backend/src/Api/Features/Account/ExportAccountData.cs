@@ -78,6 +78,12 @@ public static class ExportAccountData
             .Select(t => new { t.UserAgent, t.IssuedAtUtc })
             .ToListAsync(ct);
 
+        var reactions = await db.FeedReactions
+            .AsNoTracking()
+            .Where(r => r.UserId == userId)
+            .Select(r => new { r.Reaction, r.Action, r.ActivityId, r.CreatedAtUtc })
+            .ToListAsync(ct);
+
         return TypedResults.Ok<object>(new
         {
             ExportedAtUtc = timeProvider.GetUtcNow(),
@@ -106,7 +112,8 @@ public static class ExportAccountData
                 user.IsListedInDiscover,
                 user.ShowActivityToFriends,
                 user.AllowFriendRequests,
-                user.FriendListVisibility
+                user.FriendListVisibility,
+                user.NotifyReactions
             },
             Shelf = shelf.Items,
             Dlcs = await DlcMarks.LoadAsync(db, userId, ct),
@@ -120,6 +127,7 @@ public static class ExportAccountData
                 f.CreatedAtUtc,
                 f.RespondedAtUtc
             }),
+            Reactions = reactions.OrderByDescending(r => r.CreatedAtUtc),
             Accesses = devices.OrderByDescending(d => d.IssuedAtUtc)
         });
     }

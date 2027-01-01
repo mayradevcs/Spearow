@@ -38,7 +38,7 @@ async function sendAuthJson<T>(
     const rawText = await response.text().catch(() => response.statusText);
     throw new ApiError(
       response.status,
-      extractErrorMessage(rawText, response.statusText)
+      extractErrorMessage(rawText, response.statusText, response.status)
     );
   }
 

@@ -104,6 +104,10 @@ export function useAccountMutations() {
       await apiClient.put<void>("/api/account/privacy", settings);
       await refreshProfile();
     },
+    updateNotifications: async (notifyReactions: boolean) => {
+      await apiClient.put<void>("/api/account/notifications", { notifyReactions });
+      await refreshProfile();
+    },
     changeUsername: async (newUsername: string, currentPassword: string) => {
       await apiClient.put<void>("/api/account/username", {
         newUsername,

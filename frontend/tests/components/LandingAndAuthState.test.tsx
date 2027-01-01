@@ -6,7 +6,6 @@ import { AuthProvider, useAuth } from "../../src/app/AuthContext";
 import { AppRouter } from "../../src/app/router";
 import { InteractiveShowcase } from "../../src/features/landing/components/InteractiveShowcase";
 import type { FetchLike } from "../../src/shared/api/apiClient";
-import type { FeedSessionItemDto } from "../../src/shared/api/types";
 
 describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
   test("não vaza Landing nem conta conectada enquanto isInitializing verifica o cookie spearow_refresh", async () => {
@@ -40,14 +39,13 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
     ).toBeInTheDocument();
   });
 
-  test("quando POST /api/auth/refresh falha e /api/feed está offline, não vaza conta conectada e exibe Landing + feed vazio limpo", async () => {
+  test("quando POST /api/auth/refresh falha, não vaza conta conectada e exibe Landing limpa sem chamar /api/feed", async () => {
+    const calledUrls: string[] = [];
     const offlineFetch: FetchLike = async (input) => {
       const url = String(input);
+      calledUrls.push(url);
       if (url.endsWith("/api/auth/refresh")) {
         return new Response("Unauthorized", { status: 401 });
-      }
-      if (url.endsWith("/api/feed")) {
-        return new Response("Service Unavailable", { status: 503 });
       }
       return new Response("Not Found", { status: 404 });
     };
@@ -71,60 +69,8 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
       screen.getAllByRole("button", { name: "Cadastre-se já" }).length
     ).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole("button", { name: /@/ })).not.toBeInTheDocument();
-
-    expect(await screen.findByTestId("landing-feed-error")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Não foi possível carregar o feed público agora/i)
-    ).toBeInTheDocument();
-  });
-
-  test("Landing consome GET /api/feed real abaixo da dobra sem marcar visitante como logado", async () => {
-    const realFeed: FeedSessionItemDto[] = [
-      {
-        id: "feed-real-1",
-        playerId: "p-real",
-        displayName: "Carlos Mendes",
-        username: "carlosm",
-        gameId: "g-real",
-        gameTitle: "Chrono Trigger",
-        gameCoverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big/co3p7d.jpg",
-        platform: "PC",
-        durationMinutes: 75,
-        checkpointNote: "Atravessei o portal de 600 AD.",
-        playedAt: new Date().toISOString(),
-      },
-    ];
-
-    const feedFetch: FetchLike = async (input) => {
-      const url = String(input);
-      if (url.endsWith("/api/auth/refresh")) {
-        return new Response("Unauthorized", { status: 401 });
-      }
-      if (url.endsWith("/api/feed")) {
-        return new Response(JSON.stringify(realFeed), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      return new Response("Not Found", { status: 404 });
-    };
-
-    render(
-      <QueryProvider>
-        <AuthProvider fetchImpl={feedFetch}>
-          <MemoryRouter initialEntries={["/"]}>
-            <AppRouter />
-          </MemoryRouter>
-        </AuthProvider>
-      </QueryProvider>
-    );
-
-    expect(await screen.findByText("Chrono Trigger")).toBeInTheDocument();
-    expect(screen.getByText("@carlosm")).toBeInTheDocument();
-    expect(
-      screen.getByText("Atravessei o portal de 600 AD.")
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Entrar" })).toBeInTheDocument();
+    expect(calledUrls.some((u) => u.endsWith("/api/feed"))).toBe(false);
+    expect(screen.queryByTestId("landing-feed-error")).not.toBeInTheDocument();
   });
 
   test("InteractiveShowcase permite ajustar relógio com snap 15m, respeita limite de 140 chars e simula promoção para Jogando Agora", () => {

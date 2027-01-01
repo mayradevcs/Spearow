@@ -19,3 +19,5 @@
 [data-automatico] { opacity: 0.45; pointer-events: none; }
 [data-campo] { background: transparent; border: 0; border-bottom: 1px dashed #8B5CF6; outline: none; width: 100%; }
 [data-campo]:focus { border-bottom-style: solid; }
+[data-lateral] [data-bloco="diario"][data-editavel] { display: flex; flex-direction: column; min-height: 0; }
+[data-lateral] [data-bloco="diario"][data-editavel] > [data-automatico] { min-height: 0; overflow: hidden; }

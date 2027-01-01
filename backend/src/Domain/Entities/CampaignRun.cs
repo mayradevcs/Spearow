@@ -19,6 +19,7 @@ public sealed class CampaignRun
     public bool IsReplay { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
     public DateTimeOffset? CompletedAtUtc { get; private set; }
+    public DateTimeOffset? StartedAtUtc { get; private set; }
 
     public int? XpAwarded { get; private set; }
 
@@ -79,7 +80,8 @@ public sealed class CampaignRun
             CompletedYear = effectiveCompletedYear,
             IsReplay = isReplay,
             CreatedAtUtc = createdAtUtc,
-            CompletedAtUtc = effectiveCompletedAtUtc
+            CompletedAtUtc = effectiveCompletedAtUtc,
+            StartedAtUtc = status == GameStatus.Playing ? createdAtUtc : null
         };
     }
 
@@ -143,6 +145,15 @@ public sealed class CampaignRun
             CompletedAtUtc = null;
         }
 
+        if (nextStatus == GameStatus.WantToPlay)
+        {
+            StartedAtUtc = null;
+        }
+        else if (nextStatus == GameStatus.Playing && Status == GameStatus.WantToPlay)
+        {
+            StartedAtUtc = now;
+        }
+
         Status = nextStatus;
     }
 
@@ -166,9 +177,14 @@ public sealed class CampaignRun
         Platform = NormalizePlatform(platform);
     }
 
-    public void PromoteToPlaying()
+    public void PromoteToPlaying(DateTimeOffset startedAt)
     {
         NormalizePlatform(Platform);
+
+        if (Status == GameStatus.WantToPlay)
+        {
+            StartedAtUtc = startedAt;
+        }
 
         if (Status is GameStatus.WantToPlay or GameStatus.Paused)
         {

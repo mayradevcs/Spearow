@@ -19,7 +19,3 @@ export function toCatalogGame(game: GameRef): CatalogGameDto {
     gameModes: [],
   };
 }
-
-export function findOnShelf(shelf: ShelfEntryDto[], game: CatalogGameDto): ShelfEntryDto | undefined {
-  return shelf.find((e) => e.gameId === game.id || (game.igdbId > 0 && e.igdbId === game.igdbId));
-}

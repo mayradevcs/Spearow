@@ -23,7 +23,7 @@ export interface CommunityHighlightsDto {
   featured: { playingNow: number; completed: number; wantToPlay: number };
 }
 
-export const DEFAULT_FEATURED: FeaturedGameDto = { igdbId: 0, title: "Grand Theft Auto VI", artUrl: null };
+export const DEFAULT_FEATURED: FeaturedGameDto = { igdbId: 52189, title: "Grand Theft Auto VI", artUrl: null };
 
 export function useCommunityHighlightsQuery() {
   const { apiClient } = useAuth();

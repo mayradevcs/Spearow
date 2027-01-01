@@ -22,7 +22,6 @@ export interface ProfileTelemetryCardProps {
   shelf?: ShelfEntryDto[];
   analytics?: AnalyticsDto | null;
   playingCount?: number;
-  wantToPlayCount?: number;
   completedCount?: number;
   isShelfLoading?: boolean;
   largura?: number;
@@ -32,7 +31,6 @@ export function ProfileTelemetryCard({
   shelf = [],
   analytics = null,
   playingCount = 0,
-  wantToPlayCount = 0,
   completedCount = 0,
   isShelfLoading = false,
   largura = 0,
@@ -54,10 +52,8 @@ export function ProfileTelemetryCard({
   } = buildTelemetryStats({
     shelf,
     analytics,
-    telemetrySummary: null,
     last7,
     playingCount,
-    wantToPlayCount,
     completedCount,
   });
 

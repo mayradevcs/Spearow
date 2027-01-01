@@ -57,7 +57,7 @@ export function ProfileHeaderRankPanel({
             ·
           </span>
           <span className="shrink-0 font-medium tabular-nums text-[#7DD3FC]">
-            Nível {currentRank.tier}/{totalSegments}
+            Nível {currentRank.tier}
           </span>
         </div>
 

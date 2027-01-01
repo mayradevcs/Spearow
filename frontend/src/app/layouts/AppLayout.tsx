@@ -19,6 +19,7 @@ import {
 import { WarningDialog } from "../../features/staff/components/WarningDialog";
 import { hasRole } from "../../shared/lib/roles";
 import { Shell } from "./Shell";
+import { findOnShelf } from "../../shared/lib/findOnShelf";
 
 function AppLayoutShell() {
   const location = useLocation();
@@ -81,13 +82,7 @@ function AppLayoutShell() {
             game={paletteInspectGame}
             shelfEntry={
               paletteInspectGame
-                ? shelf.find(
-                    (entry) =>
-                      entry.gameId === paletteInspectGame.id ||
-                      (entry.igdbId !== undefined &&
-                        paletteInspectGame.igdbId > 0 &&
-                        entry.igdbId === paletteInspectGame.igdbId)
-                  )
+                ? findOnShelf(shelf, paletteInspectGame)
                 : undefined
             }
             onClose={() => setPaletteInspectGame(null)}

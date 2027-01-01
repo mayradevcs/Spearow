@@ -1,97 +1,68 @@
-import type { FeedSessionItemDto } from "../../../shared/api/types";
-import { sortFeedNewestFirst, useFriendsFeedQuery } from "../api/feedApi";
-import { FeedSessionCard } from "./FeedSessionCard";
-import { FeedSkeleton } from "./FeedSkeleton";
+import { useEffect, useState, type CSSProperties } from "react";
+import { useSearchParams } from "react-router";
+import { useFeedQuery } from "../api/feedApi";
+import { FeedEvent } from "./FeedEvent";
+import { buildEvents } from "./feedEvents";
 
-interface FeedPageProps {
-  sessions?: FeedSessionItemDto[];
-  isLoading?: boolean;
-  now?: Date;
-}
+const CARDS_POR_VEZ = 25;
 
-interface FeedViewProps {
-  items: FeedSessionItemDto[];
-  isLoading: boolean;
-  isError?: boolean;
-  now?: Date;
-}
-
-function FeedView({ items, isLoading, isError = false, now }: FeedViewProps) {
+function Message({ title, text, alert = false }: { title: string; text: string; alert?: boolean }) {
   return (
-    <section className="mx-auto max-w-3xl space-y-6">
-      <header className="rounded-xl border border-white/10 bg-[#111622] p-5 sm:p-6 space-y-1.5">
-        <p className="font-hud-mono text-[0.6875rem] uppercase tracking-widest text-[#38BDF8]">
-          [ TELEMETRIA // AMIGOS ]
-        </p>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
-          Feed dos Amigos
-        </h1>
-        <p className="text-sm text-zinc-400">
-          O que seus amigos fizeram nos últimos 14 dias.
-        </p>
-      </header>
+    <div role={alert ? "alert" : undefined} className="py-10 text-center">
+      <p className={`text-sm font-medium ${alert ? "text-rose-300" : "text-zinc-200"}`}>{title}</p>
+      <p className="mt-1 text-xs text-zinc-400">{text}</p>
+    </div>
+  );
+}
 
+export function FeedPage() {
+  const { data = [], isLoading, isError, refetch } = useFeedQuery();
+  const [searchParams] = useSearchParams();
+  const atividade = searchParams.get("atividade");
+  const acao = searchParams.get("acao");
+  const [visiveis, setVisiveis] = useState(CARDS_POR_VEZ);
+  const eventos = buildEvents(data);
+  const alvo = eventos.findIndex((entries) =>
+    entries.some((entry) =>
+      [entry, ...(entry.absorbed ?? [])].some((item) => item.id === atividade && item.action === acao)
+    )
+  );
+  const limite = Math.max(visiveis, Math.ceil((alvo + 1) / CARDS_POR_VEZ) * CARDS_POR_VEZ);
+
+  useEffect(() => {
+    if (atividade) void refetch();
+  }, [atividade, acao, refetch]);
+
+  return (
+    <section className="mx-auto max-w-4xl">
+      <header className="linha-some flex flex-wrap items-baseline justify-between gap-3 pb-3">
+        <h1 className="text-xl font-bold tracking-tight text-zinc-100 sm:text-2xl">Feed dos Amigos</h1>
+        <p className="font-hud-mono text-xs text-slate-400">últimos 14 dias</p>
+      </header>
       {isLoading ? (
-        <FeedSkeleton count={4} />
+        <p role="status" className="py-10 text-center text-sm text-zinc-400">
+          Carregando…
+        </p>
       ) : isError ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-500/30 bg-[#111622] p-8 text-center"
-        >
-          <p className="text-sm font-medium text-rose-300">
-            Não foi possível carregar o feed dos amigos.
-          </p>
-          <p className="mt-1 text-xs text-zinc-400">
-            Verifique sua conexão ou tente novamente em instantes.
-          </p>
-        </div>
-      ) : items.length === 0 ? (
-        <div className="rounded-xl border border-white/10 bg-[#111622] p-8 text-center">
-          <p className="text-sm font-medium text-zinc-200">
-            Nenhuma novidade nos últimos 14 dias.
-          </p>
-          <p className="mt-1 text-xs text-zinc-400">
-            Jogatinas, jogos zerados e adições à lista dos seus amigos aparecem
-            aqui.
-          </p>
-        </div>
+        <Message alert title="Não foi possível carregar o feed dos amigos." text="Tente novamente em instantes." />
+      ) : data.length === 0 ? (
+        <Message title="Nenhuma novidade nos últimos 14 dias." text="O que seus amigos jogarem aparece aqui." />
       ) : (
-        <ul className="space-y-4">
-          {items.map((item) => (
-            <li key={item.id}>
-              <FeedSessionCard item={item} now={now} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="pt-2">
+            {eventos.slice(0, limite).map((entries, index) => (
+              <FeedEvent key={`${entries[0]!.action}-${entries[0]!.id}`} entries={entries} target={index === alvo} />
+            ))}
+          </ul>
+          {eventos.length > limite && (
+            <div className="flex justify-center py-6">
+              <button type="button" onClick={() => setVisiveis(limite + CARDS_POR_VEZ)} className="botao-principal cursor-pointer px-8 py-2 text-sm font-semibold" style={{ "--cor": "#C4B5FD" } as CSSProperties}>
+                Ver mais
+              </button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );
-}
-
-function ConnectedFeedPage({ now }: { now?: Date }) {
-  const feedQuery = useFriendsFeedQuery();
-  const items = feedQuery.data ?? [];
-  return (
-    <FeedView
-      items={items}
-      isLoading={feedQuery.isLoading}
-      isError={feedQuery.isError}
-      now={now}
-    />
-  );
-}
-
-export function FeedPage({
-  sessions: sessionsProp,
-  isLoading: isLoadingProp,
-  now,
-}: FeedPageProps) {
-  const isControlled = sessionsProp !== undefined || isLoadingProp !== undefined;
-
-  if (isControlled) {
-    const items = sortFeedNewestFirst(sessionsProp ?? []);
-    return <FeedView items={items} isLoading={Boolean(isLoadingProp)} now={now} />;
-  }
-
-  return <ConnectedFeedPage now={now} />;
 }

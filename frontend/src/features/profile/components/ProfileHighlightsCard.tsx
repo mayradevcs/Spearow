@@ -1,20 +1,20 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { Check, Eye, EyeOff, Gamepad2, Pencil } from "lucide-react";
+import { Gamepad2, Pencil } from "lucide-react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { useFranchiseSearch } from "../../../shared/api/useFranchiseSearch";
 import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
 import { coverSrcSet } from "../../../shared/lib/formatters";
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
+import { PROFILE_PLATFORMS } from "../../../shared/constants/platforms";
 import { useGameArt, useProfileLayout } from "../api/profileLayoutApi";
 import { setEdicao, useEdicao } from "../lib/profileEditStore";
-import { fileiras } from "../lib/profileLayout";
 import { ProfileHighlightPicker } from "./ProfileHighlightPicker";
 import { SectionTitle } from "./SectionTitle";
 
 const MAX_PLATINAS = 6;
 const BLOCOS = [
   { id: "platinas", nome: "Platinas" },
-  { id: "suas", nome: "Zerados por plataforma" },
+  { id: "suas", nome: "Minhas plataformas" },
   { id: "longo", nome: "Zerado mais longo" },
   { id: "ano", nome: "Ano em que mais zerou" },
   { id: "antigo", nome: "Jogo mais antigo zerado" },
@@ -22,26 +22,26 @@ const BLOCOS = [
   { id: "dificil", nome: "Platina mais demorada" },
   { id: "rezerado", nome: "Jogo que mais zerou" },
   { id: "plataformas", nome: "Plataformas com platina" },
-  { id: "seguidos", nome: "Anos seguidos zerando" },
+  { id: "seguidos", nome: "Anos jogando" },
 ] as const;
 type Bloco = (typeof BLOCOS)[number]["id"];
 function horas(minutos: number) {
   return minutos < 60 ? `${minutos}min` : `${Math.round(minutos / 60)}h`;
 }
 
-type RecordeProps = { titulo: string; valor: string; legenda: string; entry?: ShelfEntryDto; onOpen?: (entry: ShelfEntryDto) => void };
+type RecordeProps = { titulo: string; valor: string; legenda: string };
 
-function Recorde({ titulo, valor, legenda, entry, onOpen }: RecordeProps) {
+function Recorde({ titulo, valor, legenda }: RecordeProps) {
   return (
-    <button type="button" disabled={!entry} onClick={() => entry && onOpen?.(entry)} className="flex w-full min-w-0 flex-col border-t border-white/[0.06] pt-2 text-left transition-[filter] enabled:cursor-pointer enabled:hover:brightness-125">
+    <div className="flex w-full min-w-0 flex-col border-t border-white/[0.06] pt-2">
       <span className="w-full truncate font-hud-mono text-xl font-bold text-[#FDE68A]" title={valor}>{valor}</span>
       <span className="w-full truncate text-xs text-zinc-200" title={titulo}>{titulo}</span>
       <span className="w-full truncate text-xs text-slate-400" title={legenda}>{legenda}</span>
-    </button>
+    </div>
   );
 }
 
-export function ProfileHighlightsCard({ shelf, largura, medindo = false, plataformas, isLoading = false, onOpenCampaignDrawer }: { shelf: ShelfEntryDto[]; largura: number; medindo?: boolean; plataformas: { nome: string; total: number }[]; isLoading?: boolean; onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void }) {
+export function ProfileHighlightsCard({ shelf, largura, medindo = false, plataformas, favorita, isLoading = false, onOpenCampaignDrawer }: { shelf: ShelfEntryDto[]; largura: number; medindo?: boolean; plataformas: string[]; favorita?: string; isLoading?: boolean; onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void }) {
   const { layout, save } = useProfileLayout();
   const { editando: noModo } = useEdicao();
   const editando = noModo && !medindo;
@@ -103,63 +103,36 @@ export function ProfileHighlightsCard({ shelf, largura, medindo = false, platafo
 
   const escolhidas = layout.pinnedPlatinums.flatMap((id) => dados.platinas.filter((p) => p.entry.gameId === id));
   const vitrine = [...escolhidas, ...dados.platinas.filter((p) => !escolhidas.includes(p))].slice(0, MAX_PLATINAS);
-  const mostra = (id: Bloco) => !layout.hiddenItems.includes(id);
-  const trocarBloco = (id: Bloco) => save({ hiddenItems: alternar(layout.hiddenItems, id) });
-
   const abre = onOpenCampaignDrawer;
   const [escolhendo, setEscolhendo] = useState(false);
   const destaque = dados.zerados.find((e) => e.gameId === layout.highlightGameId);
   const artes = useGameArt(destaque?.gameId ?? null);
-  const arte = layout.highlightArtUrl ?? artes[0]?.url;
+  const arte = layout.highlightArtUrl ?? artes[0]?.url ?? destaque?.bannerUrl ?? undefined;
   const altura = layout.highlightArtPosition;
   const alturaBanner = Math.min(200, Math.round(largura * 0.32));
   const { longo, ano, antigo, dificil, rezerado, seguidos } = dados;
-  const recordes: { id: Bloco; tem: boolean; valor: string; legenda: string; entry?: ShelfEntryDto }[] = [
-    { id: "longo", tem: Boolean(longo), valor: longo ? horas(longo.minutos) : "—", legenda: longo?.entry.title ?? "Registre sessões para medir", entry: longo?.entry },
-    { id: "ano", tem: Boolean(ano), valor: ano ? String(ano[0]) : "—", legenda: ano ? `${ano[1].length} ${ano[1].length === 1 ? "jogo zerado" : "jogos zerados"}` : "Informe o ano ao zerar", entry: ano?.[1][0] },
-    { id: "antigo", tem: Boolean(antigo), valor: antigo ? String(antigo.releaseYear) : "—", legenda: antigo?.title ?? "Zere um jogo", entry: antigo },
-    { id: "franquia", tem: Boolean(franquia), valor: completa ? franquia.name : "Nenhuma ainda", legenda: completa ? `Zerou os ${franquia.count} jogos` : franquia ? `${franquia.name}: ${franquia.feitos.length} de ${franquia.count} jogos` : "Zere todos os jogos de uma série", entry: franquia?.feitos[0] },
-    { id: "dificil", tem: Boolean(dificil), valor: dificil ? horas(dificil.completionistMinutes ?? dificil.timeToBeatCompletelyMinutes ?? 0) : "—", legenda: dificil ? `${dificil.title} · média` : "Platine um jogo", entry: dificil },
-    { id: "rezerado", tem: Boolean(rezerado), valor: rezerado ? `${rezerado.vezes} vezes` : "—", legenda: rezerado?.entry.title ?? "Zere um jogo de novo", entry: rezerado?.entry },
-    { id: "plataformas", tem: dados.plataformas.length > 1, valor: String(dados.plataformas.length), legenda: dados.plataformas.join(", ") || "Platine em mais de uma", entry: dados.platinas[0]?.entry },
-    { id: "seguidos", tem: seguidos.total > 1, valor: seguidos.total > 1 ? `${seguidos.total} anos` : "—", legenda: seguidos.total > 1 ? `${seguidos.de} a ${seguidos.ate}` : "Zere em anos seguidos", entry: dados.porAno.get(seguidos.ate)?.[0] },
+  const recordes: { id: Bloco; tem: boolean; valor: string; legenda: string }[] = [
+    { id: "longo", tem: Boolean(longo), valor: longo ? horas(longo.minutos) : "—", legenda: longo?.entry.title ?? "Registre sessões para medir" },
+    { id: "ano", tem: Boolean(ano), valor: ano ? String(ano[0]) : "—", legenda: ano ? `${ano[1].length} ${ano[1].length === 1 ? "jogo zerado" : "jogos zerados"}` : "Informe o ano ao zerar" },
+    { id: "antigo", tem: Boolean(antigo), valor: antigo ? String(antigo.releaseYear) : "—", legenda: antigo?.title ?? "Zere um jogo" },
+    { id: "franquia", tem: Boolean(franquia), valor: completa ? franquia.name : "Nenhuma ainda", legenda: completa ? `Zerou os ${franquia.count} jogos` : franquia ? `${franquia.name}: ${franquia.feitos.length} de ${franquia.count} jogos` : "Zere todos os jogos de uma série" },
+    { id: "dificil", tem: Boolean(dificil), valor: dificil ? horas(dificil.completionistMinutes ?? dificil.timeToBeatCompletelyMinutes ?? 0) : "—", legenda: dificil ? `${dificil.title} · média` : "Platine um jogo" },
+    { id: "rezerado", tem: Boolean(rezerado), valor: rezerado ? `${rezerado.vezes} vezes` : "—", legenda: rezerado?.entry.title ?? "Zere um jogo de novo" },
+    { id: "plataformas", tem: dados.plataformas.length > 1, valor: String(dados.plataformas.length), legenda: dados.plataformas.join(", ") || "Platine em mais de uma" },
+    { id: "seguidos", tem: seguidos.total > 1, valor: seguidos.total > 1 ? `${seguidos.total} anos` : "—", legenda: seguidos.total > 1 ? `${seguidos.de} a ${seguidos.ate}` : "Zere em anos seguidos" },
   ];
   const nome = (id: Bloco) => BLOCOS.find((b) => b.id === id)!.nome;
   const cartoes = recordes
-    .filter((r) => editando || (r.tem && mostra(r.id)))
-    .map((r) => {
-      const cartao = <Recorde key={r.id} titulo={nome(r.id)} valor={r.valor} legenda={r.legenda} entry={r.entry} onOpen={abre} />;
-      if (!editando) return cartao;
-      return (
-        <div key={r.id} className="relative min-w-0">
-          <div style={{ opacity: mostra(r.id) ? 1 : 0.35, pointerEvents: "none" }}>{cartao}</div>
-          <button type="button" aria-pressed={mostra(r.id)} aria-label={(mostra(r.id) ? "Ocultar " : "Mostrar ") + nome(r.id)} onClick={() => trocarBloco(r.id)} className="absolute inset-0 flex cursor-pointer items-end justify-end text-[#C4B5FD]">
-            {mostra(r.id) ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-          </button>
-        </div>
-      );
-    });
+    .filter((r) => r.tem)
+    .map((r) => <Recorde key={r.id} titulo={nome(r.id)} valor={r.valor} legenda={r.legenda} />);
 
-  const olho = (id: Bloco, rotulo: string) =>
-    editando && (
-      <button type="button" aria-pressed={mostra(id)} onClick={() => trocarBloco(id)} className="mb-2 inline-flex cursor-pointer items-center gap-1.5 text-xs text-[#C4B5FD]">
-        {mostra(id) ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-        {mostra(id) ? "Ocultar " : "Mostrar "}
-        {rotulo}
-      </button>
-    );
-  const apagado = (id: Bloco) => ({ opacity: mostra(id) ? 1 : 0.35 });
   const grade = (itens: ReactNode[], max: number, vao: string) => (
-    <div className="flex flex-col" style={{ gap: "0.75rem" }}>
-      {fileiras(itens, max).map((fileira, i) => (
-        <div key={i} className="grid" style={{ gridTemplateColumns: `repeat(${fileira.length}, minmax(0, 1fr))`, columnGap: vao }}>{fileira}</div>
-      ))}
-    </div>
+    <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.ceil(itens.length / Math.ceil(itens.length / max))}, minmax(0, 1fr))`, gap: `0.75rem ${vao}` }}>{itens}</div>
   );
 
   const capas = editando ? dados.platinas : vitrine;
-  const mostraPlatinas = editando || (mostra("platinas") && capas.length > 0);
-  const suas = plataformas.length > 1 && (editando || mostra("suas"));
+  const mostraPlatinas = editando || capas.length > 0;
+  const suas = editando || plataformas.length > 0;
 
   const dividida = !editando && mostraPlatinas && capas.length <= 2 && largura >= 640 && cartoes.length > 0;
   const meia = (largura - 32) / 2;
@@ -169,7 +142,7 @@ export function ProfileHighlightsCard({ shelf, largura, medindo = false, platafo
     const porLinha = Math.min(capas.length, Math.max(1, Math.floor((util + 12) / 96)));
     const deitada = !editando && (util - 12 * (porLinha - 1)) / porLinha > 200;
     return (
-      <div className="flex items-start gap-6" style={apagado("platinas")}>
+      <div className="flex items-start gap-6">
         <div className="shrink-0 text-center">
           <p className="font-hud-mono font-bold tabular-nums text-[#FDE68A]" style={{ fontSize: "4rem", lineHeight: 1 }}>{dados.platinas.length}</p>
           <p className="mt-1 text-sm text-slate-400">{dados.platinas.length === 1 ? "platina" : "platinas"}</p>
@@ -209,42 +182,31 @@ export function ProfileHighlightsCard({ shelf, largura, medindo = false, platafo
     );
   };
 
-  const blocoDestaque = () => {
-    const runs = destaque ? resolveCompletedRuns(destaque) : [];
-    const ultima = [...runs].sort((a, b) => (b.completedYear ?? 0) - (a.completedYear ?? 0))[0];
-    const minutos = runs.reduce((total, run) => total + (run.totalMinutes ?? 0), 0);
-    return (
+  const blocoDestaque = () => (
       <div>
         {destaque && (
-          <button type="button" onClick={() => (editando ? setEscolhendo(true) : abre?.(destaque))} aria-label={editando ? "Editar jogo e imagem em destaque" : undefined} className="flex w-full min-w-0 cursor-pointer flex-col text-left transition-[filter] hover:brightness-125">
+          <button type="button" onClick={() => (editando ? setEscolhendo(true) : abre?.(destaque))} aria-label={editando ? "Editar jogo e imagem em destaque" : undefined} className="flex w-full min-w-0 cursor-pointer flex-col text-left">
             <div className={`relative w-full ${editando ? "border-2 border-dashed" : ""}`} style={editando ? { padding: "0.375rem", borderColor: "#A78BFA" } : undefined}>
             {editando && (
               <Pencil className="pointer-events-none absolute z-10 h-4 w-4 text-white" style={{ top: "1rem", right: "1rem", filter: "drop-shadow(0 0 2px rgb(0 0 0 / 0.9))" }} aria-hidden="true" />
             )}
             <div className="hud-cut-sm relative w-full bg-[#111622]" style={{ height: alturaBanner }}>
-              {arte && <img src={arte} alt="" className="h-full w-full object-cover" style={{ objectPosition: `50% ${altura}%` }} />}
+              {arte && <img src={arte} alt={destaque.title} className="h-full w-full object-cover" style={{ objectPosition: `50% ${altura}%` }} />}
             </div>
             </div>
-            <span className="mt-2 w-full truncate text-sm font-semibold text-zinc-100" title={destaque.title}>{destaque.title}</span>
-            <span className="w-full truncate font-hud-mono text-[0.6875rem] text-slate-400">
-              {[ultima?.platform || destaque.platform, ultima?.completedYear, runs.some((r) => r.completionTier === "Platinum") && "100%", minutos > 0 && `${horas(minutos)} jogadas`].filter(Boolean).join(" · ")}
-            </span>
           </button>
         )}
         {editando && dados.zerados.length > 0 && (
           <ProfileHighlightPicker
             zerados={dados.zerados}
             destaque={destaque}
-            artes={artes}
-            arte={arte}
             proporcao={largura / alturaBanner}
             open={escolhendo}
             onOpenChange={setEscolhendo}
           />
         )}
       </div>
-    );
-  };
+  );
   const blocoRecordes = (espaco: number) => grade(cartoes, Math.min(4, Math.max(1, Math.floor(espaco / 152))), "1rem");
 
   const nadaZerado = dados.zerados.length === 0;
@@ -253,21 +215,23 @@ export function ProfileHighlightsCard({ shelf, largura, medindo = false, platafo
   return (
     <section data-testid="bento-highlights" className="flex min-w-0 flex-col gap-5">
       <SectionTitle titulo="Destaques">
-        <button type="button" onClick={() => setEdicao({ editando: !noModo })} className="inline-flex cursor-pointer items-center gap-1 font-hud-mono text-[0.6875rem] text-slate-400 transition-colors hover:text-[#D8B4FE]">
-          {noModo ? <Check className="h-3 w-3" /> : <Pencil className="h-3 w-3" />}
-          {noModo ? "Concluir" : "Editar"}
-        </button>
+        {!noModo && (
+          <button type="button" onClick={() => setEdicao({ editando: true })} className="inline-flex cursor-pointer items-center gap-1 font-hud-mono text-[0.6875rem] text-slate-400 transition-colors hover:text-[#D8B4FE]">
+            <Pencil className="h-3 w-3" />
+            Editar
+          </button>
+        )}
       </SectionTitle>
 
       {isLoading ? (
         <div className="h-40 animate-pulse rounded-sm bg-white/[0.04]" />
-      ) : nadaZerado ? (
+      ) : nadaZerado && !editando ? (
         <div className="space-y-2">
           <p className="text-sm font-medium text-[#F8FAFC]">Sua vitrine começa no primeiro zerado</p>
           <p className="text-xs leading-relaxed text-slate-400">Platinas e recordes seus aparecem aqui sozinhos conforme você joga.</p>
         </div>
       ) : vazio ? (
-        <p className="text-sm text-slate-400">Toque em Editar e escolha o que mostrar aqui.</p>
+        <p className="text-sm text-slate-400">Platinas e recordes aparecem aqui conforme você joga.</p>
       ) : (
         <>
           {(destaque || (editando && dados.zerados.length > 0)) && blocoDestaque()}
@@ -279,8 +243,7 @@ export function ProfileHighlightsCard({ shelf, largura, medindo = false, platafo
           ) : (
             mostraPlatinas && (
               <div>
-                {olho("platinas", "platinas")}
-                {editando && mostra("platinas") && capas.length > 0 && (
+                {editando && capas.length > 0 && (
                   <p className="mb-3 text-xs text-slate-400">Clique nas capas que vão na frente ({escolhidas.length} de {MAX_PLATINAS}).</p>
                 )}
                 {blocoPlatinas(largura)}
@@ -289,24 +252,28 @@ export function ProfileHighlightsCard({ shelf, largura, medindo = false, platafo
           )}
           {suas && (
             <div>
-              {editando && (
-                <div className="flex flex-wrap gap-x-5">
-                  {olho("suas", "plataformas")}
-                  <button type="button" onClick={() => setEdicao({ dados: true })} className="mb-2 cursor-pointer text-xs text-[#C4B5FD]">Alterar plataformas</button>
-                </div>
-              )}
-              <div style={apagado("suas")}>
-                <p className="mb-2 text-xs text-slate-400">Zerados por plataforma</p>
-                {grade(
-                  plataformas.map((p) => (
-                    <div key={p.nome} className="flex min-w-0 items-center gap-2">
-                      <PlatformIcon platform={p.nome} className="h-4 w-4 shrink-0 text-slate-400" />
-                      <span className="truncate text-sm text-zinc-100" title={p.nome}>{p.nome}</span>
-                      <span className="font-hud-mono text-sm font-bold text-[#FDE68A]">{p.total}</span>
-                    </div>
-                  )),
-                  Math.min(8, Math.max(1, Math.floor(largura / 135))),
-                  "1rem"
+              <div>
+                <p className="mb-2 text-xs text-slate-400">Minhas plataformas</p>
+                {editando ? (
+                  <div className="flex flex-wrap gap-2">
+                    {[...new Set([...PROFILE_PLATFORMS, ...plataformas])].filter((p) => p !== favorita).map((p) => (
+                      <button key={p} type="button" aria-pressed={plataformas.includes(p)} onClick={() => setEdicao({ outras: alternar(plataformas.filter((n) => n !== favorita), p) })} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-sm px-2 py-1 text-xs font-semibold text-white transition-[filter] hover:brightness-125 ${plataformas.includes(p) ? "bg-[#7C3AED]" : "bg-[#3F3F46]"}`}>
+                        <PlatformIcon platform={p} className="h-3.5 w-3.5 shrink-0" />
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  grade(
+                    plataformas.map((p) => (
+                      <div key={p} className="flex min-w-0 items-center gap-2">
+                        <PlatformIcon platform={p} className="h-4 w-4 shrink-0 text-slate-400" />
+                        <span className="truncate text-sm text-zinc-100" title={p}>{p}</span>
+                      </div>
+                    )),
+                    Math.min(8, Math.max(1, Math.floor(largura / 135))),
+                    "1rem"
+                  )
                 )}
               </div>
             </div>

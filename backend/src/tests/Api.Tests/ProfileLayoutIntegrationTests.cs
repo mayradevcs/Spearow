@@ -52,34 +52,33 @@ public class ProfileLayoutIntegrationTests
     [Test]
     public async Task Layout_StartsEmpty_AndKeepsWhatWasSaved()
     {
-        Assert.That((await LayoutAsync()).HiddenBlocks, Is.Empty);
+        Assert.That((await LayoutAsync()).PinnedPlatinums, Is.Empty);
         var gameId = await GameIdAsync(completed: true);
 
         var response = await _client.PutAsJsonAsync("/api/profile/layout",
-            new ProfileLayoutDto(["quero"], ["suas"], [gameId], gameId, null, 180));
+            new ProfileLayoutDto([gameId], gameId, null, 180));
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var saved = await LayoutAsync();
         Assert.Multiple(() =>
         {
-            Assert.That(saved.HiddenBlocks, Is.EqualTo(new[] { "quero" }));
-            Assert.That(saved.HiddenItems, Is.EqualTo(new[] { "suas" }));
+            Assert.That(saved.PinnedPlatinums, Is.EqualTo(new[] { gameId }));
             Assert.That(saved.HighlightGameId, Is.EqualTo(gameId));
             Assert.That(saved.HighlightArtPosition, Is.EqualTo(100));
         });
     }
 
     [Test]
-    public async Task Layout_RejectsUnknownBlock_AndForeignArt()
+    public async Task Layout_RejectsTooManyPlatinums_AndForeignArt()
     {
         var gameId = await GameIdAsync(completed: true);
 
-        var unknown = await _client.PutAsJsonAsync("/api/profile/layout",
-            ProfileLayoutDto.Default with { HiddenBlocks = ["inventado"] });
+        var tooMany = await _client.PutAsJsonAsync("/api/profile/layout",
+            ProfileLayoutDto.Default with { PinnedPlatinums = [.. Enumerable.Range(0, 7).Select(_ => Guid.CreateVersion7())] });
         var foreign = await _client.PutAsJsonAsync("/api/profile/layout",
             ProfileLayoutDto.Default with { HighlightGameId = gameId, HighlightArtUrl = "https://exemplo.com/x.png" });
 
-        Assert.That(unknown.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(tooMany.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That(foreign.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 

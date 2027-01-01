@@ -94,5 +94,6 @@ if (globalThis.Element?.prototype && "animate" in globalThis.Element.prototype) 
 
 const { cleanup } = await import("@testing-library/react");
 afterEach(() => {
+  sessionStorage.clear();
   cleanup();
 });

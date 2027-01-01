@@ -102,9 +102,8 @@ export function usePublicProfileShelfQuery(username: string, enabled: boolean) {
       const raw = await apiClient.get<RawShelfResponse>(
         `/api/profiles/${encodeURIComponent(normalized)}/shelf`
       );
-      const rawItems = Array.isArray(raw) ? raw : raw.items;
-      if (!rawItems) throw new Error("Resposta inválida da estante pública.");
-      const items: ShelfEntryDto[] = rawItems.map(normalizeShelfEntry);
+      if (!raw.items) throw new Error("Resposta inválida da estante pública.");
+      const items: ShelfEntryDto[] = raw.items.map(normalizeShelfEntry);
       return { items };
     },
     enabled: !isInitializing && enabled && normalized.length > 0,
@@ -137,18 +136,20 @@ export interface UpdateShowcasePayload {
   guiltyPleasureGameId: string | null;
 }
 
+export interface UpdateProfilePayload {
+  displayName: string;
+  bio: string;
+  favoritePlatform: string;
+  avatarUrl: string | null;
+  ownedPlatforms?: string[];
+}
+
 export function useProfileMutations() {
   const { accessToken, apiClient, clearSession, isAuthenticated, setSession } =
     useAuth();
   const queryClient = useQueryClient();
 
-  const handleUpdateProfile = async (payload: {
-    displayName: string;
-    bio: string;
-    favoritePlatform: string;
-    avatarUrl: string | null;
-    ownedPlatforms?: string[];
-  }) => {
+  const handleUpdateProfile = async (payload: UpdateProfilePayload) => {
     if (!isAuthenticated) return;
     const updated = await apiClient.put<PlayerProfileDto>("/api/profile", payload);
     if (updated && accessToken) {

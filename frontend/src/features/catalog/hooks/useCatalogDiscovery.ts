@@ -12,6 +12,7 @@ import {
   SEARCH_DEBOUNCE_MS,
   useDebouncedValue,
 } from "../../../shared/lib/useDebouncedValue";
+import { findOnShelf } from "../../../shared/lib/findOnShelf";
 
 export interface UseCatalogDiscoveryParams {
   shelf: ShelfEntryDto[];
@@ -90,12 +91,7 @@ export function useCatalogDiscovery({
   }, [isSearchMode, trimmedDebounced, onSearchIgdb]);
 
   const findShelfEntry = useCallback(
-    (game: CatalogGameDto): ShelfEntryDto | undefined =>
-      shelf.find(
-        (s) =>
-          s.gameId === game.id ||
-          (s.igdbId !== undefined && game.igdbId > 0 && s.igdbId === game.igdbId)
-      ),
+    (game: CatalogGameDto): ShelfEntryDto | undefined => findOnShelf(shelf, game),
     [shelf]
   );
 

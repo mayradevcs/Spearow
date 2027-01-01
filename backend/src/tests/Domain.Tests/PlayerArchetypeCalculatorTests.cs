@@ -43,7 +43,7 @@ public class PlayerArchetypeCalculatorTests
                 1200,
                 [new ArchetypeRunInput("PC", GameStatus.Playing, CompletionTier.None, null, false)],
                 SessionCount: 2,
-                LastSessionAtUtc: FixedNow.AddDays(-20)));
+                LastSessionAtUtc: FixedNow.AddDays(-50)));
         }
 
         for (var i = 0; i < 5; i++)
@@ -89,6 +89,27 @@ public class PlayerArchetypeCalculatorTests
         var result = PlayerArchetypeCalculator.Calculate(games, FixedNow);
 
         Assert.That(result.Primary, Is.Null);
+    }
+
+    [TestCase(15, true)]
+    [TestCase(16, false)]
+    public void Enjoado_RequiresAQuarterOfPlayedGamesPaused_IgnoringWantToPlay(int playingCount, bool expected)
+    {
+        var games = Enumerable.Range(0, 5 + playingCount + 30)
+            .Select(i => new ArchetypeGameInput(
+                Guid.CreateVersion7(),
+                $"g-{i}",
+                i < 5 ? GameStatus.Paused : i < 5 + playingCount ? GameStatus.Playing : GameStatus.WantToPlay,
+                2024,
+                ["RPG"],
+                null,
+                600,
+                []))
+            .ToList();
+
+        var result = PlayerArchetypeCalculator.Calculate(games, FixedNow);
+
+        Assert.That(result.Primary?.Code == "enjoado", Is.EqualTo(expected));
     }
 
     [Test]
@@ -312,7 +333,7 @@ public class PlayerArchetypeCalculatorTests
     }
 
     [Test]
-    public void Profissional_AppliesThreshold35ForAverageAtLeastTenHours_AndThreshold50WhenAverageUnderTenHours()
+    public void Devorador_AppliesThreshold35ForAverageAtLeastTenHours_AndThreshold50WhenAverageUnderTenHours()
     {
         var short49 = BuildCompletedGames(
             49,
@@ -321,7 +342,7 @@ public class PlayerArchetypeCalculatorTests
             mainStoryMinutesFactory: _ => 300);
 
         var short49Result = PlayerArchetypeCalculator.Calculate(short49, FixedNow);
-        Assert.That(short49Result.Primary?.Code, Is.Not.EqualTo("profissional"));
+        Assert.That(short49Result.Primary?.Code, Is.Not.EqualTo("devorador"));
 
         var short50 = BuildCompletedGames(
             50,
@@ -330,7 +351,7 @@ public class PlayerArchetypeCalculatorTests
             mainStoryMinutesFactory: _ => 300);
 
         var short50Result = PlayerArchetypeCalculator.Calculate(short50, FixedNow);
-        Assert.That(short50Result.Primary?.Code, Is.EqualTo("profissional"));
+        Assert.That(short50Result.Primary?.Code, Is.EqualTo("devorador"));
         Assert.That(short50Result.Primary!.Reason, Does.Contain("5.0h"));
 
         var long34 = BuildCompletedGames(
@@ -340,7 +361,7 @@ public class PlayerArchetypeCalculatorTests
             mainStoryMinutesFactory: _ => 900);
 
         var long34Result = PlayerArchetypeCalculator.Calculate(long34, FixedNow);
-        Assert.That(long34Result.Primary?.Code, Is.Not.EqualTo("profissional"));
+        Assert.That(long34Result.Primary?.Code, Is.Not.EqualTo("devorador"));
 
         var long35 = BuildCompletedGames(
             35,
@@ -349,7 +370,7 @@ public class PlayerArchetypeCalculatorTests
             mainStoryMinutesFactory: _ => 900);
 
         var long35Result = PlayerArchetypeCalculator.Calculate(long35, FixedNow);
-        Assert.That(long35Result.Primary?.Code, Is.EqualTo("profissional"));
+        Assert.That(long35Result.Primary?.Code, Is.EqualTo("devorador"));
         Assert.That(long35Result.Primary!.Reason, Does.Contain("15.0h"));
     }
 

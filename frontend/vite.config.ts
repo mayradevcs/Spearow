@@ -2,12 +2,15 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: {
-      "@": "/src",
-    },
+    alias: [
+      { find: "@", replacement: "/src" },
+      ...(command === "serve"
+        ? [{ find: /^\.\/components\/ProfileHeaderCard$/, replacement: "/src/__dev__/menu-plataforma/ProfileHeaderCard.tsx" }]
+        : []),
+    ],
   },
   server: {
     proxy: {
@@ -21,4 +24,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

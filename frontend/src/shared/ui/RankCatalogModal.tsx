@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { AnimatePresence, motion } from "motion/react";
-import { Trophy, X, Zap } from "lucide-react";
+import { X } from "lucide-react";
 import type { PlayerProgressionSummary } from "../api/types";
 import { RANK_CATALOG, resolveRankCatalogItem } from "../constants/ranks";
 import { computeRankProgressRatio, formatXp } from "../lib/rankProgression";
@@ -19,13 +19,32 @@ export function RankCatalogModal({
 }: RankCatalogModalProps) {
   const currentRank = resolveRankCatalogItem(progression.rankTier);
   const formattedXp = formatXp(progression.totalXp);
-  const progressPct = Math.round(computeRankProgressRatio(progression) * 100);
+  const totalSegments = Math.max(1, progression.maxRankTier || RANK_CATALOG.length);
+  const filledSegments = Math.min(totalSegments, Math.max(0, currentRank.tier));
+  const nextRatio = computeRankProgressRatio(progression);
+  const nextRank = progression.nextRank ?? null;
 
   const counters = [
-    { label: "Zerados", value: progression.totalCompletedRuns },
-    { label: "Gêneros", value: progression.distinctGenres },
-    { label: "Plataformas", value: progression.distinctPlatforms },
-    { label: "Platinas", value: progression.totalPlatinums },
+    {
+      label: "Zerados",
+      value: progression.totalCompletedRuns,
+      target: nextRank?.requiredRuns ?? null,
+    },
+    {
+      label: "Gêneros",
+      value: progression.distinctGenres,
+      target: nextRank?.requiredGenres ?? null,
+    },
+    {
+      label: "Plataformas",
+      value: progression.distinctPlatforms,
+      target: nextRank?.requiredPlatforms ?? null,
+    },
+    {
+      label: "Platinas",
+      value: progression.totalPlatinums,
+      target: nextRank?.requiredPlatinums ?? null,
+    },
   ];
 
   return (
@@ -45,21 +64,20 @@ export function RankCatalogModal({
 
             <Dialog.Content asChild>
               <motion.div
-                initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                initial={{ opacity: 0, scale: 0.97, y: 8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96, y: 10 }}
+                exit={{ opacity: 0, scale: 0.97, y: 8 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
                 data-testid="profile-rank-modal"
-                className="fixed left-1/2 top-1/2 z-50 flex max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#111622] focus:outline-none"
+                className="fixed left-1/2 top-1/2 z-50 flex max-h-[86vh] w-[calc(100vw-1.5rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-md border border-white/[0.12] bg-[#0D1017] focus:outline-none"
               >
-                <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] bg-[#0B0F17]/90 px-5 py-4 sm:px-6">
+                <div className="flex shrink-0 items-center justify-between gap-4 border-b border-white/[0.08] bg-[#06070A]/90 px-5 py-3.5 sm:px-6">
                   <div>
-                    <Dialog.Title className="mt-1 text-xl font-bold text-zinc-100">
-                      Níveis &amp; Badges do Spearow
+                    <Dialog.Title className="text-base font-bold text-[#F8FAFC]">
+                      Níveis &amp; Patentes
                     </Dialog.Title>
-                    <Dialog.Description className="mt-0.5 text-xs text-zinc-400">
-                      Suba de patente zerando campanhas, variando gêneros e
-                      plataformas e fechando jogos em completude máxima.
+                    <Dialog.Description className="mt-0.5 text-xs text-slate-400">
+                      Cada patente considera jogos zerados, gêneros, plataformas e platinas.
                     </Dialog.Description>
                   </div>
 
@@ -67,106 +85,124 @@ export function RankCatalogModal({
                     <button
                       type="button"
                       aria-label="Fechar janela de níveis"
-                      className="rounded-lg border border-white/10 bg-[#161C2B] p-1.5 text-zinc-400 transition-colors hover:border-white/25 hover:text-white"
+                      className="rounded-sm border border-white/[0.1] bg-[#0D1017] p-1.5 text-zinc-400 transition-colors hover:border-[#8B5CF6]/50 hover:text-zinc-100"
                     >
                       <X className="h-4 w-4" />
                     </button>
                   </Dialog.Close>
                 </div>
 
-                <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-                  <section className="relative overflow-hidden rounded-xl border border-[#38BDF8]/30 bg-[#161C2B] p-4 sm:p-5">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                      <img
-                        src={currentRank.badgeSrc}
-                        alt={`Badge ${currentRank.title}`}
-                        className="h-24 w-24 shrink-0 object-contain"
-                      />
+                <div
+                  className="flex-1 overflow-y-auto px-5 py-5 sm:px-6"
+                  style={{ scrollbarColor: "#3f3f46 transparent" }}
+                >
+                  <section className="linha-some flex flex-col gap-5 pb-6 sm:flex-row sm:items-center">
+                    <img
+                      src={currentRank.badgeSrc}
+                      alt={`Badge ${currentRank.title}`}
+                      className="h-20 w-20 shrink-0 object-contain"
+                    />
 
-                      <div className="min-w-0 flex-1 space-y-2.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <span className="font-hud-mono text-[0.625rem] uppercase tracking-widest text-[#38BDF8]">
-                              SEU NÍVEL ATUAL · [{progression.rankTier}/
-                              {progression.maxRankTier}]
-                            </span>
-                            <h3 className="font-pixel text-2xl font-bold leading-tight text-white">
-                              {currentRank.title}
-                            </h3>
-                          </div>
+                    <div className="min-w-0 flex-1 space-y-3.5">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <div className="flex flex-wrap items-baseline gap-2.5">
+                          <h3 className="text-xl font-bold tracking-tight text-[#F8FAFC]">
+                            {currentRank.title}
+                          </h3>
+                          <span className="text-slate-600" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="font-hud-mono text-xs font-medium tabular-nums text-[#7DD3FC]">
+                            Nível {currentRank.tier}
+                          </span>
+                        </div>
+                        <span className="font-hud-mono text-xs font-semibold tabular-nums text-[#C4B5FD]">
+                          {formattedXp} XP
+                        </span>
+                      </div>
 
-                          <div className="font-hud-mono inline-flex items-center gap-1.5 rounded-md border border-[#8B5CF6]/45 bg-[#8B5CF6]/15 px-3 py-1 text-xs font-bold tabular-nums text-[#E9D5FF]">
-                            <Zap className="h-3.5 w-3.5 text-[#C084FC]" />
-                            <span>{formattedXp} XP</span>
-                          </div>
+                      <div className="space-y-1.5">
+                        <div
+                          className="flex gap-1"
+                          aria-label={`Progresso de patente: nível ${currentRank.tier} de ${totalSegments}`}
+                        >
+                          {Array.from({ length: totalSegments }, (_, index) => {
+                            const isFilled = index < filledSegments;
+                            const isNext = index === filledSegments && nextRank !== null;
+                            return (
+                              <span
+                                key={index}
+                                className="relative h-2 flex-1 overflow-hidden rounded-[2px] bg-[#1E2536]"
+                              >
+                                {isFilled ? (
+                                  <span className="block h-full w-full bg-[#8B5CF6]" />
+                                ) : isNext ? (
+                                  <span
+                                    className="block h-full bg-[#8B5CF6]/55 transition-all duration-300"
+                                    style={{ width: `${Math.round(nextRatio * 100)}%` }}
+                                  />
+                                ) : null}
+                              </span>
+                            );
+                          })}
                         </div>
 
-                        <p className="text-xs leading-relaxed text-zinc-300">
-                          {currentRank.summary}
-                        </p>
-
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between font-hud-mono text-[0.625rem] uppercase tracking-wider text-zinc-400">
-                            <span>
-                              {progression.nextRankTitle
-                                ? `Próximo nível: ${progression.nextRankTitle}`
-                                : "Evolução máxima alcançada"}
-                            </span>
-                            <span className="tabular-nums text-zinc-300">
-                              {formattedXp} XP
-                            </span>
-                          </div>
-                          <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.08]">
-                            <div
-                              className="h-full rounded-full bg-[#8B5CF6] transition-all duration-300"
-                              style={{ width: `${progressPct}%` }}
-                            />
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4">
-                          {counters.map((counter) => (
-                            <div
-                              key={counter.label}
-                              className="rounded-lg border border-white/[0.08] bg-[#111622] px-2.5 py-1.5"
-                            >
-                              <p className="font-hud-mono text-[0.5625rem] uppercase tracking-wider text-zinc-500">
-                                {counter.label}
-                              </p>
-                              <p className="font-hud-mono text-sm font-bold tabular-nums text-zinc-100">
-                                {counter.value}
-                              </p>
-                            </div>
-                          ))}
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                          <span>{currentRank.summary}</span>
+                          <span className="font-hud-mono shrink-0 text-[0.6875rem] text-slate-400">
+                            {progression.nextRankTitle
+                              ? `Próximo: ${progression.nextRankTitle}`
+                              : "Patente máxima alcançada"}
+                          </span>
                         </div>
                       </div>
-                    </div>
 
-                    <p className="mt-3 border-t border-white/[0.07] pt-3 text-[0.6875rem] leading-relaxed text-zinc-400">
-                      <strong className="text-zinc-200">Como funciona:</strong>{" "}
-                      cada nível exige cumprir simultaneamente os requisitos de{" "}
-                      <span className="text-zinc-200">jogos zerados</span>,{" "}
-                      <span className="text-zinc-200">gêneros distintos</span>,{" "}
-                      <span className="text-zinc-200">plataformas</span> e{" "}
-                      <span className="text-zinc-200">platinas</span>. O XP é
-                      calculado com base na duração estimada da campanha, estilo
-                      de conclusão e replays. DLC zerada dá um pouco de XP, e
-                      o remaster de um jogo já zerado vale metade.
-                    </p>
+                      <dl className="grid grid-cols-2 gap-x-6 gap-y-2.5 pt-1 sm:grid-cols-4">
+                        {counters.map((counter) => {
+                          const metNext =
+                            counter.target !== null &&
+                            counter.target > 0 &&
+                            counter.value >= counter.target;
+                          return (
+                            <div key={counter.label} className="min-w-0">
+                              <dt className="text-[0.6875rem] text-slate-400">
+                                {counter.label}
+                              </dt>
+                              <dd className="font-hud-mono mt-0.5 flex items-baseline gap-1 text-xl font-medium tabular-nums">
+                                <span
+                                  className={
+                                    metNext ? "text-[#6EE7B7]" : "text-[#F8FAFC]"
+                                  }
+                                >
+                                  {counter.value}
+                                </span>
+                                {counter.target !== null && (
+                                  <span className="text-xs font-normal text-slate-500">
+                                    /{counter.target}
+                                  </span>
+                                )}
+                              </dd>
+                            </div>
+                          );
+                        })}
+                      </dl>
+                    </div>
                   </section>
 
-                  <section className="space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-hud-mono flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-widest text-zinc-300">
-                        <Trophy className="h-3.5 w-3.5 text-[#8B5CF6]" />
-                        <span>Todos os níveis ({RANK_CATALOG.length})</span>
+                  <section className="pt-5">
+                    <div className="linha-some flex flex-wrap items-baseline justify-between gap-2 pb-2">
+                      <h4 className="font-hud-mono flex items-baseline gap-2.5 border-l-4 border-[#8B5CF6] pl-3 text-sm font-medium text-[#F8FAFC]">
+                        <span>Todos os níveis</span>
+                        <span className="text-xs font-normal text-slate-400">
+                          {RANK_CATALOG.length} patentes
+                        </span>
                       </h4>
-                      <span className="font-hud-mono text-[0.625rem] text-zinc-500">
+                      <span className="font-hud-mono text-[0.6875rem] text-slate-500">
                         Noob → Fearow
                       </span>
                     </div>
 
-                    <div className="space-y-2.5">
+                    <div className="divide-y divide-white/[0.06] pt-1">
                       {RANK_CATALOG.map((rank) => (
                         <RankTierRow
                           key={rank.tier}
@@ -175,6 +211,10 @@ export function RankCatalogModal({
                         />
                       ))}
                     </div>
+
+                    <p className="mt-4 border-t border-white/[0.07] pt-3.5 text-[0.6875rem] leading-relaxed text-slate-500">
+                      Cada patente exige cumprir simultaneamente zerados, gêneros distintos, plataformas e platinas. O XP soma duração da campanha, estilo de conclusão e replays (DLCs somam XP extra e remasters de jogos já zerados valem metade).
+                    </p>
                   </section>
                 </div>
               </motion.div>

@@ -27,6 +27,7 @@ public static class DeleteAccount
         IPasswordHasher<User> hasher,
         IHostEnvironment environment,
         MediaStore media,
+        TimeProvider timeProvider,
         CancellationToken ct)
     {
         var userId = EndpointHelpers.GetUserId(user);
@@ -42,7 +43,7 @@ public static class DeleteAccount
             return TypedResults.BadRequest("Senha atual incorreta.");
         }
 
-        await AccountEraser.EraseAsync(db, media, player, ct);
+        await AccountEraser.EraseAsync(db, media, player, timeProvider.GetUtcNow(), ct);
 
         httpResponse.Cookies.Delete(AuthEndpoints.RefreshCookieName, new CookieOptions
         {

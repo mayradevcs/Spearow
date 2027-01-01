@@ -15,7 +15,7 @@ import { HomeEmptyOnboarding } from "./components/HomeEmptyOnboarding";
 import { Roulette } from "./components/Roulette";
 import { HomeSection } from "./components/HomeSection";
 import { UpcomingGames } from "./components/UpcomingGames";
-import { findOnShelf } from "./lib/toCatalogGame";
+import { findOnShelf } from "../../shared/lib/findOnShelf";
 import { useGameViewer } from "./lib/useGameViewer";
 
 export interface HomePageProps {
@@ -26,7 +26,7 @@ export interface HomePageProps {
   onRetryShelf?: () => void;
   onCompleteGame?: (
     entryId: string,
-    payload: { completed100Percent: boolean; completionYear: number | null; platform?: string }
+    payload: { completionYear: number | null; platform?: string }
   ) => Promise<void>;
   onMoveStatus?: (entryId: string, status: Exclude<ShelfStatusSlug, "finalizados">) => Promise<void>;
   onSearchIgdb: FeaturedGameProps["onSearchIgdb"];

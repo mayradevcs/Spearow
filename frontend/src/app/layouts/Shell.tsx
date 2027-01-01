@@ -96,12 +96,6 @@ export function Shell({
               >
                 Recursos
               </a>
-              <a
-                href="/#feed-publico"
-                className="px-3.5 py-2 rounded-lg text-xs font-hud-mono uppercase tracking-wider text-zinc-400 border border-transparent transition-all hover:text-zinc-100 hover:bg-[#111622] hover:border-white/[0.08]"
-              >
-                Atividade
-              </a>
             </nav>
           )}
 

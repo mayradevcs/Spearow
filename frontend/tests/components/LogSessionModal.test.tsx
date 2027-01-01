@@ -58,7 +58,7 @@ describe("LogSessionModal", () => {
     const mockFetch: FetchLike = async (input, init) => {
       const url = typeof input === "string" ? input : input.toString();
       if (url.endsWith("/api/shelf") && (!init?.method || init.method === "GET")) {
-        return new Response(JSON.stringify(serverShelf), {
+        return new Response(JSON.stringify({ items: serverShelf }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });

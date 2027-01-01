@@ -73,6 +73,23 @@ describe("SettingsPage (/configuracoes)", () => {
     await waitFor(() => expect(passwords).toEqual(["SenhaForte!2026"]));
   });
 
+  test("aba Notificações desliga o aviso de reações", async () => {
+    const calls: string[] = [];
+    renderSettings({
+      url: "/configuracoes?aba=notificacoes",
+      fetchImpl: async (input, init) => {
+        calls.push(`${init?.method} ${String(input)} ${init?.body ?? ""}`);
+        return new Response(null, { status: 204 });
+      },
+    });
+
+    fireEvent.click(screen.getByRole("switch", { name: "Reações no feed" }));
+
+    await waitFor(() =>
+      expect(calls).toContain('PUT /api/account/notifications {"notifyReactions":false}')
+    );
+  });
+
   test("aba Privacidade envia os ajustes e lista os dispositivos", async () => {
     const calls: string[] = [];
     renderSettings({

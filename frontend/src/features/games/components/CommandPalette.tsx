@@ -15,6 +15,7 @@ import {
 } from "../../../shared/lib/useDebouncedValue";
 import { PlatformIcon } from "../../../shared/ui/PlatformIcon";
 import { useGameSearchQuery } from "../api/gamesApi";
+import { findOnShelf } from "../../../shared/lib/findOnShelf";
 
 export interface CommandPaletteProps {
   open: boolean;
@@ -104,9 +105,7 @@ function PaletteBody({
         ) : (
           <ul role="listbox" aria-label="Jogos">
             {games.map((game, index) => {
-              const entry = shelf.find(
-                (e) => e.gameId === game.id || (game.igdbId > 0 && e.igdbId === game.igdbId)
-              );
+              const entry = findOnShelf(shelf, game);
               const StatusIcon = entry && getShelfStatusMeta(entry.status).icon;
               const hours = formatCampaignHours(game.mainStoryMinutes);
               const active = index === activeIndex;

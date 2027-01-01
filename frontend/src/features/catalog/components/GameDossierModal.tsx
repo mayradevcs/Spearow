@@ -1,4 +1,4 @@
-import { Fragment, useState, type FormEvent } from "react";
+import { Fragment, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "react-router";
 import { Pencil, ShieldHalf, Users, X } from "lucide-react";
@@ -53,15 +53,6 @@ function Dossier({
     } catch {
       setRemoval("failed");
     }
-  };
-
-  const submit = async (e: FormEvent) => {
-    if (!isAuthenticated) {
-      e.preventDefault();
-      openAuthModal("register");
-      return;
-    }
-    await form.handleSubmit(e);
   };
 
   const release = game.isUnreleased
@@ -244,6 +235,34 @@ function Dossier({
                       </Link>
                     </div>
                   </div>
+                ) : !isAuthenticated ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.12] pt-3">
+                    <p className="text-xs text-zinc-300">
+                      Entre na sua conta para adicionar este jogo à sua estante.
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          openAuthModal("login");
+                        }}
+                        className="botao-principal font-hud-mono px-4 py-2 text-xs font-semibold [--cor:#38BDF8]"
+                      >
+                        Entrar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          openAuthModal("register");
+                        }}
+                        className="hud-cut-sm border border-white/15 bg-white/[0.06] px-4 py-2 font-hud-mono text-xs font-semibold text-zinc-200 hover:bg-white/[0.12]"
+                      >
+                        Criar conta
+                      </button>
+                    </div>
+                  </div>
                 ) : (
                   <AddToShelfForm
                     releaseYear={game.releaseYear}
@@ -265,7 +284,7 @@ function Dossier({
                     isPlatformInvalid={form.isPlatformInvalid}
                     isYearValid={form.isYearValid}
                     submitError={form.submitError}
-                    onSubmit={submit}
+                    onSubmit={form.handleSubmit}
                   />
                 )}
               </div>

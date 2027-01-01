@@ -32,6 +32,7 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.IsProfilePublic).HasDefaultValue(true);
         builder.Property(u => u.IsListedInDiscover).HasDefaultValue(true).HasSentinel(true);
         builder.Property(u => u.ShowActivityToFriends).HasDefaultValue(true).HasSentinel(true);
+        builder.Property(u => u.NotifyReactions).HasDefaultValue(true).HasSentinel(true);
         builder.Property(u => u.AllowFriendRequests).HasDefaultValue(true).HasSentinel(true);
         builder.Property(u => u.CreatedAtUtc).IsRequired();
 

@@ -10,5 +10,6 @@ public enum NotificationType
     SuggestionsWaiting = 5,
     SuggestionApproved = 6,
     SuggestionRejected = 7,
-    Report = 8
+    Report = 8,
+    ActivityReaction = 9
 }

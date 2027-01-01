@@ -52,7 +52,8 @@ public sealed record NotificationItemDto(
     bool IsRead,
     DateTimeOffset CreatedAtUtc,
     bool CanRespond,
-    string? Message = null);
+    string? Message = null,
+    string? ReferenceKind = null);
 
 public sealed record NotificationsResponseDto(
     int UnreadCount,

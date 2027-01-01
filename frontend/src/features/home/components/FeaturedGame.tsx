@@ -28,7 +28,9 @@ export interface FeaturedGameProps {
 export function FeaturedGame({ game: { igdbId, title, artUrl }, shelf, numbers, onOpen, onSearchIgdb, onAddToShelf }: FeaturedGameProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
-  const onShelf = shelf.find((e) => e.title === title);
+  const onShelf = shelf.find(
+    (e) => (igdbId > 0 && e.igdbId === igdbId) || e.title.toLowerCase() === title.toLowerCase()
+  );
   const counts = [
     { total: numbers?.playingNow ?? 0, label: "jogando agora", color: "text-[#34D399]" },
     { total: numbers?.completed ?? 0, label: "zeraram", color: "text-white" },
@@ -39,7 +41,10 @@ export function FeaturedGame({ game: { igdbId, title, artUrl }, shelf, numbers, 
     setIsAdding(true);
     setHasFailed(false);
     try {
-      const game = (await onSearchIgdb(title)).find((g) => (igdbId ? g.igdbId === igdbId : g.title === title));
+      const results = await onSearchIgdb(title);
+      const game =
+        results.find((g) => igdbId > 0 && g.igdbId === igdbId) ??
+        results.find((g) => g.title.toLowerCase() === title.toLowerCase());
       if (!game) throw new Error("Destaque não encontrado no catálogo.");
       await onAddToShelf({ gameId: game.id, game, platform: "", status: "quero-jogar" });
     } catch {

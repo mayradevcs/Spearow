@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { QueryProvider } from "../../src/app/QueryProvider";
 import { ProfilePage } from "../../src/features/profile/ProfilePage";
 import { useHeaderArt } from "../../src/features/profile/components/ProfileHeaderArt";
-import type { UpdateProfilePayload } from "../../src/features/profile/components/ProfileEditModal";
+import type { UpdateProfilePayload } from "../../src/features/profile/api/profileApi";
 import { ProfileWantToPlayBox } from "../../src/features/profile/components/ProfileWantToPlayBox";
 import { FriendActions } from "../../src/features/profile/components/FriendActions";
 import { ProfileTelemetryCard } from "../../src/features/profile/components/ProfileTelemetryCard";
@@ -186,7 +186,6 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
             ],
           }}
           playingCount={1}
-          wantToPlayCount={1}
           completedCount={1}
         />
       </MemoryRouter>
@@ -201,30 +200,28 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     expect(within(distribution).getByText("Segunda")).toBeInTheDocument();
   });
 
-  test("permite editar foto, nome, descrição e plataforma mantendo nickname único bloqueado", async () => {
+  test("o lápis edita nome, bio e plataforma favorita na própria tela e salva ao concluir", async () => {
     const submitted: UpdateProfilePayload[] = [];
     renderProfile("/perfil", async (payload) => {
       submitted.push(payload);
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Editar perfil" }));
-    fireEvent.click(screen.getByRole("button", { name: "Trocar foto" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Enviar foto de perfil")).toBeInTheDocument();
 
-    const lockedNick = screen.getByLabelText("Nickname único") as HTMLInputElement;
-    expect(lockedNick).toBeDisabled();
-    expect(lockedNick).toHaveValue("@mayra");
-
-    fireEvent.change(screen.getByLabelText("Nome de exibição"), {
+    fireEvent.change(screen.getByLabelText("Nome"), {
       target: { value: "Mayra HUD" },
     });
-    fireEvent.change(screen.getByLabelText("Descrição"), {
+    fireEvent.change(screen.getByLabelText("Bio"), {
       target: { value: "Zerando RPGs clássicos sem pressa." },
     });
-    fireEvent.change(screen.getByLabelText("Plataforma principal"), {
+    fireEvent.change(screen.getByRole("combobox", { name: /Plataforma favorita/ }), {
       target: { value: "Switch" },
     });
+    fireEvent.click(screen.getByRole("button", { name: "PS4" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => {
       expect(submitted).toHaveLength(1);
@@ -235,12 +232,27 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
       bio: "Zerando RPGs clássicos sem pressa.",
       favoritePlatform: "Switch",
       avatarUrl: null,
-      ownedPlatforms: [],
+      ownedPlatforms: ["PS4"],
     });
 
     expect(
       await screen.findByText(/Perfil atualizado com sucesso!/i)
     ).toBeInTheDocument();
+  });
+
+  test("se salvar falhar, a edição volta aberta com o que foi digitado", async () => {
+    renderProfile("/perfil", async () => {
+      throw new Error("Muitas tentativas.");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar perfil" }));
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Mayra HUD" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Muitas tentativas.");
+    expect(screen.getByLabelText("Nome")).toHaveValue("Mayra HUD");
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByText("Mayra Silva")).toBeInTheDocument();
   });
 
   test("aba Sessões (?aba=sessoes) renderiza a timeline sem porcentagens", () => {
@@ -530,7 +542,7 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
 
     const levelCard = screen.getByTestId("profile-level-card");
     expect(levelCard.tagName).toBe("DIV");
-    expect(levelCard).toHaveTextContent("Nível 5/11");
+    expect(levelCard).toHaveTextContent("Nível 5");
     expect(levelCard).toHaveTextContent("Parte do Sofá");
     expect(levelCard).not.toHaveTextContent(/próx/i);
     expect(levelCard.textContent).not.toMatch(/%/);
@@ -549,9 +561,9 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     );
 
     const modal = await screen.findByTestId("profile-rank-modal");
-    expect(modal).toHaveTextContent("Níveis & Badges do Spearow");
-    expect(modal).toHaveTextContent("SEU NÍVEL ATUAL · [5/11]");
-    expect(modal).toHaveTextContent("Atual");
+    expect(modal).toHaveTextContent("Níveis & Patentes");
+    expect(modal).toHaveTextContent("Nível 5");
+    expect(modal).toHaveTextContent("atual");
 
     for (const rank of RANK_CATALOG) {
       const row = screen.getByTestId(`rank-tier-row-${rank.tier}`);
@@ -563,16 +575,16 @@ describe("ProfilePage (/perfil) — Bento Grid HUD e Editor Completo", () => {
     }
 
     const noobRow = screen.getByTestId("rank-tier-row-1");
-    expect(noobRow.textContent).toContain("Zerados:0–4");
-    expect(noobRow.textContent).toContain("Gêneros:—");
-    expect(noobRow.textContent).toContain("Plataformas:—");
-    expect(noobRow.textContent).toContain("Platinas:—");
+    expect(noobRow.textContent).toContain("Zerados0–4");
+    expect(noobRow.textContent).toContain("Gêneros—");
+    expect(noobRow.textContent).toContain("Plataformas—");
+    expect(noobRow.textContent).toContain("Platinas—");
 
     const fearowRow = screen.getByTestId("rank-tier-row-11");
-    expect(fearowRow.textContent).toContain("Zerados:300");
-    expect(fearowRow.textContent).toContain("Gêneros:12");
-    expect(fearowRow.textContent).toContain("Plataformas:6");
-    expect(fearowRow.textContent).toContain("Platinas:30");
+    expect(fearowRow.textContent).toContain("Zerados300");
+    expect(fearowRow.textContent).toContain("Gêneros12");
+    expect(fearowRow.textContent).toContain("Plataformas6");
+    expect(fearowRow.textContent).toContain("Platinas30");
 
     fireEvent.click(screen.getByLabelText("Fechar janela de níveis"));
     await waitFor(() => {

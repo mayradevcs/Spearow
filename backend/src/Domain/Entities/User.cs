@@ -59,6 +59,7 @@ public sealed partial class User
     public bool IsProfilePublic { get; private set; } = true;
     public bool IsListedInDiscover { get; private set; } = true;
     public bool ShowActivityToFriends { get; private set; } = true;
+    public bool NotifyReactions { get; private set; } = true;
     public bool AllowFriendRequests { get; private set; } = true;
     public string? ProfileLayout { get; private set; }
     public FriendListVisibility FriendListVisibility { get; private set; }
@@ -120,6 +121,7 @@ public sealed partial class User
             IsProfilePublic = true,
             IsListedInDiscover = true,
             ShowActivityToFriends = true,
+            NotifyReactions = true,
             AllowFriendRequests = true,
             CreatedAtUtc = createdAtUtc.ToUniversalTime(),
             UpdatedAtUtc = null,
@@ -433,6 +435,8 @@ public sealed partial class User
         AllowFriendRequests = allowFriendRequests;
         FriendListVisibility = friendListVisibility;
     }
+
+    public void SetNotifyReactions(bool notify) => NotifyReactions = notify;
 
     public void ChangeUsername(string raw, DateTimeOffset now)
     {

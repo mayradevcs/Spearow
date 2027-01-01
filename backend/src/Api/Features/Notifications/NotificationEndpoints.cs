@@ -48,6 +48,7 @@ public static class NotificationEndpoints
                     n.Type,
                     n.Message,
                     n.ReferenceId,
+                    n.ReferenceKind,
                     n.ActorUserId,
                     ActorDisplayName = actor.DisplayName,
                     ActorUsername = actor.Username,
@@ -94,7 +95,8 @@ public static class NotificationEndpoints
                     n.IsRead,
                     n.CreatedAtUtc.ToUniversalTime(),
                     n.Type == NotificationType.FriendRequestReceived && pendingRequestIds.Contains(n.ReferenceId),
-                    n.Message);
+                    n.Message,
+                    n.ReferenceKind);
             })
             .ToList();
 

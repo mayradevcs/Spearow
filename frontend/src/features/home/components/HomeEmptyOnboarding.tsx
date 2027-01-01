@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
+import { ROUTES } from "../../../app/routes/paths";
 import { motion } from "motion/react";
 import {
   BookmarkCheck,
@@ -140,7 +141,7 @@ export function HomeEmptyOnboarding({
             )}
 
             <Link
-              to="/perfil#amigos"
+              to={`${ROUTES.PROFILE}?aba=amigos`}
               className="inline-flex items-center gap-2 rounded-sm border border-white/[0.1] bg-[#06070A] hover:border-white/25 px-5 py-2.5 text-sm font-medium text-zinc-200 transition-colors"
             >
               <Users className="h-4 w-4 text-[#8B5CF6]" />

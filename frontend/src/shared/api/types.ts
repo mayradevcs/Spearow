@@ -139,6 +139,7 @@ export interface PlayerProfileDto extends PlayerSummaryDto {
   isListedInDiscover?: boolean;
   showActivityToFriends?: boolean;
   allowFriendRequests?: boolean;
+  notifyReactions?: boolean;
   friendListVisibility?: FriendListVisibility;
   usernameChangeAvailableAtUtc?: string | null;
   favoriteGenre: string | null;
@@ -267,7 +268,6 @@ export interface PublicProfileDto extends PlayerSummaryDto {
   friendsCount?: number;
   telemetrySummary?: PublicTelemetrySummaryDto | null;
   isPrivate?: boolean;
-  favoritePlatformCompletedCount?: number;
 }
 
 export interface OnboardingGameSeedDto {
@@ -611,7 +611,8 @@ export type NotificationType =
   | "SuggestionsWaiting"
   | "SuggestionApproved"
   | "SuggestionRejected"
-  | "Report";
+  | "Report"
+  | "ActivityReaction";
 
 export interface NotificationItemDto {
   id: string;
@@ -625,6 +626,7 @@ export interface NotificationItemDto {
   createdAtUtc: string;
   canRespond: boolean;
   message?: string | null;
+  referenceKind?: string | null;
 }
 
 export interface NotificationsResponseDto {

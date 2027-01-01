@@ -204,7 +204,7 @@ public sealed class UserGame
             PlayedPlatform = NormalizePlayedPlatform(activeRun.Platform);
         }
 
-        activeRun?.PromoteToPlaying();
+        activeRun?.PromoteToPlaying(playedAt);
 
         if (Status is GameStatus.WantToPlay or GameStatus.Paused)
         {

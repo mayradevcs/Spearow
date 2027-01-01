@@ -57,6 +57,14 @@ public static class AuthAndCorsExtensions
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = async (context, ct) =>
+            {
+                context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+                await context.HttpContext.Response.WriteAsync(
+                    "Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.",
+                    ct);
+            };
 
             options.AddPolicy("auth-strict", context =>
             {

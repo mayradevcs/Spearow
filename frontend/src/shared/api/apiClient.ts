@@ -23,9 +23,21 @@ export class ApiError extends Error {
   }
 }
 
-export function extractErrorMessage(rawText: string, fallback: string): string {
+const RATE_LIMIT_MESSAGE =
+  "Muitas tentativas em sequência. Aguarde alguns instantes e tente novamente.";
+
+export function extractErrorMessage(
+  rawText: string,
+  fallback: string,
+  status?: number
+): string {
   const trimmed = rawText.trim();
-  if (!trimmed) return fallback;
+  if (!trimmed) {
+    if (status === 429 || fallback === "Too Many Requests") {
+      return RATE_LIMIT_MESSAGE;
+    }
+    return fallback;
+  }
   try {
     const parsed: unknown = JSON.parse(trimmed);
     if (typeof parsed === "string" && parsed.trim()) {
@@ -144,14 +156,14 @@ export function createApiClient(options: ApiClientOptions) {
       }
 
       const text = await response.text().catch(() => response.statusText);
-      throw new ApiError(401, extractErrorMessage(text, response.statusText));
+      throw new ApiError(401, extractErrorMessage(text, response.statusText, 401));
     }
 
     if (!response.ok) {
       const text = await response.text().catch(() => response.statusText);
       throw new ApiError(
         response.status,
-        extractErrorMessage(text, response.statusText)
+        extractErrorMessage(text, response.statusText, response.status)
       );
     }
 

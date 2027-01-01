@@ -8,6 +8,7 @@ import { ChangeUsernameForm } from "./components/ChangeUsernameForm";
 import { DeleteAccountDialog } from "./components/DeleteAccountDialog";
 import { DeviceSessionsList } from "./components/DeviceSessionsList";
 import { ExportDataButton } from "./components/ExportDataButton";
+import { NotificationToggles } from "./components/NotificationToggles";
 import { PrivacyToggles } from "./components/PrivacyToggles";
 import { TwoFactorSettings } from "./components/TwoFactorSettings";
 import { hasRole } from "../../shared/lib/roles";
@@ -20,6 +21,7 @@ interface SettingsPageProps {
 const TABS = [
   { key: "conta", label: "Conta" },
   { key: "privacidade", label: "Privacidade" },
+  { key: "notificacoes", label: "Notificações" },
 ] as const;
 
 function SettingsSection({
@@ -42,8 +44,7 @@ export function SettingsPage({
   onDeleteAccount,
 }: SettingsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab =
-    searchParams.get("aba") === "privacidade" ? "privacidade" : "conta";
+  const activeTab = TABS.find((tab) => tab.key === searchParams.get("aba"))?.key ?? "conta";
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   return (
@@ -70,7 +71,11 @@ export function SettingsPage({
         ))}
       </nav>
 
-      {activeTab === "privacidade" ? (
+      {activeTab === "notificacoes" ? (
+        <SettingsSection title="Sininho">
+          <NotificationToggles player={player} />
+        </SettingsSection>
+      ) : activeTab === "privacidade" ? (
         <>
           <SettingsSection title="Quem vê você">
             <PrivacyToggles player={player} />

@@ -1,13 +1,5 @@
 export type BlocoId = "favoritos" | "destaques" | "diario" | "arquetipos" | "quero" | "telemetria";
 export const ORDEM: BlocoId[] = ["favoritos", "destaques", "diario", "arquetipos", "quero", "telemetria"];
-export const NOMES: Record<BlocoId, string> = {
-  favoritos: "Favoritos",
-  destaques: "Destaques",
-  diario: "Diário",
-  arquetipos: "Arquétipos",
-  quero: "Quero Jogar",
-  telemetria: "Telemetria",
-};
 
 export const VAO = 40;
 const COLUNA = 48;
@@ -51,7 +43,8 @@ export function trilhas(largura: number) {
 export function escolherLado(alturas: Partial<Record<BlocoId, number>>, zerados: number, anos: number, topo = 0): { ids: BlocoId[]; altura: number } | null {
   const natural = DIARIO.titulo + DIARIO.rodape + anos * DIARIO.ano + zerados * DIARIO.linha;
   const minimo = DIARIO.titulo + DIARIO.rodape + DIARIO.ano + Math.min(5, zerados) * DIARIO.linha;
-  for (const ids of GRUPOS) {
+  const comQuero = GRUPOS.filter((ids) => ids.includes("quero")).sort((x, y) => y.length - x.length);
+  for (const ids of [...comQuero, ...GRUPOS]) {
     if (ids.some((id) => alturas[id] === undefined)) continue;
     const coluna = ids.reduce((soma, id) => soma + alturas[id]!, 0) + VAO * (ids.length - 1);
     const altura = coluna - (topo ? topo + VAO : 0);

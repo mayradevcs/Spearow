@@ -48,7 +48,7 @@ public static class PlayerArchetypeCalculator
 
         var ordered = qualified
             .OrderBy(t => ArchetypeCatalog.GetRarityRank(t.Rarity))
-            .ThenByDescending(t => t.Code == "profissional")
+            .ThenByDescending(t => t.Code == "devorador")
             .ThenByDescending(t => t.Score)
             .ThenBy(t => t.Code, StringComparer.Ordinal)
             .ToList();

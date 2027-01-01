@@ -68,7 +68,7 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       requestedUrls.push(url);
 
       if (url.endsWith("/api/shelf")) {
-        return new Response(JSON.stringify(mockShelfEntries), {
+        return new Response(JSON.stringify({ items: mockShelfEntries }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });
@@ -210,7 +210,7 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
       }
 
       if (url.endsWith("/api/shelf") && (!init?.method || init.method === "GET")) {
-        return new Response(JSON.stringify(serverShelf), {
+        return new Response(JSON.stringify({ items: serverShelf }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         });

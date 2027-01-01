@@ -13,7 +13,7 @@ import { computeProgressionFromShelf } from "../../shared/lib/rankProgression";
 import type { UpdateShowcasePayload } from "./api/profileApi";
 import { ProfileActionModals } from "./components/ProfileActionModals";
 import { ProfileArchetypesCard } from "./components/ProfileArchetypesCard";
-import type { UpdateProfilePayload } from "./components/ProfileEditModal";
+import type { UpdateProfilePayload } from "./api/profileApi";
 import { ProfileFriendsCard } from "./components/ProfileFriendsCard";
 import { ProfileFavoritesRow } from "./components/ProfileFavoritesRow";
 import { ProfileHeaderArt, useHeaderArt } from "./components/ProfileHeaderArt";
@@ -46,7 +46,6 @@ export interface ProfilePageProps {
   onCompleteGame: (
     entryId: string,
     payload: {
-      completed100Percent: boolean;
       completionYear: number | null;
       platform?: string;
     }
@@ -104,7 +103,6 @@ export function ProfilePage({
 
   const playingCount = shelf.filter((s) => s.status === "jogando-agora").length;
   const completedCount = shelf.filter((s) => s.status === "finalizados").length;
-  const wantToPlayCount = shelf.filter((s) => s.status === "quero-jogar").length;
   const effectiveProgression = useMemo(
     () =>
       progression ??
@@ -168,7 +166,6 @@ export function ProfilePage({
               shelf={shelf}
               analytics={analytics}
               playingCount={playingCount}
-              wantToPlayCount={wantToPlayCount}
               completedCount={completedCount}
               isShelfLoading={isShelfLoading}
               onAddCompleted={onOpenCommandPalette}

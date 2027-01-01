@@ -18,12 +18,6 @@ public static class ProfileLayout
     private const int MaxPinnedPlatinums = 6;
     private static readonly SemaphoreSlim Conversion = new(1, 1);
 
-    private static readonly HashSet<string> Blocks =
-        ["favoritos", "destaques", "diario", "arquetipos", "quero", "telemetria"];
-
-    private static readonly HashSet<string> Items =
-        ["platinas", "suas", "longo", "ano", "antigo", "franquia", "dificil", "rezerado", "plataformas", "seguidos"];
-
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static void MapEndpoints(IEndpointRouteBuilder group)
@@ -60,9 +54,7 @@ public static class ProfileLayout
         var player = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (player is null) return TypedResults.NotFound();
 
-        if (request.HiddenBlocks is null || request.HiddenItems is null || request.PinnedPlatinums is null
-            || request.HiddenBlocks.Any(b => !Blocks.Contains(b)) || request.HiddenItems.Any(i => !Items.Contains(i))
-            || request.PinnedPlatinums.Count > MaxPinnedPlatinums)
+        if (request.PinnedPlatinums is null || request.PinnedPlatinums.Count > MaxPinnedPlatinums)
         {
             return TypedResults.BadRequest("Escolha de perfil inválida.");
         }
@@ -102,8 +94,6 @@ public static class ProfileLayout
         }
 
         var layout = new ProfileLayoutDto(
-            request.HiddenBlocks.Distinct().ToList(),
-            request.HiddenItems.Distinct().ToList(),
             request.PinnedPlatinums.Distinct().ToList(),
             highlight is null ? null : request.HighlightGameId,
             artUrl,
@@ -111,7 +101,6 @@ public static class ProfileLayout
         {
             HeaderGameId = header is null ? null : request.HeaderGameId,
             HeaderArtUrl = headerUrl,
-            HeaderArtPosition = Math.Clamp(request.HeaderArtPosition, 0, 100),
         };
 
         player.SetProfileLayout(JsonSerializer.Serialize(layout, Json), timeProvider.GetUtcNow());

@@ -155,6 +155,18 @@ export function PrivacyPage() {
             (serviço mantido pela Twitch).
           </p>
           <p className="text-zinc-400">
+            As artes largas usadas no topo e nos destaques do perfil também podem vir do{" "}
+            <a
+              href="https://www.steamgriddb.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#38BDF8] underline underline-offset-4 hover:text-sky-300"
+            >
+              SteamGridDB
+            </a>
+            . Enquanto você escolhe uma arte, seu navegador carrega as opções direto do servidor deles.
+          </p>
+          <p className="text-zinc-400">
             <strong className="text-zinc-200">
               Sincronização sob demanda (Lazy Sync):
             </strong>{" "}

@@ -25,14 +25,8 @@ export async function fetchMyShelfWithProgression(
   apiClient: ApiClient
 ): Promise<ShelfResponseDto> {
   const data = await apiClient.get<RawShelfResponse>("/api/shelf");
-  if (Array.isArray(data)) {
-    return {
-      items: data.map(normalizeShelfEntry),
-      progression: null,
-    };
-  }
   return {
-    items: (data.items ?? []).map(normalizeShelfEntry),
+    items: data.items.map(normalizeShelfEntry),
     progression: data.progression ?? null,
   };
 }

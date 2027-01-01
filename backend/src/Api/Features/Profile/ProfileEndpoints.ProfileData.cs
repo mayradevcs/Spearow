@@ -66,7 +66,8 @@ public static partial class ProfileEndpoints
             current is null ? player.Role.ToString() : nameof(UserRole.Player),
             current?.Kind == SanctionKind.Silence ? current.EndsAtUtc : null,
             warnings,
-            current is null && await StaffAccess.MissingTwoFactorAsync(db, player.Id, player.Role, ct));
+            current is null && await StaffAccess.MissingTwoFactorAsync(db, player.Id, player.Role, ct),
+            NotifyReactions: player.NotifyReactions);
     }
 
     private static async Task<PublicProfileDto> BuildPublicProfileDtoAsync(

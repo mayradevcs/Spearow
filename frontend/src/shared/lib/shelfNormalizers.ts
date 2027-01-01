@@ -66,12 +66,10 @@ export interface RawShelfItem {
   registeredPlatforms?: string[] | null;
 }
 
-export type RawShelfResponse =
-  | RawShelfItem[]
-  | {
-      items?: RawShelfItem[];
-      progression?: PlayerProgressionSummary | null;
-    };
+export type RawShelfResponse = {
+  items: RawShelfItem[];
+  progression?: PlayerProgressionSummary | null;
+};
 
 export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
   const status = fromBackendGameStatus(raw.status);

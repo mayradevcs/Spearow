@@ -1,7 +1,5 @@
-import { CheckCircle2, Lock } from "lucide-react";
 import type { PlayerProgressionSummary } from "../api/types";
 import type { RankCatalogItem } from "../constants/ranks";
-import { RANK_CATALOG } from "../constants/ranks";
 
 export interface RankTierRowProps {
   rank: RankCatalogItem;
@@ -11,8 +9,9 @@ export interface RankTierRowProps {
 export function RankTierRow({ rank, progression }: RankTierRowProps) {
   const isCurrent = rank.tier === progression.rankTier;
   const isUnlocked = rank.tier < progression.rankTier;
+  const isLocked = !isCurrent && !isUnlocked;
 
-  const reqChips = [
+  const requirements = [
     {
       label: "Zerados",
       value: rank.requiredRunsLabel,
@@ -38,75 +37,67 @@ export function RankTierRow({ rank, progression }: RankTierRowProps) {
   return (
     <div
       data-testid={`rank-tier-row-${rank.tier}`}
-      className={`flex flex-col gap-3 rounded-xl border p-3.5 transition-colors sm:flex-row sm:items-center ${
+      className={`flex flex-col gap-3 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-6 ${
         isCurrent
-          ? "border-[#38BDF8]/65 bg-[#38BDF8]/[0.08] hud-glow-cyan"
-          : isUnlocked
-            ? "border-[#10B981]/30 bg-[#161C2B]"
-            : "border-white/[0.08] bg-[#0B0F17]/75"
+          ? "-mx-5 border-l-2 border-[#8B5CF6] bg-[#8B5CF6]/[0.08] px-5 sm:-mx-6 sm:px-6"
+          : ""
       }`}
     >
-      <div className="flex items-center gap-3.5 sm:min-w-[230px]">
+      <div className="flex min-w-0 items-center gap-3.5">
         <img
           src={rank.badgeSrc}
           alt={`Badge ${rank.title}`}
-          className={`h-18 w-18 sm:h-20 sm:w-20 shrink-0 object-contain ${
-            !isCurrent && !isUnlocked ? "opacity-80" : ""
+          className={`h-12 w-12 shrink-0 object-contain ${
+            isLocked ? "opacity-50 grayscale-[35%]" : ""
           }`}
         />
 
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-hud-mono text-[0.625rem] font-bold text-zinc-400">
-              [{String(rank.tier).padStart(2, "0")}/{RANK_CATALOG.length}]
+          <div className="flex items-baseline gap-2">
+            <span
+              className={`font-hud-mono text-xs font-semibold tabular-nums ${
+                isLocked ? "text-slate-400" : "text-[#7DD3FC]"
+              }`}
+            >
+              Nível {rank.tier}
             </span>
+            <span className="text-slate-600" aria-hidden="true">
+              ·
+            </span>
+            <h5
+              className={`truncate text-sm font-semibold ${
+                isLocked ? "text-slate-200" : "text-[#F8FAFC]"
+              }`}
+            >
+              {rank.title}
+            </h5>
             {isCurrent && (
-              <span className="font-hud-mono rounded-sm border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-1.5 py-0.5 text-[0.5625rem] font-bold uppercase tracking-wider text-[#7DD3FC]">
-                Atual
-              </span>
-            )}
-            {isUnlocked && (
-              <span className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-[#10B981]/45 bg-[#10B981]/15 px-1.5 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-wider text-[#6EE7B7]">
-                <CheckCircle2 className="h-2.5 w-2.5" />
-                <span>Alcançado</span>
-              </span>
-            )}
-            {!isCurrent && !isUnlocked && (
-              <span className="font-hud-mono inline-flex items-center gap-1 rounded-sm border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[0.5625rem] uppercase tracking-wider text-zinc-500">
-                <Lock className="h-2.5 w-2.5" />
-                <span>Bloqueado</span>
+              <span className="font-hud-mono text-[0.6875rem] font-medium text-[#C4B5FD]">
+                · atual
               </span>
             )}
           </div>
-
-          <h5 className="font-pixel mt-0.5 text-base font-bold text-zinc-100">
-            {rank.title}
-          </h5>
+          <p className="mt-0.5 text-xs text-slate-400">{rank.summary}</p>
         </div>
       </div>
 
-      <div className="min-w-0 flex-1 space-y-2">
-        <p className="text-xs leading-relaxed text-zinc-300">{rank.summary}</p>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {reqChips.map((chip) => {
-            const showMetHighlight = rank.tier > 1 && chip.met;
-            return (
-              <span
-                key={chip.label}
-                className={`font-hud-mono inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-[0.625rem] tabular-nums ${
-                  showMetHighlight
-                    ? "border-[#10B981]/40 bg-[#10B981]/10 text-[#6EE7B7]"
-                    : "border-white/[0.08] bg-[#111622] text-zinc-300"
+      <dl className="grid shrink-0 grid-cols-4 gap-4 pl-[62px] sm:gap-5 sm:pl-0">
+        {requirements.map((req) => {
+          const met = rank.tier > 1 && req.met;
+          return (
+            <div key={req.label} className="min-w-[60px] sm:text-right">
+              <dt className="text-[0.6875rem] text-slate-400">{req.label}</dt>
+              <dd
+                className={`font-hud-mono mt-0.5 text-base font-bold tabular-nums leading-tight ${
+                  met ? "text-[#6EE7B7]" : "text-[#F8FAFC]"
                 }`}
               >
-                <span className="text-zinc-400">{chip.label}:</span>
-                <strong className="font-semibold">{chip.value}</strong>
-              </span>
-            );
-          })}
-        </div>
-      </div>
+                {req.value}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
     </div>
   );
 }

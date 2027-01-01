@@ -22,7 +22,6 @@ export interface ShelfPageProps {
   onCompleteGame?: (
     entryId: string,
     payload: {
-      completed100Percent: boolean;
       completionYear: number | null;
       platform?: string;
     }

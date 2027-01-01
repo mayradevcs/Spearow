@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Api.Features.Friends;
 
-public static class GetFriendsFeed
+public static partial class GetFriendsFeed
 {
     private const int MaxItems = 50;
     private static readonly TimeSpan Window = TimeSpan.FromDays(14);
@@ -16,6 +16,10 @@ public static class GetFriendsFeed
     public const string AddedToWantToPlay = "AddedToWantToPlay";
     public const string LoggedSession = "LoggedSession";
     public const string CompletedGame = "CompletedGame";
+    public const string StartedGame = "StartedGame";
+    public const string PausedGame = "PausedGame";
+
+    public sealed record Person(Guid UserId, string DisplayName, string? AvatarUrl, bool IsViewer);
 
     public sealed record Activity(
         Guid Id,
@@ -32,7 +36,13 @@ public static class GetFriendsFeed
         int? DurationMinutes,
         string? CheckpointNote,
         string? DlcName = null,
-        string? DlcCoverUrl = null);
+        string? DlcCoverUrl = null,
+        string? CompletionTier = null,
+        IReadOnlyList<Person>? Also = null,
+        IReadOnlyList<Reaction>? Reactions = null,
+        bool IsViewer = false);
+
+    public sealed record Reaction(Guid UserId, string DisplayName, bool IsViewer, string Key);
 
     public sealed record Response(IReadOnlyList<Activity> Items);
 
@@ -45,7 +55,8 @@ public static class GetFriendsFeed
         string Platform,
         int? DurationMinutes = null,
         string? CheckpointNote = null,
-        Guid? DlcId = null);
+        Guid? DlcId = null,
+        CompletionTier? CompletionTier = null);
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -61,87 +72,31 @@ public static class GetFriendsFeed
         CancellationToken ct)
     {
         var userId = EndpointHelpers.GetUserId(user);
+        var now = timeProvider.GetUtcNow();
+        var friendIds = await VisibleFriendIdsAsync(db, userId, now, ct);
+        var silenced = Restrictions.SilencedIds(db, now);
+        var reactorIds = await AcceptedFriendIds(db, userId).Where(id => !silenced.Contains(id)).ToListAsync(ct);
 
-        var friendIds = await db.Friendships
-            .AsNoTracking()
-            .Where(f => f.Status == FriendshipStatus.Accepted &&
-                        (f.RequesterId == userId || f.AddresseeId == userId))
-            .Select(f => f.RequesterId == userId ? f.AddresseeId : f.RequesterId)
-            .ToListAsync(ct);
-
-        var silenced = Restrictions.SilencedIds(db, timeProvider.GetUtcNow());
-        friendIds = await db.Users
-            .AsNoTracking()
-            .Where(u => friendIds.Contains(u.Id) && u.ShowActivityToFriends && !silenced.Contains(u.Id))
-            .Select(u => u.Id)
-            .ToListAsync(ct);
-
-        if (friendIds.Count == 0)
+        if (reactorIds.Count == 0 && friendIds.Count == 0)
         {
             return TypedResults.Ok(new Response([]));
         }
 
-        var since = timeProvider.GetUtcNow() - Window;
-
-        var sessions = await db.GameSessions
+        var since = now - Window;
+        var reacted = await db.FeedReactions
             .AsNoTracking()
-            .Where(s => friendIds.Contains(s.UserId) && s.PlayedAt >= since)
-            .OrderByDescending(s => s.PlayedAt)
-            .Take(MaxItems)
-            .Select(s => new
-            {
-                s.Id,
-                s.UserId,
-                s.GameId,
-                s.PlayedAt,
-                s.DurationMinutes,
-                s.CheckpointNote,
-                s.DlcId,
-                Platform = db.UserGames
-                    .Where(ug => ug.UserId == s.UserId && ug.GameId == s.GameId)
-                    .SelectMany(ug => ug.Runs)
-                    .Where(r => r.Id == s.CampaignRunId)
-                    .Select(r => r.Platform)
-                    .FirstOrDefault()
-                    ?? db.UserGames
-                        .Where(ug => ug.UserId == s.UserId && ug.GameId == s.GameId)
-                        .Select(ug => ug.PlayedPlatform ?? ug.Platform)
-                        .FirstOrDefault()
-            })
+            .Where(r => reactorIds.Contains(r.UserId) && r.CreatedAtUtc >= since)
+            .Select(r => r.ActivityId)
+            .Distinct()
             .ToListAsync(ct);
+        List<Guid> peopleIds = [.. friendIds, userId];
 
-        var completions = await db.UserGames
-            .AsNoTracking()
-            .Where(ug => friendIds.Contains(ug.UserId))
-            .SelectMany(
-                ug => ug.Runs.Where(r => r.Status == GameStatus.Completed
-                    && r.CompletedAtUtc >= since
-                    && (r.CompletedYear == null || r.CompletedYear >= since.Year)),
-                (ug, r) => new { r.Id, ug.UserId, ug.GameId, r.CompletedAtUtc, r.Platform })
-            .OrderByDescending(x => x.CompletedAtUtc)
-            .Take(MaxItems)
-            .ToListAsync(ct);
+        var events = await LoadEventsAsync(db, userId, peopleIds, reacted, since, ct);
 
-        var wantToPlay = await db.UserGames
-            .AsNoTracking()
-            .Where(ug => friendIds.Contains(ug.UserId) && ug.Status == GameStatus.WantToPlay && ug.UpdatedAt >= since)
-            .OrderByDescending(ug => ug.UpdatedAt)
-            .Take(MaxItems)
-            .Select(ug => new { ug.Id, ug.UserId, ug.GameId, ug.UpdatedAt })
-            .ToListAsync(ct);
-
-        var events = sessions
-            .Select(x => new Event(x.Id, x.UserId, x.GameId, LoggedSession, x.PlayedAt, x.Platform ?? string.Empty, x.DurationMinutes, x.CheckpointNote, x.DlcId))
-            .Concat(completions.Select(x => new Event(x.Id, x.UserId, x.GameId, CompletedGame, x.CompletedAtUtc!.Value, x.Platform)))
-            .Concat(wantToPlay.Select(x => new Event(x.Id, x.UserId, x.GameId, AddedToWantToPlay, x.UpdatedAt, string.Empty)))
-            .OrderByDescending(e => e.OccurredAtUtc)
-            .Take(MaxItems)
-            .ToList();
-
-        var userIds = events.Select(e => e.UserId).Distinct().ToList();
+        List<Guid> knownIds = [.. peopleIds.Union(reactorIds)];
         var users = await db.Users
             .AsNoTracking()
-            .Where(u => userIds.Contains(u.Id))
+            .Where(u => knownIds.Contains(u.Id))
             .Select(u => new { u.Id, u.DisplayName, u.Username, u.AvatarUrl })
             .ToDictionaryAsync(u => u.Id, ct);
 
@@ -152,12 +107,56 @@ public static class GetFriendsFeed
             .Select(g => new { g.Id, g.Title, g.CoverUrl })
             .ToDictionaryAsync(g => g.Id, ct);
 
+        var owned = await db.UserGames
+            .AsNoTracking()
+            .Where(ug => peopleIds.Contains(ug.UserId) && gameIds.Contains(ug.GameId))
+            .Select(ug => new
+            {
+                ug.UserId,
+                ug.GameId,
+                Wants = ug.Status == GameStatus.WantToPlay,
+                Completed = ug.Runs.Any(r => r.Status == GameStatus.Completed)
+            })
+            .ToListAsync(ct);
+        var wanting = owned.Where(x => x.Wants).ToLookup(x => x.GameId, x => x.UserId);
+        var completers = owned.Where(x => x.Completed).ToLookup(x => x.GameId, x => x.UserId);
+
+        List<Person>? Also(Event e)
+        {
+            var matches = e.Action switch
+            {
+                CompletedGame => completers[e.GameId],
+                AddedToWantToPlay => wanting[e.GameId],
+                _ => []
+            };
+            var people = matches
+                .Where(id => id != e.UserId)
+                .Select(id => new Person(id, users[id].DisplayName, users[id].AvatarUrl, id == userId))
+                .OrderByDescending(p => p.IsViewer)
+                .ThenBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            return people.Count == 0 ? null : people;
+        }
+
         var dlcIds = events.Select(e => e.DlcId).OfType<Guid>().Distinct().ToList();
         var dlcs = await db.Dlcs
             .AsNoTracking()
             .Where(d => dlcIds.Contains(d.Id))
             .Select(d => new { d.Id, d.Name, d.CoverUrl })
             .ToDictionaryAsync(d => d.Id, ct);
+
+        var activityIds = events.Select(e => e.Id).Distinct().ToList();
+        var ownIds = events.Where(e => e.UserId == userId).Select(e => e.Id).ToHashSet();
+        var reactions = (await db.FeedReactions
+                .AsNoTracking()
+                .Where(r => activityIds.Contains(r.ActivityId) && knownIds.Contains(r.UserId))
+                .OrderBy(r => r.CreatedAtUtc)
+                .Select(r => new { r.ActivityId, r.Action, r.UserId, r.Reaction })
+                .ToListAsync(ct))
+            .Where(r => peopleIds.Contains(r.UserId) || ownIds.Contains(r.ActivityId))
+            .ToLookup(
+                r => (r.ActivityId, r.Action),
+                r => new Reaction(r.UserId, users[r.UserId].DisplayName, r.UserId == userId, r.Reaction));
 
         var items = events
             .Select(e =>
@@ -180,8 +179,13 @@ public static class GetFriendsFeed
                     e.DurationMinutes,
                     e.CheckpointNote,
                     dlc?.Name,
-                    dlc?.CoverUrl);
+                    dlc?.CoverUrl,
+                    e.CompletionTier?.ToString(),
+                    Also(e),
+                    reactions[(e.Id, e.Action)].ToList() is { Count: > 0 } found ? found : null,
+                    e.UserId == userId);
             })
+            .Where(a => !a.IsViewer || a.Reactions is not null)
             .ToList();
 
         return TypedResults.Ok(new Response(items));

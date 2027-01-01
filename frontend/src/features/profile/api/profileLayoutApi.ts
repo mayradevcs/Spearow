@@ -2,18 +2,14 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useOptionalAuth } from "../../../app/AuthContext";
 import { QUERY_KEYS } from "../../../shared/api/queryKeys";
-import type { BlocoId } from "../lib/profileLayout";
 
 export interface ProfileLayout {
-  hiddenBlocks: BlocoId[];
-  hiddenItems: string[];
   pinnedPlatinums: string[];
   highlightGameId: string | null;
   highlightArtUrl: string | null;
   highlightArtPosition: number;
   headerGameId: string | null;
   headerArtUrl: string | null;
-  headerArtPosition: number;
 }
 
 export interface GameArt {
@@ -24,15 +20,12 @@ export interface GameArt {
 const LAYOUT_KEY = [...QUERY_KEYS.profile, "layout"] as const;
 const SAVE_DELAY_MS = 500;
 const PADRAO: ProfileLayout = {
-  hiddenBlocks: [],
-  hiddenItems: [],
   pinnedPlatinums: [],
   highlightGameId: null,
   highlightArtUrl: null,
   highlightArtPosition: 50,
   headerGameId: null,
   headerArtUrl: null,
-  headerArtPosition: 50,
 };
 const NO_ART: GameArt[] = [];
 let pendingSave: ReturnType<typeof setTimeout> | undefined;
@@ -57,7 +50,12 @@ export function useProfileLayout() {
 
   const save = useCallback(
     (patch: Partial<ProfileLayout>) => {
-      const next = { ...(queryClient.getQueryData<ProfileLayout>(LAYOUT_KEY) ?? PADRAO), ...patch };
+      const current = queryClient.getQueryData<ProfileLayout>(LAYOUT_KEY);
+      if (!current) {
+        void queryClient.invalidateQueries({ queryKey: LAYOUT_KEY });
+        return;
+      }
+      const next = { ...current, ...patch };
       queryClient.setQueryData(LAYOUT_KEY, next);
       if (auth?.isAuthenticated) scheduleSave(queryClient, () => auth.apiClient.put("/api/profile/layout", next));
     },
@@ -66,7 +64,12 @@ export function useProfileLayout() {
 
   const publish = useCallback(
     async (patch: Partial<ProfileLayout> = {}) => {
-      const next = { ...(queryClient.getQueryData<ProfileLayout>(LAYOUT_KEY) ?? PADRAO), ...patch };
+      const current = queryClient.getQueryData<ProfileLayout>(LAYOUT_KEY);
+      if (!current) {
+        void queryClient.invalidateQueries({ queryKey: LAYOUT_KEY });
+        return;
+      }
+      const next = { ...current, ...patch };
       queryClient.setQueryData(LAYOUT_KEY, next);
       if (!auth?.isAuthenticated) return;
       clearTimeout(pendingSave);

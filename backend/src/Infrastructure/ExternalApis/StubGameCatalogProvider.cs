@@ -197,7 +197,21 @@ public sealed class StubGameCatalogProvider : IGameCatalogProvider
             MainStoryMinutes: 840,
             ExplorerMinutes: 1080,
             CompletionistMinutes: 1440,
-            DurationSource: "seed")
+            DurationSource: "seed"),
+        new(
+            IgdbId: 52189,
+            Title: "Grand Theft Auto VI",
+            Slug: "grand-theft-auto-vi",
+            CoverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big/co9rwo.jpg",
+            ReleaseYear: 2026,
+            Genres: ["Aventura", "Shooter"],
+            Platforms: ["PS5", "Xbox Series"],
+            Summary: "Volte ao estado de Leonida e às ruas ensolaradas de Vice City na maior evolução da série Grand Theft Auto.",
+            Developer: "Rockstar Games",
+            Themes: ["Ação", "Mundo Aberto"],
+            GameModes: [],
+            FirstReleaseDate: new DateTimeOffset(2026, 11, 19, 0, 0, 0, TimeSpan.Zero),
+            IsUnreleased: true)
     ];
 
     public Task<IReadOnlyList<CatalogGameDto>> SearchAsync(string query, CancellationToken ct)
