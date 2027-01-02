@@ -4,8 +4,8 @@ import { X } from "lucide-react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
 import { ApiError } from "../../../shared/api/apiClient";
 import { formatDurationCompact } from "../../../shared/lib/formatters";
-import { MAX_CHECKPOINT_LENGTH } from "../../../shared/lib/sessionDuration";
-import { buildRunPlatformOptions } from "../../../shared/constants/platforms";
+import { MAX_CHECKPOINT_LENGTH } from "../../../shared/constants/shelfStatus";
+import { buildEntryPlatformOptions } from "../../../shared/constants/platforms";
 import { PlatformChoice } from "../../../shared/ui/PlatformChoice";
 import { Ps2MemoryCardIcon } from "../../../shared/ui/Ps2MemoryCardIcon";
 import { RadialDurationPicker } from "../../../shared/ui/RadialDurationPicker";
@@ -173,9 +173,7 @@ export function LogSessionModal({
                   <div className="space-y-1.5">
                     <p className="font-hud-mono text-[0.6875rem] uppercase tracking-wider text-zinc-400">Onde você está jogando?</p>
                     <PlatformChoice
-                      options={buildRunPlatformOptions(
-                        entry.officialPlatforms?.length ? entry.officialPlatforms : entry.platforms
-                      )}
+                      options={buildEntryPlatformOptions(entry)}
                       value={platform}
                       onChange={setPlatform}
                     />

@@ -123,7 +123,7 @@ describe("FeedPage", () => {
     expect(card).toHaveAttribute("aria-current", "true");
     expect(within(card).getByRole("link", { name: "Você" })).toBeInTheDocument();
     expect(within(card).queryByRole("button", { name: "Reagir" })).not.toBeInTheDocument();
-    fireEvent.click(within(card).getByRole("button", { name: "1 reações" }));
+    fireEvent.click(within(card).getByRole("button", { name: "1 reação" }));
     expect(within(card).getByText("João").closest("button")).toBeDisabled();
   });
 });

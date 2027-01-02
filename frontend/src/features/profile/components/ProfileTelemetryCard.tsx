@@ -5,7 +5,6 @@ import { resolveCompletedRuns } from "../../../shared/lib/campaignRuns";
 import { Link } from "react-router";
 import type {
   AnalyticsDto,
-  DistributionItemDto,
   ShelfEntryDto,
 } from "../../../shared/api/types";
 import {
@@ -13,10 +12,9 @@ import {
 } from "../../../shared/lib/activityStats";
 import { ProfileActivityCalendar } from "./ProfileActivityCalendar";
 import { buildTelemetryStats } from "../lib/telemetryStats";
-
-function formatMetricCount(count: number): string {
-  return String(count).padStart(2, "0");
-}
+import { formatMetricCount } from "../../../shared/lib/formatters";
+import { ROUTES } from "../../../app/routes/paths";
+import { DistributionList } from "./DistributionList";
 
 export interface ProfileTelemetryCardProps {
   shelf?: ShelfEntryDto[];
@@ -95,40 +93,6 @@ export function ProfileTelemetryCard({
       formatMetricCount(value)
     );
 
-  const renderDistribution = (
-    heading: string,
-    items: DistributionItemDto[],
-    barClass: string,
-    unidade = ["jogo", "jogos"]
-  ) => (
-    <div className="min-w-0 space-y-2">
-      {heading && <p className="text-xs text-slate-400">{heading}</p>}
-      {items.length === 0 ? (
-        <p className="text-[0.6875rem] text-slate-400">Sem dados ainda</p>
-      ) : (
-        items.map((item) => (
-          <div key={item.name} className="flex items-center gap-2 text-[0.6875rem]">
-            <span title={item.name} className="w-24 shrink-0 truncate text-[#F8FAFC]">
-              {item.name}
-            </span>
-            <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.04]">
-              <div
-                className={`h-full rounded-full ${barClass}`}
-                style={{ width: `${item.sharePct && Math.max(6, Math.min(100, item.sharePct))}%` }}
-              />
-            </div>
-            <span
-              title={`${item.gameCount} ${unidade[item.gameCount === 1 ? 0 : 1]}`}
-              className="w-8 shrink-0 text-right font-hud-mono text-slate-400"
-            >
-              {item.sharePct}%
-            </span>
-          </div>
-        ))
-      )}
-    </div>
-  );
-
   const media = largura >= 640 && largura < 1040;
 
   return (
@@ -141,7 +105,7 @@ export function ProfileTelemetryCard({
       >
         <div className={media ? "contents" : "flex min-w-0 flex-col justify-between gap-6"}>
           <div data-testid="telemetry-featured-metrics" className="grid" style={{ gridTemplateColumns: media ? "repeat(2, minmax(0, 1fr))" : "repeat(auto-fill, minmax(max(9.5rem, calc(25% - 0.75rem)), 1fr))", gap: "1rem 0.75rem" }}>
-            <Link to="/estante/jogando-agora" className="block min-w-0 text-left transition-[filter] hover:brightness-125">
+            <Link to={ROUTES.SHELF_DEFAULT} className="block min-w-0 text-left transition-[filter] hover:brightness-125">
                 <p className="text-[0.6875rem] text-slate-400">Jogando</p>
                 <p className="font-hud-mono text-2xl font-medium text-[#F8FAFC]">
                   {renderCount(effectivePlayingCount)}
@@ -177,9 +141,9 @@ export function ProfileTelemetryCard({
               ))}
             </div>
             <div style={{ minHeight: "5.5rem" }}>
-              {aba === "Gêneros" && renderDistribution("", topGenres, "bg-[#8B5CF6]/60")}
-              {aba === "Franquias" && renderDistribution("", franquias, "bg-[#8B5CF6]/60")}
-              {aba === "Dias" && renderDistribution("", registros ? dias : [], "bg-[#8B5CF6]/60", ["registro", "registros"])}
+              {aba === "Gêneros" && <DistributionList items={topGenres} />}
+              {aba === "Franquias" && <DistributionList items={franquias} />}
+              {aba === "Dias" && <DistributionList items={registros ? dias : []} unit={["registro", "registros"]} />}
             </div>
           </div>
         </div>

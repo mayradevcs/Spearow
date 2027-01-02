@@ -62,7 +62,7 @@ export function Reactions({ entries }: { entries: FeedEntry[] }) {
       {total > 0 && (
         <button
           type="button"
-          aria-label={`${total} reações`}
+          aria-label={`${total} ${total === 1 ? "reação" : "reações"}`}
           aria-expanded={painel === "lista"}
           onClick={() => setPainel(painel === "lista" ? null : "lista")}
           className={`font-hud-mono inline-flex h-8 cursor-pointer items-center gap-2 rounded-full px-2 text-sm font-semibold hover:bg-white/[0.08] ${escolhida ? "text-[#D8B4FE]" : "text-slate-300"}`}

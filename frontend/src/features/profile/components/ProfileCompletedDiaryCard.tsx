@@ -5,6 +5,7 @@ import { DiaryListRow } from "./DiaryListRow";
 import { SectionTitle } from "./SectionTitle";
 import { buildDiaryYearGroups, buildPreviewDiaryGroups, countDiaryRunsThatFit } from "../lib/completedDiary";
 import { DIARIO, fileiras } from "../lib/profileLayout";
+import { ROUTES } from "../../../app/routes/paths";
 
 const LINHAS_EM_UMA_COLUNA = 5;
 
@@ -88,7 +89,7 @@ export function ProfileCompletedDiaryCard({ shelf, largura, altura, isLoading, o
   return (
     <>
       <section data-testid="bento-recent-completed" className="flex min-h-0 flex-col gap-5" style={altura ? { height: altura } : undefined}>
-        <SectionTitle titulo="Diário de Campanhas" total={total} para="/estante?status=zerado" />
+        <SectionTitle titulo="Diário de Campanhas" total={total} para={`${ROUTES.SHELF}?status=zerado`} />
         {corpo}
       </section>
       <CompletedDiaryModal open={aberto} onOpenChange={setAberto} groups={grupos} totalRuns={total} onSelectEntry={(entry) => onOpenCampaignDrawer?.(entry)} />

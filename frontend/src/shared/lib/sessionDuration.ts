@@ -1,7 +1,3 @@
-import { MAX_CHECKPOINT_LENGTH } from "../constants/shelfStatus";
-
-export { MAX_CHECKPOINT_LENGTH };
-
 export const MIN_DURATION_MINUTES = 15;
 export const MAX_DURATION_MINUTES = 1440;
 export const DURATION_STEP_MINUTES = 15;

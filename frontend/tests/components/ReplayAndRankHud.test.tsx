@@ -10,6 +10,7 @@ import { ShelfPage } from "../../src/features/shelf/ShelfPage";
 import { filterAndSortShelfEntries } from "../../src/features/shelf/lib/shelfFilterEngine";
 import { DEFAULT_SHELF_FILTERS } from "../../src/features/shelf/lib/shelfFilterTypes";
 import type { FetchLike } from "../../src/shared/api/apiClient";
+import { COMPLETION_TIER_TO_BACKEND, STATUS_TO_BACKEND } from "../../src/shared/lib/campaignRuns";
 import type {
   CatalogGameDto,
   PlayerProgressionSummary,
@@ -72,6 +73,36 @@ const escolher = (campo: string, opcao: string | RegExp) => {
   fireEvent.click(screen.getByRole("button", { name: campo }));
   fireEvent.click(within(screen.getByRole("listbox", { name: campo })).getByRole("option", { name: opcao }));
 };
+
+const renderDrawer = (
+  entry: ShelfEntryDto,
+  onRunRequest: (url: string, init: RequestInit) => Response = () => new Response("{}", { status: 404 })
+) => {
+  const fetchImpl: FetchLike = async (input, init) => {
+    const url = input.toString();
+    if (init?.method && init.method !== "GET") return onRunRequest(url, init);
+    return Response.json({ sessions: [], lastCheckpointNote: null });
+  };
+
+  render(
+    <AuthProvider disableAutoRefresh fetchImpl={fetchImpl}>
+      <AuthSessionHydrator />
+      <CampaignDrawer entry={entry} open onOpenChange={() => {}} />
+    </AuthProvider>
+  );
+};
+
+const runMutationResponse = () =>
+  Response.json({
+    userGameId: "ug-re4",
+    gameId: "game-re4",
+    platform: "PC",
+    status: "jogando-agora",
+    replayCount: 1,
+    run: multiRunEntry.runs[0],
+    runs: multiRunEntry.runs,
+    registeredPlatforms: ["PS2", "PC"],
+  });
 
 describe("Replay multi-plataforma e histórico de campanhas", () => {
   test("GameDossierModal avisa que já está na estante, bloqueia edição manual/replay e direciona para a estante com o jogo", () => {
@@ -206,20 +237,11 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
     const updatedRunsCalls: Array<Record<string, unknown>> = [];
     const replayCalls: Array<Record<string, unknown>> = [];
 
-    render(
-      <CampaignDrawer
-        entry={multiRunEntry}
-        open
-        onOpenChange={() => {}}
-        onChangeStatus={async () => {}}
-        onUpdateRun={async (userGameId, runId, payload) => {
-          updatedRunsCalls.push({ userGameId, runId, ...payload });
-        }}
-        onRegisterReplay={async (userGameId, payload) => {
-          replayCalls.push({ userGameId, ...payload });
-        }}
-      />
-    );
+    renderDrawer(multiRunEntry, (url, init) => {
+      const body = JSON.parse(String(init.body));
+      (url.endsWith("/replays") ? replayCalls : updatedRunsCalls).push({ url, ...body });
+      return runMutationResponse();
+    });
 
     expect(
       screen.queryByRole("button", { name: "Alterar estado de jogo" })
@@ -258,11 +280,10 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
       expect(updatedRunsCalls).toHaveLength(1);
     });
     expect(updatedRunsCalls[0]).toMatchObject({
-      userGameId: "ug-re4",
-      runId: "run-1",
-      status: "finalizados",
+      url: expect.stringContaining("/api/runs/run-1"),
+      status: STATUS_TO_BACKEND.finalizados,
       completedYear: 2012,
-      completionTier: "Explorer",
+      completionTier: COMPLETION_TIER_TO_BACKEND.Explorer,
     });
 
     fireEvent.click(
@@ -280,9 +301,9 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
       expect(replayCalls).toHaveLength(1);
     });
     expect(replayCalls[0]).toMatchObject({
-      userGameId: "ug-re4",
+      url: expect.stringContaining("/api/shelf/ug-re4/replays"),
       platform: "Switch",
-      status: "jogando-agora",
+      status: STATUS_TO_BACKEND["jogando-agora"],
     });
   });
 
@@ -312,15 +333,7 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
       totalMinutes: 0,
     };
 
-    render(
-      <CampaignDrawer
-        entry={wantToPlayEntry}
-        open
-        onOpenChange={() => {}}
-        onChangeStatus={async () => {}}
-        onUpdateRun={async () => {}}
-      />
-    );
+    renderDrawer(wantToPlayEntry);
 
     expect(
       screen.queryByText(/CAMPANHAS & REPLAYS/i)
@@ -338,21 +351,13 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
     const updatedCalls: Array<Record<string, unknown>> = [];
     let shouldFail = false;
 
-    render(
-      <CampaignDrawer
-        entry={multiRunEntry}
-        open
-        onOpenChange={() => {}}
-        onUpdateRun={async (userGameId, runId, payload) => {
-          if (shouldFail) {
-            throw new Error(
-              "Não foi possível salvar a run."
-            );
-          }
-          updatedCalls.push({ userGameId, runId, ...payload });
-        }}
-      />
-    );
+    renderDrawer(multiRunEntry, (url, init) => {
+      if (shouldFail) {
+        return Response.json({ message: "Não foi possível salvar a run." }, { status: 400 });
+      }
+      updatedCalls.push({ url, ...JSON.parse(String(init.body)) });
+      return runMutationResponse();
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "+ 1 run anterior" }));
     fireEvent.click(screen.getByRole("button", { name: "Editar run 1" }));
@@ -365,12 +370,11 @@ describe("Replay multi-plataforma e histórico de campanhas", () => {
       expect(updatedCalls).toHaveLength(1);
     });
     expect(updatedCalls[0]).toMatchObject({
-      userGameId: "ug-re4",
-      runId: "run-1",
+      url: expect.stringContaining("/api/runs/run-1"),
       platform: "Switch",
-      status: "finalizados",
+      status: STATUS_TO_BACKEND.finalizados,
       completedYear: 2011,
-      completionTier: "Platinum",
+      completionTier: COMPLETION_TIER_TO_BACKEND.Platinum,
     });
     expect(screen.getByRole("status")).toHaveTextContent(
       /Run atualizada com sucesso/i

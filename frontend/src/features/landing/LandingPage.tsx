@@ -1,5 +1,4 @@
 import { motion } from "motion/react";
-import { InteractiveShowcase } from "./components/InteractiveShowcase";
 import { LandingCommunityStatsSection } from "./components/LandingCommunityStatsSection";
 import { LandingHeroSection } from "./components/LandingHeroSection";
 import { LandingPillarsSection } from "./components/LandingPillarsSection";
@@ -22,10 +21,6 @@ export function LandingPage({ onOpenRegister, onOpenLogin }: LandingPageProps) {
       />
 
       <LandingCommunityStatsSection onOpenRegister={onOpenRegister} />
-
-      <div id="simulador" className="scroll-mt-24">
-        <InteractiveShowcase onOpenRegister={onOpenRegister} />
-      </div>
 
       <LandingPillarsSection />
     </motion.div>

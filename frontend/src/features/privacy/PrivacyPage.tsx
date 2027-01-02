@@ -8,6 +8,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from "lucide-react";
+import { ROUTES } from "../../app/routes/paths";
 
 export function PrivacyPage() {
   return (
@@ -18,7 +19,7 @@ export function PrivacyPage() {
             [ PRIVACIDADE // TRANSPARÊNCIA DE DADOS ]
           </p>
           <Link
-            to="/"
+            to={ROUTES.HOME}
             className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#161C2B] px-3 py-1.5 text-[0.6875rem] text-zinc-300 transition-colors hover:border-[#38BDF8]/50 hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-[#38BDF8]" />

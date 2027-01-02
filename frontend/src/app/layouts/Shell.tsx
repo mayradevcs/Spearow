@@ -44,7 +44,7 @@ export function Shell({
     <div className="min-h-screen hud-grid-bg text-zinc-100 flex flex-col">
       <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#0B0F17]/90 backdrop-blur-md">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-12 h-20 flex items-center justify-between gap-4">
-          <Link to="/" className="flex items-center gap-3 group shrink-0">
+          <Link to={ROUTES.HOME} className="flex items-center gap-3 group shrink-0">
             <img
               src={spearowLogo}
               alt="Spearow"
@@ -60,7 +60,7 @@ export function Shell({
               aria-label="Navegação principal"
               className="flex items-center gap-1 sm:gap-2"
             >
-              <NavLink to="/" end className={navLinkClass}>
+              <NavLink to={ROUTES.HOME} end className={navLinkClass}>
                 Início
               </NavLink>
               <NavLink to={ROUTES.SHELF_DEFAULT} className={navLinkClass}>
@@ -83,12 +83,6 @@ export function Shell({
                 className="px-3.5 py-2 rounded-lg text-xs font-hud-mono uppercase tracking-wider text-zinc-400 border border-transparent transition-all hover:text-zinc-100 hover:bg-[#111622] hover:border-white/[0.08]"
               >
                 Comunidade
-              </a>
-              <a
-                href="/#simulador"
-                className="px-3.5 py-2 rounded-lg text-xs font-hud-mono uppercase tracking-wider text-zinc-400 border border-transparent transition-all hover:text-zinc-100 hover:bg-[#111622] hover:border-white/[0.08]"
-              >
-                Simulador
               </a>
               <a
                 href="/#pilares"

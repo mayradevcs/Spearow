@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { forgotPasswordRequest, resetPasswordRequest } from "../api/authApi";
+import { ROUTES } from "../../../app/routes/paths";
 
 const inputClass =
   "block w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 focus:border-[#38BDF8]/60 focus:outline-none";
@@ -141,7 +142,7 @@ export function ForgotPasswordPage() {
       )}
 
       <Link
-        to="/login"
+        to={ROUTES.LOGIN}
         className="block text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-200"
       >
         Voltar para o login

@@ -76,8 +76,8 @@ function SheetForm({ igdbId, sheet, onBack }: { igdbId: number; sheet: Moderatio
           QUERY_KEYS.upcomingGames,
           QUERY_KEYS.communityHighlights,
           QUERY_KEYS.shelf,
-          ["game-dlcs"],
-          ["game-dlc-counts"],
+          QUERY_KEYS.gameDlcsAll,
+          QUERY_KEYS.dlcCounts,
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
       ),
   });

@@ -4,8 +4,9 @@ import type {
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../../shared/api/types";
-import { buildRunPlatformOptions } from "../../../shared/constants/platforms";
-import { formatCampaignHours } from "../../../shared/lib/formatters";
+import { buildRunPlatformOptions, buildEntryPlatformOptions } from "../../../shared/constants/platforms";
+import { formatCampaignHours, hasStructuredDurations } from "../../../shared/lib/formatters";
+import { buildShelfPath, ROUTES } from "../../../app/routes/paths";
 
 export interface GameDossierAddPayload {
   gameId: string;
@@ -59,32 +60,22 @@ export function buildQuickPlatformOptions(
 ): string[] {
   if (!game) return buildRunPlatformOptions(null);
 
-  return buildRunPlatformOptions(
-    game.officialPlatforms.length > 0
-      ? game.officialPlatforms
-      : game.platforms
-  );
+  return buildEntryPlatformOptions(game);
 }
 
 export function resolveDossierDurationLabels(game: CatalogGameDto | null) {
-  const hasStructuredDurations = Boolean(
-    game &&
-      (game.mainStoryMinutes != null ||
-        game.explorerMinutes != null ||
-        game.completionistMinutes != null ||
-        Boolean(game.durationSource))
-  );
+  const structured = Boolean(game && hasStructuredDurations(game));
 
   const mainStoryLabel = game
     ? formatCampaignHours(game.mainStoryMinutes)
     : null;
   const explorerLabel = game
-    ? hasStructuredDurations
+    ? structured
       ? formatCampaignHours(game.explorerMinutes)
       : formatCampaignHours(game.timeToBeatNormallyMinutes)
     : null;
   const completionistLabel = game
-    ? hasStructuredDurations
+    ? structured
       ? formatCampaignHours(game.completionistMinutes)
       : formatCampaignHours(game.timeToBeatCompletelyMinutes)
     : null;
@@ -104,6 +95,6 @@ export function buildShelfLinkTo(
     shelfEntry?.status === "finalizados" ? "zerados" : shelfEntry?.status;
   const shelfLinkGameId = shelfEntry?.gameId ?? game?.id ?? "";
   return shelfTarget
-    ? `/estante/${shelfTarget}?game=${encodeURIComponent(shelfLinkGameId)}`
-    : `/estante?game=${encodeURIComponent(shelfLinkGameId)}`;
+    ? `${buildShelfPath(shelfTarget)}?game=${encodeURIComponent(shelfLinkGameId)}`
+    : `${ROUTES.SHELF}?game=${encodeURIComponent(shelfLinkGameId)}`;
 }

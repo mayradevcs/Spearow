@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useAuth } from "../../../app/AuthContext";
 import type { CatalogGameDto, ShelfEntryDto } from "../../../shared/api/types";
 import { toCatalogGame, type GameRef } from "./toCatalogGame";
+import { showNotice } from "../../../shared/lib/notice";
 
 export function useGameViewer(shelf: ShelfEntryDto[]) {
   const { apiClient } = useAuth();
@@ -27,7 +28,9 @@ export function useGameViewer(shelf: ShelfEntryDto[]) {
         setViewedGame(toCatalogGame({ ...details, ...game, platforms: details.officialPlatforms, coverUrl: details.coverUrl ?? game.coverUrl }));
       }
     } catch {
-      if (!controller.signal.aborted) setViewedGame(toCatalogGame(game));
+      if (controller.signal.aborted) return;
+      showNotice("Não foi possível carregar todos os detalhes deste jogo.");
+      setViewedGame(toCatalogGame(game));
     }
   };
 

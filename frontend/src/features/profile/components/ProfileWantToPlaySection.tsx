@@ -5,6 +5,7 @@ import type { ShelfEntryDto } from "../../../shared/api/types";
 import { SectionTitle } from "./SectionTitle";
 import { ProfileWantToPlayBox } from "./ProfileWantToPlayBox";
 import { fileiras } from "../lib/profileLayout";
+import { ROUTES, buildShelfPath } from "../../../app/routes/paths";
 
 export function ProfileWantToPlaySection({ lista, largura, isLoading, onStartGame, onOpenCampaignDrawer }: { lista: ShelfEntryDto[]; largura: number; isLoading?: boolean; onStartGame?: (entryId: string) => Promise<void>; onOpenCampaignDrawer?: (entry: ShelfEntryDto) => void }) {
   const [erro, setErro] = useState<string | null>(null);
@@ -38,14 +39,14 @@ export function ProfileWantToPlaySection({ lista, largura, isLoading, onStartGam
       <div key="convite" className="flex min-w-0 flex-col justify-center gap-2">
         <p className="text-sm font-medium text-[#F8FAFC]">{lista.length === 0 ? "O que você quer jogar?" : "O que vem depois?"}</p>
         <p className="text-xs leading-relaxed text-slate-400">Marque no Catálogo e sua fila aparece aqui.</p>
-        <Link to="/catalogo" className="font-hud-mono text-xs text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]">Escolher no Catálogo →</Link>
+        <Link to={ROUTES.CATALOG} className="font-hud-mono text-xs text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]">Escolher no Catálogo →</Link>
       </div>
     );
   }
 
   return (
     <section data-testid="profile-want-to-play-box" className="flex flex-col gap-4">
-      <SectionTitle titulo="Quero Jogar" total={lista.length} para="/estante/quero-jogar" />
+      <SectionTitle titulo="Quero Jogar" total={lista.length} para={buildShelfPath("quero-jogar")} />
       {erro && <p role="alert" className="text-xs text-rose-300">{erro}</p>}
       {fileiras(celulas, Math.max(1, Math.floor(largura / 215))).map((fileira, i) => (
         <div key={i} className="grid gap-6" style={{ gridTemplateColumns: `repeat(${fileira.length}, minmax(0, 1fr))` }}>{fileira}</div>

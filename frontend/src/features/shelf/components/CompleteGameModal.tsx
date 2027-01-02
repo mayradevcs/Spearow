@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Trophy } from "lucide-react";
 import type { ShelfEntryDto } from "../../../shared/api/types";
-import { buildRunPlatformOptions } from "../../../shared/constants/platforms";
+import { buildEntryPlatformOptions } from "../../../shared/constants/platforms";
 import {
   buildCompletionYearOptions,
   getMinCompletionYear,
@@ -49,8 +49,8 @@ export function CompleteGameModal({
 
   const minYear = getMinCompletionYear(entry.releaseYear, currentYear);
   const yearOptions = buildCompletionYearOptions(entry.releaseYear, currentYear);
-  const platformOptions = buildRunPlatformOptions(
-    entry.officialPlatforms?.length ? entry.officialPlatforms : entry.platforms,
+  const platformOptions = buildEntryPlatformOptions(
+    entry,
     entry.playedPlatform ?? entry.platform
   );
   const isAlreadyCompleted = entry.status === "finalizados";

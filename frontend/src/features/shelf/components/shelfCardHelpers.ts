@@ -1,11 +1,6 @@
 import { filterOfficialPlatforms } from "../../../shared/constants/platforms";
 import type { ShelfEntryDto } from "../../../shared/api/types";
-import {
-  abbreviatePlatform,
-  formatCampaignHours,
-  formatDurationCompact,
-  formatShortDatePtBr,
-} from "../../../shared/lib/formatters";
+import { abbreviatePlatform, formatCampaignHours, formatDurationCompact, formatShortDatePtBr, hasStructuredDurations } from "../../../shared/lib/formatters";
 import { getEntryTimeToBeatMinutes } from "../lib/shelfClassifiers";
 
 export function getEntryMetaLine(entry: ShelfEntryDto): string | null {
@@ -39,16 +34,12 @@ export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewMode
     { includeUniversalExecution: false }
   );
 
-  const hasStructuredDurations =
-    entry.mainStoryMinutes != null ||
-    entry.explorerMinutes != null ||
-    entry.completionistMinutes != null ||
-    Boolean(entry.durationSource);
+  const structured = hasStructuredDurations(entry);
 
   const storyMinutes =
     entry.mainStoryMinutes && entry.mainStoryMinutes > 0
       ? entry.mainStoryMinutes
-      : !hasStructuredDurations
+      : !structured
         ? entry.timeToBeatHastilyMinutes && entry.timeToBeatHastilyMinutes > 0
           ? entry.timeToBeatHastilyMinutes
           : entry.timeToBeatNormallyMinutes && entry.timeToBeatNormallyMinutes > 0
@@ -56,7 +47,7 @@ export function buildShelfCardViewModel(entry: ShelfEntryDto): ShelfCardViewMode
             : getEntryTimeToBeatMinutes(entry)
         : null;
 
-  const explorerMinutes = hasStructuredDurations
+  const explorerMinutes = structured
     ? entry.explorerMinutes && entry.explorerMinutes > 0
       ? entry.explorerMinutes
       : null

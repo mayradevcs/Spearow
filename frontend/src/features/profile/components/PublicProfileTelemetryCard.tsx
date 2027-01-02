@@ -1,14 +1,10 @@
 import type { ReactNode } from "react";
 import { SectionTitle } from "./SectionTitle";
 import type {
-  DistributionItemDto,
   PublicTelemetrySummaryDto,
 } from "../../../shared/api/types";
-import { abbreviatePlatform } from "../../../shared/lib/formatters";
-
-function formatMetricCount(count: number): string {
-  return String(count).padStart(2, "0");
-}
+import { abbreviatePlatform, formatMetricCount } from "../../../shared/lib/formatters";
+import { DistributionList } from "./DistributionList";
 
 export function PublicProfileTelemetryCard({ telemetrySummary }: { telemetrySummary: PublicTelemetrySummaryDto }) {
   const {
@@ -26,40 +22,6 @@ export function PublicProfileTelemetryCard({ telemetrySummary }: { telemetrySumm
 
   const renderCount = (value: number) => formatMetricCount(value);
   const kpiCard = (children: ReactNode) => <div className="block min-w-0 text-left">{children}</div>;
-
-  const renderDistribution = (
-    heading: string,
-    items: DistributionItemDto[],
-    barClass: string,
-    formatName: (name: string) => string
-  ) => (
-    <div className="min-w-0 space-y-2">
-      <p className="text-xs text-slate-400">{heading}</p>
-      {items.length === 0 ? (
-        <p className="text-[0.6875rem] text-slate-400">Sem dados ainda</p>
-      ) : (
-        items.map((item) => (
-          <div key={item.name} className="flex items-center gap-2 text-[0.6875rem]">
-            <span title={item.name} className="w-24 shrink-0 truncate text-[#F8FAFC]">
-              {formatName(item.name)}
-            </span>
-            <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.04]">
-              <div
-                className={`h-full rounded-full ${barClass}`}
-                style={{ width: `${Math.max(6, Math.min(100, item.sharePct))}%` }}
-              />
-            </div>
-            <span
-              title={`${item.gameCount} ${item.gameCount === 1 ? "jogo" : "jogos"}`}
-              className="w-8 shrink-0 text-right font-hud-mono text-slate-400"
-            >
-              {item.sharePct}%
-            </span>
-          </div>
-        ))
-      )}
-    </div>
-  );
 
   return (
     <section data-testid="bento-telemetry" className="space-y-4">
@@ -158,18 +120,8 @@ export function PublicProfileTelemetryCard({ telemetrySummary }: { telemetrySumm
             data-testid="telemetry-genre-platform"
             className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2"
           >
-            {renderDistribution(
-              "Gêneros",
-              topGenres,
-              "bg-[#8B5CF6]/60",
-              (name) => name
-            )}
-            {renderDistribution(
-              "Plataformas",
-              topPlatforms,
-              "bg-[#8B5CF6]/60",
-              abbreviatePlatform
-            )}
+            <DistributionList heading="Gêneros" items={topGenres} />
+            <DistributionList heading="Plataformas" items={topPlatforms} formatName={abbreviatePlatform} />
           </div>
       </div>
     </section>

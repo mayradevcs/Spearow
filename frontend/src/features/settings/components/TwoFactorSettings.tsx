@@ -10,6 +10,7 @@ import {
   primaryButtonClass,
   useSubmit,
 } from "./fields";
+import { showNotice } from "../../../shared/lib/notice";
 
 const linkClass =
   "text-xs text-zinc-400 underline underline-offset-4 transition-colors duration-150 hover:text-zinc-100";
@@ -98,7 +99,10 @@ export function TwoFactorSettings({ required }: { required: boolean }) {
             type="button"
             className={linkClass}
             onClick={() =>
-              void navigator.clipboard.writeText(codes.join("\n")).then(() => setCopied(true))
+              void navigator.clipboard.writeText(codes.join("\n")).then(
+                () => setCopied(true),
+                () => showNotice("Não foi possível copiar. Anote os códigos manualmente.")
+              )
             }
           >
             {copied ? "Copiados" : "Copiar todos"}

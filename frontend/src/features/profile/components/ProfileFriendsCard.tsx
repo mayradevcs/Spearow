@@ -11,14 +11,8 @@ export interface ProfileFriendsCardProps {
   friends: FriendActivityDto[];
   hasError?: boolean;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
-  onAcceptFriendRequest?: (
-    requestId: string,
-    targetUsername?: string
-  ) => Promise<void>;
-  onCancelOrDeclineFriendRequest?: (
-    requestId: string,
-    targetUsername?: string
-  ) => Promise<void>;
+  onAcceptFriendRequest?: (requestId: string) => Promise<void>;
+  onCancelOrDeclineFriendRequest?: (requestId: string) => Promise<void>;
 }
 
 function FriendRow({
@@ -29,14 +23,8 @@ function FriendRow({
 }: {
   friend: FriendActivityDto;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
-  onAcceptFriendRequest?: (
-    requestId: string,
-    targetUsername?: string
-  ) => Promise<void>;
-  onCancelOrDeclineFriendRequest?: (
-    requestId: string,
-    targetUsername?: string
-  ) => Promise<void>;
+  onAcceptFriendRequest?: (requestId: string) => Promise<void>;
+  onCancelOrDeclineFriendRequest?: (requestId: string) => Promise<void>;
 }) {
   const status =
     friend.friendshipStatus ?? (friend.isFriend ? "Accepted" : "None");
@@ -78,12 +66,12 @@ function FriendRow({
         onAdd={() => onToggleFriend(friend.id, false)}
         onAccept={
           requestId && onAcceptFriendRequest
-            ? () => onAcceptFriendRequest(requestId, friend.username)
+            ? () => onAcceptFriendRequest(requestId)
             : undefined
         }
         onCancelOrDecline={
           requestId && onCancelOrDeclineFriendRequest
-            ? () => onCancelOrDeclineFriendRequest(requestId, friend.username)
+            ? () => onCancelOrDeclineFriendRequest(requestId)
             : undefined
         }
       />

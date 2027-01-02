@@ -274,6 +274,33 @@ public class HybridDurationCatalogTests
     }
 
     [Test]
+    public async Task GameModes_AreSavedWithTheGame_AndReturnedByShelfAndDetails()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        await using var factory = ApiTestHost.CreateFactory(connection).WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services =>
+            {
+                var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(IGameCatalogProvider));
+                if (descriptor is not null) services.Remove(descriptor);
+                services.AddSingleton<IGameCatalogProvider, FakeSpiderManCatalogProvider>();
+            }));
+        var client = factory.CreateAuthenticatedClient(DatabaseSeeder.DefaultPlayerId, "mayra");
+
+        var addResp = await client.PostAsJsonAsync(
+            "/api/shelf",
+            new ShelfPost(19560, "Marvel's Spider-Man", "marvels-spider-man", null, 2018));
+        Assert.That(addResp.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        var added = (await addResp.Content.ReadFromJsonAsync<AddGameToShelf.Response>())!;
+
+        var shelf = await client.GetFromJsonAsync<GetMyShelf.Response>("/api/shelf");
+        var details = await client.GetFromJsonAsync<GetGameDetails.Response>($"/api/games/{added.GameId}");
+
+        Assert.That(shelf!.Items.Single(s => s.GameId == added.GameId).GameModes, Is.EqualTo(["Cooperativo"]));
+        Assert.That(details!.GameModes, Is.EqualTo(["Cooperativo"]));
+    }
+
+    [Test]
     public async Task LazySyncAndManualDurationsEndpoint_WorkEndToEnd()
     {
         await using var connection = new SqliteConnection("DataSource=:memory:");
@@ -445,6 +472,7 @@ public class HybridDurationCatalogTests
             Genres: ["Aventura"],
             Platforms: ["PS4"],
             Developer: "Insomniac Games",
+            GameModes: ["Cooperativo"],
             TimeToBeatHastilyMinutes: 500,
             TimeToBeatNormallyMinutes: 1000,
             TimeToBeatCompletelyMinutes: 2000);

@@ -12,6 +12,7 @@ import type {
   ShelfStatusSlug,
 } from "../../../shared/api/types";
 import { fetchMyShelfWithProgression } from "../api/shelfApi";
+import { buildShelfPath } from "../../../app/routes/paths";
 
 export interface PendingPlatform {
   entry: ShelfEntryDto;
@@ -134,7 +135,7 @@ export function useShelfActions({
     }
 
     if (!wasAlreadyPaused) {
-      navigate("/estante/pausados");
+      navigate(buildShelfPath("pausados"));
     }
   };
 
@@ -156,7 +157,7 @@ export function useShelfActions({
     }
 
     if (!wasAlreadyCompleted) {
-      navigate("/estante/zerados");
+      navigate(buildShelfPath("zerados"));
     }
   };
 
@@ -195,7 +196,7 @@ export function useShelfActions({
     if (onMoveStatus) await onMoveStatus(entry.id, status, options);
     else await syncStatusViaApi(entry.gameId, status, options);
     setPendingPlatform(null);
-    if (status === "pausados") navigate("/estante/pausados");
+    if (status === "pausados") navigate(buildShelfPath("pausados"));
   };
 
   return {

@@ -17,6 +17,7 @@ import { HomeSection } from "./components/HomeSection";
 import { UpcomingGames } from "./components/UpcomingGames";
 import { findOnShelf } from "../../shared/lib/findOnShelf";
 import { useGameViewer } from "./lib/useGameViewer";
+import { useNoticeOnError } from "../../shared/lib/notice";
 
 export interface HomePageProps {
   shelf: ShelfEntryDto[];
@@ -51,8 +52,10 @@ export function HomePage({
   const actions = useShelfActions({ shelfProp, onCompleteGame, onMoveStatus });
   const shelf = actions.effectiveShelf;
   const { viewedGame, viewGame, viewCatalogGame, closeViewer } = useGameViewer(shelf);
-  const { data: highlights, isPending: isHighlightPending } = useCommunityHighlightsQuery();
-  const { data: upcoming = [] } = useUpcomingGamesQuery();
+  const { data: highlights, isPending: isHighlightPending, isError: isHighlightError } = useCommunityHighlightsQuery();
+  const { data: upcoming = [], isError: isUpcomingError } = useUpcomingGamesQuery();
+  useNoticeOnError(isHighlightError, "Não foi possível carregar os destaques da comunidade.");
+  useNoticeOnError(isUpcomingError, "Não foi possível carregar os lançamentos.");
   const marks = useDlcMarks();
   const saveDlc = useSaveDlcMark();
   const playable: ShelfEntryWithDlc[] = [...shelf, ...dlcEntries(shelf, marks)];

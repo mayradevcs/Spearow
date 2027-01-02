@@ -1,7 +1,7 @@
 import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import type { ShelfEntryDto } from "../../../shared/api/types";
-import { buildRunPlatformOptions } from "../../../shared/constants/platforms";
+import { buildEntryPlatformOptions } from "../../../shared/constants/platforms";
 import { PlatformChoice } from "../../../shared/ui/PlatformChoice";
 
 export function PlatformPromptModal({
@@ -36,9 +36,7 @@ export function PlatformPromptModal({
           <Dialog.Title className="text-lg font-bold text-white">Em qual plataforma?</Dialog.Title>
           <p className="text-sm text-zinc-300">{entry.title}</p>
           <PlatformChoice
-            options={buildRunPlatformOptions(
-              entry.officialPlatforms?.length ? entry.officialPlatforms : entry.platforms
-            )}
+            options={buildEntryPlatformOptions(entry)}
             value=""
             onChange={(platform) => void choose(platform)}
           />

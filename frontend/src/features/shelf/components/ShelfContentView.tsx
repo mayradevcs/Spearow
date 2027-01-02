@@ -11,6 +11,7 @@ import { ShelfActiveView } from "./ShelfActiveView";
 import { ShelfBacklogView } from "./ShelfBacklogView";
 import { ShelfCompletedView } from "./ShelfCompletedView";
 import type { ShelfViewMode } from "../lib/shelfFilterTypes";
+import { ROUTES } from "../../../app/routes/paths";
 
 export interface ShelfContentViewProps {
   tabEntriesCount: number;
@@ -74,7 +75,7 @@ export function ShelfContentView({
             </button>
           )}
           <Link
-            to="/catalogo"
+            to={ROUTES.CATALOG}
             className="hud-cut-sm border border-[#38BDF8]/50 bg-[#38BDF8]/20 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#38BDF8]/30"
           >
             Explorar catálogo

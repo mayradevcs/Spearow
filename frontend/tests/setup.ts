@@ -93,7 +93,9 @@ if (globalThis.Element?.prototype && "animate" in globalThis.Element.prototype) 
 }
 
 const { cleanup } = await import("@testing-library/react");
+const { showNotice } = await import("../src/shared/lib/notice");
 afterEach(() => {
   sessionStorage.clear();
   cleanup();
+  showNotice(null);
 });

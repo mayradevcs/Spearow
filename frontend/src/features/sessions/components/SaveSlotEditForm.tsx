@@ -4,12 +4,8 @@ import type {
   GameSessionItemDto,
   UpdateSessionRequestDto,
 } from "../../../shared/api/types";
-import {
-  DURATION_STEP_MINUTES,
-  MAX_CHECKPOINT_LENGTH,
-  MAX_DURATION_MINUTES,
-  MIN_DURATION_MINUTES,
-} from "../../../shared/lib/sessionDuration";
+import { DURATION_STEP_MINUTES, MAX_DURATION_MINUTES, MIN_DURATION_MINUTES } from "../../../shared/lib/sessionDuration";
+import { MAX_CHECKPOINT_LENGTH } from "../../../shared/constants/shelfStatus";
 import {
   QUICK_DURATION_PRESETS,
   getErrorMessage,

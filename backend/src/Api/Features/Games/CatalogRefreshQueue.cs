@@ -138,6 +138,22 @@ public sealed class CatalogRefreshQueue(
                 updated = true;
             }
 
+            if (dto?.GameModes is { Count: > 0 } modes && game.GameModes.Count == 0)
+            {
+                game.UpdateMetadata(
+                    coverUrl: null,
+                    releaseYear: null,
+                    genres: null,
+                    officialPlatforms: null,
+                    timeToBeatHastilyMinutes: null,
+                    timeToBeatNormallyMinutes: null,
+                    timeToBeatCompletelyMinutes: null,
+                    summary: null,
+                    developer: null,
+                    gameModes: modes);
+                updated = true;
+            }
+
             if (dto?.OriginalIgdbId is { } original && game.OriginalIgdbId != original)
             {
                 game.LinkOriginal(original);

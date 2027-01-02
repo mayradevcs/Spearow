@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useOptionalAuth } from "../../../app/AuthContext";
+import { useAuth } from "../../../app/AuthContext";
 import { ApiError } from "../../../shared/api/apiClient";
 import {
   deleteCampaignRunRequest,
@@ -31,15 +31,6 @@ interface UseDrawerCallbacks {
   entry: ShelfEntryDto | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onRegisterReplay?: (
-    userGameId: string,
-    payload: ReplayPayload
-  ) => Promise<CampaignRun[] | void>;
-  onUpdateRun?: (
-    userGameId: string,
-    runId: string,
-    payload: UpdateRunPayload
-  ) => Promise<CampaignRun[] | void>;
   onGameRemoved?: (gameId: string, message: string) => void;
   onChangeStatus?: (
     entry: ShelfEntryDto,
@@ -47,16 +38,14 @@ interface UseDrawerCallbacks {
   ) => Promise<void> | void;
 }
 
-export function useConnectedCampaignDrawer({
+export function useCampaignDrawerData({
   entry,
   open,
   onOpenChange,
-  onRegisterReplay: onRegisterReplayProp,
-  onUpdateRun: onUpdateRunProp,
   onGameRemoved,
   onChangeStatus: onChangeStatusProp,
 }: UseDrawerCallbacks) {
-  const { apiClient } = useOptionalAuth()!;
+  const { apiClient } = useAuth();
   const queryClient = useQueryClient();
   const gameId = entry?.gameId ?? null;
   const sessionsQuery = useGameSessionsQuery(gameId, open);
@@ -93,8 +82,6 @@ export function useConnectedCampaignDrawer({
       void sessionsQuery.refetch();
     },
     isMutating: updateMutation.isPending || deleteMutation.isPending,
-    canMutate: true,
-    canMutateRuns: true,
     onSaveEdit: async (sessionId: string, payload: UpdateSessionRequestDto) => {
       await updateMutation.mutateAsync({ sessionId, payload });
     },
@@ -102,25 +89,15 @@ export function useConnectedCampaignDrawer({
       await deleteMutation.mutateAsync(sessionId);
     },
     onRegisterReplay: async (userGameId: string, payload: ReplayPayload) => {
-      if (onRegisterReplayProp) {
-        const updated = await onRegisterReplayProp(userGameId, payload);
-        if (Array.isArray(updated)) setLocalRuns(updated);
-        return;
-      }
       const res = await registerReplayRequest(apiClient, userGameId, payload);
       setLocalRuns(res.runs);
       await invalidateSessionQueries(queryClient, gameId ?? undefined);
     },
     onUpdateRun: async (
-      userGameId: string,
+      _userGameId: string,
       runId: string,
       payload: UpdateRunPayload
     ) => {
-      if (onUpdateRunProp) {
-        const updated = await onUpdateRunProp(userGameId, runId, payload);
-        if (Array.isArray(updated)) setLocalRuns(updated);
-        return;
-      }
       const res = await updateCampaignRunRequest(apiClient, runId, payload);
       setLocalRuns(res.runs);
       patchShelfCacheAfterRunUpdate(queryClient, res);
@@ -151,48 +128,5 @@ export function useConnectedCampaignDrawer({
       await updateShelfStatusRequest(apiClient, targetEntry.gameId, nextStatus);
       await invalidateSessionQueries(queryClient, gameId ?? undefined);
     },
-  };
-}
-
-export function useStandaloneCampaignDrawer({
-  entry,
-  open,
-  onRegisterReplay,
-  onUpdateRun,
-  onChangeStatus,
-}: UseDrawerCallbacks) {
-  const [localRuns, setLocalRuns] = useState<CampaignRun[] | null>(null);
-
-  useEffect(() => {
-    setLocalRuns(null);
-  }, [entry?.id, open]);
-
-  return {
-    runs: localRuns ?? entry?.runs ?? [],
-    sessions: [],
-    lastCheckpointNote:
-      entry?.lastCheckpointNote ?? entry?.lastNote ?? null,
-    isLoading: false,
-    errorMessage: null,
-    onRetry: undefined,
-    isMutating: false,
-    canMutate: false,
-    canMutateRuns: Boolean(onRegisterReplay || onUpdateRun),
-    onSaveEdit: async () => {},
-    onConfirmDelete: async () => {},
-    onRegisterReplay: onRegisterReplay
-      ? async (userGameId: string, payload: ReplayPayload) => {
-          const updated = await onRegisterReplay(userGameId, payload);
-          if (Array.isArray(updated)) setLocalRuns(updated);
-        }
-      : undefined,
-    onUpdateRun: onUpdateRun
-      ? async (userGameId: string, runId: string, payload: UpdateRunPayload) => {
-          const updated = await onUpdateRun(userGameId, runId, payload);
-          if (Array.isArray(updated)) setLocalRuns(updated);
-        }
-      : undefined,
-    onDeleteRun: undefined,
-    onChangeStatus,
   };
 }

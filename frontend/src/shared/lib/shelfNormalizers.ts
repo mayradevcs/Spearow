@@ -31,6 +31,7 @@ export interface RawShelfItem {
   platforms?: string[] | null;
   officialPlatforms?: string[] | null;
   themes?: string[] | null;
+  gameModes?: string[] | null;
   platform?: string | null;
   playedPlatform?: string | null;
   status: ShelfStatusSlug | number | string;
@@ -122,6 +123,7 @@ export function normalizeShelfEntry(raw: RawShelfItem): ShelfEntryDto {
     themes: (raw.themes ?? []).filter(
       (t): t is string => typeof t === "string" && t.trim().length > 0
     ),
+    gameModes: raw.gameModes ?? [],
     platform: activePlatform,
     playedPlatform: status === "quero-jogar" ? null : normalizedPlayedPlatform,
     status,

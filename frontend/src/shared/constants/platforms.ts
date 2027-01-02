@@ -254,3 +254,16 @@ export function buildRunPlatformOptions(
 
   return base;
 }
+
+export function buildEntryPlatformOptions(
+  game?: {
+    officialPlatforms?: readonly string[] | null;
+    platforms?: readonly string[] | null;
+  } | null,
+  currentPlatform?: string | null
+): string[] {
+  return buildRunPlatformOptions(
+    game?.officialPlatforms?.length ? game.officialPlatforms : game?.platforms,
+    currentPlatform
+  );
+}

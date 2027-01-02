@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { ArrowLeft, ArrowRight, Gamepad2, Play } from "lucide-react";
 import { SectionTitle } from "./SectionTitle";
 import type { ShelfEntryDto } from "../../../shared/api/types";
+import { ROUTES, buildShelfPath } from "../../../app/routes/paths";
 
 export interface ProfileWantToPlayBoxProps {
   wantToPlayList: ShelfEntryDto[];
@@ -68,7 +69,7 @@ export function ProfileWantToPlayBox({
       data-testid="profile-want-to-play-box"
       className="flex flex-col gap-4"
     >
-      <SectionTitle titulo="Quero Jogar" total={wantToPlayList.length} para={showViewAllLink ? "/estante/quero-jogar" : undefined}>
+      <SectionTitle titulo="Quero Jogar" total={wantToPlayList.length} para={showViewAllLink ? buildShelfPath("quero-jogar") : undefined}>
         {(scrollState.canPrev || scrollState.canNext) && (
           <>
             <button type="button" aria-label="Jogos anteriores" disabled={!scrollState.canPrev} onClick={() => scrollByPage(-1)} className={SETA}>
@@ -95,7 +96,7 @@ export function ProfileWantToPlayBox({
           <p className="text-xs text-slate-400">
             Nenhum jogo na fila.{" "}
             {showViewAllLink && (
-              <Link to="/catalogo" className="text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]">
+              <Link to={ROUTES.CATALOG} className="text-[#C4B5FD] transition-colors hover:text-[#D8B4FE]">
               Escolher no Catálogo →
             </Link>
             )}

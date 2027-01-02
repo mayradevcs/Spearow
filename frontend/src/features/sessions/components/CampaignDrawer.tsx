@@ -1,19 +1,11 @@
-import { useContext } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { QueryClientContext } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { useOptionalAuth } from "../../../app/AuthContext";
 import type {
-  CampaignRun,
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../../shared/api/types";
-import {
-  useConnectedCampaignDrawer,
-  useStandaloneCampaignDrawer,
-} from "../hooks/useCampaignDrawerData";
+import { useCampaignDrawerData } from "../hooks/useCampaignDrawerData";
 import { useCampaignDrawerViewModel } from "../hooks/useCampaignDrawerViewModel";
-import type { ReplayPayload, UpdateRunPayload } from "../lib/campaignDrawerHelpers";
 import { CampaignDrawerHeader } from "./CampaignDrawerHeader";
 import { CampaignReplayForm } from "./CampaignReplayForm";
 import { CampaignRunsSection } from "./CampaignRunsSection";
@@ -25,15 +17,6 @@ export interface CampaignDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onOpenLogSession?: (entry: ShelfEntryDto) => void;
-  onRegisterReplay?: (
-    userGameId: string,
-    payload: ReplayPayload
-  ) => Promise<CampaignRun[] | void>;
-  onUpdateRun?: (
-    userGameId: string,
-    runId: string,
-    payload: UpdateRunPayload
-  ) => Promise<CampaignRun[] | void>;
   onGameRemoved?: (gameId: string, message: string) => void;
   onChangeStatus?: (
     entry: ShelfEntryDto,
@@ -41,54 +24,29 @@ export interface CampaignDrawerProps {
   ) => Promise<void> | void;
 }
 
-type ConnectedDrawerData = ReturnType<typeof useConnectedCampaignDrawer>;
-
-type CampaignDrawerViewProps = Pick<
-  CampaignDrawerProps,
-  "entry" | "open" | "onOpenChange" | "onOpenLogSession" | "onChangeStatus"
-> &
-  Omit<
-    ConnectedDrawerData,
-    "onRegisterReplay" | "onUpdateRun" | "onDeleteRun" | "onChangeStatus" | "onRetry"
-  > &
-  Partial<
-    Pick<
-      ConnectedDrawerData,
-      "onRegisterReplay" | "onUpdateRun" | "onDeleteRun" | "onRetry"
-    >
-  >;
-
-function CampaignDrawerView({
-  entry,
-  open,
-  onOpenChange,
-  onOpenLogSession,
-  runs,
-  sessions,
-  lastCheckpointNote,
-  isLoading,
-  errorMessage,
-  onRetry,
-  isMutating,
-  canMutate,
-  canMutateRuns,
-  onSaveEdit,
-  onConfirmDelete,
-  onRegisterReplay,
-  onUpdateRun,
-  onDeleteRun,
-  onChangeStatus,
-}: CampaignDrawerViewProps) {
+export function CampaignDrawer(props: CampaignDrawerProps) {
+  const { entry, open, onOpenChange, onOpenLogSession } = props;
+  const {
+    runs,
+    sessions,
+    lastCheckpointNote,
+    isLoading,
+    errorMessage,
+    onRetry,
+    isMutating,
+    onSaveEdit,
+    onConfirmDelete,
+    onRegisterReplay,
+    onUpdateRun,
+    onDeleteRun,
+    onChangeStatus,
+  } = useCampaignDrawerData(props);
   const vm = useCampaignDrawerViewModel({
     entry,
     open,
     runs,
     sessions,
-    canMutateRuns,
     hasOnOpenLogSession: Boolean(onOpenLogSession),
-    hasOnRegisterReplay: Boolean(onRegisterReplay),
-    hasOnUpdateRun: Boolean(onUpdateRun),
-    hasOnChangeStatus: Boolean(onChangeStatus),
   });
 
   if (!entry) return null;
@@ -132,8 +90,7 @@ function CampaignDrawerView({
                 />
 
                 {vm.showChangeStatusButton &&
-                  vm.activePanel === "status" &&
-                  onChangeStatus && (
+                  vm.activePanel === "status" && (
                     <CampaignStatusPanel
                       entry={entry}
                       onChangeStatus={onChangeStatus}
@@ -141,18 +98,16 @@ function CampaignDrawerView({
                     />
                   )}
 
-                {vm.activePanel === "replay" &&
-                  vm.canStartReplay &&
-                  onRegisterReplay && (
-                    <CampaignReplayForm
-                      entry={entry}
-                      gameReplayPlatforms={vm.gameReplayPlatforms}
-                      tierDurationLabels={vm.tierDurationLabels}
-                      maxYear={vm.maxYear}
-                      onSubmit={onRegisterReplay}
-                      onClose={() => vm.setActivePanel("none")}
-                    />
-                  )}
+                {vm.activePanel === "replay" && vm.canStartReplay && (
+                  <CampaignReplayForm
+                    entry={entry}
+                    gameReplayPlatforms={vm.gameReplayPlatforms}
+                    tierDurationLabels={vm.tierDurationLabels}
+                    maxYear={vm.maxYear}
+                    onSubmit={onRegisterReplay}
+                    onClose={() => vm.setActivePanel("none")}
+                  />
+                )}
 
                 <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
                   <CampaignRunsSection
@@ -163,7 +118,6 @@ function CampaignDrawerView({
                     totalSlotsCount={vm.slotCount}
                     newestFirst={vm.newestFirst}
                     targetEntryId={entry.userGameId ?? entry.id}
-                    canMutateRuns={canMutateRuns}
                     gameReplayPlatforms={vm.gameReplayPlatforms}
                     tierDurationLabels={vm.tierDurationLabels}
                     maxYear={vm.maxYear}
@@ -175,7 +129,6 @@ function CampaignDrawerView({
                     slotsErrorMessage={errorMessage}
                     onRetrySlots={onRetry}
                     isMutatingSlots={isMutating}
-                    canMutateSlots={canMutate}
                     onSaveSlotEdit={onSaveEdit}
                     onConfirmSlotDelete={onConfirmDelete}
                   />
@@ -192,7 +145,6 @@ function CampaignDrawerView({
                       errorMessage={errorMessage}
                       onRetry={onRetry}
                       isMutating={isMutating}
-                      canMutate={canMutate}
                       onSaveEdit={onSaveEdit}
                       onConfirmDelete={onConfirmDelete}
                     />
@@ -205,41 +157,4 @@ function CampaignDrawerView({
       </AnimatePresence>
     </Dialog.Root>
   );
-}
-
-function ConnectedCampaignDrawer(props: CampaignDrawerProps) {
-  const data = useConnectedCampaignDrawer(props);
-  return (
-    <CampaignDrawerView
-      entry={props.entry}
-      open={props.open}
-      onOpenChange={props.onOpenChange}
-      onOpenLogSession={props.onOpenLogSession}
-      {...data}
-    />
-  );
-}
-
-function StandaloneCampaignDrawer(props: CampaignDrawerProps) {
-  const data = useStandaloneCampaignDrawer(props);
-  return (
-    <CampaignDrawerView
-      entry={props.entry}
-      open={props.open}
-      onOpenChange={props.onOpenChange}
-      onOpenLogSession={props.onOpenLogSession}
-      {...data}
-    />
-  );
-}
-
-export function CampaignDrawer(props: CampaignDrawerProps) {
-  const auth = useOptionalAuth();
-  const queryClient = useContext(QueryClientContext);
-
-  if (auth?.isAuthenticated && queryClient) {
-    return <ConnectedCampaignDrawer {...props} />;
-  }
-
-  return <StandaloneCampaignDrawer {...props} />;
 }

@@ -3,12 +3,8 @@ import { OnboardingSetupStep } from "./components/OnboardingSetupStep";
 import { OnboardingShelfSeedStep } from "./components/OnboardingShelfSeedStep";
 import { useOnboardingFlow } from "./hooks/useOnboardingFlow";
 
-export interface OnboardingPageProps {
-  initialStep?: 1 | 2;
-}
-
-export function OnboardingPage({ initialStep = 1 }: OnboardingPageProps = {}) {
-  const flow = useOnboardingFlow(initialStep);
+export function OnboardingPage() {
+  const flow = useOnboardingFlow();
 
   return (
     <div className="relative mx-auto w-full max-w-5xl px-3 py-5 sm:px-6 sm:py-10">

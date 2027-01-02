@@ -122,7 +122,6 @@ public static partial class ProfileEndpoints
                 player.IsProfilePublic,
                 relation.CanViewFullProfile),
             player.FriendListVisibility == FriendListVisibility.Nobody && viewerId != player.Id,
-            FavoritePlatformCompletedCount: await CountCompletedOnPlatformAsync(db, player, ct),
             SilencedUntilUtc: await Restrictions.SilencedUntilAsync(db, player.Id, timeProvider.GetUtcNow(), ct),
             CanBeReported: player.Role != UserRole.Owner);
     }
@@ -162,31 +161,8 @@ public static partial class ProfileEndpoints
             FriendsCount: await CountAcceptedFriendsAsync(db, player.Id, ct),
             AcceptsFriendRequests: player.AllowFriendRequests,
             IsPrivate: true,
-            FavoritePlatformCompletedCount: await CountCompletedOnPlatformAsync(db, player, ct),
             SilencedUntilUtc: await Restrictions.SilencedUntilAsync(db, player.Id, timeProvider.GetUtcNow(), ct),
             CanBeReported: player.Role != UserRole.Owner);
-    }
-
-    private static async Task<int> CountCompletedOnPlatformAsync(
-        AppDbContext db,
-        User player,
-        CancellationToken ct)
-    {
-        var platform = player.FavoritePlatform?.Trim();
-        if (string.IsNullOrEmpty(platform))
-        {
-            return 0;
-        }
-
-        return await db.CampaignRuns
-            .AsNoTracking()
-            .Where(r => r.Status == GameStatus.Completed && r.Platform == platform)
-            .Join(
-                db.UserGames.AsNoTracking().Where(ug => ug.UserId == player.Id),
-                r => r.UserGameId,
-                ug => ug.Id,
-                (r, ug) => r.Id)
-            .CountAsync(ct);
     }
 
     private static Task<int> CountAcceptedFriendsAsync(

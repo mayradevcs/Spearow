@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { AuthProvider, useOptionalAuth } from "../../src/app/AuthContext";
 import { useProfileLayout } from "../../src/features/profile/api/profileLayoutApi";
+import { useNotice } from "../../src/shared/lib/notice";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -31,7 +32,7 @@ describe("layout do perfil", () => {
       </QueryClientProvider>
     );
 
-    const { result } = renderHook(() => ({ auth: useOptionalAuth(), ...useProfileLayout() }), { wrapper });
+    const { result } = renderHook(() => ({ auth: useOptionalAuth(), notice: useNotice(), ...useProfileLayout() }), { wrapper });
     await waitFor(() => expect(gets).toBeGreaterThan(0));
     expect(result.current.auth?.isAuthenticated).toBe(true);
 
@@ -42,5 +43,6 @@ describe("layout do perfil", () => {
     });
 
     expect(puts).toEqual([]);
+    expect(result.current.notice).toBe("Não foi possível salvar seu perfil. Tente de novo.");
   });
 });

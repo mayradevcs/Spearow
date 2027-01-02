@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { motion } from "motion/react";
 import { Plus } from "lucide-react";
 import { SHELF_TABS, type ShelfTabKey } from "../lib/shelfTabs";
+import { buildShelfPath } from "../../../app/routes/paths";
 
 export interface ShelfHeaderProps {
   activeTab: ShelfTabKey;
@@ -41,7 +42,7 @@ export function ShelfHeader({
           return (
             <Link
               key={tab.key}
-              to={`/estante/${tab.slug}`}
+              to={buildShelfPath(tab.slug)}
               aria-current={isActive ? "page" : undefined}
               className={`font-hud-mono relative inline-flex items-center gap-1.5 pb-2.5 pt-1 text-xs font-medium uppercase tracking-wider transition-colors ${
                 isActive ? "text-white" : "text-slate-400 hover:text-slate-200"

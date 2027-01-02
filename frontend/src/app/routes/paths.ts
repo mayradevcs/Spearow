@@ -17,6 +17,10 @@ export const ROUTES = {
   FORGOT_PASSWORD: "/esqueci-senha",
 } as const;
 
+export function buildShelfPath(statusSlug: string): string {
+  return `${ROUTES.SHELF}/${statusSlug}`;
+}
+
 export function buildProfilePath(username: string): string {
   return `/perfil/${encodeURIComponent(username)}`;
 }

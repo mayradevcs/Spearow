@@ -27,7 +27,18 @@ import {
   mockShelfEntries,
 } from "../fixtures/mockData";
 
-const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: QueryProvider });
+const offlineFetch = async (input: RequestInfo | URL) =>
+  input.toString().endsWith("/sessions")
+    ? Response.json({ sessions: [], lastCheckpointNote: null })
+    : new Response("{}", { status: 404 });
+
+const SignedOutProviders = ({ children }: { children: ReactNode }) => (
+  <QueryProvider>
+    <AuthProvider disableAutoRefresh fetchImpl={offlineFetch}>{children}</AuthProvider>
+  </QueryProvider>
+);
+
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: SignedOutProviders });
 
 function renderProfile(
   initialEntry: string,

@@ -16,6 +16,6 @@ export function toCatalogGame(game: GameRef): CatalogGameDto {
     availableShelfPlatforms: platforms,
     registeredPlatforms: game.registeredPlatforms ?? [],
     themes: game.themes ?? [],
-    gameModes: [],
+    gameModes: game.gameModes ?? [],
   };
 }

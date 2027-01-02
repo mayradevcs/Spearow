@@ -13,9 +13,9 @@ import type {
   ShelfResponseDto,
   ShelfStatusSlug,
 } from "../../../shared/api/types";
-import { buildRunPlatformOptions } from "../../../shared/constants/platforms";
+import { buildEntryPlatformOptions } from "../../../shared/constants/platforms";
 import { getMinCompletionYear } from "../../../shared/lib/completionOptions";
-import { formatCampaignHours } from "../../../shared/lib/formatters";
+import { formatCampaignHours, hasStructuredDurations } from "../../../shared/lib/formatters";
 
 export const COMPLETION_TIER_LABELS: Record<CompletionTier, string> = {
   None: "—",
@@ -178,35 +178,26 @@ export function formatSlotNumber(num: number): string {
 }
 
 export function getAvailableReplayPlatforms(entry: ShelfEntryDto | null): string[] {
-  if (!entry) return buildRunPlatformOptions(null);
-  const rawOfficial =
-    entry.officialPlatforms && entry.officialPlatforms.length > 0
-      ? entry.officialPlatforms
-      : (entry.platforms ?? []);
-  return buildRunPlatformOptions(rawOfficial);
+  return buildEntryPlatformOptions(entry);
 }
 
 export function getTierDurationLabels(
   entry: ShelfEntryDto
 ): Record<Exclude<CompletionTier, "None">, string | null> {
-  const hasStructuredDurations =
-    entry.mainStoryMinutes != null ||
-    entry.explorerMinutes != null ||
-    entry.completionistMinutes != null ||
-    Boolean(entry.durationSource);
+  const structured = hasStructuredDurations(entry);
 
   return {
     MainStory: formatCampaignHours(
       entry.mainStoryMinutes ??
-        (!hasStructuredDurations ? entry.timeToBeatHastilyMinutes : null)
+        (!structured ? entry.timeToBeatHastilyMinutes : null)
     ),
     Explorer: formatCampaignHours(
-      hasStructuredDurations
+      structured
         ? entry.explorerMinutes
         : entry.timeToBeatNormallyMinutes
     ),
     Platinum: formatCampaignHours(
-      hasStructuredDurations
+      structured
         ? entry.completionistMinutes
         : entry.timeToBeatCompletelyMinutes
     ),

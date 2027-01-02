@@ -1,4 +1,7 @@
 import type { ShelfStatusSlug } from "../../../shared/api/types";
+import { SHELF_STATUS_LABELS } from "../../../shared/constants/shelfStatus";
+
+const BULK_STATUSES: ShelfStatusSlug[] = ["jogando-agora", "pausados", "quero-jogar", "finalizados"];
 
 export interface ShelfBulkToolbarProps {
   visible: boolean;
@@ -63,10 +66,11 @@ export function ShelfBulkToolbar({
               }
               className="font-hud-mono rounded-md border border-white/10 bg-[#0B0F17] px-2.5 py-1.5 text-[0.6875rem] text-zinc-100 focus:border-[#38BDF8] focus:outline-none"
             >
-              <option value="jogando-agora">Jogando Agora</option>
-              <option value="pausados">Pausado</option>
-              <option value="quero-jogar">Quero Jogar</option>
-              <option value="finalizados">Zerado</option>
+              {BULK_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {SHELF_STATUS_LABELS[status]}
+                </option>
+              ))}
             </select>
 
             <button

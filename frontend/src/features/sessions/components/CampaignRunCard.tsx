@@ -31,7 +31,6 @@ export interface CampaignRunCardProps {
   isTopRun: boolean;
   totalRunsCount: number;
   targetEntryId: string;
-  canMutateRuns: boolean;
   gameReplayPlatforms: string[];
   tierDurationLabels: Record<Exclude<CompletionTier, "None">, string | null>;
   maxYear: number;
@@ -40,12 +39,12 @@ export interface CampaignRunCardProps {
   onStartEdit: () => void;
   onStartDelete: () => void;
   onCancelAction: () => void;
-  onUpdateRun?: (
+  onUpdateRun: (
     userGameId: string,
     runId: string,
     payload: UpdateRunPayload
   ) => Promise<void>;
-  onDeleteRun?: (userGameId: string, runId: string) => Promise<void>;
+  onDeleteRun: (userGameId: string, runId: string) => Promise<void>;
   onSuccessFeedback: (message: string) => void;
   runSlots: NumberedSaveSlot[];
   totalSlotsCount: number;
@@ -53,9 +52,8 @@ export interface CampaignRunCardProps {
   lastCheckpointNote: string | null;
   isLoadingSlots: boolean;
   slotsErrorMessage: string | null;
-  onRetrySlots?: () => void;
+  onRetrySlots: () => void;
   isMutatingSlots: boolean;
-  canMutateSlots: boolean;
   onSaveSlotEdit: (
     sessionId: string,
     payload: UpdateSessionRequestDto
@@ -71,7 +69,6 @@ export function CampaignRunCard({
   isTopRun,
   totalRunsCount,
   targetEntryId,
-  canMutateRuns,
   gameReplayPlatforms,
   tierDurationLabels,
   maxYear,
@@ -91,7 +88,6 @@ export function CampaignRunCard({
   slotsErrorMessage,
   onRetrySlots,
   isMutatingSlots,
-  canMutateSlots,
   onSaveSlotEdit,
   onConfirmSlotDelete,
 }: CampaignRunCardProps) {
@@ -117,7 +113,6 @@ export function CampaignRunCard({
     (isTopRun && (isLoadingSlots || Boolean(slotsErrorMessage)));
 
   const handleConfirmDelete = async () => {
-    if (!onDeleteRun) return;
     setDeleteError(null);
     setIsDeleting(true);
     try {
@@ -144,7 +139,6 @@ export function CampaignRunCard({
     errorMessage: isTopRun ? slotsErrorMessage : null,
     onRetry: onRetrySlots,
     isMutating: isMutatingSlots,
-    canMutate: canMutateSlots,
     onSaveEdit: onSaveSlotEdit,
     onConfirmDelete: onConfirmSlotDelete,
   };
@@ -196,7 +190,7 @@ export function CampaignRunCard({
           <span className="hud-cut-sm font-hud-mono shrink-0 bg-[#8B5CF6] px-2 py-0.5 text-[0.6875rem] font-semibold text-white">{tag}</span>
         )}
 
-        {canMutateRuns && activeAction === "none" && onUpdateRun && (
+        {activeAction === "none" && (
           <button
             type="button"
             onClick={onStartEdit}
@@ -209,7 +203,7 @@ export function CampaignRunCard({
         )}
       </div>
 
-      {activeAction === "edit" && onUpdateRun && (
+      {activeAction === "edit" && (
         <CampaignRunEditForm
           run={run}
           runNumber={runNumber}
@@ -221,14 +215,10 @@ export function CampaignRunCard({
           maxYear={maxYear}
           isUnreleased={isUnreleased}
           onCancel={onCancelAction}
-          onStartDelete={
-            onDeleteRun
-              ? () => {
-                  setDeleteError(null);
-                  onStartDelete();
-                }
-              : undefined
-          }
+          onStartDelete={() => {
+            setDeleteError(null);
+            onStartDelete();
+          }}
           onUpdateRun={onUpdateRun}
           onSuccessFeedback={onSuccessFeedback}
         />
@@ -236,7 +226,7 @@ export function CampaignRunCard({
 
       {activeAction !== "edit" && <DlcSummary runId={run.id} />}
 
-      {activeAction === "delete" && onDeleteRun && (
+      {activeAction === "delete" && (
         <div className="mt-2.5 space-y-2 border-t border-rose-500/25 pt-2.5">
           {deleteError && (
             <p role="alert" className="font-hud-mono text-[0.625rem] text-rose-300">

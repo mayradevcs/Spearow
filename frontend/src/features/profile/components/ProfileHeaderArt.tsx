@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Pencil, X } from "lucide-react";
 import { useGameArt, useProfileLayout } from "../api/profileLayoutApi";
 import { useEdicao } from "../lib/profileEditStore";
-import { marcaSelecionada } from "./ArtPicker";
+import { nomeDaArte, ArtGrid } from "./ArtPicker";
 
 interface ProfileHeaderArtProps {
   gameId: string;
@@ -40,7 +40,6 @@ export function ProfileHeaderArt({ gameId, title, art, position, onBroken }: Pro
   const [rascunho, setRascunho] = useState(art);
   const salvar = () => void publish({ headerGameId: gameId, headerArtUrl: rascunho });
   const { editando } = useEdicao();
-  const nomeDaArte = (url: string) => url.slice(url.lastIndexOf("/") + 1).replace(/\.\w+$/, "");
   const atual = artes.find((a) => nomeDaArte(a.url) === nomeDaArte(rascunho));
 
   return (
@@ -71,13 +70,7 @@ export function ProfileHeaderArt({ gameId, title, art, position, onBroken }: Pro
               </div>
               <img src={atual?.thumbUrl ?? rascunho} alt="" className="w-full bg-[#111622] object-cover" style={{ aspectRatio: 3 }} />
               <p className="text-xs text-slate-400">Arte de {title}</p>
-              <div className="grid" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "0.5rem" }}>
-                {artes.map(({ url, thumbUrl }, i) => (
-                  <button key={url} type="button" aria-label={`Arte ${i + 1}`} aria-pressed={url === atual?.url} onClick={() => setRascunho(url)} className="cursor-pointer bg-[#111622] transition-[filter] hover:brightness-125" style={{ aspectRatio: "16 / 9", ...marcaSelecionada(url === atual?.url) }}>
-                    <img src={thumbUrl} alt="" className="h-full w-full object-cover" />
-                  </button>
-                ))}
-              </div>
+              <ArtGrid artes={artes} selecionada={atual?.url} onSelect={setRascunho} />
               <div className="flex shrink-0 items-center justify-end gap-4">
               <Dialog.Close className="cursor-pointer px-6 py-2 text-sm font-semibold text-slate-300 hover:text-white">Cancelar</Dialog.Close>
               <Dialog.Close onClick={salvar} className="botao-principal cursor-pointer px-6 py-2 text-sm font-semibold" style={{ "--cor": "#C4B5FD" } as React.CSSProperties}>Salvar</Dialog.Close>

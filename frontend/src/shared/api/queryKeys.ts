@@ -7,6 +7,11 @@ export const QUERY_KEYS = {
   friends: ["friends"] as const,
   friendRequests: ["friend-requests"] as const,
   notifications: ["notifications"] as const,
+  publicProfiles: ["public-profile"] as const,
+  publicProfileShelves: ["public-profile-shelf"] as const,
+  gameDlcsAll: ["game-dlcs"] as const,
+  gameDlcs: (igdbId: number | null | undefined) => ["game-dlcs", igdbId] as const,
+  dlcCounts: ["game-dlc-counts"] as const,
   publicProfile: (username: string) =>
     ["public-profile", username.toLowerCase()] as const,
   publicProfileSessions: (username: string) =>

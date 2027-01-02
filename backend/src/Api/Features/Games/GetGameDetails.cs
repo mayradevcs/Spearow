@@ -35,7 +35,8 @@ public static class GetGameDetails
         DateTimeOffset? FirstReleaseDate = null,
         bool IsUnreleased = false,
         string? FranchiseName = null,
-        string? BannerUrl = null);
+        string? BannerUrl = null,
+        IReadOnlyList<string>? GameModes = null);
 
     public static void MapEndpoint(IEndpointRouteBuilder group)
     {
@@ -88,7 +89,8 @@ public static class GetGameDetails
             game.FirstReleaseDate,
             game.IsUnreleased(now),
             game.FranchiseName,
-            game.BannerUrl));
+            game.BannerUrl,
+            game.GameModes));
     }
 
     private static async Task<(

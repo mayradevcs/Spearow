@@ -21,9 +21,8 @@ export interface SaveSlotsTimelineProps {
   lastCheckpointNote: string | null;
   isLoading: boolean;
   errorMessage: string | null;
-  onRetry?: () => void;
+  onRetry: () => void;
   isMutating: boolean;
-  canMutate: boolean;
   onSaveEdit: (
     sessionId: string,
     payload: UpdateSessionRequestDto
@@ -45,7 +44,6 @@ export function SaveSlotsTimeline({
   errorMessage,
   onRetry,
   isMutating,
-  canMutate,
   onSaveEdit,
   onConfirmDelete,
 }: SaveSlotsTimelineProps) {
@@ -77,16 +75,14 @@ export function SaveSlotsTimeline({
         className="space-y-3 rounded-xl border border-rose-500/35 bg-rose-500/10 p-4 text-center"
       >
         <p className="text-xs text-rose-200">{errorMessage}</p>
-        {onRetry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-[0.6875rem] font-semibold text-rose-100 transition-colors hover:bg-rose-500/25"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span>Tentar novamente</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onRetry}
+          className="font-hud-mono inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-[0.6875rem] font-semibold text-rose-100 transition-colors hover:bg-rose-500/25"
+        >
+          <RotateCcw className="h-3 w-3" />
+          <span>Tentar novamente</span>
+        </button>
       </div>
     );
   }
@@ -146,7 +142,6 @@ export function SaveSlotsTimeline({
             dlcName={gameMarks.find((mark) => mark.igdbId === session.dlcIgdbId)?.name}
             showBaseLabel={hasDlcSlots}
             entryStatus={entry.status}
-            canMutate={canMutate}
             isMutating={isMutating}
             activeAction={
               activeAction?.slotId === session.id ? activeAction.mode : "none"

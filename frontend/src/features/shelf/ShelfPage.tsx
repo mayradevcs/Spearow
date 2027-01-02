@@ -16,6 +16,7 @@ import { ShelfModals } from "./components/ShelfModals";
 import { useShelfActions } from "./hooks/useShelfActions";
 import { useShelfBulkEdit } from "./hooks/useShelfBulkEdit";
 import { useShelfPageController } from "./hooks/useShelfPageController";
+import { ROUTES } from "../../app/routes/paths";
 
 export interface ShelfPageProps {
   shelf?: ShelfEntryDto[];
@@ -202,7 +203,7 @@ export function ShelfPage({
           actions.setDrawerGameId(null);
           bulk.setBulkFeedback(message);
         }}
-        onPromotedToPlaying={() => navigate("/estante/jogando-agora")}
+        onPromotedToPlaying={() => navigate(ROUTES.SHELF_DEFAULT)}
         onCardMoveStatus={actions.handleCardMoveStatus}
         onConfirmPause={actions.handleConfirmPause}
         onConfirmCompletion={actions.handleConfirmCompletion}

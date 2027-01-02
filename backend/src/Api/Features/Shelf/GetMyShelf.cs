@@ -56,7 +56,8 @@ public static class GetMyShelf
         bool NoteFromSlot = false,
         int NoteSlotNumber = 0,
         DateTimeOffset? NoteSlotDate = null,
-        string? BannerUrl = null) : IPublicShelfItem;
+        string? BannerUrl = null,
+        IReadOnlyList<string>? GameModes = null) : IPublicShelfItem;
 
     public sealed record Response(
         IReadOnlyList<ShelfItemResponse> Items,
@@ -152,6 +153,7 @@ public static class GetMyShelf
                     g.FranchiseSlug,
                     g.FranchiseName,
                     g.Themes,
+                    g.GameModes,
                     g.MainStoryMinutes,
                     g.ExplorerMinutes,
                     g.CompletionistMinutes,
@@ -257,7 +259,8 @@ public static class GetMyShelf
                     x.LastCheckpointNote is not null && x.LastCheckpointNote == agg?.LastSessionNote,
                     agg?.NoteSlotNumber ?? 0,
                     agg?.NoteSlotDate,
-                    x.BannerUrl);
+                    x.BannerUrl,
+                    x.GameModes);
             })
             .ToList();
 

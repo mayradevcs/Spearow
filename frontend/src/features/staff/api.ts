@@ -118,7 +118,7 @@ function useStaffMutation<T>(send: (input: T) => Promise<unknown>, alsoStale: re
     mutationFn: send,
     onSuccess: () =>
       Promise.all(
-        [QUERY_KEYS.staff, ["public-profile"], ...alsoStale].map((queryKey) =>
+        [QUERY_KEYS.staff, QUERY_KEYS.publicProfiles, ...alsoStale].map((queryKey) =>
           queryClient.invalidateQueries({ queryKey })
         )
       ),
@@ -301,7 +301,7 @@ export function useRetired() {
     list,
     restore: useStaffMutation(
       (item: RetiredItem) => apiClient.put(item.path, item.body),
-      [QUERY_KEYS.catalog, QUERY_KEYS.discoverGames, QUERY_KEYS.upcomingGames, ["game-dlcs"], ["game-dlc-counts"]]
+      [QUERY_KEYS.catalog, QUERY_KEYS.discoverGames, QUERY_KEYS.upcomingGames, QUERY_KEYS.gameDlcsAll, QUERY_KEYS.dlcCounts]
     ),
   };
 }

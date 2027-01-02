@@ -19,23 +19,21 @@ export interface CampaignRunsSectionProps {
   totalSlotsCount: number;
   newestFirst: boolean;
   targetEntryId: string;
-  canMutateRuns: boolean;
   gameReplayPlatforms: string[];
   tierDurationLabels: Record<Exclude<CompletionTier, "None">, string | null>;
   maxYear: number;
   isUnreleased?: boolean;
-  onUpdateRun?: (
+  onUpdateRun: (
     userGameId: string,
     runId: string,
     payload: UpdateRunPayload
   ) => Promise<void>;
-  onDeleteRun?: (userGameId: string, runId: string) => Promise<void>;
+  onDeleteRun: (userGameId: string, runId: string) => Promise<void>;
   lastCheckpointNote: string | null;
   isLoadingSlots: boolean;
   slotsErrorMessage: string | null;
-  onRetrySlots?: () => void;
+  onRetrySlots: () => void;
   isMutatingSlots: boolean;
-  canMutateSlots: boolean;
   onSaveSlotEdit: (
     sessionId: string,
     payload: UpdateSessionRequestDto
@@ -51,7 +49,6 @@ export function CampaignRunsSection({
   totalSlotsCount,
   newestFirst,
   targetEntryId,
-  canMutateRuns,
   gameReplayPlatforms,
   tierDurationLabels,
   maxYear,
@@ -63,7 +60,6 @@ export function CampaignRunsSection({
   slotsErrorMessage,
   onRetrySlots,
   isMutatingSlots,
-  canMutateSlots,
   onSaveSlotEdit,
   onConfirmSlotDelete,
 }: CampaignRunsSectionProps) {
@@ -128,7 +124,6 @@ export function CampaignRunsSection({
               isTopRun={idx === 0}
               totalRunsCount={totalRunsCount}
               targetEntryId={targetEntryId}
-              canMutateRuns={canMutateRuns}
               gameReplayPlatforms={gameReplayPlatforms}
               tierDurationLabels={tierDurationLabels}
               maxYear={maxYear}
@@ -154,7 +149,6 @@ export function CampaignRunsSection({
               slotsErrorMessage={slotsErrorMessage}
               onRetrySlots={onRetrySlots}
               isMutatingSlots={isMutatingSlots}
-              canMutateSlots={canMutateSlots}
               onSaveSlotEdit={onSaveSlotEdit}
               onConfirmSlotDelete={onConfirmSlotDelete}
             />

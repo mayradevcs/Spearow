@@ -32,10 +32,6 @@ export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
   const filteredEntries = filterState.filteredEntries;
   const hasActiveFilters = filterState.hasActiveFilters;
 
-  const handleResetAllFilters = () => {
-    filterState.resetFilters();
-  };
-
   const currentSectionLabel = tabSummary.currentTabConfig.label;
 
   return {
@@ -50,6 +46,6 @@ export function useShelfPageController(effectiveShelf: ShelfEntryDto[]) {
     filteredEntries,
     hasActiveFilters,
     currentSectionLabel,
-    handleResetAllFilters,
+    handleResetAllFilters: filterState.resetFilters,
   };
 }

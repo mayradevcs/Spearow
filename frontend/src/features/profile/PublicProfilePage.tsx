@@ -26,6 +26,8 @@ import { PublicProfileShelfView } from "./components/PublicProfileShelfView";
 import { ReportPlayer } from "./components/ReportPlayer";
 import { ProfileWantToPlayBox } from "./components/ProfileWantToPlayBox";
 import { RestrictedAccessPanel } from "./components/RestrictedAccessPanel";
+import { resolveTodayIso } from "./lib/sessionDates";
+import { ROUTES } from "../../app/routes/paths";
 
 export interface PublicProfilePageProps {
   username: string;
@@ -123,7 +125,7 @@ export function PublicProfilePage({ username, moderationSlot }: PublicProfilePag
               Tentar novamente
             </button>
           )}
-          <Link to="/" className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white">
+          <Link to={ROUTES.HOME} className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white">
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Voltar</span>
           </Link>
@@ -149,8 +151,7 @@ export function PublicProfilePage({ username, moderationSlot }: PublicProfilePag
     </p>
   );
 
-  const todayDate =
-    sessionsQuery.data?.todayDate ?? new Date().toISOString().slice(0, 10);
+  const todayDate = resolveTodayIso(sessionsQuery.data?.todayDate);
   const friendsCount = profile.friendsCount ?? 0;
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { describe, expect, test } from "bun:test";
 import { fireEvent, render as renderBare, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -18,7 +18,18 @@ import {
   mockShelfEntries,
 } from "../fixtures/mockData";
 
-const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: QueryProvider });
+const offlineFetch = async (input: RequestInfo | URL) =>
+  input.toString().endsWith("/sessions")
+    ? Response.json({ sessions: [], lastCheckpointNote: null })
+    : new Response("{}", { status: 404 });
+
+const SignedOutProviders = ({ children }: { children: ReactNode }) => (
+  <QueryProvider>
+    <AuthProvider disableAutoRefresh fetchImpl={offlineFetch}>{children}</AuthProvider>
+  </QueryProvider>
+);
+
+const render = (ui: React.ReactElement) => renderBare(ui, { wrapper: SignedOutProviders });
 
 function AuthSessionHydrator() {
   const { setSession } = useAuth();
@@ -392,7 +403,7 @@ describe("CampaignDrawer (Gaveta de Save Slots)", () => {
     });
   });
 
-  test("no Perfil (Visão geral), clicar na capa abre o CampaignDrawer em modo standalone", async () => {
+  test("no Perfil (Visão geral), clicar na capa abre o CampaignDrawer", async () => {
     const richShelf: ShelfEntryDto[] = [
       {
         ...mockShelfEntries[0]!,

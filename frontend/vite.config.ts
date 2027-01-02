@@ -1,14 +1,17 @@
+import { existsSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+
+const PREVIEW_HEADER = "/src/__dev__/menu-plataforma/ProfileHeaderCard.tsx";
 
 export default defineConfig(({ command }) => ({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: [
       { find: "@", replacement: "/src" },
-      ...(command === "serve"
-        ? [{ find: /^\.\/components\/ProfileHeaderCard$/, replacement: "/src/__dev__/menu-plataforma/ProfileHeaderCard.tsx" }]
+      ...(command === "serve" && existsSync(new URL(`.${PREVIEW_HEADER}`, import.meta.url))
+        ? [{ find: /^\.\/components\/ProfileHeaderCard$/, replacement: PREVIEW_HEADER }]
         : []),
     ],
   },

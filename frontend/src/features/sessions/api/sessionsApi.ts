@@ -13,7 +13,7 @@ import type {
   UpdateSessionRequestDto,
   UpdateSessionResponseDto,
 } from "../../../shared/api/types";
-import { MAX_CHECKPOINT_LENGTH } from "../../../shared/lib/sessionDuration";
+import { MAX_CHECKPOINT_LENGTH } from "../../../shared/constants/shelfStatus";
 import { useAuth } from "../../../app/AuthContext";
 
 export function buildLogSessionPayload(

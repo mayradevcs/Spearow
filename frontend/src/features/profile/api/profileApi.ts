@@ -244,8 +244,8 @@ export function useProfileMutations() {
       }
       queryClient.setQueryData(QUERY_KEYS.profile, updated);
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["public-profile"] }),
-        queryClient.invalidateQueries({ queryKey: ["public-profile-shelf"] }),
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.publicProfiles }),
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.publicProfileShelves }),
       ]);
     }
     return updated;

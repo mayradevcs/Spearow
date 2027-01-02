@@ -23,7 +23,6 @@ export interface SaveSlotCardProps {
   dlcName?: string;
   showBaseLabel?: boolean;
   entryStatus: ShelfStatusSlug;
-  canMutate: boolean;
   isMutating: boolean;
   activeAction: "none" | "edit" | "delete";
   onStartEdit: () => void;
@@ -45,7 +44,6 @@ export function SaveSlotCard({
   dlcName,
   showBaseLabel,
   entryStatus,
-  canMutate,
   isMutating,
   activeAction,
   onStartEdit,
@@ -116,7 +114,7 @@ export function SaveSlotCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {canMutate && activeAction === "none" && (
+            {activeAction === "none" && (
               <>
                 {session.canEdit && (
                   <button

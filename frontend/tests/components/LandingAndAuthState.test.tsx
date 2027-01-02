@@ -4,10 +4,9 @@ import { MemoryRouter } from "react-router";
 import { QueryProvider } from "../../src/app/QueryProvider";
 import { AuthProvider, useAuth } from "../../src/app/AuthContext";
 import { AppRouter } from "../../src/app/router";
-import { InteractiveShowcase } from "../../src/features/landing/components/InteractiveShowcase";
 import type { FetchLike } from "../../src/shared/api/apiClient";
 
-describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
+describe("Correção de Auth e Landing HUD", () => {
   test("não vaza Landing nem conta conectada enquanto isInitializing verifica o cookie spearow_refresh", async () => {
     let resolveRefresh!: (res: Response) => void;
     const pendingFetch: FetchLike = (input) => {
@@ -71,36 +70,6 @@ describe("Correção de Auth, Landing HUD e Showcase Interativo", () => {
     expect(screen.queryByRole("button", { name: /@/ })).not.toBeInTheDocument();
     expect(calledUrls.some((u) => u.endsWith("/api/feed"))).toBe(false);
     expect(screen.queryByTestId("landing-feed-error")).not.toBeInTheDocument();
-  });
-
-  test("InteractiveShowcase permite ajustar relógio com snap 15m, respeita limite de 140 chars e simula promoção para Jogando Agora", () => {
-    render(<InteractiveShowcase onOpenRegister={() => {}} />);
-
-    const durationDisplay = screen.getByTestId("radial-duration-display");
-    expect(durationDisplay).toHaveTextContent("1h 30m");
-
-    fireEvent.click(screen.getByRole("button", { name: "+30m" }));
-    expect(durationDisplay).toHaveTextContent("2h");
-
-    const noteInput = screen.getByLabelText(
-      /Testar checkpoint de até 140 caracteres/i
-    ) as HTMLTextAreaElement;
-    fireEvent.change(noteInput, { target: { value: "a".repeat(160) } });
-    expect(noteInput.value).toHaveLength(140);
-    expect(screen.getByTestId("showcase-checkpoint-counter")).toHaveTextContent(
-      "140/140"
-    );
-
-    const statusBadge = screen.getByTestId("showcase-status-badge");
-    expect(statusBadge).toHaveTextContent("QUERO JOGAR");
-
-    fireEvent.click(
-      screen.getByRole("button", { name: /Simular registro \(2h\)/i })
-    );
-    expect(statusBadge).toHaveTextContent("JOGANDO AGORA");
-    expect(
-      screen.queryByText(/estrelas|avaliação|cronômetro ao vivo/i)
-    ).not.toBeInTheDocument();
   });
 
   test("isAuthenticated exige estritamente player !== null && accessToken !== null", () => {

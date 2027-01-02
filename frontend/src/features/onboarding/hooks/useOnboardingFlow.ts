@@ -69,13 +69,13 @@ function resolveErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
-export function useOnboardingFlow(initialStep: 1 | 2 = 1) {
+export function useOnboardingFlow() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { player } = useAuth();
   const { handleCompleteOnboarding } = useProfileMutations();
 
-  const [step, setStep] = useState<1 | 2>(initialStep);
+  const [step, setStep] = useState<1 | 2>(1);
   const [displayName, setDisplayName] = useState(player?.displayName ?? "");
   const [hasEditedDisplayName, setHasEditedDisplayName] = useState(false);
   const [ownedPlatforms, setOwnedPlatforms] = useState<string[]>([]);

@@ -18,11 +18,7 @@ interface UseCampaignDrawerViewModelParams {
   open: boolean;
   runs: CampaignRun[];
   sessions: GameSessionItemDto[];
-  canMutateRuns: boolean;
   hasOnOpenLogSession: boolean;
-  hasOnRegisterReplay: boolean;
-  hasOnUpdateRun: boolean;
-  hasOnChangeStatus: boolean;
 }
 
 export function useCampaignDrawerViewModel({
@@ -30,11 +26,7 @@ export function useCampaignDrawerViewModel({
   open,
   runs,
   sessions,
-  canMutateRuns,
   hasOnOpenLogSession,
-  hasOnRegisterReplay,
-  hasOnUpdateRun,
-  hasOnChangeStatus,
 }: UseCampaignDrawerViewModelParams) {
   const [newestFirst, setNewestFirst] = useState(true);
   const [activePanel, setActivePanel] = useState<"none" | "status" | "replay">(
@@ -86,10 +78,8 @@ export function useCampaignDrawerViewModel({
     Boolean(entry) &&
     entry?.status !== "quero-jogar" &&
     (runs.length === 0 || startedRuns.length > 0);
-  const canStartReplay =
-    !isUnreleased && canMutateRuns && hasOnRegisterReplay && hasStartedRun;
-  const showChangeStatusButton =
-    hasOnChangeStatus && !(startedRuns.length > 0 && canMutateRuns && hasOnUpdateRun);
+  const canStartReplay = !isUnreleased && hasStartedRun;
+  const showChangeStatusButton = startedRuns.length === 0;
 
   const tierDurationLabels = entry
     ? getTierDurationLabels(entry)

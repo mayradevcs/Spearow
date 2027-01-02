@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { AlertCircle, CheckCircle2, Loader2, MailWarning } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
 import { ApiError } from "../../../shared/api/apiClient";
+import { ROUTES } from "../../../app/routes/paths";
 
 interface LoginFormProps {
   onSuccess?: () => void;
@@ -195,7 +196,7 @@ export function LoginForm({
           </div>
           <div className="pl-6">
             <Link
-              to="/confirm-email"
+              to={ROUTES.CONFIRM_EMAIL}
               onClick={closeAuthModal}
               className="text-xs font-medium text-amber-300 underline underline-offset-4 hover:text-amber-200"
             >
@@ -244,7 +245,7 @@ export function LoginForm({
           className="w-full rounded-xl border border-white/10 bg-[#0B0F17] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
         />
         <Link
-          to="/esqueci-senha"
+          to={ROUTES.FORGOT_PASSWORD}
           onClick={closeAuthModal}
           className="block text-right text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-200"
         >

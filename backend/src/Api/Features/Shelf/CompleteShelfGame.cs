@@ -10,7 +10,6 @@ namespace Api.Features.Shelf;
 public static class CompleteShelfGame
 {
     public sealed record Request(
-        bool Completed100Percent = false,
         int? CompletionYear = null,
         string? Platform = null,
         [MaxLength(UserGame.MaxPlayedPlatformLength)] string? PlayedPlatform = null,
@@ -34,19 +33,13 @@ public static class CompleteShelfGame
     {
         var payload = request ?? new Request();
 
-        CompletionTier? resolvedTier = payload.CompletionTier is not null and not Domain.Enums.CompletionTier.None
-            ? payload.CompletionTier.Value
-            : payload.Completed100Percent
-                ? Domain.Enums.CompletionTier.Platinum
-                : null;
-
         var statusRequest = new UpdateShelfStatus.Request(
             Status: GameStatus.Completed,
             CompletionYear: payload.CompletionYear,
             Platform: payload.Platform,
             CheckpointNote: payload.CheckpointNote,
             PlayedPlatform: payload.PlayedPlatform ?? payload.Platform,
-            CompletionTier: resolvedTier);
+            CompletionTier: payload.CompletionTier);
 
         return UpdateShelfStatus.HandleAsync(id, statusRequest, user, db, timeProvider, ct);
     }

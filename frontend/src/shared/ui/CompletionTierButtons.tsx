@@ -13,50 +13,34 @@ export interface CompletionTierButtonsProps {
   value: Exclude<CompletionTier, "None">;
   onChange: (next: Exclude<CompletionTier, "None">) => void;
   tierDurationLabels?: Record<Exclude<CompletionTier, "None">, string | null>;
-  bgClass?: string;
-  platinumLabel?: string;
-  showDurations?: boolean;
-  size?: "sm" | "md";
 }
 
 export function CompletionTierButtons({
   value,
   onChange,
   tierDurationLabels,
-  bgClass = "bg-[#0B0F17]",
-  platinumLabel = "100%",
-  showDurations = true,
-  size = "sm",
 }: CompletionTierButtonsProps) {
   return (
     <div
-      className={`flex flex-wrap items-stretch gap-1 rounded-lg border border-white/10 ${bgClass} p-0.5`}
+      className={`flex flex-wrap items-stretch gap-1 rounded-lg border border-white/10 bg-[#0B0F17] p-0.5`}
     >
       {SHORT_COMPLETION_TIER_OPTIONS.map((tier) => {
         const active = value === tier.value;
-        const durationLabel = showDurations
-          ? tierDurationLabels?.[tier.value]
-          : null;
-        const label =
-          tier.value === "Platinum" ? platinumLabel : tier.label;
-        const sizeClasses =
-          size === "md"
-            ? "px-2.5 py-1.5 text-xs whitespace-nowrap"
-            : "px-2 py-1 text-[0.625rem]";
+        const durationLabel = tierDurationLabels?.[tier.value];
         return (
           <button
             key={tier.value}
             type="button"
             aria-pressed={active}
-            aria-label={label}
+            aria-label={tier.label}
             onClick={() => onChange(tier.value)}
-            className={`font-hud-mono flex flex-auto flex-col items-center justify-center rounded-md font-semibold transition-colors ${sizeClasses} ${
+            className={`font-hud-mono flex flex-auto flex-col items-center justify-center rounded-md font-semibold transition-colors px-2 py-1 text-[0.625rem] ${
               active
                 ? "bg-[#8B5CF6]/25 text-[#E9D5FF]"
                 : "text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            <span>{label}</span>
+            <span>{tier.label}</span>
             {durationLabel && (
               <span className="text-[0.5625rem] font-normal tabular-nums text-zinc-400">
                 ~{durationLabel}

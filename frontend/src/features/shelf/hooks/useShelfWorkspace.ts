@@ -131,9 +131,7 @@ export function useShelfMutations() {
       payload.checkpointNote,
       payload.completionTier
     );
-    await Promise.all([
-      invalidateShelfQueries(queryClient),
-    ]);
+    await invalidateShelfQueries(queryClient);
   };
 
   return {

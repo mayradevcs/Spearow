@@ -164,7 +164,6 @@ public sealed record PublicProfileDto(
     bool CanViewFriends = false,
     bool IsFriendListHidden = false,
     bool IsPrivate = false,
-    int FavoritePlatformCompletedCount = 0,
     DateTimeOffset? SilencedUntilUtc = null,
     bool CanBeReported = true);
 

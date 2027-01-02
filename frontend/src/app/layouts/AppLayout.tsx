@@ -20,6 +20,7 @@ import { WarningDialog } from "../../features/staff/components/WarningDialog";
 import { hasRole } from "../../shared/lib/roles";
 import { Shell } from "./Shell";
 import { findOnShelf } from "../../shared/lib/findOnShelf";
+import { Notice } from "../../shared/ui/Notice";
 
 function AppLayoutShell() {
   const location = useLocation();
@@ -64,6 +65,7 @@ function AppLayoutShell() {
         <Suspense fallback={null}>
           <Outlet />
         </Suspense>
+        <Notice />
       </Shell>
 
       {isAuthenticated && (

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { AlertCircle, Loader2, MailCheck } from "lucide-react";
 import { ApiError } from "../../../shared/api/apiClient";
 import { confirmEmailRequest } from "../api/authApi";
+import { ROUTES } from "../../../app/routes/paths";
 
 export function ConfirmEmailPage() {
   const [searchParams] = useSearchParams();
@@ -29,7 +30,7 @@ export function ConfirmEmailPage() {
 
     try {
       await confirmEmailRequest({ token: cleanToken });
-      navigate("/login?confirmed=1", { replace: true });
+      navigate(`${ROUTES.LOGIN}?confirmed=1`, { replace: true });
     } catch (err) {
       setStatus("error");
       if (err instanceof ApiError) {
@@ -123,7 +124,7 @@ export function ConfirmEmailPage() {
 
         <div className="border-t border-white/[0.07] pt-3 text-center">
           <Link
-            to="/login"
+            to={ROUTES.LOGIN}
             className="text-xs font-medium text-zinc-400 hover:text-zinc-200 underline underline-offset-4"
           >
             Voltar para o login

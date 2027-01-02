@@ -122,7 +122,7 @@ export function HomeEmptyOnboarding({
 
           <div className="flex flex-wrap gap-3 pt-1">
             <Link
-              to="/catalogo"
+              to={ROUTES.CATALOG}
               className="botao-principal inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold [--cor:#a78bfa]"
             >
               <Compass className="h-4 w-4" />

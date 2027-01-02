@@ -180,3 +180,21 @@ export function coverSrcSet(url: string) {
     ? `${url} 1x, ${url.replace("/t_cover_big/", "/t_cover_big_2x/")} 2x`
     : undefined;
 }
+
+export function formatMetricCount(count: number): string {
+  return String(count).padStart(2, "0");
+}
+
+export function hasStructuredDurations(source: {
+  mainStoryMinutes?: number | null;
+  explorerMinutes?: number | null;
+  completionistMinutes?: number | null;
+  durationSource?: unknown;
+}): boolean {
+  return (
+    source.mainStoryMinutes != null ||
+    source.explorerMinutes != null ||
+    source.completionistMinutes != null ||
+    Boolean(source.durationSource)
+  );
+}

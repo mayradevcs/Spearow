@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { motion } from "motion/react";
 import type {
@@ -9,7 +9,6 @@ import type {
   ShelfEntryDto,
   ShelfStatusSlug,
 } from "../../shared/api/types";
-import { computeProgressionFromShelf } from "../../shared/lib/rankProgression";
 import type { UpdateShowcasePayload } from "./api/profileApi";
 import { ProfileActionModals } from "./components/ProfileActionModals";
 import { ProfileArchetypesCard } from "./components/ProfileArchetypesCard";
@@ -34,14 +33,8 @@ export interface ProfilePageProps {
   onUpdateProfile: (payload: UpdateProfilePayload) => Promise<void>;
   onUpdateShowcase?: (payload: UpdateShowcasePayload) => Promise<void>;
   onToggleFriend: (friendId: string, currentlyFriend: boolean) => Promise<void>;
-  onAcceptFriendRequest?: (
-    requestId: string,
-    targetUsername?: string
-  ) => Promise<void>;
-  onCancelOrDeclineFriendRequest?: (
-    requestId: string,
-    targetUsername?: string
-  ) => Promise<void>;
+  onAcceptFriendRequest?: (requestId: string) => Promise<void>;
+  onCancelOrDeclineFriendRequest?: (requestId: string) => Promise<void>;
   onStartGame: (entryId: string) => Promise<void>;
   onCompleteGame: (
     entryId: string,
@@ -103,12 +96,6 @@ export function ProfilePage({
 
   const playingCount = shelf.filter((s) => s.status === "jogando-agora").length;
   const completedCount = shelf.filter((s) => s.status === "finalizados").length;
-  const effectiveProgression = useMemo(
-    () =>
-      progression ??
-      (isShelfLoading ? null : computeProgressionFromShelf(shelf)),
-    [isShelfLoading, progression, shelf]
-  );
 
   const [brokenArt, setBrokenArt] = useState<string>();
   const favoriteGame = player.favorites?.favoriteGame;
@@ -133,7 +120,7 @@ export function ProfilePage({
       <div className={`relative z-10 mx-auto max-w-4xl space-y-8 lg:max-w-5xl xl:mx-0 xl:[--lateral:max(6rem,calc(20.8vw-148px))] xl:ml-[calc(50%-50vw+var(--lateral))] xl:w-[calc(100vw-2*var(--lateral))] xl:max-w-none ${art ? "-mt-20" : ""}`}>
         <ProfileHeaderCard
         player={player}
-        progression={effectiveProgression}
+        progression={progression}
         shelf={shelf}
         analytics={analytics}
         friendsCount={effectiveFriendsCount}
@@ -218,7 +205,7 @@ export function ProfilePage({
         pausingEntry={pausingEntry}
         drawerEntry={drawerEntry}
         rankModalOpen={rankModalOpen}
-        progression={effectiveProgression}
+        progression={progression ?? null}
         onCloseComplete={() => setCompletingEntry(null)}
         onClosePause={() => setPausingEntry(null)}
         onCloseDrawer={() => setDrawerGameId(null)}

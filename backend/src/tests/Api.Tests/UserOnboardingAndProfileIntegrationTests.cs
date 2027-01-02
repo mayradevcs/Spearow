@@ -548,7 +548,6 @@ public class UserOnboardingAndProfileIntegrationTests
 
         var completeResp1 = await targetClient.PostAsJsonAsync($"/api/shelf/{item1.GameId}/complete", new
         {
-            completed100Percent = false,
             completionYear = 2026,
             platform = "PS5"
         });
@@ -578,7 +577,7 @@ public class UserOnboardingAndProfileIntegrationTests
 
         var completeResp2 = await targetClient.PostAsJsonAsync($"/api/shelf/{item2.UserGameId}/complete", new
         {
-            completed100Percent = true,
+            completionTier = CompletionTier.Platinum,
             completionYear = 2026,
             platform = "PC"
         });
@@ -592,7 +591,6 @@ public class UserOnboardingAndProfileIntegrationTests
 
         var otherUserResp = await otherClient.PostAsJsonAsync($"/api/shelf/{item1.GameId}/complete", new
         {
-            completed100Percent = false,
             completionYear = 2026,
             platform = "PS5"
         });

@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { motion } from "motion/react";
 import { useAuth } from "../../../app/AuthContext";
 import { sanitizeReturnTo } from "../../../shared/lib/sanitizeReturnTo";
 import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
+import { AuthTabs } from "./AuthTabs";
+import { ROUTES } from "../../../app/routes/paths";
 
 interface AuthPageProps {
   initialMode: "login" | "register";
@@ -43,53 +44,20 @@ export function AuthPage({ initialMode }: AuthPageProps) {
           </p>
         </div>
 
-        <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/10 bg-[#0B0F17] p-1">
-          <button
-            type="button"
-            onClick={() => navigate("/login")}
-            className={`relative rounded-lg py-1.5 text-xs font-medium transition-colors ${
-              isLogin
-                ? "text-white"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            {isLogin && (
-              <motion.span
-                layoutId="auth-page-tab"
-                transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15"
-              />
-            )}
-            <span className="relative z-10">Entrar</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate("/register")}
-            className={`relative rounded-lg py-1.5 text-xs font-medium transition-colors ${
-              !isLogin
-                ? "text-white"
-                : "text-zinc-400 hover:text-zinc-200"
-            }`}
-          >
-            {!isLogin && (
-              <motion.span
-                layoutId="auth-page-tab"
-                transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15"
-              />
-            )}
-            <span className="relative z-10">Criar conta</span>
-          </button>
-        </div>
+        <AuthTabs
+          active={initialMode}
+          layoutId="auth-page-tab"
+          onSelect={(mode) => navigate(mode === "login" ? ROUTES.LOGIN : ROUTES.REGISTER)}
+        />
 
         {isLogin ? (
           <LoginForm
             justConfirmed={justConfirmed}
             onSuccess={() => navigate(returnTo, { replace: true })}
-            onSwitchToRegister={() => navigate("/register")}
+            onSwitchToRegister={() => navigate(ROUTES.REGISTER)}
           />
         ) : (
-          <RegisterForm onSwitchToLogin={() => navigate("/login")} />
+          <RegisterForm onSwitchToLogin={() => navigate(ROUTES.LOGIN)} />
         )}
       </section>
     </div>

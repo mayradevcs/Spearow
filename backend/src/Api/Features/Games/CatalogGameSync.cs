@@ -21,7 +21,7 @@ internal static class CatalogGameSync
             catalogGame.Summary,
             catalogGame.Developer,
             catalogGame.Themes,
-            gameModes: null,
+            gameModes: catalogGame.GameModes,
             franchiseSlug: catalogGame.FranchiseSlug,
             franchiseName: catalogGame.FranchiseName,
             firstReleaseDate: catalogGame.FirstReleaseDate,

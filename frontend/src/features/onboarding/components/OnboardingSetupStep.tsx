@@ -77,7 +77,7 @@ export function OnboardingSetupStep({
                 e.target.value.slice(0, MAX_DISPLAY_NAME_LENGTH)
               )
             }
-            placeholder="Ex.: Mayra, KratosBR..."
+            placeholder="Ex.: KratosBR..."
             className="w-full rounded-xl border border-white/10 bg-[#111622] px-3.5 py-2.5 text-sm font-medium text-zinc-100 placeholder:text-zinc-500 focus:border-[#38BDF8]/60 focus:outline-none"
           />
           <p className="text-[0.6875rem] text-zinc-500">

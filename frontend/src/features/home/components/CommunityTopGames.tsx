@@ -40,7 +40,7 @@ export function CommunityTopGames({
             </span>
             <span className="block min-w-0 space-y-1">
               <span className="block text-sm font-bold text-white group-hover:text-[#D8B4FE]">{game.title}</span>
-              <span className="font-hud-mono block text-xs text-zinc-400">{game.playerCount} pessoas</span>
+              <span className="font-hud-mono block text-xs text-zinc-400">{game.playerCount} {game.playerCount === 1 ? "pessoa" : "pessoas"}</span>
               <PlayingNow count={game.playingNowCount} names={game.playingNowNames} />
             </span>
           </button>

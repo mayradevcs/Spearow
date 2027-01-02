@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useAuth } from "../../../app/AuthContext";
 import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
+import { AuthTabs } from "./AuthTabs";
 
 export function AuthModal() {
   const { authModalOpen, authModalMode, openAuthModal, closeAuthModal } =
@@ -62,44 +63,7 @@ export function AuthModal() {
                   </Dialog.Close>
                 </div>
 
-                <div className="mb-5 grid grid-cols-2 rounded-xl border border-white/10 bg-[#0B0F17] p-1">
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal("login")}
-                    className={`relative rounded-lg py-1.5 text-xs font-medium transition-colors ${
-                      isLogin
-                        ? "text-white"
-                        : "text-zinc-400 hover:text-zinc-200"
-                    }`}
-                  >
-                    {isLogin && (
-                      <motion.span
-                        layoutId="auth-modal-tab"
-                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15"
-                      />
-                    )}
-                    <span className="relative z-10">Entrar</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal("register")}
-                    className={`relative rounded-lg py-1.5 text-xs font-medium transition-colors ${
-                      !isLogin
-                        ? "text-white"
-                        : "text-zinc-400 hover:text-zinc-200"
-                    }`}
-                  >
-                    {!isLogin && (
-                      <motion.span
-                        layoutId="auth-modal-tab"
-                        transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15"
-                      />
-                    )}
-                    <span className="relative z-10">Criar conta</span>
-                  </button>
-                </div>
+                <AuthTabs active={isLogin ? "login" : "register"} layoutId="auth-modal-tab" onSelect={openAuthModal} />
 
                 {isLogin ? (
                   <LoginForm

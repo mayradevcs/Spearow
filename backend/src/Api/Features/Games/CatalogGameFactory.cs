@@ -25,7 +25,7 @@ internal static class CatalogGameFactory
             summary: catalog.Summary,
             developer: catalog.Developer,
             themes: catalog.Themes,
-            gameModes: null,
+            gameModes: catalog.GameModes,
             franchiseSlug: catalog.FranchiseSlug,
             franchiseName: catalog.FranchiseName,
             firstReleaseDate: catalog.FirstReleaseDate,

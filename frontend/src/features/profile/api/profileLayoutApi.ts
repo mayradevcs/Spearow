@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useOptionalAuth } from "../../../app/AuthContext";
 import { QUERY_KEYS } from "../../../shared/api/queryKeys";
+import { showNotice } from "../../../shared/lib/notice";
 
 export interface ProfileLayout {
   pinnedPlatinums: string[];
@@ -28,12 +29,16 @@ const PADRAO: ProfileLayout = {
   headerArtUrl: null,
 };
 const NO_ART: GameArt[] = [];
+const SAVE_FAILED = "Não foi possível salvar seu perfil. Tente de novo.";
 let pendingSave: ReturnType<typeof setTimeout> | undefined;
 
 function scheduleSave(queryClient: QueryClient, put: () => Promise<unknown>) {
   clearTimeout(pendingSave);
   pendingSave = setTimeout(() => {
-    put().catch(() => queryClient.invalidateQueries({ queryKey: LAYOUT_KEY }));
+    put().catch(() => {
+      showNotice(SAVE_FAILED);
+      return queryClient.invalidateQueries({ queryKey: LAYOUT_KEY });
+    });
   }, SAVE_DELAY_MS);
 }
 
@@ -52,6 +57,7 @@ export function useProfileLayout() {
     (patch: Partial<ProfileLayout>) => {
       const current = queryClient.getQueryData<ProfileLayout>(LAYOUT_KEY);
       if (!current) {
+        showNotice(SAVE_FAILED);
         void queryClient.invalidateQueries({ queryKey: LAYOUT_KEY });
         return;
       }
@@ -66,6 +72,7 @@ export function useProfileLayout() {
     async (patch: Partial<ProfileLayout> = {}) => {
       const current = queryClient.getQueryData<ProfileLayout>(LAYOUT_KEY);
       if (!current) {
+        showNotice(SAVE_FAILED);
         void queryClient.invalidateQueries({ queryKey: LAYOUT_KEY });
         return;
       }
@@ -77,6 +84,7 @@ export function useProfileLayout() {
         const saved = await auth.apiClient.put<ProfileLayout>("/api/profile/layout?publish=true", next);
         if (queryClient.getQueryData(LAYOUT_KEY) === next) queryClient.setQueryData(LAYOUT_KEY, saved);
       } catch {
+        showNotice(SAVE_FAILED);
         await queryClient.invalidateQueries({ queryKey: LAYOUT_KEY });
       }
     },

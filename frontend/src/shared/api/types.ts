@@ -361,6 +361,7 @@ export interface ShelfEntryDto {
   platforms: string[];
   officialPlatforms?: string[];
   themes: string[];
+  gameModes?: string[];
   platform: string;
   playedPlatform?: string | null;
   status: ShelfStatusSlug;

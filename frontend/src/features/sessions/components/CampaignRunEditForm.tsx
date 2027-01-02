@@ -37,7 +37,7 @@ export interface CampaignRunEditFormProps {
   maxYear: number;
   isUnreleased?: boolean;
   onCancel: () => void;
-  onStartDelete?: () => void;
+  onStartDelete: () => void;
   onUpdateRun: (
     userGameId: string,
     runId: string,
@@ -220,18 +220,14 @@ export function CampaignRunEditForm({
       </div>
 
       <div className="flex items-center justify-between gap-2 pt-2">
-        {onStartDelete ? (
-          <button
-            type="button"
-            onClick={onStartDelete}
-            aria-label={`Excluir campanha ${runNumber}`}
-            className="font-hud-mono text-xs text-rose-300 underline underline-offset-4 hover:text-rose-200"
-          >
-            Excluir run
-          </button>
-        ) : (
-          <span />
-        )}
+        <button
+          type="button"
+          onClick={onStartDelete}
+          aria-label={`Excluir campanha ${runNumber}`}
+          className="font-hud-mono text-xs text-rose-300 underline underline-offset-4 hover:text-rose-200"
+        >
+          Excluir run
+        </button>
         <div className="flex items-center gap-3">
           <button type="button" onClick={onCancel} className="text-xs text-zinc-300 underline-offset-4 hover:text-white hover:underline">
             Cancelar
